@@ -77,6 +77,7 @@ struct Snapshot {
     mic_app: Option<String>,
     mic_muted: bool,
     cam_app: Option<String>,
+    bluetooth: Vec<crate::bluetooth::Device>,
     downloading: Vec<(String, u64)>,
     net_down: u64,
     net_up: u64,
@@ -443,6 +444,7 @@ pub fn start(app: AppHandle, commands: Receiver<Cmd>) {
                 }
                 snap.mic_app = user_of("microphone");
                 snap.cam_app = user_of("webcam");
+                snap.bluetooth = crate::bluetooth::read();
                 snap.mic_muted = endpoint(&devices, eCapture).and_then(|(_, m)| m.GetMute()).map(|m| m.as_bool()).unwrap_or(false);
 
                 let now = list(&downloads);

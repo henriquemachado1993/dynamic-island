@@ -110,15 +110,15 @@ const speed = n => n >= 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + '
 values.net = () => `↓ ${speed(sys?.net_down ?? 0)}   ↑ ${speed(sys?.net_up ?? 0)}`;
 const sysBase = H.sys;
 H.sys = () => sysBase() + `<div class="row">${I('down')}<span class="g">Rede</span><span class="num" data-t="net" style="white-space:pre"></span></div>`
-  + (sys?.disk_total ? `<div class="row"><span class="k">Disco C:</span><div class="track"><i style="width:${Math.round(100 - sys.disk_free / sys.disk_total * 100)}%"></i></div><small>${Math.round(sys.disk_free / 1073741824)} GB livres</small></div>` : '') + '</div>';
+  + (sys?.disk_total ? `<div class="row"><span class="k">Disco C:</span><div class="track"><i style="width:${Math.round(100 - sys.disk_free / sys.disk_total * 100)}%"></i></div><small>${Math.round(sys.disk_free / 1073741824)} GB livres</small></div>` : '') + bluetoothRows() + '</div>';
 
 /* ---------- typing: the island only takes keyboard focus while a field is in use ---------- */
 const typing = () => document.activeElement?.matches?.('[data-text]');
 document.addEventListener('pointerdown', async e => {
   const field = e.target.closest('[data-text]');
-  if (field) { await invoke('focusable', { on: true }); field.focus() }
+  if (field) { await invoke('focusable', { on: true, back: false }); field.focus() }
 });
-document.addEventListener('focusout', e => { if (e.target.matches('[data-text]')) invoke('focusable', { on: false }) });
+document.addEventListener('focusout', e => { if (e.target.matches('[data-text]') && !S.keys) invoke('focusable', { on: false, back: false }) });
 document.addEventListener('input', e => { if (e.target.dataset.text === 'notes') { notes = e.target.value; localStorage.notes = notes } });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { e.target.blur?.(); close() }

@@ -25,6 +25,8 @@ svg.f{fill:currentColor}
 .view.in,.view.out{opacity:0;filter:blur(8px);transform:scale(.88)}
 .view.out{transition-delay:0s;transition-duration:.16s;pointer-events:none}
 
+.keys :focus{outline:2px solid #fff;outline-offset:2px}.keys .pane :focus,.keys .field:focus{outline-offset:-2px}
+.btl{display:flex;align-items:center;gap:8px;font-weight:600;font-variant-numeric:tabular-nums;flex:none}
 .strip{position:absolute;left:0;right:0;height:44px;padding:0 12px 0 18px;display:flex;align-items:center;gap:10px;background:#ffffff1f;font-size:14px;white-space:nowrap}
 .strip[hidden]{display:none}.top .strip{bottom:0}.bottom .strip{top:0}
 .strip>svg.i{color:var(--acc);width:18px;height:18px}.strip b{font-weight:600;flex:none}.strip small{flex:1;font-size:13px;color:#ffffffa8;overflow:hidden;text-overflow:ellipsis}

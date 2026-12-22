@@ -29,7 +29,7 @@ const load = (k, d) => { try { return JSON.parse(localStorage[k]) ?? d } catch {
 const store = (k, v) => { localStorage[k] = JSON.stringify(v) };
 
 const isl = $('#isl'), dock = $('#dock'), bub = $('#bub');
-const cfg = { pos: 'top', mon: 'main', size: '1', sound: true, acc: '#ff8a66', hide: false, cover: true, off: [], tabs: [], quiet: { on: false, from: 22, to: 7 }, ...load('cfg', {}) };
+const cfg = { pos: 'top', mon: 'main', size: '1', sound: true, acc: '#ff8a66', hide: false, cover: true, keys: { mods: 9, code: 73, label: 'Alt + Win + I' }, off: [], tabs: [], quiet: { on: false, from: 22, to: 7 }, ...load('cfg', {}) };
 let weather = null, usage = null, warned = 0, sys = null, art = null, shelf = load('shelf', []), auto = false;
 const S = { exp: null, note: null, drop: false, tab: 'now', first: null };
 
@@ -198,6 +198,9 @@ function drawStrip() {
   return true;
 }
 function draw() {
+  leaveKeys();
+  document.body.classList.toggle('keys', !!S.keys);
+  const held = S.keys ? holdFocus() : null, before = view;
   arrivals();
   bubble();
   const moved = drawStrip();
@@ -217,6 +220,7 @@ function draw() {
   const pane = view.querySelector('.pane');
   if (pane && shownTab !== S.tab) pane.classList.add('enter');
   shownTab = pane ? S.tab : null;
+  if (S.keys) restoreFocus(held, before !== view);
 }
 let shownTab = null;
 function edges() {
@@ -227,7 +231,7 @@ document.addEventListener('scroll', edges, true);
 const arm = ms => { clearTimeout(tm); if (ms) tm = setTimeout(() => { next(); draw() }, ms) };
 /* Notices with a rank wait their turn, highest first. The rest answer something just done, like a
    volume key: they show at once, are never kept for later, and hand the place back afterwards. */
-const RANK = { tdone: 3, battery: 2, limit: 2, failed: 1, zipped: 1, rain: 1, downloaded: 1 };
+const RANK = { tdone: 3, battery: 2, limit: 2, failed: 1, zipped: 1, bt: 1, rain: 1, downloaded: 1 };
 let waiting = [];
 const show = n => { S.note = n; arm(S.drop ? 0 : n?.ms) };
 const next = () => show(waiting.shift() ?? null);
@@ -240,8 +244,8 @@ function flash(k, ms = 2600, data = {}) {
   const n = { k, ms, data }, cur = S.note, rank = RANK[k] ?? 0;
   if (rank) {
     // One notice per kind: finished downloads add up, anything else is replaced by the newer one.
-    // Two timers are two things to know about, so those queue.
-    const same = k === 'tdone' ? null : cur?.k === k ? cur : waiting.find(w => w.k === k);
+    // Two timers, or two devices, are two things to know about, so those queue.
+    const same = k === 'tdone' || k === 'bt' ? null : cur?.k === k ? cur : waiting.find(w => w.k === k);
     if (same) {
       if (k === 'downloaded') data = { paths: [...data.paths, ...same.data.paths.filter(p => !data.paths.includes(p))] };
       same.data = data;
@@ -332,7 +336,8 @@ listen('state', now => {
   heard(now.media);
   if (S.exp === 'down' && old?.downloading.length && !now.downloading.length) S.exp = null;
   if (old) {
-    if (old.output !== now.output && !showsVolume()) flash('output');
+    watchBluetooth(old.bluetooth, now.bluetooth);
+    if (old.output !== now.output && !showsVolume() && !sameNews(now.output)) flash('output');
     else if ((old.volume !== now.volume || old.muted !== now.muted) && !showsVolume()) flash('vol', 1800);
     else if (old.caps !== now.caps) flash('caps', 1400);
     else if (old.charging !== now.charging && now.battery != null) flash('charge');
@@ -357,13 +362,13 @@ listen('downloaded', path => { keep(path); flash('downloaded', 7000, { paths: [p
 // A click elsewhere is someone working: it closes the island but does not eat a notice they may not have seen.
 listen('outside', () => {
   if (S.note && !S.exp && !RANK[S.note.k]) next();
-  close();
+  S.lost = true; close(); S.lost = false;
 });
 listen('pointer', over => {
   clearTimeout(away);
   if (S.note && !S.drop && !S.exp) arm(over ? 0 : 1600);
   if (!over) {
-    if (S.exp) away = setTimeout(() => { if (!typing()) close() }, 8000);
+    if (S.exp) away = setTimeout(() => { if (!typing() && !S.keys) close() }, 8000);
   }
 });
 T_.webview.getCurrentWebview().onDragDropEvent(({ payload: p }) => {
