@@ -1,11 +1,13 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod audio;
+mod bluetooth;
 mod claude;
 mod clips;
 mod files;
 mod mixer;
 mod shell;
+mod shortcut;
 mod system;
 
 use std::sync::{mpsc, Mutex};
@@ -91,16 +93,6 @@ fn autostart(app: AppHandle, set: Option<bool>) -> Result<bool, String> {
         None => {}
     }
     manager.is_enabled().map_err(|e| e.to_string())
-}
-
-/// Keyboard focus is off so the island never steals it, except while a text field is in use.
-#[tauri::command]
-fn focusable(window: WebviewWindow, on: bool) -> tauri::Result<()> {
-    window.set_focusable(on)?;
-    if on {
-        window.set_focus()?;
-    }
-    Ok(())
 }
 
 /// The page says what is on screen, so nothing is measured for nobody.
@@ -200,7 +192,7 @@ fn main() {
         .manage(Hit::default())
         .manage(Place::default())
         .invoke_handler(tauri::generate_handler![
-            hit, control, claude_refresh, place, autostart, quit, focusable, watching, shell::action,
+            hit, control, claude_refresh, place, autostart, quit, shortcut::focusable, shortcut::shortcut, watching, shell::action,
             shell::open_path, shell::reveal_path, shell::drag_out, shell::copy_text, shell::alarm,
             clips::copy_image, clips::pin_image, files::thumb, files::zip_files, files::share_files
         ])
@@ -214,6 +206,7 @@ fn main() {
             system::start(app.handle().clone(), rx);
             audio::start(app.handle().clone());
             app.manage(Usage(Mutex::new(claude::start(app.handle().clone()))));
+            app.manage(shortcut::start(app.handle().clone(), window.hwnd()?.0 as isize));
             watch_pointer(window);
 
             let exit = MenuItem::with_id(app, "exit", "Sair da Ilha", true, None::<&str>)?;

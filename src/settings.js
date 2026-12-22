@@ -1,6 +1,6 @@
 /* Settings: look, which notices appear, quiet hours and the order of the tabs. */
 
-const NOTICES = [['vol', 'Volume'], ['output', 'Saída de áudio'], ['caps', 'Caps Lock'], ['charge', 'Carregador ligado ou desligado'], ['battery', 'Bateria fraca'],
+const NOTICES = [['vol', 'Volume'], ['output', 'Saída de áudio'], ['caps', 'Caps Lock'], ['charge', 'Carregador ligado ou desligado'], ['battery', 'Bateria fraca'], ['bt', 'Bluetooth conectado'],
   ['downloaded', 'Download concluído'], ['limit', 'Limite do Claude'], ['rain', 'Chuva a caminho'], ['tdone', 'Fim do timer']];
 /* quiet hours hold back what arrives by itself; timers, a dying battery and your own actions still show */
 const QUIETED = new Set(['output', 'charge', 'downloaded', 'limit', 'rain']);
@@ -25,6 +25,7 @@ const SUB = {
 };
 H.set = () => SUB[S.sub]?.() ?? line('Posição', seg('pos', [['top', 'Topo'], ['bottom', 'Embaixo']])) + line('Monitor', seg('mon', [['main', 'Principal'], ['mouse', 'Onde está o mouse']])) + line('Tamanho', seg('size', [['.9', 'P'], ['1', 'M'], ['1.15', 'G']]))
   + line('Cor', seg('acc', [['#ff8a66', 'Coral'], ['#ffd166', 'Amarelo'], ['#6fd3c1', 'Turquesa'], ['#ffffff', 'Branco']]))
+  + shortcutRow()
   + into('notices', 'Avisos', cfg.quiet.on ? `silêncio ${hour(cfg.quiet.from)} às ${hour(cfg.quiet.to)}` : cfg.off.length ? `${NOTICES.length - cfg.off.length} de ${NOTICES.length}` : 'todos')
   + into('tabs', 'Ordem das abas', '')
   + toggle('Usar a cor da capa na música', cfg.cover, 'cover')
