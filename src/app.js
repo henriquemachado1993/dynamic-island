@@ -159,10 +159,6 @@ const H = {
     return usage.limits.map(l => `<div class="row limit"><div class="r"><span class="g">${esc(label(l.label))}</span><b>${l.percent}%</b></div><div class="track"><i style="width:${l.percent}%;background:${level(l.percent)}"></i></div>${l.reset ? `<small>${tr('usage.resets', { when: esc(l.reset) })}</small>` : ''}</div>`).join('')
       + `<button class="p flat" data-do="refresh">${tr('usage.refresh')}</button>`;
   },
-  sys: () => `<div class="card">${[['cpu', 'CPU'], ['ram', tr('system.memory')]].map(([k, l]) => `<div class="row"><span class="k">${l}</span><div class="track"><i data-w="${k}"></i></div><span style="width:44px;text-align:right">${T(k)}</span></div>`).join('')}${graphicsRows()}
-    <div class="row">${bt('cmd:mute', sys?.muted ? 'mute' : 'vol', tr('common.mute'), 'n sm')}${rng('vol', tr('common.volume'))}<span style="width:44px;text-align:right">${T('vol')}</span></div>
-    <div class="row">${I('out')}<span class="g">${esc(sys?.output || tr('sound.no_output'))}</span></div>
-    ${sys?.battery != null ? `<div class="row">${I('bolt')}<span class="g">${tr(sys.charging ? 'battery.name_charging' : 'battery.name')}</span>${T('bat')}</div>` : ''}`,
 };
 
 /* rendering: a new view cross-fades in while the island springs to its size */
@@ -336,7 +332,7 @@ isl.addEventListener('wheel', e => {
 }, { passive: true });
 
 // These already show the volume.
-const showsVolume = () => S.exp === 'mixer' || (S.exp === 'hub' && S.tab === 'sys');
+const showsVolume = () => S.exp === 'mixer' || (S.exp === 'hub' && S.tab === 'sys' && sysPageInView() === 'summary');
 /* warns once at 20% and once at 10%; the charger starts it over */
 let batteryWarned = 0;
 function watchBattery() {

@@ -61,13 +61,13 @@ test('a single screen needs no name beside its brightness', () => {
   assert.doesNotMatch(switchRows(), /class="who"/);
 });
 
-test('nothing is sent to the internet until asked, and only while the tab is open', () => {
-  const { A, TAB_SHOWN, asked, networkCard } = load(['network.js'], ['networkCard'], { fetch() { throw Error('sent') } });
-  networkCard(); TAB_SHOWN.sys(true);
+test('nothing is sent to the internet until asked, and only while its page is open', () => {
+  const { A, asked, networkCard, askPing } = load(['network.js'], ['networkCard', 'askPing'], { fetch() { throw Error('sent') } });
+  networkCard(); askPing(true);
   assert.deepEqual(asked.at(-1), ['ping_watch', { wanted: false }]);
   A.pingswitch();
   assert.deepEqual(asked.at(-1), ['ping_watch', { wanted: true }]);
-  TAB_SHOWN.sys(false);
+  askPing(false);
   assert.deepEqual(asked.at(-1), ['ping_watch', { wanted: false }]);
 });
 

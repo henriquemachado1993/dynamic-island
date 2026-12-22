@@ -183,6 +183,11 @@ button.row:hover,.row.file:hover{background:#ffffff26}.row .g{overflow:hidden;te
 .tog[aria-checked=true]{background:var(--acc)}.tog[aria-checked=true]::after{left:24px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.eq i{transform:scaleY(.5)!important}}
 .tabs svg.i{margin:auto;width:18px;height:18px}
+/* stays on top while its page scrolls */
+.sys-pages{position:sticky;top:0;z-index:1;background:#1c1c1c;box-shadow:0 0 0 8px var(--ground,#000)}.sys-pages button{flex:1}
+.pane>button.row.back{position:sticky;top:0;z-index:1;background:#262626;box-shadow:0 0 0 8px var(--ground,#000)}.pane>button.row.back:hover{background:#303030}
+.row.into small{display:block}.row[aria-expanded] svg.i{transition:rotate .2s}.row[aria-expanded=true] svg.i{rotate:90deg}
+.card.meters .k{width:92px}.card .row.alert{padding-block:6px}.card button.row.alert:hover{background:#ffffff14}.row.alert small{display:block}
 .field{width:100%;min-height:42px;border:0;border-radius:14px;background:#ffffff1c;color:#fff;font:inherit;padding:8px 14px;outline:none;user-select:text}
 .field:focus{background:#ffffff24;box-shadow:inset 0 0 0 1px #ffffff40;caret-color:var(--acc)}
 .wi svg.i{width:38px;height:38px;color:var(--acc)}

@@ -48,8 +48,6 @@ Object.assign(A, {
 /* ---------- system extras ---------- */
 const speed = n => n >= 1048576 ? oneDecimal(n / 1048576) + ' MB/s' : Math.round(n / 1024) + ' KB/s';
 values.net = () => `↓ ${speed(sys?.net_down ?? 0)}   ↑ ${speed(sys?.net_up ?? 0)}`;
-const sysBase = H.sys;
-H.sys = () => sysBase() + '</div>' + drivesCard() + networkCard() + portsCard() + devicesCard();
 
 /* ---------- typing: the island only takes keyboard focus while a field is in use ---------- */
 const typing = () => document.activeElement?.matches?.('[data-text]');

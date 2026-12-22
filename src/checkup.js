@@ -72,7 +72,9 @@ function checkSummary() {
   const missing = checks().filter(toSolve).length;
   return missing ? tr('check.to_solve', { n: missing }) : tr('check.all_good');
 }
-SUB.check = () => back(tr('check.title')) + (findings ? checks().map(checkRow).join('') + `<button class="p flat" data-do="recheck">${tr('check.again')}</button>` : `<div class="zone">${tr('check.checking')}</div>`);
+/* the page it was opened from, to go back to */
+let checkFrom = '';
+SUB.check = () => back(tr('check.title'), checkFrom) + (findings ? checks().map(checkRow).join('') + `<button class="p flat" data-do="recheck">${tr('check.again')}</button>` : `<div class="zone">${tr('check.checking')}</div>`);
 const checkupRow = () => `<button class="row" data-do="checkup"><span class="g">${tr('check.title')}</span><small class="${findings && checks().some(toSolve) ? 'warned' : ''}">${checkSummary()}</small>${I('more')}</button>`;
 
 async function lookAround() {
@@ -93,10 +95,10 @@ async function runHelper(helper, doing, command) {
   await lookAround();
 }
 Object.assign(A, {
-  checkup() { S.exp = 'hub'; S.tab = 'set'; A.sub('check'); S.confirming = ''; lookAround(); if (agentsOn() && !usage) askUsage() },
+  checkup() { S.exp = 'hub'; S.tab = 'set'; if (S.sub !== 'check') checkFrom = S.sub === 'general' ? 'general' : ''; A.sub('check'); S.confirming = ''; lookAround(); if (agentsOn() && !usage) askUsage() },
   recheck() { S.installFailed = ''; askAgain(); if (forecastOn()) loadWeather(); lookAround() },
   confirm(what) { S.confirming = what },
-  pickkeys() { S.sub = ''; if (!S.rec) A.record() },
+  pickkeys() { S.sub = 'general'; if (!S.rec) A.record() },
   install(helper) { runHelper(helper, 'installing', 'install_helper') },
   signin(helper) { runHelper(helper, 'signing_in', 'sign_in_helper') },
   helperpage(helper) { invoke('helper_page', { helper }) }

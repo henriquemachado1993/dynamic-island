@@ -9,13 +9,13 @@ const base = (heard, asked, answers) => ({
 });
 const site = { port: 3000, process: 7, name: 'node', kind: 'site', project: '<shop>', can_stop: true }, database = { port: 5432, process: 9, name: 'postgres', kind: 'database', project: '', can_stop: false };
 function loadPorts({ coder = true, answers = {} } = {}) {
-  const heard = {}, asked = [], known = { ...base(heard, asked, answers), TAB_SHOWN: { sys() {} }, codes: () => coder };
-  return { ...known, heard, asked, ...loadScripts(['ports.js'], known, ['portsCard']) };
+  const heard = {}, asked = [], known = { ...base(heard, asked, answers), codes: () => coder };
+  return { ...known, heard, asked, ...loadScripts(['ports.js'], known, ['portsCard', 'askPorts']) };
 }
 
-test('ports are read only for who writes code, while the tab is open', () => {
+test('ports are read only for who writes code, while their page is open', () => {
   const coder = loadPorts(), other = loadPorts({ coder: false });
-  coder.TAB_SHOWN.sys(true); coder.TAB_SHOWN.sys(false); other.TAB_SHOWN.sys(true);
+  coder.askPorts(true); coder.askPorts(false); other.askPorts(true);
   assert.deepEqual([...coder.asked, ...other.asked].map(([, given]) => given.wanted), [true, false, false]);
 });
 

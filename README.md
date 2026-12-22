@@ -24,20 +24,20 @@ The first time it opens, it asks how you will use it. **Everyday** leaves out ev
 - **Notes:** as many as you want, with search and pinning, written in Markdown. Buttons and shortcuts (Ctrl+B, Ctrl+I, Ctrl+E, Ctrl+K) do the formatting, lists go on by themselves, and tasks can be ticked while reading.
 - **Clipboard history:** up to 50 entries, images included, with search and pinning.
 - **Shelf:** up to 20 files, with thumbnails, selection, zip, the Windows share panel and drag out to other apps.
-- **System:** CPU, memory, graphics card (use, memory and temperature), every drive with its free space, network traffic, connected devices and, if you want, the answer time and a speed test of your internet. Who writes code also sees the ports in use by their own programs, such as `localhost:3000`, to open or end them.
+- **System:** short pages (summary, internet, devices and ports), opening with what needs attention. They show CPU, memory, graphics card (use, memory and temperature), every drive with its free space, network traffic, connected devices and, if you want, the answer time and a speed test of your internet. Who writes code also sees the ports in use by their own programs, such as `localhost:3000`, to open or end them.
 - **AI agents:** follow Claude Code, Codex and Copilot CLI at a glance: the last steps, the plan, the changed files, the branch with its commits not sent yet, its pull request when GitHub is on, and what is left of each plan's limit. Know when they end and answer Claude Code's permission requests. One click opens the whole conversation, with its formatting, the output of each step and the differences in each file.
 - **GitHub:** your open pull requests with their checks, the ones waiting for your review and your unread notifications. Get a notice when someone asks for your review, mentions you or when CI fails, and run failed GitHub Actions again. Checks in progress show on the closed island.
 - **Games and full screen:** what arrives while an app covers the screen is kept and told together afterwards, with how long you played. A reminder to take a break is optional. Nothing is read from the games. The Windows power plan can follow you: Ultimate Performance (or High performance) while playing, Power saver when nobody uses the computer, and Balanced otherwise. It is off until you turn it on, and Ultimate Performance can be unlocked there when Windows hides it.
-- **Settings:** pill or notch, six positions, monitor, size, smoothness of the continuous animations (30 Hz by default, up to the monitor's own rate), accent colour, keyboard shortcut, which notices appear, quiet hours, start with Windows and which tabs appear, in which order. A hidden tab also stops looking for news and showing notices.
+- **Settings:** five short categories (appearance, notices, tabs, games and power, general). They hold pill or notch, six positions, monitor, size, smoothness of the continuous animations (30 Hz by default, up to the monitor's own rate), accent colour, keyboard shortcut, which notices appear, quiet hours, start with Windows and which tabs appear, in which order. A hidden tab also stops looking for news and showing notices.
 - **Checkup** (in the settings): what each part in use needs, such as Windows permissions, Claude Code or the GitHub CLI, with a button to get what is missing.
 
 ![An urgent reminder on the island, the list of reminders and a note](docs/images/reminders.png)
 
-![A USB stick just connected, above the system tab: graphics card, drives, internet speed and connected devices](docs/images/system.png)
+![A USB stick just connected, and three pages of the system tab: the summary with what needs attention, the devices and the internet](docs/images/system.png)
 
 ![A rain notice above the weather tab, with the next hours and five days](docs/images/weather.png)
 
-![The question asked the first time, beside the settings](docs/images/settings.png)
+![The question asked the first time, the five categories of the settings and the appearance page](docs/images/settings.png)
 
 The island hides while a full screen app is running. An urgent reminder still rings.
 
@@ -66,7 +66,7 @@ The island hides while a full screen app is running. An urgent reminder still ri
 | Backspace | Go back |
 | Esc | Close and return to the app you were in |
 
-To quit, use the tray icon and choose **Sair do Dynamic Island**.
+To quit, use the tray icon and choose **Quit Dynamic Island**, or go to Settings, General.
 
 ## Install
 
@@ -99,7 +99,7 @@ To build the executable at `src-tauri\target\release\dynamic-island.exe`:
 npm run tauri build -- --no-bundle
 ```
 
-The version is set only in `package.json`. It appears at the end of the settings, in the tray and in the properties of the executable. To change it, for example to the next minor version:
+The version is set only in `package.json`. It appears at the end of the general settings, in the tray and in the properties of the executable. To change it, for example to the next minor version:
 
 ```powershell
 npm version minor --no-git-tag-version
@@ -176,7 +176,7 @@ These are the only cases where something leaves your computer:
 | Lyrics | [LRCLIB](https://lrclib.net) | Song title and artist |
 | Claude limits | Your own Claude Code CLI | Whatever the CLI sends; only if it is installed and the agents tab is shown |
 | GitHub | GitHub, through your own `gh` | The search for your pull requests and notifications, and what you press: run again or mark as read. Off until you turn it on |
-| Answer time (ping) | Cloudflare, at 1.1.1.1 | An empty ping every 3 seconds, only while the system tab is open. Off until you turn it on |
+| Answer time (ping) | Cloudflare, at 1.1.1.1 | An empty ping every 3 seconds, only while the internet page of the system tab is open. Off until you turn it on |
 | Speed test | [Cloudflare](https://speed.cloudflare.com) | Meaningless bytes, for about 17 seconds. Only when you press Measure |
 | Exchange rates | [Frankfurter](https://frankfurter.dev) | Nothing about you: the same table of rates everyone gets, at most twice a day. Only when you type a conversion of money |
 | Installing from the checkup | winget, from Microsoft | The name of the program to install; only when you confirm |

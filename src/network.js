@@ -71,7 +71,7 @@ async function testSpeed() {
     speedTest.phase = 'up'; draw();
     speedTest.up = await measure(upload, show('up'));
     speedTest.phase = 'done';
-    if (!(S.exp === 'hub' && S.tab === 'sys')) flash('speed', 9000, { down: speedTest.down, up: speedTest.up });
+    if (!(S.exp === 'hub' && S.tab === 'sys' && sysPage === 'net')) flash('speed', 9000, { down: speedTest.down, up: speedTest.up });
   } catch (reason) { console.error('speed test', reason); speedTest.phase = 'failed' }
   draw();
 }
@@ -91,5 +91,4 @@ Object.assign(A, {
   testspeed() { testSpeed() }
 });
 const trafficRow = () => `<div class="row">${I('plugs')}<span class="g">${tr('system.network')}</span><span class="num" data-t="net" style="white-space:pre"></span></div>`;
-const networkCard = () => `<div class="group-title">${tr('net.title')}</div><div class="card">${trafficRow()}${pingRow()}${speedRows()}</div>`;
-TAB_SHOWN.sys = askPing;
+const networkCard = () => `<div class="card">${trafficRow()}${pingRow()}${speedRows()}</div>`;
