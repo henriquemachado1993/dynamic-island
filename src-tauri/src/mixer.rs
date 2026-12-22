@@ -10,6 +10,9 @@ use windows::Win32::Media::Audio::{
 use windows::Win32::System::Com::CLSCTX_ALL;
 use windows::Win32::System::Threading::{OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION};
 
+/// Not an app: the page gives it a name in the user's language.
+const SYSTEM_SOUNDS: &str = "@windows";
+
 /// The mixer is on screen, the only place that shows these.
 pub static SHOWN: AtomicBool = AtomicBool::new(false);
 
@@ -38,6 +41,7 @@ pub fn friendly(name: &str) -> String {
     let short = name.strip_suffix(".exe").or_else(|| name.strip_suffix(".EXE")).unwrap_or(name);
     match short.to_lowercase().as_str() {
         "msedge" | "msedgewebview2" => "Edge".into(),
+        "msteams" | "ms-teams" => "Teams".into(),
         // Firefox signs its media session with a hash instead of a name.
         "308046b0af4a39cb" => "Firefox".into(),
         "vlc" => "VLC".into(),
@@ -59,7 +63,7 @@ unsafe fn sessions(devices: &IMMDeviceEnumerator) -> Result<Vec<(String, ISimple
                 continue;
             }
             let name = if session.IsSystemSoundsSession() == S_OK {
-                Some("Sons do Windows".to_string())
+                Some(SYSTEM_SOUNDS.to_string())
             } else {
                 session.GetProcessId().ok().and_then(|pid| process_name(pid))
             };

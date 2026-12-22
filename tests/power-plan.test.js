@@ -1,0 +1,52 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { loadScripts } = require('./load-scripts.js');
+
+function load(cfg = {}, answer = true) {
+  const heard = {}, asked = [], flashed = [];
+  const known = {
+    cfg: { power: true, poweraway: '10', ...cfg }, S: {}, A: {}, N: {}, RANK: {}, tr: String, I: String, line: (name, control) => name + control, toggle: String, seg: String, store() {}, draw() {}, next() {},
+    listen: (event, hear) => { heard[event] = hear }, invoke: async (command, given) => { asked.push([command, { ...given }]); return answer }, flash: kind => flashed.push(kind)
+  };
+  return { ...known, heard, asked, flashed, ...loadScripts(['power-plan.js'], known, ['powerRows', 'suggestUltimate', 'unlockUltimate']) };
+}
+const plans = (...available) => ({ plan: 'balanced', available });
+
+test('turning it on and off reaches Windows with the time chosen', () => {
+  const { A, asked } = load({ power: false });
+  A.powerswitch(); A.powerswitch();
+  assert.deepEqual(asked, [['power_switching', { on: true, awayMinutes: 10 }], ['power_switching', { on: false, awayMinutes: 10 }]]);
+});
+
+test('playing uses the strongest plan there is, and a hidden one is offered', () => {
+  const { heard, powerRows } = load();
+  heard.power(plans('high', 'balanced', 'saver'));
+  assert.match(powerRows(), /power\.while_playing<\/span><small>power\.high/);
+  assert.match(powerRows(), /data-do="unlockultimate"/);
+  heard.power(plans('ultimate', 'high', 'balanced', 'saver'));
+  assert.match(powerRows(), /power\.while_playing<\/span><small>power\.ultimate/);
+  assert.doesNotMatch(powerRows(), /unlockultimate/);
+});
+
+test('a computer with only the balanced plan promises nothing else', () => {
+  const { heard, powerRows } = load();
+  heard.power(plans('balanced'));
+  assert.match(powerRows(), /power\.while_playing<\/span><small class="in-use">power\.balanced/);
+  assert.doesNotMatch(powerRows(), /power\.while_away|power\.away_after/);
+});
+
+test('the suggestion comes once, and never to who has the plan or keeps this off', () => {
+  const without = load(); without.heard.power(plans('high', 'balanced'));
+  without.suggestUltimate(); without.suggestUltimate();
+  assert.deepEqual(without.flashed, ['powertip']);
+  const having = load(); having.heard.power(plans('ultimate')); having.suggestUltimate();
+  const off = load({ power: false }); off.heard.power(plans('high')); off.suggestUltimate();
+  assert.deepEqual([...having.flashed, ...off.flashed], []);
+});
+
+test('a refusal is said', async () => {
+  const { heard, powerRows, unlockUltimate } = load({}, false);
+  heard.power(plans('high', 'balanced'));
+  await unlockUltimate();
+  assert.match(powerRows(), /power\.unlock_failed/);
+});

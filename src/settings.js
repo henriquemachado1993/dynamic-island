@@ -1,39 +1,46 @@
-/* Settings: look, which notices appear, quiet hours and the order of the tabs. */
+/* Settings: look, which notices appear, and quiet hours. */
 
-const NOTICES = [['vol', 'Volume'], ['output', 'Saída de áudio'], ['caps', 'Caps Lock'], ['charge', 'Carregador ligado ou desligado'], ['battery', 'Bateria fraca'], ['bt', 'Bluetooth conectado'],
-  ['downloaded', 'Download concluído'], ['limit', 'Limite do Claude'], ['rain', 'Chuva a caminho'], ['tdone', 'Fim do timer']];
-/* quiet hours hold back what arrives by itself; timers, a dying battery and your own actions still show */
-const QUIETED = new Set(['output', 'charge', 'downloaded', 'limit', 'rain']);
-const hour = n => p2(n) + 'h';
+/* the name of each comes from the text 'notice.<key>' */
+const NOTICES = ['vol', 'output', 'caps', 'charge', 'battery', 'bt', 'plugged', 'unplugged', 'padlow', 'fulldrive', 'internet', 'restart', 'downloaded', 'limit', 'message', 'ask', 'attention', 'agentdone', 'review', 'cifailed', 'mention', 'rain', 'tdone', 'remind'];
+/* quiet hours hold back what arrives by itself; timers, reminders, a dying battery and your own actions still show */
+const QUIETED = new Set(['output', 'charge', 'downloaded', 'limit', 'rain', 'agentdone', 'message', 'review', 'cifailed', 'mention', 'fulldrive', 'internet', 'restart']);
+const hour = n => tr('hour', { n: p2(n) });
 function quietNow(h = new Date().getHours()) {
   const { on, from, to } = cfg.quiet;
   return on && (from < to ? h >= from && h < to : h >= from || h < to);
 }
 function allowed(k) { return !cfg.off.includes(k) && !(QUIETED.has(k) && quietNow()) }
 
-const orderedTabs = () => [...TABS].sort((a, b) => { const at = t => { const i = cfg.tabs.indexOf(t[0]); return i < 0 ? 99 : i }; return at(a) - at(b) });
-const step = (k, l, v) => `<div class="row"><span class="g">${l}</span>${bt(`quiet:${k},-1`, 'minus', 'Uma hora antes', 'n sm')}<b class="hour">${hour(v)}</b>${bt(`quiet:${k},1`, 'plus', 'Uma hora depois', 'n sm')}</div>`;
+const step = (k, l, v) => `<div class="row"><span class="g">${l}</span>${bt(`quiet:${k},-1`, 'minus', tr('settings.hour_earlier'), 'n sm')}<b class="hour">${hour(v)}</b>${bt(`quiet:${k},1`, 'plus', tr('settings.hour_later'), 'n sm')}</div>`;
 Object.assign(P, { minus: '<path d="M6 12h12"/>', plus: '<path d="M6 12h12M12 6v12"/>', up: '<path d="M6 14.500l6-6 6 6"/>', dn: '<path d="M6 9.500l6 6 6-6"/>', back: '<path d="M14.500 6l-6 6 6 6"/>', more: '<path d="M9.500 6l6 6-6 6"/>' });
 const back = title => `<button class="row" data-do="sub:">${I('back')}<b class="g">${title}</b></button>`;
 const into = (k, title, sub) => `<button class="row" data-do="sub:${k}"><span class="g">${title}</span><small>${sub}</small>${I('more')}</button>`;
 
 const SUB = {
-  notices: () => back('Avisos') + toggle('Silenciar em um horário', cfg.quiet.on, 'quieton')
-    + (cfg.quiet.on ? step('from', 'Das', cfg.quiet.from) + step('to', 'Até as', cfg.quiet.to) + '<div class="hint">Nesse horário só aparecem timer, bateria fraca, volume e Caps Lock.</div>' : '')
-    + NOTICES.map(([k, l]) => toggle(l, !cfg.off.includes(k), 'notice:' + k)).join(''),
-  tabs: () => back('Ordem das abas') + orderedTabs().map(([k, i, l], n, all) => `<div class="row">${I(i)}<span class="g">${l}</span>${bt(`move:${k},-1`, 'up', 'Subir', `n sm${n ? '' : ' none'}`)}${bt(`move:${k},1`, 'dn', 'Descer', `n sm${n < all.length - 1 ? '' : ' none'}`)}</div>`).join('')
+  notices: () => back(tr('settings.notices')) + toggle(tr('settings.quiet'), cfg.quiet.on, 'quieton')
+    + (cfg.quiet.on ? step('from', tr('settings.quiet_from'), cfg.quiet.from) + step('to', tr('settings.quiet_to'), cfg.quiet.to) + `<div class="hint">${tr('settings.quiet_hint')}</div>` : '')
+    + noticesInUse().map(k => toggle(tr('notice.' + k), !cfg.off.includes(k), 'notice:' + k)).join('')
+    + (tabOn('remind') ? toggle(tr('remind.sound'), cfg.remindsound, 'remindsound') : '')
 };
-H.set = () => SUB[S.sub]?.() ?? line('Posição', seg('pos', [['top', 'Topo'], ['bottom', 'Embaixo']])) + line('Monitor', seg('mon', [['main', 'Principal'], ['mouse', 'Onde está o mouse']])) + line('Tamanho', seg('size', [['.9', 'P'], ['1', 'M'], ['1.15', 'G']]))
-  + line('Cor', seg('acc', [['#ff8a66', 'Coral'], ['#ffd166', 'Amarelo'], ['#6fd3c1', 'Turquesa'], ['#ffffff', 'Branco']]))
+const noticeSummary = () => {
+  if (cfg.quiet.on) return tr('settings.quiet_summary', { from: hour(cfg.quiet.from), to: hour(cfg.quiet.to) });
+  const all = noticesInUse(), on = all.filter(k => !cfg.off.includes(k));
+  return on.length < all.length ? tr('settings.some_notices', { n: on.length, total: all.length }) : tr('settings.all_notices');
+};
+H.set = () => SUB[S.sub]?.() ?? checkupRow() + useRow() + languageRow() + shapeRow() + placeRow() + line(tr('settings.monitor'), seg('mon', [['main', tr('settings.main_monitor')], ['mouse', tr('settings.mouse_monitor')]])) + line(tr('settings.size'), seg('size', [['.9', tr('settings.small')], ['1', tr('settings.medium')], ['1.15', tr('settings.large')]])) + motionRow()
+  + line(tr('settings.color'), seg('acc', [['#ff8a66', tr('settings.coral')], ['#ffd166', tr('settings.yellow')], ['#6fd3c1', tr('settings.turquoise')], ['#ffffff', tr('settings.white')]]))
   + shortcutRow()
-  + into('notices', 'Avisos', cfg.quiet.on ? `silêncio ${hour(cfg.quiet.from)} às ${hour(cfg.quiet.to)}` : cfg.off.length ? `${NOTICES.length - cfg.off.length} de ${NOTICES.length}` : 'todos')
-  + into('tabs', 'Ordem das abas', '')
-  + toggle('Usar a cor da capa na música', cfg.cover, 'cover')
-  + toggle('Recolher quando não há nada ativo', cfg.hide, 'hide')
-  + toggle('Iniciar com o Windows', auto, 'auto')
-  + '<button class="row" data-do="quit"><span class="g">Sair da Ilha</span></button>';
+  + into('notices', tr('settings.notices'), noticeSummary())
+  + into('games', tr('game.title'), gamesSummary())
+  + into('tabs', tr('settings.tabs'), '')
+  + (tabOn('weather') ? toggle(tr('settings.forecast'), cfg.forecast, 'forecast') : '')
+  + toggle(tr('settings.cover_color'), cfg.cover, 'cover')
+  + toggle(tr('settings.collapse'), cfg.hide, 'hide')
+  + toggle(tr('settings.autostart'), auto, 'auto')
+  + `<button class="row" data-do="quit"><span class="g">${tr('settings.quit')}</span></button>`;
 Object.assign(A, {
-  sub(k) { S.sub = k },
+  // Each page starts at its top, not where the one before was.
+  sub(k) { const pane = view?.querySelector('.pane'); if (pane) pane.scrollTop = 0; S.sub = k },
   notice(k) { cfg.off = cfg.off.includes(k) ? cfg.off.filter(x => x !== k) : [...cfg.off, k]; store('cfg', cfg) },
   quieton() { cfg.quiet.on = !cfg.quiet.on; store('cfg', cfg) },
   quiet(a) {
@@ -43,12 +50,6 @@ Object.assign(A, {
     // The same hour twice would mean the whole day.
     if (cfg.quiet.from === cfg.quiet.to) cfg.quiet[k] = jump(cfg.quiet[k]);
     store('cfg', cfg);
-  },
-  move(a) {
-    const [k, n] = a.split(','), order = orderedTabs().map(t => t[0]), i = order.indexOf(k), j = i + +n;
-    if (j < 0 || j >= order.length) return;
-    [order[i], order[j]] = [order[j], order[i]];
-    cfg.tabs = order; store('cfg', cfg);
   },
   cover() { cfg.cover = !cfg.cover; store('cfg', cfg); paintTone() }
 });

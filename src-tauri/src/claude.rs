@@ -1,13 +1,16 @@
 //! Claude Code plan limits, read by asking the user's own CLI. No token is read or stored here.
 
-use std::os::windows::process::CommandExt;
+use crate::installed::find_program;
+use crate::polling;
+use crate::quiet_run::{run_quietly, Said};
 use std::path::PathBuf;
-use std::process::{Command, Stdio};
-use std::sync::mpsc::{self, RecvTimeoutError, Sender};
-use std::time::{Duration, Instant};
+use std::process::Command;
+use std::sync::mpsc::Sender;
+use std::time::Duration;
 use tauri::{AppHandle, Emitter};
 
-const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+const BETWEEN_READINGS: Duration = Duration::from_secs(900);
+const PATIENCE: Duration = Duration::from_secs(60);
 
 #[derive(Clone, serde::Serialize, Debug, PartialEq)]
 pub struct Limit {
@@ -23,13 +26,22 @@ pub struct Report {
     error: Option<&'static str>,
 }
 
-fn find_cli() -> Option<PathBuf> {
-    let home = PathBuf::from(std::env::var_os("USERPROFILE")?);
-    let mut places = vec![home.join(".local/bin/claude.exe")];
-    if let Some(path) = std::env::var_os("PATH") {
-        places.extend(std::env::split_paths(&path).flat_map(|d| [d.join("claude.exe"), d.join("claude.cmd")]));
+pub fn find_cli() -> Option<PathBuf> {
+    find_program(&["claude.exe", "claude.cmd"])
+}
+
+/// The CLI with these arguments, if it is installed.
+pub fn command(arguments: &[&str]) -> Option<Command> {
+    let mut command = Command::new(find_cli()?);
+    command.args(arguments).env(crate::agent_pipe::OWN_RUN, "1").current_dir(std::env::temp_dir());
+    // Started from inside a Claude session, the child must not act as part of it.
+    for (name, _) in std::env::vars_os() {
+        let n = name.to_string_lossy();
+        if (n.starts_with("CLAUDE") && n != "CLAUDE_CONFIG_DIR") || n.starts_with("ANTHROPIC") {
+            command.env_remove(&name);
+        }
     }
-    places.into_iter().find(|p| p.is_file())
+    Some(command)
 }
 
 /// Picks every "<label>: <n>% used · resets <when>" line, whatever the labels are.
@@ -49,34 +61,8 @@ fn parse(text: &str) -> Vec<Limit> {
 
 fn read() -> Report {
     let fail = |error| Report { limits: vec![], error: Some(error) };
-    let Some(cli) = find_cli() else { return fail("no_cli") };
-    let mut command = Command::new(cli);
-    command
-        .args(["-p", "/usage", "--no-session-persistence"])
-        .current_dir(std::env::temp_dir())
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .creation_flags(CREATE_NO_WINDOW);
-    // Started from inside a Claude session, the child must not act as part of it.
-    for (name, _) in std::env::vars_os() {
-        let n = name.to_string_lossy();
-        if (n.starts_with("CLAUDE") && n != "CLAUDE_CONFIG_DIR") || n.starts_with("ANTHROPIC") {
-            command.env_remove(&name);
-        }
-    }
-    let Ok(mut child) = command.spawn() else { return fail("failed") };
-    let started = Instant::now();
-    while matches!(child.try_wait(), Ok(None)) {
-        if started.elapsed() > Duration::from_secs(60) {
-            let _ = child.kill();
-            let _ = child.wait();
-            return fail("failed");
-        }
-        std::thread::sleep(Duration::from_millis(100));
-    }
-    let Ok(output) = child.wait_with_output() else { return fail("failed") };
-    let text = String::from_utf8_lossy(&output.stdout);
+    let Some(command) = command(&["-p", "/usage", "--no-session-persistence"]) else { return fail("no_cli") };
+    let Some(Said { out: text, .. }) = run_quietly(command, PATIENCE) else { return fail("failed") };
     let limits = parse(&text);
     if !limits.is_empty() {
         Report { limits, error: None }
@@ -87,17 +73,11 @@ fn read() -> Report {
     }
 }
 
-/// Starting the CLI is heavy, so it refreshes every fifteen minutes and when the island asks.
-pub fn start(app: AppHandle) -> Sender<()> {
-    let (tx, rx) = mpsc::channel();
-    std::thread::spawn(move || loop {
+/// Starting the CLI is heavy, so it refreshes every fifteen minutes and when the island asks: true asks, false stops.
+pub fn start(app: AppHandle) -> Sender<bool> {
+    polling::start(BETWEEN_READINGS, move || {
         let _ = app.emit("claude", read());
-        match rx.recv_timeout(Duration::from_secs(900)) {
-            Err(RecvTimeoutError::Disconnected) => return,
-            _ => while rx.try_recv().is_ok() {},
-        }
-    });
-    tx
+    })
 }
 
 #[cfg(test)]

@@ -1,0 +1,71 @@
+# Memory
+
+Decisions and findings that the code does not explain. Keep it short: one line each, remove what stops being true.
+
+## Decisions
+
+- WhatsApp and other chats: read and open only. Replying would need WhatsApp Web automation, refused for its risk to the account (2026-12-22).
+- Logos are the official files, never drawn. Brands missing from the open sets (Disney+, Globoplay) fall back to the browser's logo.
+- Weather is automatic, from the Windows location and never from the IP address, which would go to one more service. A picked city wins.
+- Lyrics, messages and the Claude Code hooks stay off until the user turns them on.
+- The default shortcut is Alt + Win + I: Ctrl + Alt + Space was already taken by another app.
+- An island is for a two second look: agents open as a small card, and the whole conversation stays behind a button (2026-12-22).
+- Codex and Copilot are followed by their files, without touching their settings. Answering their permissions was left for later, as were calendar, meetings and replies to messages.
+- The island is also for people who do not code: coding tools are optional, never shown as missing in everyday use, and anything new for coders goes in `CODER_TABS` (2026-12-22).
+- GitHub goes through the user's `gh`, off until turned on. Approving and merging stay out: too easy to click by mistake. The branch and pull request are on the agent's card since 2026-12-22.
+- Notes and reminders are kept through `collection()` (`records.js`), local for now. A cloud database was asked for later, only if the user sets it up: the local copy stays the main one, the cloud sends and receives through `changedSince` and `merge`. What only matters to one computer, such as which reminders it already announced, stays out of the records (2026-12-22).
+- Reminders: attention and urgent never leave the island by themselves, because missing one is worse than being bothered. Over a full screen app only the alarm sounds.
+- GitHub notices: a conversation is told once, because GitHub keeps the reason "mention" for every later comment. Nothing older than a day is news (2026-12-22).
+- Airplane mode and energy saver were left out by the user: Windows has no official way to switch them. Frames per second too: it needs a special permission (2026-12-22).
+- Ports in use lists only the user's own work (known runtimes, databases, and programs outside the installation folders): the rest is dozens of ports of Windows, Discord and Steam. Containers can be opened but not ended, because one program holds them all.
+- Exchange rates come as a whole table and never as one question, so the service does not learn what was converted.
+- Each screen has its own brightness slider: one for all changed the laptop and the monitor together, which the user did not want (2026-12-22).
+- The island stays on the top or bottom edge. The middle of the sides would need a vertical design.
+- Power plan: off by default, because it changes the whole computer. It acts only when a game or a pause begins or ends, so a plan picked by hand is respected. Outside games it is Balanced, as the user asked, and not the plan from before (2026-12-22).
+- Moving it is with the right button: swiping and holding with the left one already mean something else.
+- The app was called Ilha. Internal names keep it on purpose: changing the identifier `dev.ilha.app` would lose everyone's settings.
+
+## Left for later
+
+- An assistant that acts on the computer, not one that chats about everything (idea agreed on 2026-12-22, not started). In this order:
+  1. Commands without AI, in the same line as the sums on the Now tab: `timer 10 min coffee`, `remind me to pay the bill tomorrow 10am`, `note: ...`, `brightness 40`, `pause music`, `eject the stick`. `reminder-words.js` and `parseTimer` already read part of it.
+  2. AI only for what the commands do not understand, through the user's own Claude Code, off until turned on and showing what would be sent. It gets a closed list of actions, because messages and pages may carry hidden orders, and anything that turns off, deletes, ends or sends asks first.
+  3. Voice only while a shortcut is held. No wake word: the microphone would stay open.
+- Next meeting with a button to join (from a private calendar link), copying text from the screen, switching the audio output, automatic updates, and a backup file of notes, reminders and settings.
+
+## Windows findings
+
+- The microphone and camera record keeps apps that crashed "in use" forever, even after they are updated. Check that the program exists and is running (`device_user.rs`).
+- Notifications do not say which site a browser spoke for. Only the undocumented `wpndatabase.db` does (`notification_site.rs`).
+- Steam draws its own popups (windows titled `notificationtoasts_<id>_desktop`) and exposes no text to Windows. Reading it would take text recognition on the popup, so Steam was left out (2026-12-22).
+- Notification events only reach packaged apps, so messages are polled.
+- Only the thread that receives the shortcut may bring the window forward, and only at that moment (`shortcut.rs`).
+- Browsers report media as "Chrome". The site comes from window titles, then tab names and the address, read through UI Automation. Chrome marks a tab with sound in its name, in the browser's language: "Audio playing", "Reprodução de áudio" (`media_source.rs`).
+- Claude Code records edits made by shell commands too (`bashEditDiff`), next to those of its own tools (`structuredPatch`).
+- Copilot writes quotas outside the plan as zero of zero: not a limit reached (`limits.rs`).
+- AirPods do not give Windows the battery of each side or of the case.
+- `gh` ends with 4 when signed out, but with 1 and "HTTP 401" when the token stopped working.
+- An external hard disk says it is fixed, like the ones inside: what tells it apart is the USB bus (`drives.rs`).
+- After sleeping, the computer finds every USB device again. That is not news, nor is a screen turning back on (`hardware/mod.rs`).
+- Temperature of any graphics card comes from `D3DKMTQueryAdapterInfo`, as in the Task Manager. In a remote session the card is listed twice and only the first has counters (`gpu.rs`).
+- The Wi-Fi network's name comes from the connection profile: asking the card for it needs the location permission since Windows 11 24H2 (`radios.rs`).
+- The internet going away comes from `NetworkStatusChanged`, so nothing is sent to find out. Waking up also looks like losing it: the page waits 10 seconds and starts over when the clock jumped (`warnings.js`).
+- Windows has no function for the folder a program was started in: it is read from the process (`ports/owner.rs`).
+- Power plans are recognized by the number in `FriendlyName` (`powrprof.dll,-19` is Ultimate Performance): copies get a new id and the text changes with the language. Copying the hidden one needs no administrator (`power/plans.rs`).
+- A controller does not count as input in `GetLastInputInfo`: a game has to win over an untouched computer (`power/mod.rs`).
+- A DualSense on Bluetooth sends no battery until a program asks for its full mode. Asking would break games that read the simple one, so it is not done (`controllers.rs`).
+- The uninstaller calls `dynamic-island.exe --clean-up` (`clean_up.rs`), which only takes out what points to that same copy: the one being developed and the installed one can live side by side.
+
+## Performance
+
+- Drawing is what costs: a CSS animation without end redraws the transparent window at the screen's rate. An agent's logo turning took 14% of a core, and 4% in 30 steps a second, looking the same. A test refuses endless animations without `steps()`.
+- Each `gh` reading takes about 300 ms of CPU, more than the closed island in the same minute. That is why it is read every 3 minutes.
+- Measure with animations forced on: a remote session turns them off and draws about 30 times a second, which hides the cost (2026-12-22).
+- Most of the memory, about 100 MB, is WebView2 itself; the Rust side takes about 6 MB.
+
+## Testing
+
+- A test copy ended by force leaves its WebView2 holding the data folder for some seconds, and the next start fails with 0x800700AA.
+- To test beside the open app, build with another identifier: `npx tauri build --debug --no-bundle --config <file with {"identifier":"dev.ilha.teste"}>`. The agents' pipe is shared, so hook events may reach either one.
+- `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9333` opens the real page to scripts.
+- Never checked on real hardware: battery notices, Bluetooth connecting, camera in use, monitors with different scales, ejecting, controllers' battery, turning radios off, a game from start to end.

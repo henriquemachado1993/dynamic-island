@@ -113,11 +113,12 @@ fn put(zip: &mut ZipWriter<File>, path: &Path, name: &str) -> Result<()> {
     Ok(())
 }
 
-fn pack(paths: &[PathBuf]) -> Result<PathBuf> {
+/// `group` names the zip when it holds more than one file.
+fn pack(paths: &[PathBuf], group: &str) -> Result<PathBuf> {
     let first = paths.first().ok_or_else(|| Error::other("nothing to zip"))?;
     let folder = first.parent().ok_or_else(|| Error::other("no folder"))?;
     let stem = first.file_stem().unwrap_or_default().to_string_lossy();
-    let (target, file) = create(folder, if paths.len() == 1 { &stem } else { "Arquivos" })?;
+    let (target, file) = create(folder, if paths.len() == 1 { &stem } else { group })?;
     OWN.lock().unwrap().push(target.clone());
     let mut zip = ZipWriter::new(file);
     let mut used = std::collections::HashSet::new();
@@ -142,8 +143,8 @@ fn pack(paths: &[PathBuf]) -> Result<PathBuf> {
 }
 
 #[tauri::command]
-pub async fn zip_files(paths: Vec<PathBuf>) -> std::result::Result<PathBuf, String> {
-    tauri::async_runtime::spawn_blocking(move || pack(&paths)).await.map_err(|e| e.to_string())?.map_err(|e| e.to_string())
+pub async fn zip_files(paths: Vec<PathBuf>, group: String) -> std::result::Result<PathBuf, String> {
+    tauri::async_runtime::spawn_blocking(move || pack(&paths, &group)).await.map_err(|e| e.to_string())?.map_err(|e| e.to_string())
 }
 
 /* ---------- share ---------- */
@@ -166,7 +167,7 @@ fn open_share(window: HWND, items: Vec<AgileReference<IStorageItem>>, title: Str
 }
 
 #[tauri::command(async)]
-pub fn share_files(window: WebviewWindow, paths: Vec<PathBuf>) -> std::result::Result<(), String> {
+pub fn share_files(window: WebviewWindow, paths: Vec<PathBuf>, group: String) -> std::result::Result<(), String> {
     let items: Vec<AgileReference<IStorageItem>> = paths
         .iter()
         .filter_map(|path| {
@@ -184,7 +185,7 @@ pub fn share_files(window: WebviewWindow, paths: Vec<PathBuf>) -> std::result::R
     }
     let title = match paths.as_slice() {
         [one] => one.file_name().unwrap_or_default().to_string_lossy().into_owned(),
-        many => format!("{} arquivos", many.len()),
+        _ => group,
     };
     let handle = window.hwnd().map_err(|e| e.to_string())?.0 as isize;
     let (tx, rx) = std::sync::mpsc::channel();
@@ -209,7 +210,7 @@ mod tests {
         std::fs::write(root.join("pasta/Relatório.txt"), "dois").unwrap();
         std::fs::write(root.join("pasta/dentro/x.txt"), "três").unwrap();
         std::fs::write(root.join("Arquivos.zip"), "meu").unwrap();
-        let made = pack(&[root.join("Relatório.txt"), root.join("pasta/Relatório.txt"), root.join("pasta")]).unwrap();
+        let made = pack(&[root.join("Relatório.txt"), root.join("pasta/Relatório.txt"), root.join("pasta")], "Arquivos").unwrap();
         assert_eq!(made, root.join("Arquivos (2).zip"));
         assert_eq!(std::fs::read_to_string(root.join("Arquivos.zip")).unwrap(), "meu");
         let mut zip = zip::ZipArchive::new(File::open(&made).unwrap()).unwrap();
@@ -219,7 +220,7 @@ mod tests {
             assert_eq!(read, text);
         }
         drop(zip);
-        assert!(pack(&[root.join("sumiu.txt")]).is_err());
+        assert!(pack(&[root.join("sumiu.txt")], "").is_err());
         assert!(!root.join("sumiu.zip").exists());
         std::fs::remove_dir_all(root).unwrap();
     }

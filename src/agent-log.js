@@ -1,0 +1,56 @@
+/* What each agent's conversation holds, built entry by entry from what the native side reads. */
+
+const LOG_KEPT = 240;
+const agentSessions = new Map();
+function sessionOf(id, agent) {
+  if (!agentSessions.has(id)) agentSessions.set(id, { id, agent, project: '', folder: '', title: '', log: [], plan: [], asks: [], turn: 0, working: false, seenAt: 0 });
+  return agentSessions.get(id);
+}
+
+/* a plan comes whole, or as steps forward in the one already known */
+function changedPlan(plan, change) {
+  if (change.items) return change.items.map(({ content, status }) => ({ content, status }));
+  const next = plan.map(item => ({ ...item }));
+  const start = item => { if (item) item.status = 'in_progress' };
+  if (change.advance) {
+    next.filter(item => item.status === 'in_progress').forEach(item => item.status = 'completed');
+    start(next.find(item => item.status === 'pending'));
+  }
+  (change.done ?? []).forEach(number => { if (next[number - 1]) next[number - 1].status = 'completed' });
+  if (change.start) start(next[change.start - 1]);
+  return next;
+}
+const finishSteps = session => session.log.forEach(entry => { if (entry.state === 'run') entry.state = 'ok' });
+
+const ENTRY_KINDS = {
+  user(session, { text }) { session.turn++; finishSteps(session); session.log.push({ kind: 'user', text }) },
+  say(session, { text }) { session.log.push({ kind: 'say', text }) },
+  step(session, { call, tool, title, detail }) { session.log.push({ kind: 'step', call, tool, title, detail, state: 'run', output: '', files: [], turn: session.turn }) },
+  done(session, { call, ok, output, files }) {
+    const step = session.log.findLast(entry => entry.call === call);
+    if (step) Object.assign(step, { state: ok ? 'ok' : 'fail', output: output || step.output, files: [...step.files, ...files] });
+  },
+  plan(session, { change }) { session.plan = changedPlan(session.plan, change) },
+  title(session, { text }) { session.title = text },
+  folder(session, { path }) { session.folder = path; session.project = base(path) },
+  working(session, { on }) { session.working = on; if (!on) finishSteps(session) }
+};
+/* returns whether the agent finished just now */
+function takeNews({ agent, session: id, entries, first }) {
+  const session = sessionOf(id, agent), wasWorking = session.working;
+  if (first) Object.assign(session, { log: [], plan: [], turn: 0 });
+  for (const entry of entries) ENTRY_KINDS[entry.kind]?.(session, entry);
+  session.log = session.log.slice(-LOG_KEPT);
+  session.seenAt = Date.now();
+  return !first && wasWorking && !session.working;
+}
+
+/* the files changed since the user's last message, each with everything done to it */
+function changedFiles(session) {
+  const files = new Map();
+  for (const step of session.log) for (const file of step.turn === session.turn ? step.files ?? [] : []) {
+    const known = files.get(file.path) ?? { path: file.path, added: 0, removed: 0, lines: [] };
+    files.set(file.path, { path: file.path, added: known.added + file.added, removed: known.removed + file.removed, lines: [...known.lines, ...(known.lines.length ? ['...'] : []), ...file.lines] });
+  }
+  return [...files.values()];
+}

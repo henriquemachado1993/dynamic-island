@@ -59,6 +59,40 @@ pub fn alarm(on: bool) {
     }
 }
 
+/// One short sound, for a break while playing.
+#[tauri::command]
+pub fn chime() {
+    let folder = std::env::var("WINDIR").unwrap_or_else(|_| r"C:\Windows".into());
+    unsafe {
+        let _ = PlaySoundW(&HSTRING::from(format!(r"{folder}\Media\chimes.wav")), None, SND_FILENAME | SND_ASYNC);
+    }
+}
+
+/// Addresses come from this program, or were checked by `open_link`.
+pub fn open_site(address: &str) {
+    unsafe {
+        ShellExecuteW(None, w!("open"), &HSTRING::from(address), PCWSTR::null(), PCWSTR::null(), SW_SHOWNORMAL);
+    }
+}
+
+/// A link written in a note. Only web pages: anything else could start a program.
+#[tauri::command]
+pub fn open_link(address: String) {
+    if is_web_page(&address) {
+        open_site(&address);
+    }
+}
+
+fn is_web_page(address: &str) -> bool {
+    let site = address.strip_prefix("https://").or_else(|| address.strip_prefix("http://"));
+    site.is_some_and(|site| site.starts_with(|c: char| c.is_alphanumeric()) && !site.contains(|c: char| c.is_whitespace() || c.is_control() || c == '"'))
+}
+
+/// A page of the Windows settings, such as "privacy-location".
+pub fn open_settings(page: &str) {
+    open_site(&format!("ms-settings:{page}"));
+}
+
 /// Quick actions. Only these names are accepted.
 #[tauri::command]
 pub fn action(what: String) {
@@ -69,9 +103,24 @@ pub fn action(what: String) {
         }
         "screenshot" => w!("ms-screenclip:"),
         "calculator" => w!("calculator:"),
+        "storage" => w!("ms-settings:storagesense"),
         _ => return,
     };
     unsafe {
         ShellExecuteW(None, w!("open"), target, PCWSTR::null(), PCWSTR::null(), SW_SHOWNORMAL);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_web_page;
+
+    #[test]
+    fn a_note_opens_web_pages_and_nothing_else() {
+        assert!(is_web_page("https://github.com/a?b=c#d"));
+        assert!(is_web_page("http://localhost:3000"));
+        for address in ["file:///C:/Windows/notepad.exe", "C:\\Windows\\notepad.exe", "ms-settings:privacy", "https://", "https:// x", "javascript:alert(1)", "https://a\" b"] {
+            assert!(!is_web_page(address), "{address}");
+        }
     }
 }

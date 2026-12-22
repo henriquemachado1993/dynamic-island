@@ -41,9 +41,14 @@ listen('art', a => { art = a?.startsWith('data:image/') ? a : null; readTone(art
 
 /* ---------- lyrics (LRCLIB, only after the user turns them on) ---------- */
 let song = { key: '', lines: null, state: '' };
-let heardAt = Date.now(), heardPos = -1;
-function heard(m) { if (m && m.position !== heardPos) { heardPos = m.position; heardAt = Date.now() } }
-const songTime = () => sys?.media ? sys.media.position + (sys.media.playing ? Math.min(3, (Date.now() - heardAt) / 1000) : 0) : 0;
+/* the native side tells the position only when it jumps: in between, it is counted here */
+let heardAt = Date.now(), heardLast = '';
+function heard(m) { const now = m ? `${m.title} ${m.position} ${m.playing}` : ''; if (now !== heardLast) { heardLast = now; heardAt = Date.now() } }
+function songTime() {
+  const m = sys?.media;
+  if (!m) return 0;
+  return Math.min(m.duration || Infinity, m.position + (m.playing ? (Date.now() - heardAt) / 1000 : 0));
+}
 const parseLyrics = text => text.split('\n').flatMap(row => {
   const words = row.replace(/\[[^\]]*\]/g, '').trim();
   return [...row.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)].map(m => [+m[1] * 60 + +m[2], words]);
@@ -82,28 +87,31 @@ values.ly = offset => {
   return lines[i + +offset]?.[1] || (+offset ? '' : '♪');
 };
 setInterval(() => { if (view?.querySelector('.lyrics')) paint() }, 200);
-const lyrics = () => S.askLyrics ? '<div class="row" style="margin-top:12px"><span class="g wrap">Para buscar a letra, o título e o artista são enviados ao LRCLIB.</span><button class="p a" style="flex:none" data-do="lyricsok">Ativar</button></div>'
-  : !cfg.lyrics ? '' : song.state === 'ready' ? `<div class="lyrics"><p data-t="ly:-1"></p><p class="on" data-t="ly:0"></p><p data-t="ly:1"></p></div>`
-    : `<div class="hint" style="text-align:center;margin-top:10px">${{ none: 'Sem letra sincronizada para esta música.', error: 'Não consegui buscar a letra agora.' }[song.state] ?? 'Buscando a letra...'}</div>`;
+const lyrics = () => S.askLyrics ? `<div class="row"><span class="g wrap">${tr('music.lyrics_are_sent')}</span><button class="p a" style="flex:none" data-do="lyricsok">${tr('common.enable')}</button></div>`
+  : !cfg.lyrics ? '' : song.state === 'ready' ? `<div class="lyrics">${[-2, -1, 0, 1, 2].map(line => `<p${line ? '' : ' class="on"'} data-t="ly:${line}"></p>`).join('')}</div>`
+    : `<div class="hint" style="text-align:center">${{ none: tr('music.no_lyrics'), error: tr('music.lyrics_failed') }[song.state] ?? tr('music.lyrics_loading')}</div>`;
 
 /* ---------- the open player ---------- */
 V['x-music'] = () => {
   const m = sys?.media, many = sys?.players ?? [];
-  if (!m) return note(I('music'), 'Nada tocando', 'Dê play em qualquer app', bt('mixer', 'mixer', 'Volume por app', 'n') + hub(), 380);
-  return `<div class="x"><div class="r">${cover()}<div class="g"><b>${esc(m.title)}</b><small>${esc(m.artist)}</small></div>${eq()}${hub()}</div>
+  if (!m) return note(I('music'), tr('music.nothing'), tr('music.press_play'), bt('mixer', 'mixer', tr('mixer.title'), 'n') + hub(), 380);
+  const words = lyrics();
+  return `<div class="x${words ? ' halves' : ''}" style="--w:${words ? 760 : 400}px"><div><div class="r">${coverWithSource()}<div class="g"><b>${esc(m.title)}</b><small>${esc(m.artist)}</small></div>${eq()}${hub()}</div>
     ${many.length > 1 ? `<div class="seg players">${many.map((p, i) => `<button data-do="player:${i}" aria-pressed="${p.id === m.app}">${esc(p.name)}</button>`).join('')}</div>` : ''}
-    ${m.duration > 0 ? `<div class="r" style="margin:12px 0 4px"><small>${T('mt')}</small>${rng('seek', 'Posição da música', Math.round(m.duration), '--fc:var(--acc)')}<small>${T('ml')}</small></div>` : ''}
-    <div class="r" style="justify-content:center;margin-top:6px">${bt('lyrics', 'lyrics', 'Letra', cfg.lyrics ? 'lit' : 'n')}${bt('cmd:prev', 'prev', 'Anterior', 'n', 1)}${bt('cmd:toggle', m.playing ? 'pause' : 'play', m.playing ? 'Pausar' : 'Tocar', 'on', 1)}${bt('cmd:next', 'next', 'Próxima', 'n', 1)}${bt('mixer', 'mixer', 'Volume por app', 'n')}</div>
-    ${lyrics()}</div>`;
+    ${m.duration > 0 ? `<div class="r" style="margin:12px 0 4px"><small>${T('mt')}</small>${rng('seek', tr('music.position'), Math.round(m.duration), '--fc:var(--acc)')}<small>${T('ml')}</small></div>` : ''}
+    <div class="r" style="justify-content:center;margin-top:6px">${bt('lyrics', 'lyrics', tr('music.lyrics'), cfg.lyrics ? 'lit' : 'n')}${bt('cmd:prev', 'prev', tr('music.previous'), 'n', 1)}${bt('cmd:toggle', m.playing ? 'pause' : 'play', m.playing ? tr('common.pause') : tr('music.play'), 'on', 1)}${bt('cmd:next', 'next', tr('music.next'), 'n', 1)}${bt('mixer', 'mixer', tr('mixer.title'), 'n')}</div>
+    </div>${words ? `<div class="side">${words}</div>` : ''}</div>`;
 };
 
 /* ---------- volume of each app ---------- */
+/* Windows' own sounds are not an app */
+const soundName = name => name === '@windows' ? tr('mixer.windows') : esc(name);
 const appOf = name => sys?.apps?.find(a => a.name === name);
 ranges.mix = e => { const a = appOf(e.dataset.app); return !a || a.muted ? 0 : a.volume };
-values.mix = name => { const a = appOf(name); return !a ? '' : a.muted ? 'Mudo' : a.volume + '%' };
-V['x-mixer'] = () => `<div class="x" style="--w:420px"><div class="r"><b class="g">Volume por app</b>${hub()}</div><div class="pane list">
-  <div class="row">${bt('cmd:mute', sys?.muted ? 'mute' : 'vol', 'Silenciar tudo', 'n sm')}<span class="who">Geral</span>${rng('vol', 'Volume geral')}<span class="lvl">${T('vol')}</span></div>
-  ${(sys?.apps ?? []).map((a, i) => `<div class="row">${bt('appmute:' + i, a.muted ? 'mute' : 'vol', a.muted ? 'Ativar som' : 'Silenciar', 'n sm')}<span class="who">${esc(a.name)}</span><input type="range" min="0" max="100" data-in="mix" data-app="${esc(a.name)}" aria-label="Volume de ${esc(a.name)}"><span class="lvl">${T('mix:' + esc(a.name))}</span></div>`).join('') || '<div class="zone">Os apps com som aberto aparecem aqui</div>'}</div></div>`;
+values.mix = name => { const a = appOf(name); return !a ? '' : a.muted ? tr('common.muted') : a.volume + '%' };
+V['x-mixer'] = () => `<div class="x" style="--w:420px"><div class="r"><b class="g">${tr('mixer.title')}</b>${hub()}</div><div class="pane list">
+  <div class="row">${bt('cmd:mute', sys?.muted ? 'mute' : 'vol', tr('mixer.mute_all'), 'n sm')}<span class="who">${tr('mixer.everything')}</span>${rng('vol', tr('mixer.overall'))}<span class="lvl">${T('vol')}</span></div>
+  ${(sys?.apps ?? []).map((a, i) => `<div class="row">${bt('appmute:' + i, a.muted ? 'mute' : 'vol', a.muted ? tr('common.unmute') : tr('common.mute'), 'n sm')}<span class="who">${soundName(a.name)}</span><input type="range" min="0" max="100" data-in="mix" data-app="${esc(a.name)}" aria-label="${tr('mixer.of', { app: soundName(a.name) })}"><span class="lvl">${T('mix:' + esc(a.name))}</span></div>`).join('') || `<div class="zone">${tr('mixer.empty')}</div>`}</div></div>`;
 document.addEventListener('input', e => { if (e.target.dataset.in === 'mix') control('app_volume', [e.target.dataset.app, +e.target.value]) });
 
 Object.assign(A, {

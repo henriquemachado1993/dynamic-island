@@ -11,7 +11,7 @@ const shown = () => timerBy(S.tid) ?? front();
 
 const ROUNDS = 4;
 const span = s => s % 60 ? fmt(s) : s % 3600 ? `${s / 60} min` : `${s / 3600} h`;
-const nameOf = t => !t.pomo ? t.name || `Timer de ${span(t.base)}` : t.pomo.phase === 'work' ? `Foco ${t.pomo.round} de ${ROUNDS}` : t.pomo.phase === 'rest' ? 'Pausa' : 'Pausa longa';
+const nameOf = t => !t.pomo ? t.name || tr('timer.named', { length: span(t.base) }) : t.pomo.phase === 'work' ? tr('timer.focus', { round: t.pomo.round, rounds: ROUNDS }) : t.pomo.phase === 'rest' ? tr('timer.rest') : tr('timer.long_rest');
 
 let lastId = 0;
 function addTimer(seconds, name = '', pomo = null, id = 0) {
@@ -33,9 +33,9 @@ function parseTimer(text) {
   const number = s => parseFloat(s.replace(',', '.'));
   const forms = [
     [/(?:^|\s)(\d+):(\d{2})(?::(\d{2}))?(?=\s|$)/, m => m[3] ? +m[1] * 3600 + +m[2] * 60 + +m[3] : +m[1] * 60 + +m[2]],
-    [/(?:^|\s)(\d+(?:[.,]\d+)?)\s*h(?:oras?)?\s*(?:(\d+)\s*(?:m(?:in(?:utos?)?)?)?)?(?=\s|$)/i, m => number(m[1]) * 3600 + +(m[2] ?? 0) * 60],
-    [/(?:^|\s)(\d+(?:[.,]\d+)?)\s*s(?:eg(?:undos?)?)?(?=\s|$)/i, m => number(m[1])],
-    [/(?:^|\s)(\d+(?:[.,]\d+)?)\s*(?:m(?:in(?:utos?)?)?)?(?=\s|$)/i, m => number(m[1]) * 60]
+    [/(?:^|\s)(\d+(?:[.,]\d+)?)\s*h(?:oras?|ours?|rs?)?\s*(?:(\d+)\s*(?:m(?:in(?:utos?|utes?|s)?)?)?)?(?=\s|$)/i, m => number(m[1]) * 3600 + +(m[2] ?? 0) * 60],
+    [/(?:^|\s)(\d+(?:[.,]\d+)?)\s*s(?:eg(?:undos?)?|ec(?:onds?|s)?)?(?=\s|$)/i, m => number(m[1])],
+    [/(?:^|\s)(\d+(?:[.,]\d+)?)\s*(?:m(?:in(?:utos?|utes?|s)?)?)?(?=\s|$)/i, m => number(m[1]) * 60]
   ];
   for (const [form, seconds] of forms) {
     const m = text.match(form);
@@ -56,11 +56,15 @@ function expire() {
     saveTimers();
     if (!started && S.exp === 'timer' && !timers.length) S.exp = null;
     flash('tdone', 12000, t.pomo
-      ? { title: `${nameOf(t)}: terminou`, sub: started ? `Começou: ${nameOf(started)}, ${span(started.base)}` : t.pomo.phase === 'long' ? 'Ciclo completo' : '', again: started ? null : t }
-      : { title: 'Tempo esgotado', sub: nameOf(t), again: t });
+      ? { title: tr('timer.finished', { name: nameOf(t) }), sub: started ? tr('timer.started', { name: nameOf(started), length: span(started.base) }) : t.pomo.phase === 'long' ? tr('timer.cycle_done') : '', again: started ? null : t }
+      : { title: tr('timer.time_up'), sub: nameOf(t), again: t });
   }
 }
-setInterval(() => { expire(); draw() }, 500);
+/* closed and with nothing counting, only the clock can change */
+const TICK_MS = 500, QUIET_TICKS = 4;
+let ticks = 0;
+const isCounting = () => timers.length > 0 || !!watch?.start || !!S.exp || !!S.note;
+setInterval(() => { if (isCounting() || ++ticks % QUIET_TICKS === 0) { expire(); draw() } }, TICK_MS);
 
 let watch = load('watch', null);
 const watchTime = () => !watch ? 0 : (watch.acc + (watch.start ? Date.now() - watch.start : 0)) / 1000;
@@ -69,30 +73,30 @@ const saveWatch = () => store('watch', watch);
 values.tl = id => { const t = timerBy(id); return t ? fmt(Math.ceil(leftOf(t))) : '' };
 values.sw = () => fmt(watchTime());
 rings.timer = id => { const t = timerBy(id); return t ? leftOf(t) / t.all : 0 };
-N.tdone = d => [I('timer'), esc(d.title), esc(d.sub), d.again ? '<button class="p" style="flex:none" data-do="again">Repetir</button>' : '', 380];
+N.tdone = d => [I('timer'), esc(d.title), esc(d.sub), d.again ? `<button class="p" style="flex:none" data-do="again">${tr('timer.repeat')}</button>` : '', 380];
 V['c-timer'] = () => { const t = front(); return C(`${ring(t.id)}<span class="sp"></span><span style="color:var(--acc)">${T('tl:' + t.id)}</span>`) };
-summary.timer = () => { const t = front(); return [ring(t.id), esc(nameOf(t)) + (timers.length > 1 ? ` e mais ${timers.length - 1}` : ''), T('tl:' + t.id)] };
-const timerRow = t => `<div class="row">${ring(t.id)}<button class="g txt" data-do="tshow:${t.id}">${esc(nameOf(t))}</button><b>${T('tl:' + t.id)}</b>${bt('tpause:' + t.id, t.end ? 'pause' : 'play', t.end ? 'Pausar' : 'Continuar', 'n sm', 1)}${bt('tstop:' + t.id, 'x', 'Encerrar', 'n sm')}</div>`;
+summary.timer = () => { const t = front(); return [ring(t.id), esc(timers.length > 1 ? tr('timer.and_more', { name: nameOf(t), n: timers.length - 1 }) : nameOf(t)), T('tl:' + t.id)] };
+const timerRow = t => `<div class="row">${ring(t.id)}<button class="g txt" data-do="tshow:${t.id}">${esc(nameOf(t))}</button><b>${T('tl:' + t.id)}</b>${bt('tpause:' + t.id, t.end ? 'pause' : 'play', t.end ? tr('common.pause') : tr('common.resume'), 'n sm', 1)}${bt('tstop:' + t.id, 'x', tr('timer.end'), 'n sm')}</div>`;
 V['x-timer'] = () => {
   const t = shown();
   if (!t) return V['x-hub']();
   const others = timers.filter(x => x !== t);
   return `<div class="x" style="--w:${t.pomo ? 430 : 380}px"><div class="r">${ring(t.id, 1)}<div class="g"><small>${esc(nameOf(t))}</small><span class="big">${T('tl:' + t.id)}</span></div>${hub()}</div>
-    <div class="r" style="margin-top:16px;gap:8px"><button class="p a" data-do="tpause:${t.id}">${t.end ? 'Pausar' : 'Continuar'}</button><button class="p" data-do="tmore:${t.id}">+5 min</button>${t.pomo ? `<button class="p" data-do="tskip:${t.id}">Pular</button>` : ''}<button class="p" data-do="tstop:${t.id}">Encerrar</button></div>
+    <div class="r" style="margin-top:16px;gap:8px"><button class="p a" data-do="tpause:${t.id}">${t.end ? tr('common.pause') : tr('common.resume')}</button><button class="p" data-do="tmore:${t.id}">+5 min</button>${t.pomo ? `<button class="p" data-do="tskip:${t.id}">${tr('timer.skip')}</button>` : ''}<button class="p" data-do="tstop:${t.id}">${tr('timer.end')}</button></div>
     ${others.length ? `<div class="pane list">${others.map(timerRow).join('')}</div>` : ''}</div>`;
 };
 V['c-watch'] = () => C(`${I('timer')}<span class="sp"></span><span style="color:var(--acc)">${T('sw')}</span>`);
-V['x-watch'] = () => watch ? `<div class="x" style="--w:360px"><div class="r"><div class="g"><small>Cronômetro</small><span class="big">${T('sw')}</span></div>${hub()}</div><div class="r" style="margin-top:16px;gap:8px"><button class="p a" data-do="swtoggle">${watch.start ? 'Pausar' : 'Continuar'}</button><button class="p" data-do="swstop">Zerar</button></div></div>` : V['x-hub']();
-summary.watch = () => [I('timer'), 'Cronômetro', T('sw')];
+V['x-watch'] = () => watch ? `<div class="x" style="--w:360px"><div class="r"><div class="g"><small>${tr('timer.stopwatch')}</small><span class="big">${T('sw')}</span></div>${hub()}</div><div class="r" style="margin-top:16px;gap:8px"><button class="p a" data-do="swtoggle">${watch.start ? tr('common.pause') : tr('common.resume')}</button><button class="p" data-do="swstop">${tr('timer.reset')}</button></div></div>` : V['x-hub']();
+summary.watch = () => [I('timer'), tr('timer.stopwatch'), T('sw')];
 
 let badTimer = '';
-H.focus = () => `<input class="field" data-text="timer" placeholder="Novo timer: 10, 1:30 ou 45 min bolo, e Enter" value="${esc(badTimer)}" autocomplete="off" aria-label="Novo timer">
-  ${badTimer ? '<div class="hint">Não entendi o tempo. Tente 10, 1:30, 45s ou 1h20, até 24 horas.</div>' : ''}
-  <div class="row">${I('timer')}<span class="g">Minutos</span><div class="seg">${[1, 5, 15, 25, 50].map(m => `<button data-do="timer:${m}">${m}</button>`).join('')}</div></div>
+H.focus = () => `<input class="field" data-text="timer" placeholder="${tr('timer.placeholder')}" value="${esc(badTimer)}" autocomplete="off" aria-label="${tr('timer.new')}">
+  ${badTimer ? `<div class="hint">${tr('timer.not_understood')}</div>` : ''}
+  <div class="row">${I('timer')}<span class="g">${tr('timer.minutes')}</span><div class="seg">${[1, 5, 15, 25, 50].map(m => `<button data-do="timer:${m}">${m}</button>`).join('')}</div></div>
   ${timers.map(timerRow).join('')}
-  <div class="row"><span class="g">Pomodoro, ${ROUNDS} rodadas</span><div class="seg"><button data-do="pomo:25,5">25 + 5</button><button data-do="pomo:50,10">50 + 10</button></div></div>
-  <div class="row">${I('timer')}<span class="g">Cronômetro</span>${watch ? `<b>${T('sw')}</b><button class="p" style="flex:none" data-do="swtoggle">${watch.start ? 'Pausar' : 'Continuar'}</button><button class="p" style="flex:none" data-do="swstop">Zerar</button>` : '<button class="p" style="flex:none" data-do="swtoggle">Iniciar</button>'}</div>
-  ${toggle('Tocar som quando o timer terminar', cfg.sound, 'sound')}`;
+  <div class="row"><span class="g">${tr('timer.pomodoro', { rounds: ROUNDS })}</span><div class="seg"><button data-do="pomo:25,5">25 + 5</button><button data-do="pomo:50,10">50 + 10</button></div></div>
+  <div class="row">${I('timer')}<span class="g">${tr('timer.stopwatch')}</span>${watch ? `<b>${T('sw')}</b><button class="p" style="flex:none" data-do="swtoggle">${watch.start ? tr('common.pause') : tr('common.resume')}</button><button class="p" style="flex:none" data-do="swstop">${tr('timer.reset')}</button>` : `<button class="p" style="flex:none" data-do="swtoggle">${tr('timer.start')}</button>`}</div>
+  ${toggle(tr('timer.sound'), cfg.sound, 'sound')}`;
 
 document.addEventListener('keydown', e => {
   if (e.key !== 'Enter' || e.target.dataset.text !== 'timer' || !e.target.value.trim()) return;

@@ -1,5 +1,6 @@
 //! One thread owns every Windows handle: it polls the system and runs the island's commands.
 
+use crate::device_user::{user_of, DeviceUser};
 use base64::Engine;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
@@ -24,14 +25,11 @@ use windows::Win32::System::Power::{
     GetSystemPowerStatus, SetThreadExecutionState, ES_CONTINUOUS, ES_DISPLAY_REQUIRED, ES_SYSTEM_REQUIRED, SYSTEM_POWER_STATUS,
 };
 use windows::Win32::NetworkManagement::IpHelper::{FreeMibTable, GetIfTable2, MIB_IF_TABLE2};
-use windows::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
 use windows::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
 use windows::Win32::System::Threading::GetSystemTimes;
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VK_CAPITAL};
-use winreg::enums::HKEY_CURRENT_USER;
-use winreg::RegKey;
 
-/// The system tab is on screen, the only place that shows CPU, memory, network and disk.
+/// The system tab is on screen, the only place that shows CPU, memory and network.
 pub static STATS: AtomicBool = AtomicBool::new(false);
 
 #[derive(serde::Deserialize, Debug)]
@@ -55,7 +53,7 @@ pub enum Cmd {
 }
 
 #[derive(Clone, serde::Serialize, Default)]
-struct Media { app: String, title: String, artist: String, playing: bool, position: f64, duration: f64 }
+struct Media { app: String, source: &'static str, title: String, artist: String, playing: bool, position: f64, duration: f64 }
 
 #[derive(Clone, serde::Serialize)]
 struct Player { id: String, name: String, playing: bool }
@@ -74,15 +72,13 @@ struct Snapshot {
     caps: bool,
     cpu: u32,
     ram: u32,
-    mic_app: Option<String>,
+    mic_app: Option<DeviceUser>,
     mic_muted: bool,
-    cam_app: Option<String>,
+    cam_app: Option<DeviceUser>,
     bluetooth: Vec<crate::bluetooth::Device>,
     downloading: Vec<(String, u64)>,
     net_down: u64,
     net_up: u64,
-    disk_free: u64,
-    disk_total: u64,
 }
 
 fn endpoint(devices: &IMMDeviceEnumerator, flow: EDataFlow) -> Result<(IMMDevice, IAudioEndpointVolume)> {
@@ -164,6 +160,7 @@ fn read_media(s: &Session) -> Result<Media> {
     }
     Ok(Media {
         app: s.SourceAppUserModelId()?.to_string(),
+        source: "",
         title: props.Title()?.to_string(),
         artist: props.Artist()?.to_string(),
         playing,
@@ -217,28 +214,6 @@ fn run(cmd: Cmd, devices: &IMMDeviceEnumerator) -> Result<()> {
         }
     }
     Ok(())
-}
-
-/// Which app holds the "microphone" or the "webcam", as Windows records it for its own privacy indicator.
-fn user_of(device: &str) -> Option<String> {
-    const ROOT: &str = r"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore";
-    let root = RegKey::predef(HKEY_CURRENT_USER).open_subkey(ROOT).ok()?.open_subkey(device).ok()?;
-    let unpackaged = root.open_subkey("NonPackaged").ok();
-    for key in [Some(&root), unpackaged.as_ref()].into_iter().flatten() {
-        for name in key.enum_keys().flatten() {
-            let Ok(app) = key.open_subkey(&name) else { continue };
-            let start: u64 = app.get_value("LastUsedTimeStart").unwrap_or(0);
-            let stop: u64 = app.get_value("LastUsedTimeStop").unwrap_or(1);
-            if start > 0 && stop == 0 {
-                // "C:#Program Files#App#app.exe" or "Vendor.App_hash"
-                let last = name.rsplit('#').next().unwrap_or(&name);
-                let short = last.split('_').next().unwrap_or(last).trim_end_matches(".exe");
-                let short = if name.contains('#') { short } else { short.rsplit('.').next().unwrap_or(short) };
-                return Some(short.to_string());
-            }
-        }
-    }
-    None
 }
 
 fn clipboard_is_private() -> bool {
@@ -305,6 +280,25 @@ fn ticks(t: FILETIME) -> u64 {
     (t.dwHighDateTime as u64) << 32 | t.dwLowDateTime as u64
 }
 
+/// How far the song may be from where the page counts it to be, in seconds.
+const POSITION_SLACK: f64 = 1.5;
+
+/// A song moving on by itself is not a change: the page counts the seconds.
+fn without_position(snap: &Snapshot) -> String {
+    let mut still = snap.clone();
+    if let Some(media) = still.media.as_mut() {
+        media.position = 0.0;
+    }
+    serde_json::to_string(&still).unwrap_or_default()
+}
+
+/// `told` is the last position the page heard, and when.
+fn has_jumped(told: Option<(f64, Instant)>, media: &Option<Media>) -> bool {
+    let (Some((position, when)), Some(media)) = (told, media) else { return false };
+    let expected = position + if media.playing { when.elapsed().as_secs_f64() } else { 0.0 };
+    media.duration > 0.0 && (media.position - expected.min(media.duration)).abs() > POSITION_SLACK
+}
+
 pub fn start(app: AppHandle, commands: Receiver<Cmd>) {
     std::thread::spawn(move || unsafe {
         let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
@@ -313,6 +307,9 @@ pub fn start(app: AppHandle, commands: Receiver<Cmd>) {
         let mut known: HashSet<PathBuf> = list(&downloads).into_keys().collect();
         let mut clip_seq = GetClipboardSequenceNumber();
         let mut art_key = String::new();
+        let mut sources = crate::media_source::SourceFinder::default();
+        let mut source = "";
+        let mut source_reads = 0;
         let mut art = None::<String>;
         let mut art_tries = 0;
         let mut cpu_last = (0u64, 0u64);
@@ -321,11 +318,11 @@ pub fn start(app: AppHandle, commands: Receiver<Cmd>) {
         let mut output = None::<(String, IAudioEndpointVolume)>;
         let mut media_at = Instant::now() - Duration::from_secs(5);
         let mut last_sent = String::new();
+        let mut told = None;
         let mut slow = Instant::now() - Duration::from_secs(5);
-        let mut fast = slow;
 
         loop {
-            match commands.recv_timeout(Duration::from_millis(100)) {
+            match commands.recv_timeout(Duration::from_millis(200)) {
                 Ok(cmd) => {
                     // What the command changes is read right away instead of on its turn.
                     let past = Instant::now() - Duration::from_secs(5);
@@ -339,7 +336,6 @@ pub fn start(app: AppHandle, commands: Receiver<Cmd>) {
                         art_key.clear();
                         last_sent.clear();
                     }
-                    fast = past;
                     if let Err(e) = run(cmd, &devices) {
                         eprintln!("command failed: {e}");
                     }
@@ -347,11 +343,6 @@ pub fn start(app: AppHandle, commands: Receiver<Cmd>) {
                 Err(RecvTimeoutError::Disconnected) => return,
                 Err(RecvTimeoutError::Timeout) => {}
             }
-            if fast.elapsed() < Duration::from_millis(200) {
-                continue;
-            }
-            fast = Instant::now();
-
             if let Ok((device, id)) = crate::audio::default_output(&devices) {
                 if output.as_ref().map(|o| &o.0) != Some(&id) {
                     snap.output = device_name(&device).unwrap_or_default();
@@ -378,7 +369,16 @@ pub fn start(app: AppHandle, commands: Receiver<Cmd>) {
                     art_key = key;
                     art = None;
                     art_tries = 0;
+                    source_reads = 0;
                     let _ = app.emit("art", &art);
+                }
+                if let Some(media) = snap.media.as_mut() {
+                    // A page renames its window a moment after the song changes.
+                    if source_reads < 8 {
+                        source_reads += 1;
+                        source = sources.find(&media.app, &media.title, &media.artist);
+                    }
+                    media.source = source;
                 }
                 // The cover often arrives a moment after the title.
                 if art.is_none() && art_tries < 12 && snap.media.is_some() {
@@ -435,10 +435,6 @@ pub fn start(app: AppHandle, commands: Receiver<Cmd>) {
                         snap.net_up = (net.1.saturating_sub(before.1) as f64 / seconds) as u64;
                     }
                     net_last = Some((net, Instant::now()));
-                    let (mut free, mut size) = (0u64, 0u64);
-                    if GetDiskFreeSpaceExW(w!("C:\\"), None, Some(&mut size), Some(&mut free)).is_ok() {
-                        (snap.disk_free, snap.disk_total) = (free, size);
-                    }
                 } else {
                     net_last = None;
                 }
@@ -461,9 +457,10 @@ pub fn start(app: AppHandle, commands: Receiver<Cmd>) {
                 known = filled;
             }
             // The page redraws on every message, so it only hears about changes.
-            let json = serde_json::to_string(&snap).unwrap_or_default();
-            if json != last_sent {
+            let json = without_position(&snap);
+            if json != last_sent || has_jumped(told, &snap.media) {
                 last_sent = json;
+                told = snap.media.as_ref().map(|media| (media.position, Instant::now()));
                 let _ = app.emit("state", &snap);
             }
         }
@@ -486,6 +483,19 @@ mod tests {
         ] {
             assert_eq!(player_name(id), name);
         }
+    }
+
+    #[test]
+    fn a_song_moving_on_is_not_told_but_a_jump_is() {
+        let at = |position, playing| Some(Media { title: "Song".into(), position, playing, duration: 200.0, ..Default::default() });
+        let snap = |position| Snapshot { media: at(position, true), ..Default::default() };
+        assert_eq!(without_position(&snap(10.0)), without_position(&snap(11.0)));
+        let ten_seconds_ago = Instant::now() - Duration::from_secs(10);
+        assert!(!has_jumped(Some((30.0, ten_seconds_ago)), &at(40.2, true)));
+        assert!(has_jumped(Some((30.0, ten_seconds_ago)), &at(90.0, true)));
+        assert!(!has_jumped(Some((30.0, ten_seconds_ago)), &at(30.0, false)));
+        assert!(!has_jumped(Some((195.0, ten_seconds_ago)), &at(200.0, true)));
+        assert!(!has_jumped(None, &at(5.0, true)));
     }
 
     #[test]

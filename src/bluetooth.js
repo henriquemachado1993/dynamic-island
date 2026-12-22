@@ -8,13 +8,19 @@ Object.assign(P, {
   phone: '<rect x="7" y="3" width="10" height="18" rx="2.500"/><path d="M11 18h2"/>',
   bt: '<path d="M7 7.500l10 9L12 21V3l5 4.500-10 9"/>'
 });
-const KINDS = { headphones: ['out', 'Fone conectado'], speaker: ['speaker', 'Caixa de som conectada'], keyboard: ['keyboard', 'Teclado conectado'], mouse: ['mouse', 'Mouse conectado'], gamepad: ['gamepad', 'Controle conectado'], phone: ['phone', 'Celular conectado'], other: ['bt', 'Bluetooth conectado'] };
+const KIND_SYMBOLS = { headphones: 'out', speaker: 'speaker', keyboard: 'keyboard', mouse: 'mouse', gamepad: 'gamepad', phone: 'phone', other: 'bt' };
 const charge = n => n == null ? '' : `<span class="btl" style="--acc:${n <= 20 ? '#ff5a4d' : '#32d74b'}"><svg class="ring" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="10" stroke-dasharray="62.8" style="stroke-dashoffset:${62.8 * (1 - n / 100)}"/></svg>${n}%</span>`;
 
 const joined = {};
 /* The battery often arrives a few seconds after the connection, so the notice reads the live device. */
-N.bt = d => { const now = sys?.bluetooth.find(b => b.id === d.id) ?? d, [icon, what] = KINDS[now.kind]; return [I(icon), esc(now.name), what, charge(now.battery), 380] };
+N.bt = d => { const now = sys?.bluetooth.find(b => b.id === d.id) ?? d; return [I(KIND_SYMBOLS[now.kind]), esc(now.name), tr('bluetooth.' + now.kind), charge(now.battery), 380] };
+/* a weak signal comes back by itself: gone is gone for a while */
+const GONE_AFTER_MS = 8000;
+function tellGone(device) {
+  if (!sys.bluetooth.some(({ id }) => id === device.id)) flash('unplugged', 4000, { devices: [device] });
+}
 function watchBluetooth(old, now) {
+  for (const device of old) if (!now.some(({ id }) => id === device.id)) setTimeout(tellGone, GONE_AFTER_MS, device);
   for (const d of now) {
     if (old.some(o => o.id === d.id)) continue;
     // A weak signal drops and returns: that is not a new connection.
@@ -24,4 +30,4 @@ function watchBluetooth(old, now) {
 }
 /* The sound moving to something that just connected is the same news twice. */
 const sameNews = output => allowed('bt') && sys.bluetooth.some(d => Date.now() - joined[d.id] < 15000 && output.includes(d.name));
-const bluetoothRows = () => (sys?.bluetooth ?? []).map(d => `<div class="row">${I(KINDS[d.kind][0])}<span class="g">${esc(d.name)}</span>${charge(d.battery) || '<small>sem leitura de bateria</small>'}</div>`).join('');
+const bluetoothRows = () => (sys?.bluetooth ?? []).map(d => `<div class="row">${I(KIND_SYMBOLS[d.kind])}<span class="g">${esc(d.name)}</span>${charge(d.battery) || `<small>${tr('bluetooth.no_battery')}</small>`}</div>`).join('');

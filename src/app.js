@@ -20,7 +20,7 @@ const $ = q => document.querySelector(q);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`);
 const p2 = n => String(n).padStart(2, '0');
 const fmt = s => { s = Math.max(0, Math.floor(s)); return `${s >= 3600 ? Math.floor(s / 3600) + ':' + p2(Math.floor(s / 60) % 60) : Math.floor(s / 60)}:${p2(s % 60)}` };
-const now = o => new Date().toLocaleString('pt-BR', o);
+const now = parts => dateText(new Date(), parts);
 const hm = () => now({ hour: '2-digit', minute: '2-digit' });
 const base = p => p.split(/[\\/]/).pop();
 const ext = n => (n.includes('.') ? n.split('.').pop() : '').toUpperCase().slice(0, 4);
@@ -29,13 +29,17 @@ const load = (k, d) => { try { return JSON.parse(localStorage[k]) ?? d } catch {
 const store = (k, v) => { localStorage[k] = JSON.stringify(v) };
 
 const isl = $('#isl'), dock = $('#dock'), bub = $('#bub');
-const cfg = { pos: 'top', mon: 'main', size: '1', sound: true, acc: '#ff8a66', hide: false, cover: true, keys: { mods: 9, code: 73, label: 'Alt + Win + I' }, off: [], tabs: [], quiet: { on: false, from: 22, to: 7 }, ...load('cfg', {}) };
+const cfg = { pos: 'top', side: 'center', gamemode: true, playbreak: '0', power: false, poweraway: '10', ping: false, shape: 'pill', mon: 'main', size: '1', sound: true, acc: '#ff8a66', hide: false, cover: true, forecast: true, agents: [], keys: { mods: 9, code: 73, label: 'Alt + Win + I' }, off: [], tabs: [], hidden: [], github: false, remindsound: true, motion: '30', quiet: { on: false, from: 22, to: 7 }, chats: { on: false, muted: [] }, chatprivacy: 'sender', lang: 'auto', ...load('cfg', {}) };
 let weather = null, usage = null, warned = 0, sys = null, art = null, shelf = load('shelf', []), auto = false;
 const S = { exp: null, note: null, drop: false, tab: 'now', first: null };
 
 /* activities: whatever started last is in front, a second one becomes the bubble */
-const running = () => ({ timer: timers.length > 0, watch: !!watch?.start, music: !!sys?.media?.playing, down: !!sys?.downloading?.length, cam: !!sys?.cam_app, mic: !!sys?.mic_app && !sys.cam_app });
-const ORDER = ['timer', 'watch', 'music', 'down', 'cam', 'mic'], AMBIENT = ['cam', 'mic'];
+const running = () => ({ remind: insistentReminders().length > 0, timer: timers.length > 0, watch: !!watch?.start, agent: !!frontAgent(), music: !!sys?.media?.playing, down: !!sys?.downloading?.length, pull: !!pullInFront(), cam: !!sys?.cam_app, mic: !!sys?.mic_app && !sys.cam_app });
+const ORDER = ['remind', 'timer', 'watch', 'agent', 'music', 'down', 'pull', 'cam', 'mic'], AMBIENT = ['cam', 'mic'];
+/* starts by itself, so it never takes the front from what the user started */
+const MODEST = ['pull'];
+/* waits for an answer, so it never leaves the island by itself */
+const INSISTENT = ['remind'];
 /* swiped away by the user: out of the front until they start again */
 const gone = new Set();
 const act = all => {
@@ -43,30 +47,32 @@ const act = all => {
   return S.first && list.includes(S.first) ? [S.first, ...list.filter(k => k !== S.first)] : list;
 };
 // Camera and microphone are ambient: they never take the front, and never drop out of sight either.
-const besides = list => list.slice(1).find(k => AMBIENT.includes(k)) ?? list[1];
+const besides = list => { const others = list.slice(1); return others.find(k => INSISTENT.includes(k)) ?? others.find(k => AMBIENT.includes(k)) ?? others[0] };
 const seenAt = {};
 function arrivals() {
   const on = running();
-  for (const k of ['timer', 'watch', 'music', 'down']) {
+  for (const k of ORDER.filter(k => !AMBIENT.includes(k))) {
     if (!on[k]) continue;
     // A short gap, such as between two songs, is not a new start.
-    if (!(Date.now() - seenAt[k] < 4000)) { S.first = k; gone.delete(k) }
+    if (!(Date.now() - seenAt[k] < 4000)) { if (!MODEST.includes(k)) S.first = k; gone.delete(k) }
     seenAt[k] = Date.now();
   }
 }
 let bubbleHtml = '';
 function bubble() {
   const second = !S.note && !S.drop && !S.exp && besides(act());
-  bub.className = !second ? 'off' : second === 'music' ? 'music' : '';
+  const look = !second ? 'off' : second === 'music' ? 'music' : '';
+  if (look !== bub.className) { bub.className = look; areaChanges() }
   const h = second ? summary[second]()[0] : '';
   if (second && h !== bubbleHtml) bub.innerHTML = bubbleHtml = h;
 }
 
 const lead = () => usage?.limits[0];
-const label = l => l.replace('Current session', 'Sessão atual').replace('Current week', 'Semana').replace('all models', 'todos os modelos');
+/* the CLI answers in English */
+const label = l => l.replace('Current session', tr('usage.session')).replace('Current week', tr('usage.week')).replace('all models', tr('usage.all_models'));
 const level = p => p >= 95 ? '#ff5a4d' : p >= 80 ? '#ffb02e' : 'var(--acc)';
-const mark = '<span class="claude">Claude</span>';
-const askUsage = () => invoke('claude_refresh');
+const mark = () => brandLogo('claude', 'inline');
+const askUsage = () => invoke('claude_limits', { wanted: agentsOn() });
 
 const cover = small => art ? `<img class="art${small ? ' s' : ''}" src="${esc(art)}" alt="">` : `<span class="art${small ? ' s' : ''}">${I('music')}</span>`;
 const eq = () => `<span class="eq${sys?.media?.playing ? '' : ' off'}"><i></i><i></i><i></i><i></i></span>`;
@@ -74,60 +80,56 @@ const rings = {};
 const ring = (id, l) => `<svg class="ring${l ? ' l' : ''}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="10" stroke-dasharray="62.8" data-ring="${id}"/></svg>`;
 const T = k => `<span class="num" data-t="${k}"></span>`;
 const bt = (d, i, l, c = '', f) => `<button class="b ${c}" data-do="${d}" aria-label="${l}" title="${l}">${I(i, f)}</button>`;
-const hub = () => bt('hub', 'grid', 'Abrir central', 'n');
+const hub = () => bt('hub', 'grid', tr('island.hub'), 'n');
 const rng = (k, l, max = 100, style = '') => `<input type="range" min="0" max="${max}" data-in="${k}" aria-label="${l}" style="${style}">`;
-const C = h => `<button class="c" data-do="open" aria-label="Abrir ilha">${h}</button>`;
+const C = h => `<button class="c" data-do="open" aria-label="${tr('island.open')}">${h}</button>`;
 const note = (icon, title, sub, right = '', w = 340) => `<div class="x r note" style="--w:${w}px;padding:12px 16px 12px 12px"><span class="b" style="color:var(--acc)">${icon}</span><div class="g"><b>${title}</b><small>${sub}</small></div>${right}</div>`;
 
-const mb = bytes => (bytes / 1048576).toFixed(1).replace('.', ',') + ' MB';
+const mb = bytes => oneDecimal(bytes / 1048576) + ' MB';
 
 const values = {
-  hm, mt: () => fmt(sys?.media?.position ?? 0), ml: () => '-' + fmt((sys?.media?.duration ?? 0) - (sys?.media?.position ?? 0)),
-  vol: () => sys?.muted ? 'Mudo' : (sys?.volume ?? 0) + '%', cpu: () => (sys?.cpu ?? 0) + '%', ram: () => (sys?.ram ?? 0) + '%',
+  hm, mt: () => fmt(songTime()), ml: () => '-' + fmt((sys?.media?.duration ?? 0) - songTime()),
+  vol: () => sys?.muted ? tr('common.muted') : (sys?.volume ?? 0) + '%', cpu: () => (sys?.cpu ?? 0) + '%', ram: () => (sys?.ram ?? 0) + '%',
   bat: () => sys?.battery == null ? '' : sys.battery + '%', dl: () => mb((sys?.downloading ?? []).reduce((sum, d) => sum + d[1], 0))
 };
 const bars = { cpu: () => sys?.cpu ?? 0, ram: () => sys?.ram ?? 0 };
-const ranges = { vol: () => sys?.muted ? 0 : sys?.volume ?? 0, seek: () => sys?.media?.position ?? 0 };
+const ranges = { vol: () => sys?.muted ? 0 : sys?.volume ?? 0, seek: () => songTime() };
 
 const V = {
-  idle: () => C(`${weather ? `${I(sky(weather.current.weather_code, weather.current.is_day)[0])}${deg(weather.current.temperature_2m)}<span style="width:8px"></span>` : ''}${lead() ? `${mark}<span style="color:${level(lead().percent)}">${lead().percent}%</span>` : sys?.battery != null ? `${I(sys.charging ? 'bolt' : 'batt')}<span${sys.battery <= 20 && !sys.charging ? ' style="color:#ff5a4d"' : ''}>${T('bat')}</span>` : ''}<span class="sp"></span>${T('hm')}`),
-  sliver: () => '<button class="sliver" data-do="hub" aria-label="Abrir central"></button>',
-  'c-music': () => C(`${cover(1)}<span class="sp"></span><span class="sp"></span>${eq()}`),
+  idle: () => C(`${weather ? `${I(sky(weather.current.weather_code, weather.current.is_day)[0])}${deg(weather.current.temperature_2m)}<span style="width:8px"></span>` : ''}${lead() ? `${mark()}<span style="color:${level(lead().percent)}">${lead().percent}%</span>` : sys?.battery != null ? `${I(sys.charging ? 'bolt' : 'batt')}<span${sys.battery <= 20 && !sys.charging ? ' style="color:#ff5a4d"' : ''}>${T('bat')}</span>` : ''}<span class="sp"></span>${T('hm')}`),
+  sliver: () => `<button class="sliver" data-do="hub" aria-label="${tr('island.hub')}"></button>`,
+  'c-music': () => C(`${coverWithSource(1)}<span class="sp"></span><span class="sp"></span>${eq()}`),
   'c-down': () => C(`${I('down')}<span class="sp"></span>${T('dl')}`),
-  'c-cam': () => C(`<span class="dot cam"></span>${esc(sys.cam_app)}<span class="sp"></span>${I('cam')}`),
-  'c-mic': () => C(`<span class="dot"></span>${esc(sys.mic_app)}<span class="sp"></span>${I(sys.mic_muted ? 'micx' : 'mic')}`),
   'x-down': () => {
     const all = sys?.downloading ?? [];
-    if (all.length < 2) return note(I('down'), esc(all[0]?.[0] ?? 'Nenhum download agora'), all.length ? `${T('dl')} baixados` : '', hub());
-    return `<div class="x"><div class="r"><div class="g"><b>${all.length} downloads</b><small>${T('dl')} baixados</small></div>${hub()}</div><div class="pane" style="height:auto;margin-top:12px">${all.map(([name, size]) => `<div class="row">${I('down')}<span class="g">${esc(name)}</span><small>${mb(size)}</small></div>`).join('')}</div></div>`;
+    if (all.length < 2) return note(I('down'), esc(all[0]?.[0] ?? tr('download.none')), all.length ? tr('download.received', { size: T('dl') }) : '', hub());
+    return `<div class="x"><div class="r"><div class="g"><b>${tr('download.count', { n: all.length })}</b><small>${tr('download.received', { size: T('dl') })}</small></div>${hub()}</div><div class="pane" style="height:auto;margin-top:12px">${all.map(([name, size]) => `<div class="row">${I('down')}<span class="g">${esc(name)}</span><small>${mb(size)}</small></div>`).join('')}</div></div>`;
   },
-  'x-cam': () => note(I('cam'), esc(sys?.cam_app ?? 'Câmera'), !sys?.cam_app ? 'Câmera desligada' : !sys.mic_app ? 'Usando a câmera' : sys.mic_muted ? 'Usando a câmera, microfone silenciado' : 'Usando a câmera e o microfone', `${sys?.mic_app ? bt('cmd:mic_mute', sys.mic_muted ? 'micx' : 'mic', sys.mic_muted ? 'Ativar microfone' : 'Silenciar', sys.mic_muted ? 'on' : '') : ''}${hub()}`, 400),
-  'x-mic': () => note(I('mic'), esc(sys?.mic_app ?? 'Microfone'), sys?.mic_muted ? 'Microfone silenciado' : 'Usando o microfone', `${bt('cmd:mic_mute', sys?.mic_muted ? 'micx' : 'mic', sys?.mic_muted ? 'Ativar microfone' : 'Silenciar', sys?.mic_muted ? 'on' : '')}${hub()}`, 360),
-  vol: () => `<div class="r" style="padding:4px 18px 4px 4px;width:320px">${bt('cmd:mute', sys?.muted ? 'mute' : 'vol', sys?.muted ? 'Ativar som' : 'Silenciar', 'n')}${rng('vol', 'Volume')}<span style="width:44px;text-align:right">${T('vol')}</span></div>`,
-  caps: () => `<div class="c" style="padding:0 16px 0 12px">${I('caps')}Caps Lock ${sys?.caps ? 'ativado' : 'desativado'}</div>`,
-  drop: () => `<div class="x" style="--w:340px;padding:12px"><div class="zone" style="min-height:110px;border-color:var(--acc);color:#fff">Solte para guardar na bandeja</div></div>`,
-  'x-hub': () => `<div class="x" style="--w:460px"><div class="tabs" role="tablist">${orderedTabs().map(([k, i, l]) => `<button role="tab" aria-selected="${S.tab === k}" data-do="tab:${k}" title="${l}" aria-label="${l}">${I(i)}</button>`).join('')}</div><div class="pane">${H[S.tab]()}</div></div>`
+  vol: () => `<div class="r" style="padding:4px 18px 4px 4px;width:320px">${bt('cmd:mute', sys?.muted ? 'mute' : 'vol', sys?.muted ? tr('common.unmute') : tr('common.mute'), 'n')}${rng('vol', tr('common.volume'))}<span style="width:44px;text-align:right">${T('vol')}</span></div>`,
+  caps: () => `<div class="c" style="padding:0 16px 0 12px">${I('caps')}${tr(sys?.caps ? 'caps.on' : 'caps.off')}</div>`,
+  drop: () => `<div class="x" style="--w:340px;padding:12px"><div class="zone" style="min-height:110px;border-color:var(--acc);color:#fff">${tr('shelf.drop')}</div></div>`,
+  'x-hub': () => `<div class="x" style="--w:${tabWidth()}px"><div class="tabs" role="tablist">${orderedTabs().map(([k, i]) => `<button role="tab" aria-selected="${S.tab === k}" data-do="tab:${k}" title="${tr('tab.' + k)}" aria-label="${tr('tab.' + k)}">${I(i)}${tabBadge(k)}</button>`).join('')}</div><div class="pane">${H[S.tab]()}</div></div>`
 };
 
 /* notices: what each one says, given its data. Closed, the island becomes the notice; open, it shows as a strip */
 const N = {
-  charge: () => [I('bolt', 1), sys.charging ? 'Carregando' : 'Usando a bateria', 'Bateria do computador', `<span class="pct">${T('bat')}</span>`],
-  battery: d => [I('batt'), 'Bateria fraca', d.step > 1 ? 'Ligue o carregador agora' : 'Ligue o carregador', `<span class="pct" style="color:#ff5a4d">${T('bat')}</span>`],
-  output: () => [I('out'), 'Saída de áudio', esc(sys?.output ?? ''), '', 360],
-  limit: d => [I('gauge'), `${d.percent}% do limite do Claude`, esc(label(d.label) + (d.reset ? ', volta ' + d.reset : '')), '', 400],
-  copied: d => [I('ok'), 'Copiado', esc(d.text)],
+  charge: () => [I('bolt', 1), sys.charging ? tr('battery.charging') : tr('battery.on_battery'), tr('battery.computer'), `<span class="pct">${T('bat')}</span>`],
+  battery: d => [I('batt'), tr('battery.low'), d.step > 1 ? tr('battery.plug_now') : tr('battery.plug'), `<span class="pct" style="color:#ff5a4d">${T('bat')}</span>`],
+  output: () => [I('out'), tr('sound.output'), esc(sys?.output ?? ''), '', 360],
+  limit: d => [I('gauge'), tr('usage.warning', d), esc(d.reset ? tr('usage.warning_reset', { limit: label(d.label), when: d.reset }) : label(d.label)), '', 400],
+  copied: d => [I('ok'), tr('clip.copied'), esc(d.text)],
   downloaded: ({ paths }) => paths.length > 1
-    ? [I('ok'), `${paths.length} downloads concluídos`, esc(paths.map(base).join(', ')), '<button class="p" style="flex:none" data-do="see_done">Ver</button>', 400]
-    : [I('ok'), 'Download concluído', esc(base(paths[0])), `${bt('open_done', 'down', 'Abrir arquivo', 'sm')}${bt('reveal_done', 'fold', 'Mostrar na pasta', 'sm')}`, 400]
+    ? [I('ok'), tr('download.done_count', { n: paths.length }), esc(paths.map(base).join(', ')), `<button class="p" style="flex:none" data-do="see_done">${tr('common.view')}</button>`, 400]
+    : [I('ok'), tr('download.done'), esc(base(paths[0])), `${bt('open_done', 'down', tr('download.open'), 'sm')}${bt('reveal_done', 'fold', tr('download.reveal'), 'sm')}`, 400]
 };
 const strips = {
-  vol: () => [I(sys?.muted ? 'mute' : 'vol'), 'Volume', '', `<span class="pct">${T('vol')}</span>`],
-  caps: () => [I('caps'), `Caps Lock ${sys?.caps ? 'ativado' : 'desativado'}`, '']
+  vol: () => [I(sys?.muted ? 'mute' : 'vol'), tr('common.volume'), '', `<span class="pct">${T('vol')}</span>`],
+  caps: () => [I('caps'), tr(sys?.caps ? 'caps.on' : 'caps.off'), '']
 };
 
 const summary = {
-  cam: () => ['<span class="dot cam"></span>', esc(sys.cam_app), I('cam')], music: () => [cover(1), esc(sys.media.title), eq()],
-  down: () => [I('down'), sys.downloading.length > 1 ? `${sys.downloading.length} downloads` : esc(sys.downloading[0][0]), T('dl')], mic: () => [I('mic'), esc(sys.mic_app), '<span class="dot"></span>']
+  music: () => [cover(1), esc(sys.media.title), eq()],
+  down: () => [I('down'), sys.downloading.length > 1 ? tr('download.count', { n: sys.downloading.length }) : esc(sys.downloading[0][0]), T('dl')]
 };
 const seg = (key, options) => `<div class="seg">${options.map(([v, l]) => key === 'acc'
   ? `<button class="sw" style="--k:${v}" data-do="set:acc=${v}" aria-pressed="${cfg.acc === v}" aria-label="${l}" title="${l}"></button>`
@@ -138,27 +140,29 @@ const line = (label, control) => `<div class="row"><span class="g">${label}</spa
 const H = {
   now: () => {
     const list = act(true), paused = sys?.media && !sys.media.playing;
-    const use = lead() ? `<button class="row" data-do="tab:claude">${mark}<span class="g">${esc(label(lead().label))}</span>${lead().percent}%</button>` : '';
-    return `<div class="r" style="padding:2px 6px 4px"><div class="g"><span class="big">${T('hm')}</span><button class="date" data-do="cal" aria-expanded="${showCal}">${now({ weekday: 'long', day: 'numeric', month: 'long' })}</button></div>${weather ? `<button class="wnow" data-do="tab:weather"><span>${I(sky(weather.current.weather_code, weather.current.is_day)[0])}${deg(weather.current.temperature_2m)}</span><small>${sky(weather.current.weather_code)[1]}</small></button>` : `<button class="hint" data-do="tab:weather">Ativar clima</button>`}</div>
-    ${showCal ? calendar() : `${actions()}
+    const use = lead() ? `<button class="row" data-do="usage">${mark()}<span class="g">${esc(label(lead().label))}</span>${lead().percent}%</button>` : '';
+    return `<div class="r" style="padding:2px 6px 4px"><div class="g"><span class="big">${T('hm')}</span><button class="date" data-do="cal" aria-expanded="${showCal}">${now({ weekday: 'long', day: 'numeric', month: 'long' })}</button></div>${weather ? `<button class="wnow" data-do="tab:weather"><span>${I(sky(weather.current.weather_code, weather.current.is_day)[0])}${deg(weather.current.temperature_2m)}</span><small>${sky(weather.current.weather_code)[1]}</small></button>` : tabOn('weather') ? `<button class="hint" data-do="tab:weather">${tr('now.enable_weather')}</button>` : ''}</div>
+    ${showCal ? calendar() : `${askLine()}${actions()}
+    ${switchRows()}
+    ${gameRow()}
     ${use}
     ${list.map(k => { const [a, b, c] = summary[k](); return `<button class="row" data-do="show:${k}">${a}<span class="g">${b}</span>${c}</button>` }).join('')}
-    ${paused ? `<button class="row" data-do="show:music">${cover(1)}<span class="g">${esc(sys.media.title)}</span>pausado</button>` : ''}`}`;
+    ${paused ? `<button class="row" data-do="show:music">${cover(1)}<span class="g">${esc(sys.media.title)}</span>${tr('now.paused')}</button>` : ''}`}`;
   },
   claude: () => {
-    if (!usage) return '<div class="zone">Consultando os limites do Claude Code...</div>';
+    if (!usage) return `<div class="zone">${tr('usage.loading')}</div>`;
     if (usage.error) return `<div class="zone">${{
-      no_cli: 'Instale a CLI do Claude Code e faça login nela uma vez.',
-      login: 'A CLI do Claude Code está sem login.<br>Num terminal, rode: claude auth login',
-      failed: 'Não consegui ler os limites agora.'
-    }[usage.error]}</div><button class="row" data-do="refresh"><span class="g">Tentar de novo</span></button>`;
-    return usage.limits.map(l => `<div class="row limit"><div class="r"><span class="g">${esc(label(l.label))}</span><b>${l.percent}%</b></div><div class="track"><i style="width:${l.percent}%;background:${level(l.percent)}"></i></div>${l.reset ? `<small>Volta ${esc(l.reset)}</small>` : ''}</div>`).join('')
-      + '<button class="p flat" data-do="refresh">Atualizar limites do Claude</button>';
+      no_cli: tr('usage.no_cli'),
+      login: tr('usage.login'),
+      failed: tr('usage.failed')
+    }[usage.error]}</div><button class="row" data-do="refresh"><span class="g">${tr('common.retry')}</span></button>`;
+    return usage.limits.map(l => `<div class="row limit"><div class="r"><span class="g">${esc(label(l.label))}</span><b>${l.percent}%</b></div><div class="track"><i style="width:${l.percent}%;background:${level(l.percent)}"></i></div>${l.reset ? `<small>${tr('usage.resets', { when: esc(l.reset) })}</small>` : ''}</div>`).join('')
+      + `<button class="p flat" data-do="refresh">${tr('usage.refresh')}</button>`;
   },
-  sys: () => `<div class="card">${[['cpu', 'CPU'], ['ram', 'Memória']].map(([k, l]) => `<div class="row"><span class="k">${l}</span><div class="track"><i data-w="${k}"></i></div><span style="width:44px;text-align:right">${T(k)}</span></div>`).join('')}
-    <div class="row">${bt('cmd:mute', sys?.muted ? 'mute' : 'vol', 'Silenciar', 'n sm')}${rng('vol', 'Volume')}<span style="width:44px;text-align:right">${T('vol')}</span></div>
-    <div class="row">${I('out')}<span class="g">${esc(sys?.output || 'Sem saída de áudio')}</span></div>
-    ${sys?.battery != null ? `<div class="row">${I('bolt')}<span class="g">Bateria${sys.charging ? ', carregando' : ''}</span>${T('bat')}</div>` : ''}`,
+  sys: () => `<div class="card">${[['cpu', 'CPU'], ['ram', tr('system.memory')]].map(([k, l]) => `<div class="row"><span class="k">${l}</span><div class="track"><i data-w="${k}"></i></div><span style="width:44px;text-align:right">${T(k)}</span></div>`).join('')}${graphicsRows()}
+    <div class="row">${bt('cmd:mute', sys?.muted ? 'mute' : 'vol', tr('common.mute'), 'n sm')}${rng('vol', tr('common.volume'))}<span style="width:44px;text-align:right">${T('vol')}</span></div>
+    <div class="row">${I('out')}<span class="g">${esc(sys?.output || tr('sound.no_output'))}</span></div>
+    ${sys?.battery != null ? `<div class="row">${I('bolt')}<span class="g">${tr(sys.charging ? 'battery.name_charging' : 'battery.name')}</span>${T('bat')}</div>` : ''}`,
 };
 
 /* rendering: a new view cross-fades in while the island springs to its size */
@@ -178,8 +182,9 @@ function paint() {
 function fit() {
   const w = view.offsetWidth, h = view.offsetHeight + (strip.hidden ? 0 : strip.offsetHeight);
   isl.style.width = w + 'px'; isl.style.height = h + 'px';
-  isl.style.borderRadius = (h < 60 ? h / 2 : 30) + 'px';
+  isl.style.borderRadius = cornerRadius(h);
   isl.classList.toggle('small', h <= 40);
+  areaChanges();
 }
 /* with the island open a notice gets its own strip, so nothing being used or typed is replaced */
 const strip = document.createElement('div');
@@ -193,7 +198,7 @@ function drawStrip() {
   if (h === stripHtml) return false;
   stripHtml = h;
   if (h) strip.innerHTML = h;
-  strip.hidden = !h;
+  strip.hidden = !h; strip.dataset.kind = n?.k ?? '';
   isl.classList.toggle('noted', !!h);
   return true;
 }
@@ -204,25 +209,29 @@ function draw() {
   arrivals();
   bubble();
   const moved = drawStrip();
-  const k = key(), h = V[k] ? V[k]() : note(...N[k](S.note.data));
+  let places = null;
+  const k = key(); isl.dataset.tone = toneOfIsland(k);
+  const h = V[k] ? V[k]() : note(...N[k](S.note.data));
   if (k !== last) {
     if (view) { const old = view; old.classList.add('out'); old.inert = true; setTimeout(() => old.remove(), 200) }
     view = document.createElement('div'); view.className = `view in${k.endsWith('-music') ? ' music' : ''}`; view.innerHTML = h; isl.append(view);
     void view.offsetWidth; view.classList.remove('in');
   } else if (h !== html && !view.querySelector('input:active, [data-text]:focus')) {
-    const scroll = view.querySelector('.pane')?.scrollTop;
+    places = shownPage === pageInView() ? holdScroll(view) : null;
     view.innerHTML = h;
-    if (scroll) view.querySelector('.pane').scrollTop = scroll;
   } else { paint(); if (moved) { fit(); edges() } return }
   last = k; html = h;
   isl.classList.toggle('drop', S.drop);
-  paint(); fit(); edges();
+  paint(); fit(); restoreScroll(view, places); edges();
   const pane = view.querySelector('.pane');
-  if (pane && shownTab !== S.tab) pane.classList.add('enter');
-  shownTab = pane ? S.tab : null;
+  if (pane && shownPage !== pageInView()) pane.classList.add('enter');
+  shownPage = pageInView();
   if (S.keys) restoreFocus(held, before !== view);
 }
-let shownTab = null;
+/* what is open inside a tab: another page comes in from its top */
+const PAGE_INSIDE = { set: () => S.sub };
+const pageInView = () => `${S.tab}/${PAGE_INSIDE[S.tab]?.() ?? ''}`;
+let shownPage = null;
 function edges() {
   const p = view?.querySelector('.pane');
   p?.classList.toggle('more', p.scrollHeight - p.scrollTop - p.clientHeight > 4);
@@ -231,21 +240,24 @@ document.addEventListener('scroll', edges, true);
 const arm = ms => { clearTimeout(tm); if (ms) tm = setTimeout(() => { next(); draw() }, ms) };
 /* Notices with a rank wait their turn, highest first. The rest answer something just done, like a
    volume key: they show at once, are never kept for later, and hand the place back afterwards. */
-const RANK = { tdone: 3, battery: 2, limit: 2, failed: 1, zipped: 1, bt: 1, rain: 1, downloaded: 1 };
+const RANK = { ask: 4, tdone: 3, attention: 2, agentdone: 2, battery: 2, limit: 2, message: 2, review: 2, cifailed: 2, mention: 2, failed: 1, zipped: 1, bt: 1, rain: 1, downloaded: 1 };
+/* two of these are two things to know about, so they queue */
+const EACH_COUNTS = new Set(['tdone', 'bt', 'ask', 'agentdone', 'cifailed']);
 let waiting = [];
-const show = n => { S.note = n; arm(S.drop ? 0 : n?.ms) };
+/* time only runs while the notice can be seen */
+const show = n => { S.note = n; arm(S.drop || holdsNotices() ? 0 : n?.ms) };
 const next = () => show(waiting.shift() ?? null);
 function wait(n, first) {
   const rank = RANK[n.k], i = waiting.findIndex(w => first ? RANK[w.k] <= rank : RANK[w.k] < rank);
   waiting.splice(i < 0 ? waiting.length : i, 0, n);
 }
 function flash(k, ms = 2600, data = {}) {
-  if (!allowed(k)) return;
+  if (!allowed(k) || (holdsNotices() && !RANK[k])) return;
+  if (holdsNotices()) countMissed(k);
   const n = { k, ms, data }, cur = S.note, rank = RANK[k] ?? 0;
   if (rank) {
     // One notice per kind: finished downloads add up, anything else is replaced by the newer one.
-    // Two timers, or two devices, are two things to know about, so those queue.
-    const same = k === 'tdone' || k === 'bt' ? null : cur?.k === k ? cur : waiting.find(w => w.k === k);
+    const same = EACH_COUNTS.has(k) ? null : cur?.k === k ? cur : waiting.find(w => w.k === k);
     if (same) {
       if (k === 'downloaded') data = { paths: [...data.paths, ...same.data.paths.filter(p => !data.paths.includes(p))] };
       same.data = data;
@@ -258,23 +270,25 @@ function flash(k, ms = 2600, data = {}) {
   show(n);
   draw();
 }
-function dismiss() { if (S.note?.k === 'tdone') invoke('alarm', { on: false }); next() }
+/* what else happens when the user sends a notice away */
+const SENT_AWAY = { tdone: () => invoke('alarm', { on: false }) };
+function dismiss() { SENT_AWAY[S.note?.k]?.(S.note); next() }
 const close = () => { S.exp = null; draw() };
 const keep = p => { shelf = [p, ...shelf.filter(x => x !== p)].slice(0, 20); store('shelf', shelf) };
 
 function apply() {
   document.documentElement.style.setProperty('--acc', cfg.acc);
-  dock.className = cfg.pos; dock.style.setProperty('--s', cfg.size);
-  store('cfg', cfg); paintTone();
+  dock.className = `${cfg.pos} ${cfg.side} ${cfg.shape}`; dock.style.setProperty('--s', cfg.size);
+  store('cfg', cfg); paintTone(); applyLanguage(); applyMotion();
+  if (view) fit();
 }
-const place = () => invoke('place', { bottom: cfg.pos === 'bottom', follow: cfg.mon === 'mouse' });
 
 const A = {
-  open() { S.exp = act()[0] ?? 'hub'; S.tid = null; S.tab = 'now' }, hub() { S.exp = 'hub'; S.tab = 'now' }, show(k) { S.exp = k; S.tid = null }, tab(k) { S.tab = k; S.sub = ''; places = null; query = ''; S.picking = false; month = 0; showCal = false; if (k === 'claude') askUsage() }, refresh() { usage = null; askUsage() },
+  open() { S.exp = act()[0] ?? 'hub'; S.tid = null; S.tab = 'now' }, hub() { S.exp = 'hub'; S.tab = 'now' }, show(k) { S.exp = k; S.tid = null }, tab(k) { S.tab = k; S.sub = ''; places = null; query = ''; S.picking = false; month = 0; showCal = false; if (k === 'claude') askUsage(); if (k === 'weather' && weatherBlocked()) loadWeather() }, refresh() { usage = null; askUsage() },
   next() { S.first = besides(act()) ?? null }, cmd(c) { control(c) },
   open_done() { invoke('open_path', { path: S.note.data.paths[0] }); next() }, reveal_done() { invoke('reveal_path', { path: S.note.data.paths[0] }); next() },
   see_done() { S.exp = 'hub'; A.tab('shelf'); next() },
-  set(a) { const i = a.indexOf('='); cfg[a.slice(0, i)] = a.slice(i + 1); apply(); if (/^(pos|mon)=/.test(a)) place() },
+  set(a) { const i = a.indexOf('='); cfg[a.slice(0, i)] = a.slice(i + 1); apply(); if (a.startsWith('mon=')) place() },
   hide() { cfg.hide = !cfg.hide; apply() },
   async auto() { auto = await invoke('autostart', { set: !auto }) ?? auto; draw() },
   quit() { invoke('quit') }
@@ -314,7 +328,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => { if (e.target.dataset.in === 'seek') control('seek', +e.target.value) });
 document.addEventListener('contextmenu', e => e.preventDefault());
 isl.addEventListener('wheel', e => {
-  if (e.target.closest('.pane') || !sys || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
+  if (e.target.closest(SCROLLING) || !sys || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
   sys.volume = Math.max(0, Math.min(100, sys.volume + (e.deltaY < 0 ? 2 : -2)));
   sys.muted = false;
   control('volume', sys.volume);
@@ -337,16 +351,18 @@ listen('state', now => {
   if (S.exp === 'down' && old?.downloading.length && !now.downloading.length) S.exp = null;
   if (old) {
     watchBluetooth(old.bluetooth, now.bluetooth);
-    if (old.output !== now.output && !showsVolume() && !sameNews(now.output)) flash('output');
+    if (old.output !== now.output && !showsVolume() && !sameNews(now.output)) { outputToldAt = Date.now(); flash('output') }
     else if ((old.volume !== now.volume || old.muted !== now.muted) && !showsVolume()) flash('vol', 1800);
     else if (old.caps !== now.caps) flash('caps', 1400);
     else if (old.charging !== now.charging && now.battery != null) flash('charge');
   }
-  watchBattery();
+  watchBattery(); watchControllers();
   loadLyrics();
   draw();
 });
 listen('claude', report => {
+  // A reading already on its way when the agents were turned off.
+  if (!agentsOn()) return;
   usage = report;
   // Warn once when the fullest limit passes 80% and again at 95%.
   const worst = [...report.limits].sort((x, y) => y.percent - x.percent)[0];
@@ -366,7 +382,8 @@ listen('outside', () => {
 });
 listen('pointer', over => {
   clearTimeout(away);
-  if (S.note && !S.drop && !S.exp) arm(over ? 0 : 1600);
+  // One without a time limit waits for an answer.
+  if (S.note?.ms && !S.drop && !S.exp && !typing()) arm(over ? 0 : 1600);
   if (!over) {
     if (S.exp) away = setTimeout(() => { if (!typing() && !S.keys) close() }, 8000);
   }
@@ -380,17 +397,3 @@ T_.webview.getCurrentWebview().onDragDropEvent(({ payload: p }) => {
   arm(S.drop ? 0 : S.note?.ms);
   draw();
 });
-
-/* tell the native side where the island is, so everything else stays click-through */
-let sent = '', seen = '';
-setInterval(() => {
-  // Audio and system figures are only read while something on screen shows them.
-  const bars = !!isl.querySelector('.view:not(.out) .eq:not(.off)'), stats = S.exp === 'hub' && S.tab === 'sys', mixer = S.exp === 'mixer';
-  if (seen !== `${bars} ${stats} ${mixer}`) {
-    seen = `${bars} ${stats} ${mixer}`;
-    invoke('watching', { bars, stats, mixer }).then(() => stats && control('hello'));
-  }
-  const rects = [isl, bub].filter(e => !e.classList.contains('off')).map(e => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } });
-  const next = JSON.stringify(rects);
-  if (next !== sent) { sent = next; invoke('hit', { rects }) }
-}, 150);

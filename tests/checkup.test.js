@@ -1,0 +1,56 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { loadScripts } = require('./load-scripts.js');
+
+const GOOD = { notifications_denied: false, installer: true, claude: true, github: true, codex: true, copilot: false };
+async function check(found, { hidden = [], usage = { limits: [] }, S = {}, github = {} } = {}) {
+  const known = {
+    cfg: { hidden, tabs: [], forecast: true, chats: { on: true }, github: true, keys: { label: 'Alt + I' } }, S: { hooksOn: true, ...S }, A: {}, P: {}, SUB: {}, TABS: [], NOTICES: [], BRAND_NAMES: { codex: 'Codex', copilot: 'Copilot' },
+    tr: String, esc: String, I: String, bt: () => '', back: () => '', line: String, store() {}, draw() {}, auto: true, usage, weather: {}, weatherError: false, weatherBlocked: () => false, askUsage() {}, askGithub() {}, github: { error: null, ...github },
+    invoke: async command => command === 'checkup' ? { ...GOOD, ...found } : true
+  };
+  const island = loadScripts(['modules.js', 'checkup.js'], known, ['checks', 'lookAround', 'SUB']);
+  await island.lookAround();
+  return { rows: island.checks(), html: island.SUB.check() };
+}
+const claudeIn = ({ rows }) => rows.find(({ name }) => name === 'Claude Code');
+
+test('with everything there, nothing is missing', async () => {
+  const { rows } = await check({});
+  assert.ok(rows.every(({ state }) => state === 'ok' || state === 'optional'));
+});
+
+test('who does not code is never told about coding tools', async () => {
+  const { html } = await check({ claude: false }, { hidden: ['claude', 'github'] });
+  assert.doesNotMatch(html, /Claude|Codex|Copilot|GitHub/);
+});
+
+test('installing is only offered after its terms are shown', async () => {
+  const before = await check({ claude: false });
+  assert.match(before.html, /data-do="confirm:install-claude"/);
+  assert.doesNotMatch(before.html, /data-do="install:/);
+  const asked = await check({ claude: false }, { S: { confirming: 'install-claude' } });
+  assert.match(asked.html, /check\.install_terms[\s\S]*data-do="install:claude"/);
+});
+
+test('without an installer, or after it failed, there is the official page', async () => {
+  assert.equal(claudeIn(await check({ claude: false, installer: false })).fix.act, 'helperpage:claude');
+  assert.equal(claudeIn(await check({ claude: false }, { S: { installFailed: 'claude' } })).fix.act, 'helperpage:claude');
+});
+
+test('signed out and blocked notifications each have their way out', async () => {
+  assert.equal(claudeIn(await check({}, { usage: { error: 'login', limits: [] } })).fix.act, 'signin:claude');
+  assert.match((await check({ notifications_denied: true })).html, /missing[\s\S]*data-do="msgprivacy"/);
+});
+
+test('GitHub is asked for only by who turned it on', async () => {
+  const row = ({ rows }) => rows.find(({ name }) => name === 'GitHub');
+  assert.equal(row(await check({ github: false })).fix.act, 'confirm:install-github');
+  assert.equal(row(await check({}, { github: { error: 'login' } })).fix.act, 'signin:github');
+  assert.equal(row(await check({})).state, 'ok');
+});
+
+test('what needs solving comes first, without scrolling to find it', async () => {
+  const { rows } = await check({ claude: false });
+  assert.equal(rows[0].name, 'Claude Code');
+});

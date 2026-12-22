@@ -38,6 +38,10 @@ function restoreFocus(held, fresh) {
   const same = held && all.find(e => nameOfField(e) === held.name);
   if (same) same.focus(); else if (fresh || !held) focusStart(); else all[Math.min(held.i, all.length - 1)]?.focus();
 }
+function goBack() {
+  if (S.exp !== 'hub') return A.hub();
+  if (S.sub) S.sub = ''; else LEAVE_PAGE[S.tab]?.();
+}
 function nearest(from, dir) {
   const a = from.getBoundingClientRect(), side = dir === 'ArrowLeft' || dir === 'ArrowRight', ahead = dir === 'ArrowRight' || dir === 'ArrowDown';
   const [s, e, cs, ce] = side ? ['left', 'right', 'top', 'bottom'] : ['top', 'bottom', 'left', 'right'];
@@ -72,29 +76,29 @@ document.addEventListener('keydown', e => {
     if (side && to.matches('[role=tab]')) { A.tab(to.dataset.do.slice(4)); draw() }
   } else if (field) return;
   else if ((e.key === 'Enter' || e.key === ' ') && el.matches('[tabindex]')) { e.preventDefault(); el.click() }
-  else if (e.key === 'Backspace') { e.preventDefault(); if (S.sub) S.sub = ''; else if (S.exp !== 'hub') A.hub(); draw() }
+  else if (e.key === 'Backspace') { e.preventDefault(); goBack(); draw() }
   else if (/^[1-9]$/.test(e.key) && S.exp === 'hub') { const t = orderedTabs()[e.key - 1]; if (t) { view.querySelector(`[data-do="tab:${t[0]}"]`)?.focus(); A.tab(t[0]); draw() } }
 });
 
 /* ---------- choosing the combination ---------- */
-const keyName = e => /^Key/.test(e.code) ? e.code.slice(3) : /^Digit/.test(e.code) ? e.code.slice(5) : { Space: 'Espaço', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' }[e.code] ?? (e.key.length === 1 ? e.key.toUpperCase() : e.key);
+const keyName = e => /^Key/.test(e.code) ? e.code.slice(3) : /^Digit/.test(e.code) ? e.code.slice(5) : { Space: tr('keys.space'), ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' }[e.code] ?? (e.key.length === 1 ? e.key.toUpperCase() : e.key);
 const register = k => invoke('shortcut', { mods: k?.mods ?? 0, code: k?.code ?? 0 });
-const shortcutRow = () => line('Atalho para abrir', `<button class="p" style="flex:none" data-do="record">${S.rec ? 'Aperte as teclas' : cfg.keys ? esc(cfg.keys.label) : 'Desligado'}</button>`)
-  + (S.rec ? '<div class="hint">Use Ctrl, Alt ou Win com outra tecla. Backspace desliga, Esc cancela.</div>' : S.keyFail ? `<div class="hint">${S.keyFail}</div>` : '');
+const shortcutRow = () => line(tr('keys.shortcut'), `<button class="p" style="flex:none" data-do="record">${S.rec ? tr('keys.press') : cfg.keys ? esc(cfg.keys.label) : tr('keys.off')}</button>`)
+  + (S.rec ? `<div class="hint">${tr('keys.hint')}</div>` : S.keyFail ? `<div class="hint">${tr(S.keyFail[0], { keys: esc(S.keyFail[1]) })}</div>` : '');
 document.addEventListener('keydown', async e => {
   if (!S.rec) return;
   e.preventDefault(); e.stopImmediatePropagation();
   if (['Control', 'Alt', 'Shift', 'Meta', 'AltGraph'].includes(e.key)) return;
   const mods = (e.altKey ? 1 : 0) | (e.ctrlKey ? 2 : 0) | (e.shiftKey ? 4 : 0) | (e.metaKey ? 8 : 0);
   if (!mods && e.key !== 'Escape' && e.key !== 'Backspace') return;
-  S.rec = false; S.keyFail = '';
+  S.rec = false; S.keyFail = null;
   if (!mods && e.key === 'Backspace') { cfg.keys = null; register(null) }
   else if (mods) {
     const label = [[2, 'Ctrl'], [1, 'Alt'], [4, 'Shift'], [8, 'Win']].filter(m => mods & m[0]).map(m => m[1]).concat(keyName(e)).join(' + ');
     const wanted = { mods, code: e.keyCode, label };
     if (await register(wanted)) cfg.keys = wanted;
-    else { S.keyFail = `${esc(label)} não pode ser usado: já é de outro app ou falta Ctrl, Alt ou Win.`; register(cfg.keys) }
+    else { S.keyFail = ['keys.refused', label]; register(cfg.keys) }
   }
   store('cfg', cfg); draw();
 }, true);
-Object.assign(A, { record() { S.rec = !S.rec; S.keyFail = ''; if (S.rec) useKeys() } });
+Object.assign(A, { record() { S.rec = !S.rec; S.keyFail = null; if (S.rec) useKeys() } });

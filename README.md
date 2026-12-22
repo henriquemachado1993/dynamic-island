@@ -1,27 +1,45 @@
-# Ilha
+# Dynamic Island
 
-A Dynamic Island for Windows, built with [Tauri](https://tauri.app). It floats above your other windows, shows what is happening on the computer and grows when you click it. Clicks outside the island go through to whatever is behind it.
+A dynamic island for Windows, built with [Tauri](https://tauri.app). It floats above your other windows, shows what is happening on the computer and grows when you click it. Clicks outside the island go through to whatever is behind it.
 
-The interface is in Brazilian Portuguese.
+![The closed island with the weather, music, a timer, a pull request and an agent; below, the player and the Now tab](docs/images/overview.png)
+
+The interface is in English and Brazilian Portuguese. It follows the Windows language until you choose one in the settings.
+
+The first time it opens, it asks how you will use it. **Everyday** leaves out everything meant for people who write code. **I also code** adds GitHub and the AI agents. Change it later in the settings.
 
 ## Features
 
 **Live activities**
-- **Music:** cover, controls, player picker, per-app volume and an equalizer driven by the audio that is playing. Synced lyrics are optional.
+- **Music:** cover, controls, player picker, per-app volume and an equalizer driven by the audio that is playing. Synced lyrics are optional. A badge on the cover shows the app or site it comes from (YouTube, Deezer, Spotify, Netflix and others).
 - **Timers:** several at once, with a name and any duration (for example `45 min bolo`), pomodoro cycles of 4 rounds (25 + 5 or 50 + 10) and a stopwatch.
 - **Privacy indicators:** which app is using the microphone or the camera, with a button to mute the microphone.
-- **Notices:** volume, audio output, Caps Lock, charger, low battery (20% and 10%), finished downloads, rain on the way and Bluetooth devices connecting, with their battery when they report it to Windows.
+- **Notices:** volume, audio output, Caps Lock, charger, low battery (20% and 10%), finished downloads, rain on the way and devices coming and going: USB sticks, disks, controllers, headsets, cameras, keyboards, phones, screens and Bluetooth, with their battery when they report it. A stick can be opened or ejected right there, and a controller running low says so. Trouble is told before it hurts: a drive almost full, the internet gone and back, and Windows waiting to restart.
 
 **The hub** (open the island)
-- **Now:** clock, calendar, current activities and quick actions (screenshot, lock, keep awake, microphone, calculator).
-- **Weather:** current conditions, the next hours and 5 days.
-- **Notes** and **clipboard history:** up to 50 entries, images included, with search and pinning.
+- **Now:** a line that answers while you type, such as `15% of 340`, `200 + 10%`, `20 eur in usd` or `5 km in miles` (Enter copies), clock, calendar, current activities and quick actions (screenshot, lock, keep awake, microphone, calculator), with Wi-Fi (and the network in use), Bluetooth and screen brightness when the computer has them. Each screen has its own brightness, and external monitors take part, on a desktop too, if they accept orders by cable (DDC/CI).
+- **Weather:** where you are, from the Windows location, or in a city you choose: current conditions, the next hours and 5 days.
+- **Messages:** WhatsApp, Teams, Slack, Discord, Telegram, Signal, Messenger, Instagram and Google Chat, from the installed app or the site in a browser. The notice can show everything, only the name or nothing, and a button opens the app.
+- **Reminders:** write them as you would say them, such as `pay the gym tomorrow 10am !!` or `pagar academia amanhã 10h !!`, or pick the day, time and repetition. One marked **attention** stays on the closed island, in amber, until you finish it or put it off. An **urgent** one turns the island red, rings an alarm even in quiet hours, and returns every 5 minutes. Put off for 5 minutes, an hour, until tomorrow or for as long as you type.
+- **Notes:** as many as you want, with search and pinning, written in Markdown. Buttons and shortcuts (Ctrl+B, Ctrl+I, Ctrl+E, Ctrl+K) do the formatting, lists go on by themselves, and tasks can be ticked while reading.
+- **Clipboard history:** up to 50 entries, images included, with search and pinning.
 - **Shelf:** up to 20 files, with thumbnails, selection, zip, the Windows share panel and drag out to other apps.
-- **System:** CPU, memory, network, disk and connected Bluetooth devices.
-- **Claude Code:** plan usage limits.
-- **Settings:** position, monitor, size, accent colour, keyboard shortcut, which notices appear, quiet hours, tab order and start with Windows.
+- **System:** CPU, memory, graphics card (use, memory and temperature), every drive with its free space, network traffic, connected devices and, if you want, the answer time and a speed test of your internet. Who writes code also sees the ports in use by their own programs, such as `localhost:3000`, to open or end them.
+- **AI agents:** follow Claude Code, Codex and Copilot CLI at a glance: the last steps, the plan, the changed files, the branch with its commits not sent yet, its pull request when GitHub is on, and what is left of each plan's limit. Know when they end and answer Claude Code's permission requests. One click opens the whole conversation, with its formatting, the output of each step and the differences in each file.
+- **GitHub:** your open pull requests with their checks, the ones waiting for your review and your unread notifications. Get a notice when someone asks for your review, mentions you or when CI fails, and run failed GitHub Actions again. Checks in progress show on the closed island.
+- **Games and full screen:** what arrives while an app covers the screen is kept and told together afterwards, with how long you played. A reminder to take a break is optional. Nothing is read from the games. The Windows power plan can follow you: Ultimate Performance (or High performance) while playing, Power saver when nobody uses the computer, and Balanced otherwise. It is off until you turn it on, and Ultimate Performance can be unlocked there when Windows hides it.
+- **Settings:** pill or notch, six positions, monitor, size, smoothness of the continuous animations (30 Hz by default, up to the monitor's own rate), accent colour, keyboard shortcut, which notices appear, quiet hours, start with Windows and which tabs appear, in which order. A hidden tab also stops looking for news and showing notices.
+- **Checkup** (in the settings): what each part in use needs, such as Windows permissions, Claude Code or the GitHub CLI, with a button to get what is missing.
 
-The island hides while a full screen app is running.
+![An urgent reminder on the island, the list of reminders and a note](docs/images/reminders.png)
+
+![A USB stick just connected, above the system tab: graphics card, drives, internet speed and connected devices](docs/images/system.png)
+
+![A rain notice above the weather tab, with the next hours and five days](docs/images/weather.png)
+
+![The question asked the first time, beside the settings](docs/images/settings.png)
+
+The island hides while a full screen app is running. An urgent reminder still rings.
 
 ## Gestures
 
@@ -31,6 +49,7 @@ The island hides while a full screen app is running.
 | Closed | Swipe sideways | Change or dismiss the activity |
 | Closed | Pull away from the screen edge | Open it |
 | Closed | Press and hold | Go to the hub |
+| Closed | Drag with the right button | Move it to another side or corner of the screen |
 | Closed | Scroll | Change the volume |
 | Open | Push back towards the edge | Close it |
 | Open | Two-finger swipe sideways | Change tabs |
@@ -47,9 +66,17 @@ The island hides while a full screen app is running.
 | Backspace | Go back |
 | Esc | Close and return to the app you were in |
 
-To quit, use the tray icon and choose **Sair da Ilha**.
+To quit, use the tray icon and choose **Sair do Dynamic Island**.
 
-## Requirements
+## Install
+
+Run `Dynamic Island_<version>_x64-setup.exe`. It installs for your user only, without asking for administrator rights, and brings WebView2 if Windows does not have it. Nothing else is needed: what is optional is offered by the checkup in the settings.
+
+The installer is not signed yet, so Windows may show a SmartScreen warning. **More info** and then **Run anyway** goes on.
+
+To update, run the newer installer over it: settings and connections are kept. Uninstalling also takes the island out of Claude Code's hooks and of what starts with Windows.
+
+## Requirements to build
 
 - Windows 10 or 11 (developed and tested on Windows 11)
 - [Node.js](https://nodejs.org)
@@ -66,23 +93,68 @@ npm install
 npm run dev
 ```
 
-To build the executable at `src-tauri\target\release\ilha.exe`:
+To build the executable at `src-tauri\target\release\dynamic-island.exe`:
 
 ```powershell
 npm run tauri build -- --no-bundle
 ```
 
-To build the NSIS installer:
+The version is set only in `package.json`. It appears at the end of the settings, in the tray and in the properties of the executable. To change it, for example to the next minor version:
+
+```powershell
+npm version minor --no-git-tag-version
+```
+
+To build the NSIS installer, in `src-tauri\target\release\bundle\nsis`:
 
 ```powershell
 npm run build
 ```
 
-Run the tests from `src-tauri` with `cargo test`.
+Run the interface tests with `npm test` and the Rust tests from `src-tauri` with `cargo test`.
+
+## Adding a language
+
+1. Copy `src/lang/en.js` to a file named after the language code, such as `es.js`, and change `LANGUAGES.en` to `LANGUAGES.es`.
+2. Translate the texts. Keep the keys and the blanks in braces, such as `{n}`. A text that depends on a count can have one version for each plural form of the language.
+3. List the file in `src/index.html`, next to the others.
+
+It then appears in the settings. `npm test` reports any missing text or blank.
+
+## Following agents
+
+![Claude Code at work: its last steps and a permission request with the buttons to answer it](docs/images/agents.png)
+
+In the agents tab, choose which agents to follow. The island reads the files where they keep their conversations, on this computer: `~/.claude/projects`, `~/.codex/sessions` and `~/.copilot/session-state`. It never changes them. These formats are not documented, so an update of an agent may hide part of a conversation.
+
+To also answer permissions, connect to Claude Code. This adds the island to the hooks in `~/.claude/settings.json`, next to the ones you already have, and keeps a copy of the original as `settings.json.before-ilha`. Touch its logo in the tab to take them out again.
+
+- A permission request waits up to 2 minutes for an answer in the island, then goes back to the terminal. It also goes there when the island is closed, hidden by a full screen app or has that notice turned off.
+- Requests too long to show in full can only be approved in the terminal.
+- If you move or rename `dynamic-island.exe`, open it once: it corrects the connection and the start with Windows.
+
+## GitHub
+
+![A notice that CI failed above the GitHub tab, with reviews waiting, notifications and pull requests](docs/images/github.png)
+
+Turn it on in the GitHub tab. The island asks through the [GitHub CLI](https://cli.github.com) (`gh`), with the account signed in there, and never reads or stores a token. The checkup in the settings installs it and opens its sign in.
+
+- It reads every 3 minutes, and every minute while checks run or its card is open, so news can take that long. Each reading starts `gh`, which costs more than everything else the closed island does.
+- Only github.com, up to 15 pull requests in each list and the first 100 checks of each one.
+- Approving and merging are left to the site.
+
+## Messages
+
+Turn them on in the messages tab. The island reads the notifications Windows shows and keeps only the ones from chat apps.
+
+- Notifications must be on for the app or site. In Teams, choose the Windows style in its notification settings.
+- The button opens the app or site, not the exact conversation, and replies are written there: Windows does not let other apps do either.
+- Windows does not tell which site a browser notification came from. The island finds it in the user's own notification record, an undocumented file it only reads, so an update of Windows may stop sites from being recognized.
+- To avoid seeing each message twice, turn off that app's banners in the Windows settings and keep it in the notification center.
 
 ## Claude Code usage limits
 
-The island runs `claude -p "/usage"` every 15 minutes, and when you open the tab. It never reads or stores a token. Install the CLI and sign in once:
+The island runs `claude -p "/usage"` every 15 minutes, and when you open the tab, unless the agents tab is hidden. It never reads or stores a token. The checkup in the settings installs the CLI with winget, after you confirm, and opens its sign in. To do it yourself:
 
 ```powershell
 irm https://claude.ai/install.ps1 | iex
@@ -100,18 +172,26 @@ These are the only cases where something leaves your computer:
 
 | Feature | Service | What is sent |
 |---|---|---|
-| Weather | [Open-Meteo](https://open-meteo.com) | The city you type and its coordinates |
+| Weather | [Open-Meteo](https://open-meteo.com) | Your coordinates rounded to about 11 km, or the city you type. On by default; turn it off in the settings |
 | Lyrics | [LRCLIB](https://lrclib.net) | Song title and artist |
-| Claude limits | Your own Claude Code CLI | Whatever the CLI sends; only if it is installed |
+| Claude limits | Your own Claude Code CLI | Whatever the CLI sends; only if it is installed and the agents tab is shown |
+| GitHub | GitHub, through your own `gh` | The search for your pull requests and notifications, and what you press: run again or mark as read. Off until you turn it on |
+| Answer time (ping) | Cloudflare, at 1.1.1.1 | An empty ping every 3 seconds, only while the system tab is open. Off until you turn it on |
+| Speed test | [Cloudflare](https://speed.cloudflare.com) | Meaningless bytes, for about 17 seconds. Only when you press Measure |
+| Exchange rates | [Frankfurter](https://frankfurter.dev) | Nothing about you: the same table of rates everyone gets, at most twice a day. Only when you type a conversion of money |
+| Installing from the checkup | winget, from Microsoft | The name of the program to install; only when you confirm |
 
+- Messages are read on this computer, only after you turn them on, and are never stored.
+- Agents' conversations are read only while you follow that agent, kept in memory and never sent. Claude Code's requests travel through a local named pipe.
+- To find the site behind a browser's music or video, the island reads the names of the browser's windows and tabs and the address of the open tab, only when a new song or video starts. Nothing is kept or sent.
 - The equalizer computes loudness levels from the system audio. Nothing is recorded.
 - Clipboard history lives in memory and is gone when you quit. Only pinned items are saved.
 - Content that password managers mark as private is not kept.
-- Notes, settings, timers and the shelf are stored on this computer.
+- Notes, reminders, settings, timers and the shelf are stored on this computer. A link in a note opens in your browser only when you click it.
 
 ## Limitations
 
-Messages and meetings from other apps, screen brightness and screen recording are not supported. The battery of each AirPod and of the case is not read separately.
+Replying to messages, meetings from other apps, screen recording, airplane mode and frames per second in games are not supported. The battery of each AirPod and of the case is not read separately. A DualSense or DualShock 4 on Bluetooth only tells its battery while a program such as Steam has it in its full mode.
 
 ## Project layout
 

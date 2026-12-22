@@ -9,8 +9,8 @@ function swipe(dir) {
   if (S.note) { dismiss(); return true }
   const list = act();
   if (list.length > 1) { S.first = ORDER.filter(k => list.includes(k)).at((ORDER.filter(k => list.includes(k)).indexOf(list[0]) + dir) % list.length); return true }
-  // Alone, it leaves the front until it starts again. Camera and microphone always stay in sight.
-  if (list[0] && !AMBIENT.includes(list[0])) { gone.add(list[0]); return true }
+  // Alone, it leaves the front until it starts again. Camera, microphone and what waits for an answer always stay in sight.
+  if (list[0] && ![...AMBIENT, ...INSISTENT].includes(list[0])) { gone.add(list[0]); return true }
   return false;
 }
 function shiftTab(dir) {
@@ -43,7 +43,7 @@ document.addEventListener('pointermove', e => {
   }
   // It gives a little and resists more the further it is pulled.
   const give = d => Math.sign(d) * 40 * (1 - Math.exp(-Math.abs(d) / 90));
-  isl.style.translate = g.axis === 'x' ? (g.open ? '' : `${give(dx)}px 0`) : `0 ${give(dy)}px`;
+  isl.style.translate = g.axis === 'x' ? (g.open ? '' : `${give(dx)}px 0`) : isNotch() ? '' : `0 ${give(dy)}px`;
 });
 document.addEventListener('pointerup', e => {
   setTimeout(() => swallow = false, 50);
