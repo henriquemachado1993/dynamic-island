@@ -48,8 +48,10 @@ function stepsBlock(session, steps) {
 /* ---------- the conversation ---------- */
 const sayHtml = new WeakMap();
 function said(entry) {
-  if (!sayHtml.has(entry)) sayHtml.set(entry, `<div class="said-text">${markdown(entry.text)}</div>`);
-  return sayHtml.get(entry);
+  const { text } = entry;
+  // Some agents write one message in several pieces, so it may have grown.
+  if (sayHtml.get(entry)?.text !== text) sayHtml.set(entry, { text, html: `<div class="said-text">${markdown(text)}</div>` });
+  return sayHtml.get(entry).html;
 }
 function conversation(session) {
   const blocks = [];

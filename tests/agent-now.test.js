@@ -154,3 +154,11 @@ test('one without a word for long does not say it works, and is forgotten a day 
   forgetOldSessions();
   assert.deepEqual([...agentSessions.keys()], ['q', 'asks']);
 });
+
+test('an answer that comes in pieces is shown whole in the open conversation', () => {
+  const { takeNews, V, A } = load({ agents: ['grok'] }), hear = text => takeNews({ agent: 'grok', session: 'g', entries: [{ kind: 'say_more', text }] });
+  hear('The cart '); A.agentpick('g');
+  assert.match(V['x-agentfull'](), /The cart/);
+  hear('is fixed.');
+  assert.match(V['x-agentfull'](), /The cart is fixed\./);
+});
