@@ -88,14 +88,16 @@ fn compare<'a>(before: &'a [Device], now: &'a [Device], seen: &HashSet<String>) 
     }
 }
 
-/// Waits for the devices to stop changing. False when the app is closing.
-fn settle(wishes: &Receiver<Wish>, shown: &mut bool) -> bool {
+/// Waits for the devices to stop changing. Says whether the page asked for a reading meanwhile, or None when the app is closing.
+fn settle(wishes: &Receiver<Wish>, shown: &mut bool) -> Option<bool> {
+    let mut asked = false;
     loop {
         match wishes.recv_timeout(SETTLES_IN) {
             Ok(Wish::Shown(on)) => *shown = on,
-            Ok(_) => {}
-            Err(RecvTimeoutError::Timeout) => return true,
-            Err(RecvTimeoutError::Disconnected) => return false,
+            Ok(Wish::Look) => asked = true,
+            Ok(Wish::Changed) => {}
+            Err(RecvTimeoutError::Timeout) => return Some(asked),
+            Err(RecvTimeoutError::Disconnected) => return None,
         }
     }
 }
@@ -118,6 +120,11 @@ impl Watcher {
             let _ = self.app.emit("hardware", &now);
             self.told = now;
         }
+    }
+
+    /// To a page that has just opened.
+    fn tell_again(&self) {
+        let _ = self.app.emit("hardware", &self.told);
     }
 
     fn look_at_devices(&mut self) {
@@ -158,13 +165,14 @@ fn watch(app: AppHandle, wishes: Receiver<Wish>) {
         let pause = if shown { DRIVES_EVERY } else if watcher.told.controllers.is_empty() { DRIVES_QUIETLY_EVERY } else { BATTERIES_EVERY };
         match wishes.recv_timeout(pause) {
             Ok(Wish::Changed) => {
-                if !settle(&wishes, &mut shown) {
-                    return;
-                }
+                let Some(asked) = settle(&wishes, &mut shown) else { return };
                 watcher.look_at_devices();
+                if asked {
+                    watcher.tell_again();
+                }
             }
             Ok(Wish::Look) => {
-                let _ = watcher.app.emit("hardware", &watcher.told);
+                watcher.tell_again();
             }
             Ok(Wish::Shown(on)) => {
                 shown = on;
@@ -229,6 +237,17 @@ mod tests {
         let before = [mouse, screen];
         let news = compare(&before, &[], &seen);
         assert_eq!(news.left.iter().map(|d| d.id.as_str()).collect::<Vec<_>>(), ["m"]);
+    }
+
+    #[test]
+    fn a_page_that_asks_while_devices_change_is_not_forgotten() {
+        let (tx, rx) = mpsc::channel();
+        [Wish::Look, Wish::Changed, Wish::Shown(true)].into_iter().for_each(|wish| tx.send(wish).unwrap());
+        let mut shown = false;
+        assert_eq!((settle(&rx, &mut shown), shown), (Some(true), true));
+        assert_eq!(settle(&rx, &mut shown), Some(false));
+        drop(tx);
+        assert_eq!(settle(&rx, &mut shown), None);
     }
 
     #[test]
