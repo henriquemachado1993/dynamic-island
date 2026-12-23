@@ -8,6 +8,7 @@ mod folder_picker;
 mod graphics;
 mod listener;
 mod made_files;
+pub mod marking;
 mod mixdown;
 pub mod overlay;
 mod recorder;

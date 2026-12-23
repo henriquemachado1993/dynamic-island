@@ -233,6 +233,7 @@ fn main() {
         .manage(power::Power::default())
         .manage(capture::overlay::Choosing::default())
         .manage(capture::commands::Recording::default())
+        .manage(capture::marking::Marking::default())
         .invoke_handler(tauri::generate_handler![
             hit, control, name_tray, claude_limits, checkup::checkup, checkup::install_helper, checkup::sign_in_helper, checkup::helper_page, github::github_watch, github::github_open, github::github_rerun, github::github_mark_read, place::place, place::carry, hardware::hardware, hardware::eject, hardware::open_drive,
             radios::radios, radios::switch_radio, brightness::read_brightness, brightness::set_brightness, ping::ping_watch, power::power_switching, power::power_plans, power::use_plan, power::remove_ultimate, power::unlock_ultimate, restart::restart_pending, internet::internet, git_state::branch_of,
@@ -240,7 +241,7 @@ fn main() {
             shell::open_path, shell::reveal_path, shell::drag_out, shell::copy_text, shell::open_link, shell::alarm, shell::chime,
             agents::agent_answer, agent_log::follow::follow_agents, agent_log::limits::agent_limits, agent_hooks::agent_hooks, location::where_am_i, location::location_privacy, messages::read_messages, messages::open_message, messages::notification_privacy, clips::copy_image, clips::pin_image, files::thumb, files::zip_files, files::share_files,
             capture::commands::choose_area, capture::commands::leave_choosing, capture::commands::choose_this_screen, capture::commands::take_photo, capture::commands::start_recording, capture::commands::pause_recording, capture::commands::recording_microphone,
-            capture::commands::stop_recording, capture::commands::recover_recording, capture::commands::copy_capture, capture::commands::cut_video, capture::commands::make_gif, capture::commands::video_strip, capture::commands::read_words, capture::commands::pick_folder,
+            capture::commands::stop_recording, capture::commands::recover_recording, capture::commands::copy_capture, capture::commands::cut_video, capture::commands::make_gif, capture::commands::video_strip, capture::marking::open_marking, capture::marking::marking_picture, capture::marking::save_marked, capture::marking::show_marking, capture::marking::close_marking, capture::commands::read_words, capture::commands::pick_folder,
             capture::overlay::cover_ready, capture::overlay::choose_part, capture::overlay::choose_window, capture::overlay::choose_screen, capture::overlay::window_under
         ])
         .setup(|app| {

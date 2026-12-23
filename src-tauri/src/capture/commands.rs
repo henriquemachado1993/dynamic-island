@@ -47,7 +47,7 @@ pub fn choose_this_screen(app: AppHandle, choosing: State<Choosing>) -> Result<(
 
 /* ---------- pictures ---------- */
 
-fn copy_picture(rgba: &[u8], w: usize, h: usize) -> bool {
+pub fn copy_picture(rgba: &[u8], w: usize, h: usize) -> bool {
     arboard::Clipboard::new().and_then(|mut board| board.set_image(arboard::ImageData { width: w, height: h, bytes: rgba.into() })).is_ok()
 }
 

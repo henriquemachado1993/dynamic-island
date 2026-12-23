@@ -869,6 +869,7 @@ LANGUAGES.en = {
   'capture.reading': 'Reading the text',
   'capture.words_copied': 'Text copied',
   'capture.no_words': 'No text found in the picture.',
+  'capture.mark': 'Draw',
   'capture.cut': 'Cut',
   'capture.cut_from': 'Start of the cut',
   'capture.cut_to': 'End of the cut',
@@ -897,6 +898,13 @@ LANGUAGES.en = {
   'capture.folder': 'Folder',
   'capture.usual_folder': 'Captures, in Pictures and in Videos',
   'capture.change_folder': 'Change',
+  'mark.title': 'Draw on the capture',
+  'mark.pen': 'Pen',
+  'mark.arrow': 'Arrow',
+  'mark.box': 'Box',
+  'mark.color': 'Color {n}',
+  'mark.undo': 'Undo',
+  'mark.save': 'Save',
   'keys.video': 'Record and stop recording',
   'now.kind_rec': 'recording'
 };

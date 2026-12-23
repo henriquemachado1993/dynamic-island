@@ -1,9 +1,9 @@
-/* What was just captured: copied, cut, turned into a GIF or read, and dragged to where it is needed. */
+/* What was just captured: copied, cut, turned into a GIF, read or drawn on, and dragged to where it is needed. */
 
 Object.assign(P, {
   scissors: '<circle cx="6.500" cy="7" r="2.500"/><circle cx="6.500" cy="17" r="2.500"/><path d="M8.700 8.500 20 16.500M8.700 15.500 20 7.500"/>',
   gif: '<rect x="3" y="6" width="18" height="12" rx="2.500"/><path d="M9.500 10.500H7.300v3h2.200V12M12.300 10.500v3M15 13.500v-3h2.200M15 12h1.800"/>',
-  letters: '<path d="M5 8V5h14v3M12 5v14M9.500 19h5"/>'
+  letters: '<path d="M5 8V5h14v3M12 5v14M9.500 19h5"/>', pen: '<path d="M4 20l1-4L16.500 4.500l3 3L8 19z"/>'
 });
 RANK.captured = 2;
 const CAPTURE_SHOWN_MS = 12000, LONGEST_GIF_S = 60, SHORTEST_CUT_S = 1;
@@ -23,7 +23,7 @@ function captureFacts({ kind, w, h, bytes, seconds }) {
 }
 const captureAct = (act, symbol, name) => `<button data-do="${act}"${taken.busy ? ' disabled' : ''}>${I(symbol)}${tr(name)}</button>`;
 const CAPTURE_ACTS = {
-  photo: () => captureAct('capcopy', 'copy', 'capture.copy') + captureAct('capwords', 'letters', 'capture.copy_words'),
+  photo: () => captureAct('capcopy', 'copy', 'capture.copy') + captureAct('capwords', 'letters', 'capture.copy_words') + captureAct('capmark', 'pen', 'capture.mark'),
   video: ({ seconds }) => captureAct('capcopy', 'copy', 'capture.copy') + (seconds > SHORTEST_CUT_S ? captureAct('capcut', 'scissors', 'capture.cut') : '') + (seconds <= LONGEST_GIF_S ? captureAct('capgif', 'gif', 'capture.gif') : ''),
   gif: () => captureAct('capcopy', 'copy', 'capture.copy')
 };
@@ -86,6 +86,7 @@ Object.assign(A, {
     if (answer.made.trim()) await invoke('copy_text', { text: answer.made });
     card.said = tr(answer.made.trim() ? 'capture.words_copied' : 'capture.no_words'); draw();
   },
+  capmark() { invoke('open_marking', { path: taken.made.path }); taken = null; next() },
   capcut() { openCut() },
   capuncut() { taken.cut = null; freeCard() },
   async capsavecut() {
@@ -99,3 +100,4 @@ Object.assign(A, {
   capreveal() { invoke('reveal_path', { path: taken.made.path }) },
   capclose() { taken = null; next() }
 });
+listen('marked', made => tellCapture(made));

@@ -869,6 +869,7 @@ LANGUAGES.pt = {
   'capture.reading': 'Lendo o texto',
   'capture.words_copied': 'Texto copiado',
   'capture.no_words': 'Não achei texto na imagem.',
+  'capture.mark': 'Marcar',
   'capture.cut': 'Cortar',
   'capture.cut_from': 'Início do corte',
   'capture.cut_to': 'Fim do corte',
@@ -897,6 +898,13 @@ LANGUAGES.pt = {
   'capture.folder': 'Pasta',
   'capture.usual_folder': 'Capturas, em Imagens e em Vídeos',
   'capture.change_folder': 'Trocar',
+  'mark.title': 'Marcar a captura',
+  'mark.pen': 'Lápis',
+  'mark.arrow': 'Seta',
+  'mark.box': 'Quadro',
+  'mark.color': 'Cor {n}',
+  'mark.undo': 'Desfazer',
+  'mark.save': 'Salvar',
   'keys.video': 'Gravar e parar de gravar',
   'now.kind_rec': 'gravação'
 };

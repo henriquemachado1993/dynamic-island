@@ -1,0 +1,13 @@
+/* The window where a picture is drawn on. */
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;background:#161616;color:#fff;font:14px/1.4 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;user-select:none}
+body{display:flex;flex-direction:column}
+#tools{display:flex;align-items:center;gap:6px;height:56px;flex:none;padding:0 12px;background:#000}
+button{border:0;background:none;color:inherit;font:inherit;cursor:pointer}button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.tool{width:38px;height:38px;border-radius:50%;display:grid;place-items:center}.tool:hover{background:#ffffff21}.tool[aria-pressed=true]{background:#fff;color:#000}.tool:disabled{opacity:.35}
+svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ink{width:26px;height:26px;margin:0 3px;border-radius:50%;background:var(--k);border:3px solid #000;box-shadow:0 0 0 1px #ffffff40}.ink[aria-pressed=true]{box-shadow:0 0 0 2px #fff}
+.split{width:1px;height:24px;margin:0 6px;background:#ffffff26}.g{flex:1}
+.word{min-height:38px;padding:0 18px;border-radius:19px;font-weight:600;background:#ffffff21}.word:hover{background:#ffffff38}.word.main{background:var(--acc,#ff8a66);color:#1a0f0a}
+#desk{flex:1;min-height:0;display:grid;place-items:center;padding:16px}
+canvas{display:block;cursor:crosshair;touch-action:none;box-shadow:0 4px 30px #000a}

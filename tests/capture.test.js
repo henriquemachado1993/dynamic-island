@@ -97,3 +97,12 @@ test('the ends of a cut never cross', async () => {
   moveCut('cutto', 0.5); moveCut('cutfrom', 0.9);
   assert.deepEqual([ranges.cutfrom(), ranges.cutto()], [450, 500]);
 });
+
+test('the pen keeps the way, and the other tools only the two ends', () => {
+  const { nextPoints, isDrawn, arrowHead } = loadScripts(['mark-shapes.js'], {}, ['nextPoints', 'isDrawn', 'arrowHead']);
+  const way = [{ x: 0, y: 0 }, { x: 5, y: 5 }], end = { x: 50, y: 0 };
+  assert.deepEqual([nextPoints('pen', way, end).length, nextPoints('box', way, end).length], [3, 2]);
+  assert.equal(isDrawn({ points: [way[0], { x: 1, y: 1 }] }), false);
+  const [left, right] = arrowHead([way[0], end], 4);
+  assert.ok(left.x < 50 && right.x < 50 && Math.abs(left.y + right.y) < 1e-9);
+});
