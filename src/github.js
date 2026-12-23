@@ -77,7 +77,7 @@ Object.assign(A, {
   github(address) { invoke('github_open', { address }); leaveGithubNotice(); S.exp = null },
   rerun(url) { rerunChecks(url); leaveGithubNotice() },
   async markread(id) {
-    if (!await invoke('github_mark_read', { id })) return;
+    if (!await invoke('github_mark_read', { id }) || !github) return;
     github.inbox = github.inbox.filter(entry => entry.id !== id); draw();
   },
   githubrefresh() { askGithub() },

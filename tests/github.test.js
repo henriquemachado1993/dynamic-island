@@ -149,3 +149,11 @@ test('GitHub is asked each minute only while someone waits for it', () => {
   heard.github(reading({ mine: [pull('m', { checks: checks(1, 3) })] }));
   assert.equal(ticks(), 1);
 });
+
+test('turned off while something is marked as read, it does not fail', async () => {
+  const { heard, A, cfg } = load();
+  heard.github(reading({ inbox: [mention('1')] }));
+  const marking = A.markread('1');
+  cfg.github = true; A.githubswitch();
+  await assert.doesNotReject(marking);
+});
