@@ -39,7 +39,7 @@ function loadHome({ problems = 0, ...S } = {}) {
   const known = {
     A: {}, S: { sub: '', ...S }, SUB: {}, H: {}, TAB_SHOWN: {}, cfg: { pos: 'top', side: 'center', acc: '#ff8a66', keys: null },
     auto: false, findings: {}, checks: () => Array(problems).fill({ state: 'missing' }), toSolve: () => true, checkSummary: () => 'to solve',
-    tr: text, esc: String, I: () => '', back: () => '', isNotch: () => false, spotName: () => 'top', orderedTabs: () => [1, 2], codes: () => false,
+    tr: text, esc: String, I: () => '', back: () => '', isNotch: () => false, colorName: () => '', colorRow: () => '', spotName: () => 'top', orderedTabs: () => [1, 2], codes: () => false,
     noticeSummary: () => '', gamesSummary: () => '', languageRow: () => '', shortcutRow: () => '', toggle: () => '', checkupRow: () => '', versionRow: () => '', updateRows: () => '', updateAlert: () => ''
   };
   return { ...known, ...loadScripts(['settings-pages.js'], known, ['SUB']) };

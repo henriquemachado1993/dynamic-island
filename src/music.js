@@ -20,9 +20,7 @@ function toneOf(px) {
   }
   const best = bins.sort((a, b) => b[3] - a[3])[0];
   if (best[3] < px.length / 4 * 0.02) return null;
-  let c = best.slice(0, 3).map(v => v / best[3] / 255);
-  const light = c => { const [r, g, b] = c.map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b };
-  for (let i = 0; i < 20 && light(c) < 0.2; i++) c = c.map(v => v + (1 - v) * 0.12);
+  const c = lifted(best.slice(0, 3).map(v => v / best[3] / 255));
   return `rgb(${c.map(v => Math.round(v * 255)).join(' ')})`;
 }
 function readTone(src) {

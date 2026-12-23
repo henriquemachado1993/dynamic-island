@@ -130,9 +130,7 @@ const summary = {
   music: () => [cover(1), esc(sys.media.title), eq()],
   down: () => [I('down'), sys.downloading.length > 1 ? tr('download.count', { n: sys.downloading.length }) : esc(sys.downloading[0][0]), T('dl')]
 };
-const seg = (key, options) => `<div class="seg">${options.map(([v, l]) => key === 'acc'
-  ? `<button class="sw" style="--k:${v}" data-do="set:acc=${v}" aria-pressed="${cfg.acc === v}" aria-label="${l}" title="${l}"></button>`
-  : `<button data-do="set:${key}=${v}" aria-pressed="${cfg[key] === v}">${l}</button>`).join('')}</div>`;
+const seg = (key, options) => `<div class="seg">${options.map(([v, l]) => `<button data-do="set:${key}=${v}" aria-pressed="${cfg[key] === v}">${l}</button>`).join('')}</div>`;
 const toggle = (label, on, act) => line(label, `<button class="tog" role="switch" aria-checked="${!!on}" data-do="${act}" aria-label="${label}"></button>`);
 const line = (label, control) => `<div class="row"><span class="g">${label}</span>${control}</div>`;
 
@@ -251,9 +249,8 @@ const close = () => { S.exp = null; draw() };
 const keep = p => { shelf = [p, ...shelf.filter(x => x !== p)].slice(0, 20); store('shelf', shelf) };
 
 function apply() {
-  document.documentElement.style.setProperty('--acc', cfg.acc);
   dock.className = `${cfg.pos} ${cfg.side} ${cfg.shape}`; dock.style.setProperty('--s', cfg.size);
-  store('cfg', cfg); paintTone(); applyLanguage(); applyMotion();
+  store('cfg', cfg); paintAccent(); applyLanguage(); applyMotion();
   if (view) fit();
 }
 

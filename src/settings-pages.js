@@ -1,16 +1,14 @@
 /* The settings, in five short categories. What a row does stays with the part it belongs to. */
 
-const COLORS = [['#ff8a66', 'settings.coral'], ['#ffd166', 'settings.yellow'], ['#6fd3c1', 'settings.turquoise'], ['#ffffff', 'settings.white']];
 const hintLine = text => `<div class="hint">${text}</div>`;
 const intoRow = (page, symbol, title, summary) => `<button class="row into" data-do="sub:${page}">${I(symbol)}<span class="g">${title}<small>${summary}</small></span>${I('more')}</button>`;
 
 /* ---------- appearance ---------- */
-const colorName = () => tr(COLORS.find(([color]) => color === cfg.acc)?.[1] ?? 'settings.coral');
 const lookSummary = () => [tr(isNotch() ? 'settings.notch' : 'settings.pill'), spotName(cfg.pos, cfg.side), colorName()].join(' · ');
 SUB.look = () => back(tr('settings.look')) + shapeRow() + placeRow()
   + line(tr('settings.monitor'), seg('mon', [['main', tr('settings.main_monitor')], ['mouse', tr('settings.mouse_monitor')]]))
   + line(tr('settings.size'), seg('size', [['.9', tr('settings.small')], ['1', tr('settings.medium')], ['1.15', tr('settings.large')]]))
-  + line(tr('settings.color'), seg('acc', COLORS.map(([color, name]) => [color, tr(name)])))
+  + colorRow()
   + toggle(tr('settings.cover_color'), cfg.cover, 'cover')
   + `<div class="group-title">${tr('settings.animation')}</div>` + motionRow();
 
