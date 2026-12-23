@@ -328,6 +328,7 @@ LANGUAGES.en = {
   'agent.gives_codex': 'Steps, plan and limits. Permissions only in the terminal',
   'agent.gives_copilot': 'Steps and limits. Permissions only in the terminal',
   'agent.gives_grok': 'Experimental: steps and plan. Permissions only in the terminal',
+  'agent.gives_antigravity': 'Experimental: steps and tasks. Permissions only in it',
   'agent.disconnect_ask': 'Disconnect Claude Code?',
   'agent.disconnect_hint': 'Its conversations leave this list and permissions go back to the terminal.',
   'agent.disconnect': 'Disconnect',

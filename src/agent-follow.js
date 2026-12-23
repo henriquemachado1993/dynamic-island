@@ -1,7 +1,9 @@
 /* Which agents are followed, and what each one lets the island show. */
 
 /* followed by reading their files; Claude Code is followed while its hooks are connected */
-const FILE_AGENTS = ['codex', 'copilot', 'grok'];
+const FILE_AGENTS = ['codex', 'copilot', 'grok', 'antigravity'];
+/* still to be tried by who uses them: the checkup speaks of them only to those */
+const EXPERIMENTAL_AGENTS = ['grok', 'antigravity'];
 const followedAgents = () => agentsOn() ? [...(S.hooksOn ? ['claude'] : []), ...cfg.agents] : [];
 const followAgents = () => {
   for (const session of agentSessions.values()) if (!followedAgents().includes(session.agent)) agentSessions.delete(session.id);

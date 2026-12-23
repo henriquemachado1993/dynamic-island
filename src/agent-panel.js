@@ -4,7 +4,9 @@ const STEP_KINDS = {
   bash: 'run', powershell: 'run', shell: 'run', exec: 'run', read: 'read', view: 'read', notebookread: 'read', edit: 'edit', multiedit: 'edit', notebookedit: 'edit', str_replace: 'edit', apply_patch: 'edit',
   write: 'create', create: 'create', grep: 'search', glob: 'search', rg: 'search', webfetch: 'web', websearch: 'web', web_fetch: 'web', agent: 'agent', task: 'agent',
   // Grok Build
-  run_terminal_command: 'run', run_terminal_cmd: 'run', read_file: 'read', search_replace: 'edit', list_dir: 'search', web_search: 'web', spawn_subagent: 'agent'
+  run_terminal_command: 'run', run_terminal_cmd: 'run', read_file: 'read', search_replace: 'edit', list_dir: 'search', web_search: 'web', spawn_subagent: 'agent',
+  // Antigravity
+  run_command: 'run', view_file: 'read', write_file: 'create', list_directory: 'search', write_to_file: 'create', replace_file_content: 'edit', multi_replace_file_content: 'edit', grep_search: 'search', search_web: 'web', read_url_content: 'web', invoke_subagent: 'agent'
 };
 const STEP_SYMBOLS = { run: 'terminal', read: 'note', edit: 'pencil', create: 'pencil', search: 'lens', web: 'globe', agent: 'agent', other: 'tool' };
 Object.assign(P, {

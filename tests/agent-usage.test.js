@@ -4,7 +4,7 @@ const { loadScripts } = require('./load-scripts.js');
 
 function load({ limits = [], usage = null, hooksOn = true, limitsas = 'left' } = {}) {
   const known = {
-    usage, cfg: { agents: ['codex', 'copilot'], limitsas }, line: () => '', seg: () => '', S: { hooksOn }, A: {}, tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join() : ''), esc: String, label: String,
+    EXPERIMENTAL_AGENTS: ['grok', 'antigravity'], usage, cfg: { agents: ['codex', 'copilot'], limitsas }, line: () => '', seg: () => '', S: { hooksOn }, A: {}, tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join() : ''), esc: String, label: String,
     brandLogo: String, BRAND_NAMES: {}, whenText: time => 'At ' + new Date(time).toISOString(), draw() {}, invoke: async () => limits
   };
   return loadScripts(['agent-usage.js'], known, ['readPlanLimits', 'limitsOf', 'limitsCard', 'agentsLimits', 'claudeRenewal', 'windowName', 'shareText', 'shareBar']);
@@ -56,7 +56,7 @@ test('a limit is told as used or as left, and the color always means what is lef
   assert.match(used.shareBar(18), /width:82%;background:#ffb02e/);
 });
 
-test('Grok is told as not read, and never as a limit reached', () => {
+test('Grok and Antigravity are told as not read, and never as a limit reached', () => {
   const { limitsCard } = load({ limits: [] });
-  assert.match(limitsCard('grok'), /usage\.not_told/);
+  for (const agent of ['grok', 'antigravity']) assert.match(limitsCard(agent), /usage\.not_told/);
 });

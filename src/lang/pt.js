@@ -328,6 +328,7 @@ LANGUAGES.pt = {
   'agent.gives_codex': 'Passos, plano e limites. Permissões, só no terminal',
   'agent.gives_copilot': 'Passos e limites. Permissões, só no terminal',
   'agent.gives_grok': 'Experimental: passos e plano. Permissões, só no terminal',
+  'agent.gives_antigravity': 'Experimental: passos e tarefas. Permissões, só nele',
   'agent.disconnect_ask': 'Desconectar o Claude Code?',
   'agent.disconnect_hint': 'As conversas somem daqui e as permissões voltam para o terminal.',
   'agent.disconnect': 'Desconectar',

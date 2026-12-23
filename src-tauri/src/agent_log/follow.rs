@@ -1,7 +1,7 @@
 //! Finds the conversations in progress and tells the page what is new in them.
 
 use super::tail::Tail;
-use super::{codex, grok, Agent, Entry};
+use super::{antigravity, codex, grok, Agent, Entry};
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 use std::io::{BufRead, BufReader};
@@ -53,6 +53,7 @@ pub fn files_of(agent: Agent, home: &Path) -> Vec<PathBuf> {
         Agent::Codex => deep_inside(&home.join(".codex/sessions"), 4),
         Agent::Copilot => inside(&home.join(".copilot/session-state")).into_iter().map(|folder| folder.join("events.jsonl")).collect(),
         Agent::Grok => deep_inside(&home.join(".grok/sessions"), 2).into_iter().map(|folder| folder.join("updates.jsonl")).collect(),
+        Agent::Antigravity => antigravity::stores(home).flat_map(|store| inside(&store)).map(antigravity::transcript_in).collect(),
     };
     files.into_iter().filter(|path| path.extension().is_some_and(|end| end == "jsonl")).collect()
 }
@@ -60,8 +61,12 @@ pub fn files_of(agent: Agent, home: &Path) -> Vec<PathBuf> {
 /// The ones in progress, each with its name. Those in `seen` are skipped, and all are added to it.
 fn conversations_of(agent: Agent, home: &Path, seen: &mut HashSet<PathBuf>) -> Vec<(PathBuf, String)> {
     files_of(agent, home).into_iter().filter(|path| seen.insert(path.clone())).filter(|path| is_recent(path)).filter_map(|path| {
-        let named = if matches!(agent, Agent::Copilot | Agent::Grok) { path.parent()?.file_name()? } else { path.file_stem()? };
-        Some((path.clone(), named.to_string_lossy().into_owned()))
+        let named = match agent {
+            Agent::Antigravity => antigravity::name_of(&path)?,
+            Agent::Copilot | Agent::Grok => path.parent()?.file_name()?.to_string_lossy().into_owned(),
+            Agent::Claude | Agent::Codex => path.file_stem()?.to_string_lossy().into_owned(),
+        };
+        Some((path, named))
     })
     .collect()
 }
@@ -71,6 +76,7 @@ fn is_helper(agent: Agent, path: &Path) -> bool {
     match agent {
         Agent::Codex => first_row(path).is_some_and(|row| codex::is_helper(&row)),
         Agent::Grok => grok::is_helper(path),
+        Agent::Antigravity => first_row(path).is_some_and(|row| antigravity::is_helper(&row)),
         Agent::Claude | Agent::Copilot => false,
     }
 }
@@ -83,21 +89,38 @@ impl Conversation {
     /// The folder is in every row of some agents; it only matters when it changes.
     fn is_news(&mut self, entry: &Entry) -> bool {
         let Entry::Folder { path } = entry else { return true };
-        let changed = *path != self.folder;
+        // Antigravity tells where each command runs, which may be deeper than where the user is.
+        let changed = *path != self.folder && (self.agent != Agent::Antigravity || self.folder.is_empty());
+        if !changed {
+            return false;
+        }
         self.folder = path.clone();
-        changed
+        true
+    }
+
+    /// What some agents keep in other files, and may change as the conversation goes.
+    fn beside(&self, entries: &[Entry]) -> Vec<Entry> {
+        let path = &self.tail.path;
+        match self.agent {
+            Agent::Grok if self.first || entries.contains(&Entry::Working { on: false }) => grok::about(path),
+            Agent::Antigravity => {
+                let folder = self.first.then(|| antigravity::folder_of(path)).flatten();
+                folder.into_iter().chain(antigravity::plan_of(path)).collect()
+            }
+            _ => vec![],
+        }
     }
 
     fn news(&mut self) -> Option<News> {
         let mut rows = self.tail.read_new().ok()?;
-        if self.first && self.agent != Agent::Grok {
-            // The start tells the folder, and may be out of the recent part.
+        if self.first && !matches!(self.agent, Agent::Grok | Agent::Antigravity) {
+            // The start tells the folder, and may be out of the recent part. In the others it is the first question.
             rows.splice(0..0, first_row(&self.tail.path));
         }
         let mut entries: Vec<Entry> = rows.iter().flat_map(|row| self.agent.read(row)).collect();
-        // Grok keeps them in another file, and changes the title as the conversation goes.
-        if self.agent == Agent::Grok && (self.first || entries.contains(&Entry::Working { on: false })) {
-            entries.splice(0..0, grok::about(&self.tail.path));
+        if !entries.is_empty() {
+            let beside = self.beside(&entries);
+            entries.splice(0..0, beside);
         }
         entries.retain(|entry| self.is_news(entry));
         if self.first {
@@ -191,6 +214,22 @@ mod tests {
         assert_eq!((found.len(), found[0].1.as_str()), (1, "one"));
         let news = Conversation::open(Agent::Grok, found[0].0.clone(), found[0].1.clone()).news().unwrap();
         assert_eq!(news.entries, [Entry::Folder { path: "D:\\shop".into() }, Entry::Title { text: "Cart".into() }, Entry::User { text: "fix it".into() }, Entry::Working { on: true }]);
+        std::fs::remove_dir_all(&home).unwrap();
+    }
+
+    #[test]
+    fn an_antigravity_conversation_keeps_the_folder_it_started_in() {
+        let home = std::env::temp_dir().join(format!("island-follow-antigravity-{}", std::process::id()));
+        let path = antigravity::transcript_in(home.join(".gemini/antigravity/brain/one"));
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        let command = |at: u32, folder: &str| format!("{{\"step_index\":{at},\"source\":\"MODEL\",\"type\":\"PLANNER_RESPONSE\",\"status\":\"DONE\",\"tool_calls\":[{{\"name\":\"run_command\",\"args\":{{\"CommandLine\":\"ls\",\"Cwd\":\"{folder}\"}}}}]}}\n");
+        std::fs::write(&path, command(1, "D:/shop") + &command(3, "D:/shop/src")).unwrap();
+        let found = conversations_of(Agent::Antigravity, &home, &mut HashSet::new());
+        assert_eq!(found, [(path.clone(), "one".to_string())]);
+        assert!(!is_helper(Agent::Antigravity, &path));
+        let entries = Conversation::open(Agent::Antigravity, path, "one".into()).news().unwrap().entries;
+        let folders: Vec<_> = entries.iter().filter(|entry| matches!(entry, Entry::Folder { .. })).collect();
+        assert_eq!(folders, [&Entry::Folder { path: "D:/shop".into() }]);
         std::fs::remove_dir_all(&home).unwrap();
     }
 

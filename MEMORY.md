@@ -47,6 +47,7 @@ Decisions and findings that the code does not explain. Keep it short: one line e
 - Copilot writes quotas outside the plan as zero of zero: not a limit reached (`limits.rs`).
 - AirPods do not give Windows the battery of each side or of the case.
 - Grok Build runs the hooks in `~/.claude/settings.json` too, so its conversations looked like Claude Code's. It sets `GROK_HOOK_EVENT` on them, and the island leaves those out (`agent_pipe.rs`).
+- Antigravity's calls have no id: the results are the rows right after, in order. Its real store is a private SQLite, and `transcript_full.jsonl` is a copy for reading. `transcript.jsonl` has long texts cut (`antigravity.rs`).
 - `gh` ends with 4 when signed out, but with 1 and "HTTP 401" when the token stopped working.
 - An external hard disk says it is fixed, like the ones inside: what tells it apart is the USB bus (`drives.rs`).
 - After sleeping, the computer finds every USB device again. That is not news, nor is a screen turning back on (`hardware/mod.rs`).
@@ -72,6 +73,6 @@ Decisions and findings that the code does not explain. Keep it short: one line e
 - A test copy ended by force leaves its WebView2 holding the data folder for some seconds, and the next start fails with 0x800700AA.
 - To test beside the open app, build with another identifier: `npx tauri build --debug --no-bundle --config <file with {"identifier":"dev.ilha.teste"}>`. The agents' pipe is shared, so hook events may reach either one.
 - `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9333` opens the real page to scripts.
-- Grok Build was written from its public source, without having it: never tried with a real conversation (2026-12-22).
+- Grok Build was written from its public source and Antigravity from other open source readers, without having either (2026-12-22). Antigravity was checked against the sample conversations in `tenequm/pond`, `entireio/cli` and `jazzyalex/agent-sessions`; older helpers there start like a conversation of the user, so they show up as one.
 - An update can be tried for real beside the open app: build two versions with `--debug --config` giving another `productName`, `mainBinaryName`, `identifier`, `version`, a throwaway key and a local address with `dangerousInsecureTransportProtocol`. `mainBinaryName` matters: the installer closes whatever runs with that name.
 - Never checked on real hardware: battery notices, Bluetooth connecting, camera in use, monitors with different scales, ejecting, controllers' battery, turning radios off, a game from start to end.

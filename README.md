@@ -27,7 +27,7 @@ The first time it opens, it asks how you will use it. **Everyday** leaves out ev
 - **Clipboard history:** up to 50 entries, images included, with search and pinning.
 - **Shelf:** up to 20 files, with thumbnails, selection, zip, the Windows share panel and drag out to other apps.
 - **System:** short pages (summary, internet, devices and ports), opening with what needs attention. They show the volume and where the sound comes out, CPU, memory, graphics card (use, memory and temperature), every drive with its free space, network traffic, connected devices and, if you want, the answer time and a speed test of your internet. Who writes code also sees the ports in use by their own programs, such as `localhost:3000`, to open or end them.
-- **AI agents:** follow Claude Code, Codex, Copilot CLI and, still experimental, Grok Build at a glance: how each conversation is going and for how long, the step under way, the plan, the changed files, the branch with its commits not sent yet, its pull request when GitHub is on, and, except for Grok, what is left of each limit of their plans. Know when they end, with the start of what they answered, and answer Claude Code's permission requests. One click opens the whole conversation, with its formatting, the output of each step and the differences in each file.
+- **AI agents:** follow Claude Code, Codex, Copilot CLI and, still experimental, Grok Build and Google Antigravity at a glance: how each conversation is going and for how long, the step under way, the plan, the changed files, the branch with its commits not sent yet, its pull request when GitHub is on, and, except for the experimental ones, what is left of each limit of their plans. Know when they end, with the start of what they answered, and answer Claude Code's permission requests. One click opens the whole conversation, with its formatting, the output of each step and the differences in each file.
 - **GitHub:** your open pull requests with their checks, the ones waiting for your review and your unread notifications. Get a notice when someone asks for your review, mentions you or when CI fails, and run failed GitHub Actions again. Checks in progress show on the closed island.
 - **Games and full screen:** what arrives while an app covers the screen is kept and told together afterwards, with how long you played. A reminder to take a break is optional. Nothing is read from the games. The Windows power plan can follow you: Ultimate Performance (or High performance) while playing, Power saver when nobody uses the computer, and Balanced otherwise. It is off until you turn it on, and Ultimate Performance can be unlocked there when Windows hides it.
 - **Settings:** five short categories (appearance, notices, tabs, games and power, general). They hold pill or notch, six positions, monitor, size, smoothness of the continuous animations (the monitor's own rate by default, down to 30 Hz to save power), accent colour, keyboard shortcut, which notices appear, quiet hours, start with Windows, updates and which tabs appear, in which order. A hidden tab also stops looking for news and showing notices.
@@ -153,20 +153,23 @@ It then appears in the settings. `npm test` reports any missing text or blank.
 
 ![A notice that Copilot finished, with the start of its answer, above a permission request from Claude Code and the other conversations](docs/images/agents.png)
 
-In the agents tab, open **Agents** and choose which ones to follow. The island reads the files where they keep their conversations, on this computer: `~/.claude/projects`, `~/.codex/sessions`, `~/.copilot/session-state` and `~/.grok/sessions`. It never changes them. These formats change without notice, so an update of an agent may hide part of a conversation.
+In the agents tab, open **Agents** and choose which ones to follow. The island reads the files where they keep their conversations, on this computer: `~/.claude/projects`, `~/.codex/sessions`, `~/.copilot/session-state`, `~/.grok/sessions` and the `brain` folder of each Antigravity app in `~/.gemini`. It never changes them. These formats change without notice, so an update of an agent may hide part of a conversation.
 
 To also answer permissions, connect to Claude Code. This adds the island to the hooks in `~/.claude/settings.json`, next to the ones you already have, and keeps a copy of the original as `settings.json.before-ilha`. Turn it off in the same place to take them out again.
 
 What each one lets the island show:
 
-| | Claude Code | Codex | Copilot CLI | Grok Build |
-|---|---|---|---|---|
-| Steps | As they start | When they finish | As they start | As they start |
-| Plan | Yes | Yes | No | Yes |
-| Limits | Yes | Yes | Yes | Not yet |
-| Answer permissions | Yes | In its terminal | In its terminal | In its terminal |
+| | Claude Code | Codex | Copilot CLI | Grok Build | Antigravity |
+|---|---|---|---|---|---|
+| Steps | As they start | When they finish | As they start | As they start | As they start |
+| Plan | Yes | Yes | No | Yes | When it keeps a list of tasks |
+| Limits | Yes | Yes | Yes | Not yet | Not yet |
+| Answer permissions | Yes | In its terminal | In its terminal | In its terminal | In Antigravity |
 
-Grok Build is experimental: its support was written from [its public source](https://github.com/xai-org/grok-build) and has not been tried with a real conversation yet. If you use it, please open an issue telling how it went. Grok on the web, on the phone and on X is not followed.
+Grok Build and Antigravity are experimental: neither has been tried here with the agent itself yet. If you use one, please open an issue telling how it went.
+
+- **Grok Build** was written from [its public source](https://github.com/xai-org/grok-build). Grok on the web, on the phone and on X is not followed.
+- **Antigravity** covers the terminal agent (`agy`), the desktop app and the editor. Google does not document its files, so it was written from what other open source projects found in them, and checked against the sample conversations they publish. Older versions of the terminal agent write them only when each answer ends, so their steps may show up late.
 
 - A permission request waits up to 2 minutes for an answer in the island, then goes back to the terminal. It also goes there when the island is closed, hidden by a full screen app or has that notice turned off.
 - Requests too long to show in full can only be approved in the terminal.

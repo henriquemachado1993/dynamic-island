@@ -1,6 +1,7 @@
 //! The conversations coding agents keep on this computer, turned into one simple form for the page.
 //! Each agent has its own file format, which changes without notice: what is not recognized is skipped.
 
+pub mod antigravity;
 mod claude;
 mod codex;
 mod copilot;
@@ -90,7 +91,7 @@ fn main_argument(input: &Value) -> String {
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum Agent { Claude, Codex, Copilot, Grok }
+pub enum Agent { Claude, Codex, Copilot, Grok, Antigravity }
 
 impl Agent {
     fn read(self, row: &Value) -> Vec<Entry> {
@@ -99,6 +100,7 @@ impl Agent {
             Agent::Codex => codex::read(row),
             Agent::Copilot => copilot::read(row),
             Agent::Grok => grok::read(row),
+            Agent::Antigravity => antigravity::read(row),
         }
     }
 }

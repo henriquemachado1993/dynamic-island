@@ -126,3 +126,11 @@ test('the steps of Grok read like those of the others', () => {
   assert.equal(doing('run_terminal_command', 'npm test'), 'doing.run npm test');
   assert.equal(doing('search_replace', 'D:/shop/cart.js'), 'doing.edit cart.js');
 });
+
+test('the steps of Antigravity read like those of the others', () => {
+  const { takeNews, sessionOf, doingNow } = load({ agents: ['antigravity'] });
+  const doing = (tool, detail) => { takeNews({ agent: 'antigravity', session: 'v', entries: [{ kind: 'step', call: tool, tool, title: '', detail }] }); return doingNow(sessionOf('v', 'antigravity')) };
+  assert.equal(doing('run_command', 'npm test'), 'doing.run npm test');
+  assert.equal(doing('view_file', 'D:/shop/cart.js'), 'doing.read cart.js');
+  assert.equal(doing('multi_replace_file_content', 'D:/shop/cart.js'), 'doing.edit cart.js');
+});

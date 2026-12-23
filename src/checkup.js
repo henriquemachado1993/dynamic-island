@@ -60,7 +60,7 @@ const checkOther = agent => ({ name: BRAND_NAMES[agent], ...findings[agent] ? { 
 const toSolve = ({ state }) => state === 'missing';
 /* what needs the user comes first */
 const checks = () => allChecks().sort((a, b) => toSolve(b) - toSolve(a));
-const allChecks = () => [checkAutostart(), checkShortcut(), ...forecastOn() ? [checkWeather()] : [], ...tabOn('msgs') ? [checkMessages()] : [], ...agentsOn() ? [checkClaude(), checkOther('codex'), checkOther('copilot'), ...cfg.agents.includes('grok') ? [checkOther('grok')] : []] : [], ...tabOn('github') ? [checkGithub()] : []];
+const allChecks = () => [checkAutostart(), checkShortcut(), ...forecastOn() ? [checkWeather()] : [], ...tabOn('msgs') ? [checkMessages()] : [], ...agentsOn() ? [checkClaude(), checkOther('codex'), checkOther('copilot'), ...EXPERIMENTAL_AGENTS.filter(agent => cfg.agents.includes(agent)).map(checkOther)] : [], ...tabOn('github') ? [checkGithub()] : []];
 
 const fixButton = ({ act, name }, look = '') => `<button class="p fix ${look}" data-do="${act}">${name}</button>`;
 const checkRow = ({ name, state, text, fix, confirm }) => {
