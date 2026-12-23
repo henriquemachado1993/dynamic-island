@@ -1,6 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { basename } = require('node:path');
+const { Script } = require('node:vm');
 const { sourceFiles, sourceScripts, readSource } = require('../load-scripts.js');
 
 const pages = sourceFiles.filter(file => file.endsWith('.html'));
@@ -30,4 +31,11 @@ test('the tables come before what adds to them, and boot.js is last', () => {
   const asked = filesOf('index.html').filter(file => file.endsWith('.js') && !file.startsWith('lang/'));
   assert.deepEqual(asked.slice(0, 2), ['core/i18n.js', 'core/app.js']);
   assert.equal(asked.at(-1), 'core/boot.js');
+});
+
+test('no name is declared by two scripts of a page, or the second would not load at all', () => {
+  for (const page of pages) {
+    const together = filesOf(page).filter(file => file.endsWith('.js')).map(readSource).join('\n;');
+    assert.doesNotThrow(() => new Script(together), page);
+  }
 });

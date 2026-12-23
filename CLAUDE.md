@@ -69,5 +69,6 @@ When finished work is worth a version, say which one and why, and give me the co
 - The island never takes keyboard focus, except while a text field or the keyboard shortcut is in use.
 - Read a system figure only while something on screen shows it (see `watching`).
 - The island is always open, so it must cost next to nothing: no endless CSS animations without `steps()`, no work on a timer when nothing changed, no program started more often than needed. Numbers in @MEMORY.md.
+- The scripts share one scope: a name declared twice keeps the whole second file from loading. A test looks for it.
 - Escape outside text with `esc()` before putting it in HTML: song titles, file names, clipboard.
 - Nothing leaves the computer until the user turns that feature on. The weather is the only exception: on by default, with a rounded location. A new service also needs the CSP in `tauri.conf.json` and the Privacy table in the README.
