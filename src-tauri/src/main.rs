@@ -294,6 +294,7 @@ fn main() {
             if let RunEvent::Exit = event {
                 capture::commands::leave(app);
                 power::leave(app);
+                rick::leave(app);
             }
         });
 }

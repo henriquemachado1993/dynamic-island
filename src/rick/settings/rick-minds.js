@@ -21,6 +21,7 @@ const changeMind = (id, change) => { saveRick({ minds: cfg.rick.minds.map(mind =
 const foundMind = id => mindsFound?.find(mind => mind.id === id);
 const mindUsable = id => { const found = foundMind(id); return !!found?.is_here && found.models.length > 0 };
 
+const ABOUT_MINDS = { ollama: 'rick.is_local', copilot: 'rick.needs_gh' };
 function mindState({ id, on }, place) {
   const found = foundMind(id), test = mindTests[id];
   if (!found) return tr('rick.looking');
@@ -28,9 +29,15 @@ function mindState({ id, on }, place) {
   if (!found.models.length) return tr('rick.closed_ollama');
   if (test?.isGoing) return tr('rick.testing');
   if (test) return test.ms ? tr('rick.took', { time: oneDecimal(test.ms / 1000) }) : tr('rick.fail_' + test.fail);
-  return !on ? tr(found.is_local ? 'rick.is_local' : 'rick.is_online') : tr(place ? 'rick.reserve' : 'rick.main');
+  return !on ? tr(ABOUT_MINDS[id] ?? 'rick.is_online') : tr(place ? 'rick.reserve' : 'rick.main');
 }
-const modelButtons = ({ id, model }) => `<div class="row models"><div class="seg">${['', ...foundMind(id).models].map((name, at) => `<button data-do="mindmodel:${id},${at}" aria-pressed="${model === name}">${name ? esc(name) : tr('rick.model_auto')}</button>`).join('')}</div></div>`;
+/* more than these do not fit in a line, so they wait behind the one in use */
+const MODELS_IN_SIGHT = 4;
+let choosingModelOf = '';
+const modelName = name => name ? esc(name) : tr('rick.model_auto');
+const modelChoices = ({ id, model }) => `<div class="row models"><div class="seg">${['', ...foundMind(id).models].map((name, at) => `<button data-do="mindmodel:${id},${at}" aria-pressed="${model === name}">${modelName(name)}</button>`).join('')}</div></div>`;
+const modelButtons = mind => foundMind(mind.id).models.length <= MODELS_IN_SIGHT || choosingModelOf === mind.id ? modelChoices(mind)
+  : `<button class="row" data-do="mindmodels:${mind.id}"><span class="g">${tr('rick.model', { name: modelName(mind.model) })}</span>${I('more')}</button>`;
 function mindCard(mind) {
   const place = mindsInUse().findIndex(({ id }) => id === mind.id), logo = BRAND_NAMES[mind.id] ? brandLogo(mind.id, 'inline') : I('local'), usable = mindUsable(mind.id);
   return `<div class="card"><div class="row">${logo}<span class="g">${mindName(mind.id)}<small class="wrap">${mindState(mind, place)}</small></span>${place > 0 ? bt('mindfirst:' + mind.id, 'up', tr('rick.make_main'), 'n sm') : ''}${mind.on && usable ? `<button class="p fix" data-do="mindtest:${mind.id}">${tr('rick.test')}</button>` : ''}
@@ -40,7 +47,8 @@ P.up = '<path d="M12 19V5M6 11l6-6 6 6"/>';
 Object.assign(A, {
   mind(id) { const { on } = cfg.rick.minds.find(mind => mind.id === id); changeMind(id, { on: !on }) },
   mindfirst(id) { const { minds } = cfg.rick; saveRick({ minds: [minds.find(mind => mind.id === id), ...minds.filter(mind => mind.id !== id)] }) },
-  mindmodel(choice) { const [id, at] = choice.split(','); changeMind(id, { model: ['', ...foundMind(id).models][at] }) },
+  mindmodels(id) { choosingModelOf = id },
+  mindmodel(choice) { const [id, at] = choice.split(','); choosingModelOf = ''; changeMind(id, { model: ['', ...foundMind(id).models][at] }) },
   async mindtest(id) {
     const { model } = cfg.rick.minds.find(mind => mind.id === id);
     mindTests[id] = { isGoing: true };

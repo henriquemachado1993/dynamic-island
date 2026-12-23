@@ -33,6 +33,9 @@ fn folders() -> Vec<PathBuf> {
         variable("USERPROFILE").map(|home| home.join(".local/bin")),
         // Where xAI's own installer puts Grok Build.
         variable("USERPROFILE").map(|home| home.join(".grok/bin")),
+        // Copilot comes before the PATH, where VS Code puts a program of the same name that only installs it.
+        variable("LOCALAPPDATA").map(|local| local.join("GitHubCopilotCLI")),
+        variable("APPDATA").map(|roaming| roaming.join("npm")),
         variable("LOCALAPPDATA").map(|local| local.join("Microsoft/WinGet/Links")),
         variable("LOCALAPPDATA").map(|local| local.join("Microsoft/WindowsApps")),
         variable("ProgramFiles").map(|programs| programs.join("GitHub CLI")),

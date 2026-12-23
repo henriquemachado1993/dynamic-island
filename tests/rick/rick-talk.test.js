@@ -69,6 +69,13 @@ test('a question that expired leaves the screen', async () => {
   assert.doesNotMatch(V['x-rick'](), /rickanswer/);
 });
 
+test('an AI that did it and said nothing still gets a word', async () => {
+  const { askRick, S, finish, V } = load();
+  askRick('x'); await tick(); S.exp = 'rick';
+  finish({ say: '' }); await tick();
+  assert.match(V['x-rick'](), /rick\.done/);
+});
+
 test('closed meanwhile, he answers with a notice', async () => {
   const { askRick, S, finish, notices, N, rickBusy } = load();
   askRick('x'); await tick(); S.exp = null;

@@ -6,12 +6,13 @@ use std::io::{BufRead, BufReader, Write};
 use std::os::windows::process::CommandExt;
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use windows::Win32::System::Threading::CREATE_NO_WINDOW;
 
 const LOOKS_EVERY: Duration = Duration::from_millis(50);
+const ENDS_WITHIN: Duration = Duration::from_secs(2);
 
-pub struct LineProgram { child: Child, input: ChildStdin, lines: Receiver<Value> }
+pub struct LineProgram { child: Child, input: Option<ChildStdin>, lines: Receiver<Value> }
 
 impl LineProgram {
     pub fn start(mut command: Command) -> Result<Self, Fail> {
@@ -25,11 +26,12 @@ impl LineProgram {
                 if serde_json::from_slice(&line).is_ok_and(|value| tell.send(value).is_err()) { break }
             }
         });
-        Ok(LineProgram { child, input, lines })
+        Ok(LineProgram { child, input: Some(input), lines })
     }
 
     pub fn write(&mut self, message: &Value) -> Result<(), Fail> {
-        self.input.write_all(format!("{message}\n").as_bytes()).and_then(|()| self.input.flush()).map_err(|_| Fail::Offline)
+        let input = self.input.as_mut().ok_or(Fail::Offline)?;
+        input.write_all(format!("{message}\n").as_bytes()).and_then(|()| input.flush()).map_err(|_| Fail::Offline)
     }
 
     /// The first line that `pick` wants.
@@ -45,8 +47,30 @@ impl LineProgram {
     }
 }
 impl Drop for LineProgram {
+    /// With nothing more to read it ends by itself, and so do the programs it started, which killing it would leave behind.
     fn drop(&mut self) {
+        self.input = None;
+        let asked = Instant::now();
+        while asked.elapsed() < ENDS_WITHIN && matches!(self.child.try_wait(), Ok(None)) { std::thread::sleep(LOOKS_EVERY) }
         let _ = self.child.kill();
         let _ = self.child.wait();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn it_ends_by_itself_when_dropped() {
+        let folder = std::env::temp_dir();
+        let mark = folder.join("rick-ended-by-itself");
+        let _ = std::fs::remove_file(&mark);
+        let mut command = Command::new("cmd.exe");
+        // It reads until there is nothing more, and only then leaves the mark.
+        command.args(["/d", "/c", "findstr x >nul & echo done> rick-ended-by-itself"]).current_dir(folder);
+        drop(LineProgram::start(command).ok().unwrap());
+        assert!(mark.exists());
+        std::fs::remove_file(mark).unwrap();
     }
 }

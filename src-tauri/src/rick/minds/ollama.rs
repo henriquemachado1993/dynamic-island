@@ -1,6 +1,6 @@
 //! Models that run on this computer, through Ollama. Nothing said to them leaves it.
 
-use super::{Fail, Maker, Mind, Rules, Stop};
+use super::{json_in, Fail, Maker, Mind, Rules, Stop};
 use serde_json::{json, Value};
 use std::io::{ErrorKind, Read, Write};
 use std::net::{SocketAddr, TcpStream};
@@ -96,7 +96,7 @@ impl Mind for Ollama {
         let said = answer["message"]["content"].as_str().unwrap_or_default();
         self.messages.push(json!({ "role": "assistant", "content": said }));
         // What is not JSON goes back to the loop as a wrong answer, which gives it one more chance.
-        Ok(serde_json::from_str(said).unwrap_or(Value::Null))
+        Ok(json_in(said))
     }
 }
 

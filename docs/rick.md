@@ -6,7 +6,7 @@ Marcas: ✅ pronto ou verificado · ❓ ainda por verificar · sem marca, ainda 
 
 # Parte A · Como funciona hoje
 
-Situação em 23/12/2026, no branch `feat/rick`: funciona por **texto**, com **Claude Code** e **Ollama**, nas ações da ilha. Ainda não há voz, ações no computador (arquivos, programas) nem as outras IAs.
+Situação em 23/12/2026, no branch `feat/rick`: funciona por **texto**, com **Claude Code**, **Codex**, **Copilot** e **Ollama**, nas ações da ilha. Ainda não há voz, ações no computador (arquivos, programas) nem as outras IAs.
 
 ## A1. O caminho de um pedido
 
@@ -25,7 +25,7 @@ O Rust fala com a tela pelo evento `rick`, com um **bilhete** por pergunta ou a�
 | `src-tauri/src/rick/catalog.rs` | A **lista fechada** de ações, os campos de cada uma e o tipo (`See`, `Do`, `Sensitive`, `Delete`) |
 | `gate.rs` | A **única porta**: modo + tipo + "leu algo de fora?" → fazer, perguntar, confirmar ou nunca |
 | `turn.rs` | O laço. Não conhece nem a IA nem a tela, só os contratos `Mind` e `Island` |
-| `minds/` | **Um arquivo por IA**. `mod.rs` tem o contrato, os motivos de falha e a lista `MAKERS`; `line_program.rs` serve a todo programa que fica aberto falando JSON por linha |
+| `minds/` | **Um arquivo por IA**. `mod.rs` tem o contrato, os motivos de falha e a lista `MAKERS`; `line_program.rs` serve a todo programa que fica aberto falando JSON por linha, e `rpc.rs` aos que usam JSON-RPC (Codex e os que falam ACP, como o Copilot) |
 | `page.rs` | A ilha vista pelo laço: perguntas, ações e bilhetes |
 | `request.rs` | As regras que toda IA recebe e o que vai em cada pedido |
 | `mod.rs` | O estado (conversa, prazo do Sem perguntas) e os comandos que a tela chama |
@@ -67,6 +67,8 @@ As 60 frases (30 em português, 30 em inglês), em 23/12/2026:
 | IA | Acertos | Observação |
 |---|---|---|
 | Claude Code, Sonnet | **60 de 60** | 1 a 3 s por pedido na ilha |
+| Codex, `gpt-6-luna` | **60 de 60** | 1 a 2 s por pedido, sem as ferramentas dele |
+| Copilot, automático | **60 de 60** | 2 a 3 s por pedido; ele escolheu `mai-code-2-flash` |
 | Ollama, `qwen3:8b` | 51 de 60 | Abaixo da meta de 90%: erra contas de tempo e inventa ids |
 | Ollama, `qwen3:4b` | 48 de 60 | 4 das falhas foram quedas do próprio Ollama |
 
@@ -77,6 +79,10 @@ O Ollama leva de 14 a 28 s para carregar o modelo na primeira vez; depois respon
 ## A6. Achados
 
 - `claude.cmd` do npm não aceita linha de comando com mais de 8191 caracteres, e as regras do Rick passam disso: a ilha chama o `claude.exe` que está por trás dele.
+- **IA que tenta agir sozinha:** qualquer uso de ferramenta própria, ou pedido de permissão dela, encerra a conversa (`Fail::Meddled`). É a segunda trava, porque as ferramentas já são desligadas ao abrir.
+- **Codex:** com as ferramentas, plugins e MCPs desligados, caiu de 5 a 14 s para 1 a 2 s. Os MCPs só desligam pelo nome de cada um, lido em `config/read`. `features.hooks=false` cala os ganchos do usuário. A conversa é `ephemeral`, sem arquivo.
+- **Copilot:** `COPILOT_HOME` próprio (em `%TEMP%\dynamic-island-rick`) deixa de fora ganchos, MCPs e histórico do usuário, e cada conversa do Rick é apagada ao fechar; as que sobram de uma queda são varridas depois de 1 hora. Nessa pasta ele só encontra o login do `gh`; quem entrou por `copilot login` ❓ não foi testado. O modelo automático não aceita esforço, e a lista de modelos não diz quais o plano do usuário tem.
+- **Copilot do VS Code:** `copilot-shim\copilot.exe` só oferece a instalação e aparece antes no PATH. É ignorado.
 - `--restricted` no Claude Code ignora os ganchos e ajustes do usuário e mantém o login.
 - Modelos pequenos inventam ids e dizem que fizeram o que não fizeram. A conferência antes de perguntar (`check`) existe por isso.
 - O Ollama 0.33.3 cai de vez em quando com o formato das ações ("unexpected empty grammar stack" e erros de CUDA) e volta em seguida. Por isso há uma segunda tentativa, com formato livre, que o catálogo confere do mesmo jeito.
@@ -410,4 +416,4 @@ Cada uma já é útil sozinha e só avança se passar.
 
 ## Próximo passo
 
-**Terminar a fase 2:** Codex e Copilot como novas IAs, depois Grok e Antigravity com os amigos, com o botão Testar copiando o resultado. Na fase 3 entra também o modo **Aceitar arquivos**, que só faz sentido com ações em arquivos.
+**Terminar a fase 2:** Grok e Antigravity, testados pelos amigos do usuário, com o botão Testar copiando o resultado. O Grok fala ACP (`grok agent stdio`), então deve aproveitar `rpc.rs`. Na fase 3 entra também o modo **Aceitar arquivos**, que só faz sentido com ações em arquivos.

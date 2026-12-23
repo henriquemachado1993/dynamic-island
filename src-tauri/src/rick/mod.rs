@@ -86,6 +86,13 @@ fn answer(app: &AppHandle, rick: &Rick, request: &Request, stop: &Stop) -> Told 
     last
 }
 
+/// The island is closing: the program behind the conversation ends, and what it kept goes with it.
+pub fn leave(app: &AppHandle) {
+    let rick = app.state::<Rick>();
+    if let Some(stop) = rick.stop.lock().unwrap().as_ref() { stop.ask() }
+    *rick.kept.lock().unwrap() = None;
+}
+
 #[tauri::command(async)]
 pub fn rick_ask(app: AppHandle, rick: State<Rick>, request: Request) -> Option<Told> {
     let _one_at_a_time = rick.busy.try_lock().ok()?;

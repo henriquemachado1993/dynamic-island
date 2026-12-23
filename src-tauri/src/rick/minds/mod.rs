@@ -2,18 +2,22 @@
 //! loop, the permissions and the actions are the same for all of them. A new AI is one more file and one more `Maker`.
 
 mod claude;
+mod codex;
+mod copilot;
 mod line_program;
 mod ollama;
+mod rpc;
 
 use serde_json::Value;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-/// Why there is no answer. The page has a text for each.
+/// Why there is no answer. The page has a text for each. `Meddled`: it tried to act by itself, and was closed.
 #[derive(Clone, Copy, PartialEq, Debug, serde::Serialize)]
 #[serde(rename_all = "snake_case")]
-pub enum Fail { Missing, SignedOut, Limit, Offline, Slow, Stopped, Format, Endless, NoMind }
+pub enum Fail { Missing, SignedOut, Limit, Offline, Slow, Stopped, Format, Endless, NoMind, Meddled }
 
 impl Fail {
     /// Another AI may take the request over. A bad answer is not a reason to change.
@@ -65,19 +69,39 @@ pub struct Maker {
     models: fn() -> Vec<String>,
 }
 
-pub const MAKERS: &[Maker] = &[claude::MAKER, ollama::MAKER];
+pub const MAKERS: &[Maker] = &[claude::MAKER, codex::MAKER, copilot::MAKER, ollama::MAKER];
 
 pub fn maker(id: &str) -> Option<&'static Maker> {
     MAKERS.iter().find(|maker| maker.id == id)
 }
 
 pub fn found() -> Vec<Found> {
-    MAKERS.iter().map(|maker| { let is_here = (maker.is_here)(); Found { id: maker.id, is_here, is_local: maker.is_local, models: if is_here { (maker.models)() } else { vec![] } } }).collect()
+    let find = |maker: &Maker| { let is_here = (maker.is_here)(); Found { id: maker.id, is_here, is_local: maker.is_local, models: if is_here { (maker.models)() } else { vec![] } } };
+    // Some have to start their program to say which models they have, so all are asked at once.
+    std::thread::scope(|scope| MAKERS.iter().map(|maker| scope.spawn(move || find(maker))).collect::<Vec<_>>().into_iter().filter_map(|asked| asked.join().ok()).collect())
+}
+
+/// A folder apart for the programs that need one, with no project of the user in it.
+fn own_folder(name: &str) -> PathBuf {
+    let folder = std::env::temp_dir().join("dynamic-island-rick").join(name);
+    let _ = std::fs::create_dir_all(&folder);
+    folder
+}
+
+/// The JSON in an answer that may have words or marks around it. Null when there is none, which the loop refuses.
+fn json_in(text: &str) -> Value {
+    text.find('{').zip(text.rfind('}')).and_then(|(from, to)| serde_json::from_str(text.get(from..=to)?).ok()).unwrap_or_default()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_json_is_found_among_words() {
+        assert_eq!(json_in("Sure:\n```json\n{\"a\":{\"b\":1}}\n```"), serde_json::json!({ "a": { "b": 1 } }));
+        for text in ["", "no", "} {", "{ not json }"] { assert_eq!(json_in(text), Value::Null, "{text}") }
+    }
 
     #[test]
     fn waiting_for_the_user_does_not_count() {
