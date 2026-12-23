@@ -1,30 +1,92 @@
-/* Builds the signed installer and latest.json for the version in package.json: `npm run release`.
-   It publishes nothing: at the end it says the command that does. */
+/* Publishes a version, from the tests to the check of what went online:
 
-const { spawnSync } = require('node:child_process');
-const { existsSync, readFileSync, writeFileSync } = require('node:fs');
-const { homedir } = require('node:os');
+     npm run release -- 0.4.0      or patch, minor, major; with nothing, the version in package.json
+
+   Nothing leaves this computer before the question, and until then giving up puts the version back. */
+
+const { readFileSync, writeFileSync } = require('node:fs');
 const { join } = require('node:path');
-const { installerName, releaseManifest } = require('./release-manifest.js');
+const { createInterface } = require('node:readline/promises');
+const { REPOSITORY, installerName, manifestAddress, releaseManifest } = require('./release-manifest.js');
+const { releaseNotes } = require('./release-notes.js');
+const { sha256, signatureProblem } = require('./release-signature.js');
+const { Stopped, nextVersion } = require('./release-version.js');
+const steps = require('./release-steps.js');
 
-const ROOT = join(__dirname, '..');
-const KEY = process.env.TAURI_SIGNING_PRIVATE_KEY ?? join(homedir(), '.tauri', 'dynamic-island.key');
-const readJson = path => JSON.parse(readFileSync(join(ROOT, path), 'utf8'));
+const { ROOT, stop, git } = steps;
+const OUTPUT = join(ROOT, 'src-tauri/target/release/bundle/nsis');
+const VERSION_FILES = ['package.json', 'package-lock.json'];
+const say = text => console.log(`\n> ${text}`);
 
-function stop(reason) { console.error(reason); process.exit(1) }
-function checkKey() {
-  if (!process.env.TAURI_SIGNING_PRIVATE_KEY && !existsSync(KEY)) stop(`The signing key is not at ${KEY}. See "Publishing a version" in the README.`);
-  // Without it, the version would go out unable to ever update itself.
-  if (!readJson('src-tauri/tauri.conf.json').plugins.updater.pubkey) stop('plugins.updater.pubkey is empty in src-tauri/tauri.conf.json.');
+let versionChanged = false;
+function setVersion(version) {
+  if (steps.readJson('package.json').version === version) return;
+  versionChanged = true;
+  if (!steps.runScript(`npm version ${version} --no-git-tag-version`).ok) stop('npm could not change the version.');
 }
-function build() {
-  const { status } = spawnSync('npx tauri build --config src-tauri/release.conf.json', { cwd: ROOT, shell: true, stdio: 'inherit', env: { ...process.env, TAURI_SIGNING_PRIVATE_KEY: KEY } });
-  if (status !== 0) stop('The build failed.');
+/* also when it is interrupted */
+process.on('exit', () => {
+  if (!versionChanged) return;
+  steps.run('git', ['checkout', '--', ...VERSION_FILES]);
+  console.log('The version was put back. Nothing was published.');
+});
+process.on('SIGINT', () => process.exit(130));
+
+function gather(version) {
+  const installerPath = join(OUTPUT, installerName(version)), manifestPath = join(OUTPUT, 'latest.json'), notesPath = join(OUTPUT, 'notes.md');
+  const installer = readFileSync(installerPath), manifest = releaseManifest({ version, signature: readFileSync(installerPath + '.sig', 'utf8') });
+  const problem = signatureProblem({ installer, manifest, version, publicKey: steps.readJson('src-tauri/tauri.conf.json').plugins.updater.pubkey });
+  if (problem) stop(`The installer would be refused by the islands: ${problem}.`);
+  const notes = releaseNotes({ commits: steps.commitsSince(steps.lastTag()), sha256: sha256(installer) });
+  writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
+  writeFileSync(notesPath, notes);
+  return { installer, installerPath, manifest, manifestPath, notes, notesPath };
+}
+async function confirms(question) {
+  const terminal = createInterface({ input: process.stdin, output: process.stdout });
+  // The end of the input, or Ctrl+C, is a no.
+  const closed = new Promise(done => terminal.once('close', () => done('')));
+  const answer = await Promise.race([terminal.question(question), closed]);
+  terminal.close();
+  return /^(y|yes|s|sim)$/i.test(answer.trim());
+}
+function publish(version, { installerPath, manifestPath, notesPath }) {
+  if (versionChanged) {
+    git('commit', '--quiet', '-m', `chore: release ${version}`, '--', ...VERSION_FILES);
+    versionChanged = false;
+  }
+  // From here on, running it again without a version goes on from where it stopped.
+  git('push', '--quiet', 'origin', 'main');
+  const files = [`${installerPath}#${installerName(version)}`, manifestPath];
+  const { ok, complained } = steps.run('gh', ['release', 'create', `v${version}`, ...files, '--repo', REPOSITORY, '--target', git('rev-parse', 'HEAD'), '--title', `Dynamic Island ${version}`, '--notes-file', notesPath, '--latest']);
+  if (!ok) stop(`GitHub did not take the release: ${complained}\nThe commits were sent. To try again: npm run release`);
+}
+async function checkOnline(version, { installer, manifest }) {
+  const announced = JSON.parse(await steps.download(manifestAddress) ?? '{}');
+  const online = announced.version === version && await steps.download(manifest.platforms['windows-x86_64'].url);
+  if (!online || !online.equals(installer)) stop(`${version} was published, but what is online is not what was made here. Look at ${REPOSITORY}/releases`);
 }
 
-checkKey();
-const { version } = readJson('package.json'), folder = join(ROOT, 'src-tauri/target/release/bundle/nsis');
-build();
-const installer = join(folder, installerName(version)), manifest = join(folder, 'latest.json');
-writeFileSync(manifest, JSON.stringify(releaseManifest({ version, signature: readFileSync(installer + '.sig', 'utf8') }), null, 2) + '\n');
-console.log(`\nReady. Push the commits, then publish both files:\n\ngh release create v${version} "${installer}" "${manifest}" --title "Dynamic Island ${version}" --generate-notes`);
+async function release(asked) {
+  const version = nextVersion(steps.readJson('package.json').version, asked);
+  say(`Checking what ${version} needs`);
+  steps.checkComputer(); steps.checkRepository();
+  if (steps.isPublished(version)) stop(`${version} is already published. Choose the next one, such as: npm run release -- patch`);
+  setVersion(version);
+  say('Running the tests');
+  steps.test();
+  say("Building. It asks for the key's password");
+  steps.build();
+  const made = gather(version);
+  say(`Ready: ${installerName(version)}, ${(made.installer.length / 1048576).toFixed(1)} MB, with the right signature. The release will say:\n\n${made.notes}`);
+  if (!await confirms(`Publish ${version} on GitHub? (y/n) `)) return console.log('Not published.');
+  publish(version, made);
+  say('Checking what is online');
+  await checkOnline(version, made);
+  say(`Published: ${REPOSITORY}/releases/tag/v${version}`);
+}
+
+release(process.argv[2]).then(() => process.exit(0), error => {
+  console.error(`\n${error instanceof Stopped || !error.stack ? error.message : error.stack}`);
+  process.exit(1);
+});
