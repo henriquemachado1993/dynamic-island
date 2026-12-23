@@ -1,4 +1,4 @@
-/* Coding agents live: which are followed, when they end, and Claude Code's permission requests answered from the island. */
+/* Coding agents live: which are followed, when they end, and the permission requests of Claude Code and Codex answered from the island. */
 
 Object.assign(P, {
   agent: '<rect x="4.500" y="8" width="15" height="11.500" rx="3.500"/><path d="M12 8V4M9.300 12.700v2M14.700 12.700v2M2 12.500v2.500M22 12.500v2.500"/>',
@@ -36,12 +36,14 @@ const AGENT_EVENTS = {
   Stop(session) { session.working = false; session.since = Date.now(); finishSteps(session); finishedNotice(session) },
   SessionEnd(session) { endSession(session) }
 };
+/* the hook of Codex may still be there after the user stopped following it */
+const isHeard = agent => agentsOn() && (agent !== 'codex' || cfg.agents.includes(agent));
 listen('agent', event => {
-  if (!agentsOn()) { if (event.ask) answerAgent(event.ask, 'terminal'); return }
+  if (!isHeard(event.agent)) { if (event.ask) answerAgent(event.ask, 'terminal'); return }
   const act = AGENT_EVENTS[event.event];
   if (!act) return;
   forgetOldSessions();
-  const session = Object.assign(sessionOf(event.session, 'claude'), { seenAt: Date.now() });
+  const session = Object.assign(sessionOf(event.session, event.agent), { seenAt: Date.now() });
   session.project ||= event.project;
   act(session, event); draw();
 });

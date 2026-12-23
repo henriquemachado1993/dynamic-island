@@ -1,7 +1,7 @@
-//! What Claude Code is doing, told by its hooks, and the user's answers to its permission requests.
+//! What Claude Code is doing, told by its hooks, and the user's answers to its permission requests and those of Codex.
 //! Events are only shown, never stored.
 
-use crate::agent_pipe::{listen, Caller};
+use crate::agent_pipe::{listen, Caller, CALLED_BY};
 use crate::permission_rules::rules_in;
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -13,6 +13,8 @@ use tauri::{AppHandle, Emitter};
 
 /// After this the question goes back to the terminal.
 const ANSWER_LIMIT: Duration = Duration::from_secs(120);
+/// Codex shows nothing in its terminal while the island is asked, so it gets the question back sooner.
+const CODEX_ANSWER_LIMIT: Duration = Duration::from_secs(60);
 /// A longer request is not shown whole, so it cannot be approved from here.
 const LONGEST_REQUEST: usize = 4000;
 /// These need a real choice from the user, which only Claude Code can offer.
@@ -27,6 +29,7 @@ pub enum Verdict { Allow, Always, Deny, Terminal }
 
 #[derive(serde::Serialize, Clone, Debug)]
 struct AgentEvent {
+    agent: String,
     session: String,
     event: String,
     project: String,
@@ -91,6 +94,7 @@ fn summarize(event: &Value) -> AgentEvent {
     let extras_length: usize = extras.iter().map(|(name, value)| name.len() + value.len()).sum();
     let (detail, too_long) = shorten(full, if asking { LONGEST_REQUEST } else { 300 });
     AgentEvent {
+        agent: if event[CALLED_BY] == "codex" { "codex" } else { "claude" }.into(),
         session: text(event, "session_id"),
         project: text(event, "cwd").rsplit(['\\', '/']).next().unwrap_or_default().to_string(),
         call: text(event, "tool_use_id"),
@@ -120,13 +124,14 @@ fn wait_for_answer(app: &AppHandle, mut shown: AgentEvent, caller: &Caller) -> V
     let (answer, answered) = channel();
     WAITING.lock().unwrap().get_or_insert_default().insert(id, answer);
     shown.ask = Some(id);
+    let limit = if shown.agent == "codex" { CODEX_ANSWER_LIMIT } else { ANSWER_LIMIT };
     let _ = app.emit("agent", shown);
     let start = Instant::now();
     let verdict = loop {
         match answered.recv_timeout(Duration::from_millis(400)) {
             Ok(verdict) => break verdict,
-            // Claude Code may have been answered elsewhere, or closed.
-            Err(RecvTimeoutError::Timeout) if caller.is_waiting() && start.elapsed() < ANSWER_LIMIT => {}
+            // The agent may have been answered elsewhere, or closed.
+            Err(RecvTimeoutError::Timeout) if caller.is_waiting() && start.elapsed() < limit => {}
             Err(_) => break Verdict::Terminal,
         }
     };
@@ -173,6 +178,7 @@ mod tests {
         assert_eq!((shown.project.as_str(), shown.detail.as_str(), shown.too_long), ("shop", "npm run build", false));
         assert_eq!(shown.always, ["Bash(npm run *)"]);
         assert!(summarize(&request(json!({ "command": "é".repeat(LONGEST_REQUEST + 1) }))).too_long);
+        assert_eq!(shown.agent, "claude");
         assert!(describe_fully("Write", &json!({ "file_path": "a", "content": "secret part" })).contains("secret part"));
     }
 
@@ -182,6 +188,15 @@ mod tests {
         assert!(extras(json!({ "command": "ls", "description": "List", "timeout": 5000, "run_in_background": false })).is_empty());
         assert_eq!(extras(json!({ "command": "ls", "dangerouslyDisableSandbox": true })), [("dangerouslyDisableSandbox".to_string(), "true".to_string())]);
         assert!(summarize(&request(json!({ "command": "ls", "other": "x".repeat(LONGEST_REQUEST + 1) }))).too_long);
+    }
+
+    /// As `codex-rs/hooks/src/schema.rs` writes it: without suggestions, so there is nothing to always allow.
+    #[test]
+    fn a_request_of_codex_is_read_like_the_others() {
+        let shown = summarize(&json!({ "island_agent": "codex", "hook_event_name": "PermissionRequest", "session_id": "s", "turn_id": "t", "transcript_path": null, "cwd": "D:\\work\\shop",
+            "model": "m", "permission_mode": "default", "tool_name": "apply_patch", "tool_input": { "command": "*** Begin Patch" } }));
+        assert_eq!((shown.agent.as_str(), shown.project.as_str(), shown.always.len()), ("codex", "shop", 0));
+        assert!(shown.detail.contains("*** Begin Patch"));
     }
 
     #[test]

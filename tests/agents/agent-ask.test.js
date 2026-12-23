@@ -5,10 +5,10 @@ const { loadScripts } = require('../load-scripts.js');
 const agentSessions = new Map();
 const { askCard, editLines } = loadScripts(['agent-panel.js', 'agent-ask.js'], {
   agentSessions,
-  A: {}, N: {}, P: {}, V: {}, S: {}, summary: {}, listen() {}, invoke() {}, I: String, BRAND_NAMES: { claude: 'Claude' },
+  A: {}, N: {}, P: {}, V: {}, S: {}, summary: {}, listen() {}, invoke() {}, I: String, BRAND_NAMES: { claude: 'Claude', codex: 'Codex' },
   tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join(' ') : ''), esc: text => String(text).replace(/</g, '&lt;')
 }, ['askCard', 'editLines']);
-const ask = more => ({ ask: 1, tool: 'Bash', project: 'shop', detail: 'ls', always: ['Bash(npm run *)'], too_long: false, ...more });
+const ask = more => ({ ask: 1, agent: 'claude', tool: 'Bash', project: 'shop', detail: 'ls', always: ['Bash(npm run *)'], too_long: false, ...more });
 
 test('what a command asks for besides itself is told before approving', () => {
   assert.doesNotMatch(askCard(ask()), /warned/);
@@ -58,4 +58,10 @@ test('with others waiting it says which one this is', () => {
   assert.match(askCard(ask()), /some_notices 1 2/);
   assert.match(askCard(ask({ ask: 4 })), /some_notices 2 2/);
   agentSessions.clear();
+});
+
+test('Codex is called by its name, and its patch keeps the marks it comes with', () => {
+  const card = askCard({ ...fileAsk('apply_patch', { command: '*** Update File: a.js\n@@\n-<old>\n+new', other: 'x' }), agent: 'codex' });
+  assert.match(card, /ask\.edit Codex/);
+  assert.match(card, /\*\*\* Update File: a\.js.*minus">-&lt;old><.*plus">\+new<.*other<\/small><span>x/s);
 });

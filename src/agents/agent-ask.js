@@ -1,11 +1,11 @@
-/* A permission request of Claude Code: what it wants to do, all of it, and the answers. When they are taken is in ask-guard.js. */
+/* A permission request of Claude Code or Codex: what it wants to do, all of it, and the answers. When they are taken is in ask-guard.js. */
 
 /* "mcp__claude_ai_Gmail__send_message" is Gmail: send message */
 function toolName(tool) {
   const [, server, action] = tool.match(/^mcp__(.+?)__(.+)$/) ?? [], plainWords = text => text.replace(/_/g, ' ').trim();
   return server ? `${plainWords(server.replace(/^claude_ai_/, ''))}: ${plainWords(action)}` : tool;
 }
-const askTitle = ask => { const kind = stepKind(ask), agent = BRAND_NAMES.claude; return kind === 'other' ? tr('ask.other', { agent, tool: esc(toolName(ask.tool)) }) : tr('ask.' + kind, { agent }) };
+const askTitle = ask => { const kind = stepKind(ask), agent = BRAND_NAMES[ask.agent]; return kind === 'other' ? tr('ask.other', { agent, tool: esc(toolName(ask.tool)) }) : tr('ask.' + kind, { agent }) };
 
 /* ---------- what it would do ---------- */
 /* A command comes as text and everything else as JSON (agents.rs). Cut, it is not JSON any more and shows as it came. */
@@ -32,6 +32,8 @@ function fileChange(tool, { file_path, ...rest }) {
   if (tool === 'Edit' && isEdit(rest)) { const { old_string, new_string, ...others } = rest; return { path: file_path, parts: [editLines(old_string, new_string)], others } }
   return null;
 }
+/* Codex sends the changes of one or more files as a single text, already with its marks */
+const isPatch = (tool, { command }) => tool === 'apply_patch' && typeof command === 'string';
 const fieldText = value => typeof value === 'string' ? value : JSON.stringify(value, null, 2);
 const fieldRow = ([name, value]) => `<div class="ask-field"><small>${esc(name.replace(/_/g, ' '))}</small><span>${esc(fieldText(value))}</span></div>`;
 /* off is how it is without being asked for */
@@ -39,6 +41,7 @@ const isTold = ([name, value]) => !(name === 'replace_all' && value === false);
 function askBody(ask) {
   const fields = askFields(ask);
   if (!fields) return `<pre>${esc(ask.detail)}${ask.too_long ? '\n...' : ''}</pre>`;
+  if (isPatch(ask.tool, fields)) { const { command, ...others } = fields; return `<pre class="diff">${diffSpans(textLines(command))}</pre>${Object.entries(others).map(fieldRow).join('')}` }
   const change = fileChange(ask.tool, fields);
   if (!change) return Object.entries(fields).map(fieldRow).join('');
   return `<div class="ask-file">${esc(change.path)}</div>${change.parts.map(lines => `<pre class="diff">${diffSpans(lines)}</pre>`).join('')}${Object.entries(change.others).filter(isTold).map(fieldRow).join('')}`;
@@ -64,4 +67,4 @@ function askPlace({ ask }) {
 const askCard = ask => `<div data-asking="${ask.ask}"><div class="r"><span class="hand">${I('hand')}</span><div class="g"><b>${askTitle(ask)}</b><small>${tr('ask.folder', { folder: esc(ask.project) })}</small></div>${askPlace(ask)}</div>
   <div class="ask-whole"><div class="cmd ask-text">${askBody(ask)}</div><button class="ask-more" data-do="askmore:${ask.ask}" hidden></button></div>${ask.too_long ? `<div class="hint">${tr('agent.too_long')}</div>` : ''}${askExtras(ask)}${askButtons(ask)}${alwaysHint(ask)}</div>`;
 V.ask = () => `<div class="x note" style="--w:${askWidth(S.note.data)}px">${askCard(S.note.data)}</div>`;
-N.ask = ask => [I('hand'), tr('agent.asks'), esc(ask.tool), `<button class="p" style="flex:none" data-do="agents">${tr('common.view')}</button>`];
+N.ask = ask => [I('hand'), tr('now.agent_asks', { agent: BRAND_NAMES[ask.agent] }), esc(ask.tool), `<button class="p" style="flex:none" data-do="agents">${tr('common.view')}</button>`];

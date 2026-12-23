@@ -64,7 +64,8 @@ fn conversations_of(agent: Agent, home: &Path, seen: &mut HashSet<PathBuf>) -> V
         let named = match agent {
             Agent::Antigravity => antigravity::name_of(&path)?,
             Agent::Copilot | Agent::Grok => path.parent()?.file_name()?.to_string_lossy().into_owned(),
-            Agent::Claude | Agent::Codex => path.file_stem()?.to_string_lossy().into_owned(),
+            Agent::Claude => path.file_stem()?.to_string_lossy().into_owned(),
+            Agent::Codex => codex::name_of(&path.file_stem()?.to_string_lossy()).to_string(),
         };
         Some((path, named))
     })

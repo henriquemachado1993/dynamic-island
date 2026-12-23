@@ -1,7 +1,7 @@
-//! Windows and Claude Code start this program by its path. When it is renamed or moved, what still
+//! Windows, Claude Code and Codex start this program by its path. When it is renamed or moved, what still
 //! points to the old place is corrected as the island opens.
 
-use crate::agent_hooks;
+use crate::agent_hooks::{agent_hooks, connected_program, Hooked};
 use std::path::{Path, PathBuf};
 use tauri::AppHandle;
 use tauri_plugin_autostart::ManagerExt;
@@ -14,8 +14,9 @@ pub const ALLOWED_TO_START: &str = r"Software\Microsoft\Windows\CurrentVersion\E
 /// Windows lists what starts with it by name, and this was the app's.
 const FORMER_NAME: &str = "Ilha";
 
-/// The program in a command such as `"C:/Ilha/ilha.exe" --agent-hook`, quoted or not.
+/// The program in a command such as `"C:/Ilha/ilha.exe" --agent-hook`, quoted or not, or behind `cmd /d /c`.
 pub fn program_in(command: &str) -> Option<PathBuf> {
+    let command = command.strip_prefix("cmd /d /c ").unwrap_or(command);
     let end = command.to_lowercase().find(".exe")? + ".exe".len();
     Some(PathBuf::from(command[..end].trim_start_matches(['"', ' ']).replace('/', "\\")))
 }
@@ -66,8 +67,10 @@ pub fn correct_old_paths(app: AppHandle) {
         if starts && started_with_windows(&app.package_info().name).is_some_and(|registered| is_outdated(&registered, &current)) {
             let _ = app.autolaunch().enable();
         }
-        if agent_hooks::connected_program().is_some_and(|registered| is_outdated(&registered, &current)) {
-            let _ = agent_hooks::agent_hooks(Some(true));
+        for agent in Hooked::ALL {
+            if connected_program(agent).is_some_and(|registered| is_outdated(&registered, &current)) {
+                let _ = agent_hooks(agent, Some(true));
+            }
         }
     });
 }
@@ -80,6 +83,7 @@ mod tests {
     fn the_program_is_found_in_a_command() {
         assert_eq!(program_in(r#""D:/My Apps/ilha.exe" --agent-hook"#), Some(PathBuf::from(r"D:\My Apps\ilha.exe")));
         assert_eq!(program_in(r"D:\My Apps\Ilha.EXE "), Some(PathBuf::from(r"D:\My Apps\Ilha.EXE")));
+        assert_eq!(program_in(r#"cmd /d /c "D:/My Apps/ilha.exe" --agent-hook codex"#), Some(PathBuf::from(r"D:\My Apps\ilha.exe")));
         assert_eq!(program_in("beep"), None);
     }
 

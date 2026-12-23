@@ -10,7 +10,7 @@ Decisions and findings that the code does not explain. Keep it short: one line e
 - Lyrics, messages and the Claude Code hooks stay off until the user turns them on.
 - The default shortcut is Alt + Win + I: Ctrl + Alt + Space was already taken by another app.
 - An island is for a two second look: agents open as a small card, and the whole conversation stays behind a button (2026-12-22).
-- Codex and Copilot are followed by their files, without touching their settings. Answering their permissions was left for later, as were calendar, meetings and replies to messages.
+- Codex and Copilot are followed by their files, without touching their settings. Answering Codex is one more switch, off by default (2026-12-23); Copilot's permissions were left for later, as were calendar, meetings and replies to messages.
 - The island is also for people who do not code: coding tools are optional, never shown as missing in everyday use, and anything new for coders goes in `CODER_TABS` (2026-12-22).
 - GitHub goes through the user's `gh`, off until turned on. Approving and merging stay out: too easy to click by mistake. The branch and pull request are on the agent's card since 2026-12-22.
 - Notes and reminders are kept through `collection()` (`records.js`), local for now. A cloud database was asked for later, only if the user sets it up: the local copy stays the main one, the cloud sends and receives through `changedSince` and `merge`. What only matters to one computer, such as which reminders it already announced, stays out of the records (2026-12-22).
@@ -43,6 +43,7 @@ Decisions and findings that the code does not explain. Keep it short: one line e
 
 ## Windows findings
 
+- Codex runs its hooks through cmd or PowerShell, which read a quoted program differently: `cmd /d /c "..."` works in both. It trusts each hook by its place in the list and its content, so the island goes last, never writes that trust itself, and has to be trusted again if its path changes. Any hook that denies wins. Tried with 0.174.0 against a fake model on this computer.
 - The microphone and camera record keeps apps that crashed "in use" forever, even after they are updated. Check that the program exists and is running (`device_user.rs`).
 - Windows has no documented way to change the default audio device. `IPolicyConfig`, which its own settings use, does it without an administrator (`sound_output.rs`). FxSound takes the default back in 0.2 s but plays on the device that was chosen, so a test that changes the output and puts FxSound back leaves the user's sound somewhere else.
 - Notifications do not say which site a browser spoke for. Only the undocumented `wpndatabase.db` does (`notification_site.rs`).

@@ -161,6 +161,8 @@ In the agents tab, open **Agents** and choose which ones to follow. The island r
 
 To also answer permissions, connect to Claude Code. This adds the island to the hooks in `~/.claude/settings.json`, next to the ones you already have, and keeps a copy of the original as `settings.json.before-ilha`. Turn it off in the same place to take them out again.
 
+Codex can be answered too, with **Answer permissions from here** under it. This adds the island to `~/.codex/hooks.json` in the same way, and Codex only uses it after you open it, type `/hooks` and trust it. While the island asks, its terminal shows no question: after 1 minute without an answer, it asks there. It has no "always allow" to offer.
+
 What each one lets the island show:
 
 | | Claude Code | Codex | Copilot CLI | Grok Build | Antigravity |
@@ -168,14 +170,14 @@ What each one lets the island show:
 | Steps | As they start | When they finish | As they start | As they start | As they start |
 | Plan | Yes | Yes | No | Yes | When it keeps a list of tasks |
 | Limits | Yes | Yes | Yes | Not yet | Not yet |
-| Answer permissions | Yes | In its terminal | In its terminal | In its terminal | In Antigravity |
+| Answer permissions | Yes | Yes, once turned on | In its terminal | In its terminal | In Antigravity |
 
 Grok Build and Antigravity are experimental: neither has been tried here with the agent itself yet. If you use one, please open an issue telling how it went.
 
 - **Grok Build** was written from [its public source](https://github.com/xai-org/grok-build). Grok on the web, on the phone and on X is not followed.
 - **Antigravity** covers the terminal agent (`agy`), the desktop app and the editor. Google does not document its files, so it was written from what other open source projects found in them, and checked against the sample conversations they publish. Older versions of the terminal agent write them only when each answer ends, so their steps may show up late.
 
-- A permission request waits up to 2 minutes for an answer in the island, then goes back to the terminal. It also goes there when the island is closed, hidden by a full screen app or has that notice turned off.
+- A permission request waits up to 2 minutes (1 for Codex) for an answer in the island, then goes back to the terminal. It also goes there when the island is closed, hidden by a full screen app or has that notice turned off.
 - A request that does not fit has to be read to its end before it can be allowed, and the buttons only answer after it has been on screen for a moment, so a double click never answers the next one.
 - Requests too long to show in full can only be approved in the terminal.
 - If you move or rename `dynamic-island.exe`, open it once: it corrects the connection and the start with Windows.

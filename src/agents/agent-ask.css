@@ -10,3 +10,5 @@
 .answers :disabled{opacity:.4;cursor:default}
 /* beside the conversation there is less room */
 .agent-main .ask-text{max-height:148px}
+/* what goes with the row above, such as answering an agent that is followed */
+.row.under{padding-left:44px;margin-top:-4px}

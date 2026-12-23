@@ -217,7 +217,7 @@ fn watch_pointer(window: WebviewWindow) {
 
 fn main() {
     if std::env::args().any(|a| a == agent_hooks::HOOK_FLAG) {
-        return agent_pipe::relay_event();
+        return agent_pipe::relay_event(std::env::args().any(|a| a == agent_hooks::CODEX_WORD));
     }
     if std::env::args().any(|a| a == clean_up::CLEAN_UP_FLAG) {
         return clean_up::clean_up();

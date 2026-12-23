@@ -1,4 +1,4 @@
-//! The private channel between Claude Code's hooks and the island: a named pipe of this Windows user.
+//! The private channel between the hooks of Claude Code and Codex and the island: a named pipe of this Windows user.
 //! `dynamic-island.exe --agent-hook` is the hook. When the island is closed it ends at once and changes nothing.
 
 use crate::pipe_owner::{is_from_this_user, OnlyThisUser};
@@ -13,6 +13,8 @@ use windows::Win32::System::Pipes::{
     ConnectNamedPipe, CreateNamedPipeW, PeekNamedPipe, PIPE_READMODE_BYTE, PIPE_REJECT_REMOTE_CLIENTS, PIPE_TYPE_BYTE, PIPE_UNLIMITED_INSTANCES,
 };
 
+/// The field of the event that tells which agent it came from.
+pub const CALLED_BY: &str = "island_agent";
 const LONGEST_EVENT: u64 = 8 * 1024 * 1024;
 
 fn pipe_name() -> String {
@@ -42,8 +44,17 @@ fn is_from_claude(is_set: impl Fn(&str) -> bool) -> bool {
     !is_set(OWN_RUN) && !is_set(GROK_RUN)
 }
 
+/// Who called, written into the event: the hook of Codex says so, and Claude Code's does not.
+fn signed(event: &str, from_codex: bool) -> Option<String> {
+    let mut event: serde_json::Value = serde_json::from_str(event).ok()?;
+    let agent = if from_codex { "codex" } else { "claude" };
+    event.as_object_mut()?.insert(CALLED_BY.into(), agent.into());
+    // One line per message.
+    Some(event.to_string() + "\n")
+}
+
 /// The hook side: passes the event on and prints the island's answer, if it gives one.
-pub fn relay_event() {
+pub fn relay_event(from_codex: bool) {
     if !is_from_claude(|name| std::env::var_os(name).is_some()) {
         return;
     }
@@ -51,9 +62,8 @@ pub fn relay_event() {
     if std::io::stdin().take(LONGEST_EVENT).read_to_string(&mut event).is_err() {
         return;
     }
+    let Some(line) = signed(&event, from_codex) else { return };
     let Some(mut pipe) = connect(&pipe_name()) else { return };
-    // One line per message; JSON never needs a raw line break.
-    let line = event.replace(['\r', '\n'], " ") + "\n";
     if pipe.write_all(line.as_bytes()).is_err() {
         return;
     }
@@ -125,6 +135,14 @@ mod tests {
         let mut answer = String::new();
         BufReader::new(pipe).read_line(&mut answer).unwrap();
         assert_eq!(answer, "hi\n");
+    }
+
+    #[test]
+    fn who_called_is_said_by_the_hook_and_never_by_the_event() {
+        let line = signed("{\"tool\": \"a\\nb\",\n \"island_agent\": \"claude\"}", true).unwrap();
+        assert_eq!(line.matches('\n').count(), 1);
+        assert_eq!(serde_json::from_str::<serde_json::Value>(&line).unwrap(), serde_json::json!({ "tool": "a\nb", "island_agent": "codex" }));
+        assert_eq!(signed("[]", false), None);
     }
 
     #[test]

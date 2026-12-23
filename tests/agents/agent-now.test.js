@@ -72,7 +72,7 @@ test('the other conversations are listed, first the one that needs an answer', (
   Object.assign(sessionOf('a', 'claude'), { title: 'front', working: true });
   Object.assign(sessionOf('b', 'copilot'), { title: 'finished', seenAt: 9 });
   Object.assign(sessionOf('c', 'codex'), { title: 'busy', working: true });
-  Object.assign(sessionOf('d', 'claude'), { title: 'needs', asks: [{ ask: 1, tool: 'Bash', detail: 'x', project: 'p' }] });
+  Object.assign(sessionOf('d', 'claude'), { title: 'needs', asks: [{ ask: 1, agent: 'claude', tool: 'Bash', detail: 'x', project: 'p' }] });
   S.agentId = 'a';
   assert.deepEqual([...H.claude().matchAll(/agentpick:(\w)/g)].map(([, id]) => id), ['d', 'c', 'b']);
 });
@@ -80,9 +80,9 @@ test('the other conversations are listed, first the one that needs an answer', (
 test('a permission says what is wanted, with the answers in one order everywhere', () => {
   const { heard, S, H, V } = load();
   S.exp = null; S.agentPage = 'limits';
-  heard.agent({ event: 'PermissionRequest', session: 's', project: 'shop', tool: 'Bash', detail: '<rm>', ask: 7, always: ['Bash(npm run *)'], too_long: false });
+  heard.agent({ event: 'PermissionRequest', agent: 'claude', session: 's', project: 'shop', tool: 'Bash', detail: '<rm>', ask: 7, always: ['Bash(npm run *)'], too_long: false });
   assert.equal(S.agentPage, null);
-  S.exp = 'hub'; S.note = { data: { ask: 7, tool: 'Bash', detail: '<rm>', project: 'shop', always: ['Bash(npm run *)'] } };
+  S.exp = 'hub'; S.note = { data: { ask: 7, agent: 'claude', tool: 'Bash', detail: '<rm>', project: 'shop', always: ['Bash(npm run *)'] } };
   for (const html of [H.claude(), V.ask()]) {
     assert.match(html, /ask\.run Claude/);
     assert.match(html, /&lt;rm>/);
@@ -92,7 +92,7 @@ test('a permission says what is wanted, with the answers in one order everywhere
 
 test('a request not shown whole cannot be allowed, only refused or taken to the terminal', () => {
   const { sessionOf, H } = load();
-  sessionOf('s', 'claude').asks = [{ ask: 7, tool: 'mcp__x__send', detail: 'x', project: 'p', always: ['Bash(npm run *)'], too_long: true }];
+  sessionOf('s', 'claude').asks = [{ ask: 7, agent: 'claude', tool: 'mcp__x__send', detail: 'x', project: 'p', always: ['Bash(npm run *)'], too_long: true }];
   assert.match(H.claude(), /ask\.other Claude x: send/);
   assert.deepEqual([...H.claude().matchAll(/ask:7,(\w+)/g)].map(([, answer]) => answer), ['deny', 'terminal']);
 });
@@ -139,7 +139,7 @@ test('opened from the closed island, it shows the one that asks and not the last
   const { takeNews, heard, A, S, V } = load();
   for (const id of ['a', 'b']) takeNews({ agent: 'claude', session: id, entries: [user('task ' + id), working(true)] });
   A.agentpick('b');
-  heard.agent({ event: 'PermissionRequest', session: 'a', project: 'shop', tool: 'Bash', detail: 'x', ask: 7 });
+  heard.agent({ event: 'PermissionRequest', agent: 'claude', session: 'a', project: 'shop', tool: 'Bash', detail: 'x', ask: 7 });
   S.exp = null; A.open();
   assert.match(V['x-agent'](), /ask:7,allow/);
 });
@@ -166,9 +166,39 @@ test('an answer that comes in pieces is shown whole in the open conversation', (
 test('a conversation that ended and goes on keeps its folder and its name', () => {
   const { takeNews, sessionOf, agentSessions, heard } = load();
   takeNews({ agent: 'claude', session: 'c', first: true, entries: [{ kind: 'folder', path: 'D:/shop' }, { kind: 'title', text: 'Cart' }, user('fix it')] });
-  heard.agent({ event: 'SessionEnd', session: 'c', project: 'shop' });
+  heard.agent({ event: 'SessionEnd', agent: 'claude', session: 'c', project: 'shop' });
   assert.equal(agentSessions.size, 0);
-  heard.agent({ event: 'UserPromptSubmit', session: 'c', project: 'shop' });
+  heard.agent({ event: 'UserPromptSubmit', agent: 'claude', session: 'c', project: 'shop' });
   const { folder, title, project, log } = sessionOf('c', 'claude');
   assert.deepEqual([folder, title, project, log.length], ['D:/shop', 'Cart', 'shop', 0]);
+});
+
+const codexAsks = { event: 'PermissionRequest', agent: 'codex', session: 's', project: 'shop', tool: 'Bash', detail: 'npm test', ask: 7, always: [], too_long: false };
+
+test('a request of Codex joins the conversation already followed', () => {
+  const { takeNews, heard, H, agentSessions } = load();
+  takeNews({ agent: 'codex', session: 's', entries: [user('fix it'), working(true)] });
+  heard.agent(codexAsks);
+  assert.equal(agentSessions.size, 1);
+  assert.match(H.claude(), /ask\.run Codex/);
+  assert.doesNotMatch(H.claude(), /ask:7,always/);
+});
+
+test('when Codex is not followed its request goes to the terminal at once', () => {
+  const { heard, asked, agentSessions } = load({ agents: ['copilot'] });
+  heard.agent(codexAsks);
+  assert.deepEqual({ ...asked.at(-1)[1] }, { id: 7, verdict: 'terminal' });
+  assert.equal(agentSessions.size, 0);
+});
+
+test('answering Codex is offered once it is followed, and tells to trust the island there', async () => {
+  const { A, S, H, T_ } = load(), asked = [];
+  assert.doesNotMatch(load({ agents: ['copilot'] }).H.claude(), /codexhooks/);
+  A.agentpage('agents');
+  assert.match(H.claude(), /codex_hint.*aria-checked="false" data-do="codexhooks"/s);
+  T_.core.invoke = async (command, given) => { asked.push([command, { ...given }]); return given.set };
+  await A.codexhooks();
+  assert.deepEqual(asked, [['agent_hooks', { agent: 'codex', set: true }]]);
+  assert.match(H.claude(), /codex_trust.*aria-checked="true" data-do="codexhooks"/s);
+  assert.equal(S.codexHooks, true);
 });
