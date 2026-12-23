@@ -233,7 +233,7 @@ These are the only cases where something leaves your computer:
 - The problem log is off until you turn it on. It keeps errors and codes in a file on this computer, up to 512 KB, and is never sent: you open, copy or delete it in Settings, General.
 - The equalizer computes loudness levels from the system audio. Nothing is recorded.
 - Clipboard history lives in memory and is gone when you quit. Only pinned items are saved.
-- Content that password managers mark as private is not kept.
+- Content that an app marks as private, as password managers do, is not kept.
 - Notes, reminders, settings, timers and the shelf are stored on this computer. A link in a note opens in your browser only when you click it.
 
 ## Limitations

@@ -13,6 +13,7 @@ mod checkup;
 mod claude;
 mod clean_up;
 mod clips;
+mod copied;
 mod device_tree;
 mod device_user;
 mod downloads;

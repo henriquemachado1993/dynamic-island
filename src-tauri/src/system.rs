@@ -1,12 +1,13 @@
 //! One thread owns every Windows handle: it polls the system and runs the island's commands.
 
+use crate::copied::Copied;
 use crate::device_user::{user_of, DeviceUser};
 use base64::Engine;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter, Manager};
-use windows::core::{w, Result};
+use windows::core::Result;
 use windows::Media::Control::{
     GlobalSystemMediaTransportControlsSession as Session,
     GlobalSystemMediaTransportControlsSessionManager as Manager_,
@@ -18,7 +19,7 @@ use windows::Win32::Foundation::FILETIME;
 use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
 use windows::Win32::Media::Audio::{eCapture, eConsole, eRender, EDataFlow, IMMDevice, IMMDeviceEnumerator, MMDeviceEnumerator};
 use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CLSCTX_ALL, COINIT_MULTITHREADED, STGM_READ};
-use windows::Win32::System::DataExchange::{GetClipboardSequenceNumber, IsClipboardFormatAvailable, RegisterClipboardFormatW};
+use windows::Win32::System::DataExchange::GetClipboardSequenceNumber;
 use windows::Win32::System::Power::{
     GetSystemPowerStatus, SetThreadExecutionState, ES_CONTINUOUS, ES_DISPLAY_REQUIRED, ES_SYSTEM_REQUIRED, SYSTEM_POWER_STATUS,
 };
@@ -214,15 +215,6 @@ fn run(cmd: Cmd, devices: &IMMDeviceEnumerator) -> Result<()> {
     Ok(())
 }
 
-fn clipboard_is_private() -> bool {
-    // Password managers flag what must not be kept in any history.
-    unsafe {
-        let excluded = RegisterClipboardFormatW(w!("ExcludeClipboardContentFromMonitorProcessing"));
-        let viewer = RegisterClipboardFormatW(w!("Clipboard Viewer Ignore"));
-        IsClipboardFormatAvailable(excluded).is_ok() || IsClipboardFormatAvailable(viewer).is_ok()
-    }
-}
-
 /// Bytes received and sent so far by the physical network adapters.
 fn traffic() -> (u64, u64) {
     let mut total = (0, 0);
@@ -360,16 +352,10 @@ pub fn start(app: AppHandle, commands: Receiver<Cmd>) {
             let seq = GetClipboardSequenceNumber();
             if seq != clip_seq {
                 clip_seq = seq;
-                if !clipboard_is_private() {
-                    if let Ok(mut board) = arboard::Clipboard::new() {
-                        if let Ok(text) = board.get_text() {
-                            if !text.trim().is_empty() && text.len() <= 20_000 {
-                                let _ = app.emit("clip", text);
-                            }
-                        } else if let Ok(image) = board.get_image() {
-                            crate::clips::add(app.clone(), image);
-                        }
-                    }
+                match crate::copied::read_copied(seq) {
+                    Some(Copied::Text(text)) => { let _ = app.emit("clip", text); }
+                    Some(Copied::Image(image)) => crate::clips::add(app.clone(), image),
+                    None => {}
                 }
             }
 
