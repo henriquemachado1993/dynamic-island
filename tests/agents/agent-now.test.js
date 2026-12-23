@@ -13,7 +13,7 @@ function load({ hooksOn = true, agents = ['codex', 'copilot'] } = {}) {
     agentSign: agent => `<sign ${agent}>`, busyDot: () => '(dot)', shineOf: () => '', branchLine: () => '', pullGlance: () => '', pullLine: () => '', agentsOn: () => true, allowed: () => true, askUsage() {}, draw() {}, store() {}, next() {}, hub: () => '', C: String, CARD_WIDTH: 640, askWidth: () => 560, panelWidth: () => 900, panelHeight: () => 300,
     flash: (kind, ms, data) => flashed.push([kind, data]), listen: (event, hear) => { heard[event] = hear }, invoke: async (command, given) => { asked.push([command, given]); return [] }, T_: { core: { invoke: async () => false } }, markdown: String
   };
-  const island = loadScripts(['agent-log.js', 'agent-state.js', 'agent-panel.js', 'agent-card.js', 'agent-usage.js', 'agent-follow.js', 'agents.js', 'agent-pages.js'], known, ['forgetOldSessions', 'sessionOf', 'takeNews', 'agentName', 'answerOf', 'moodBadge', 'agentSessions', 'doingNow']);
+  const island = loadScripts(['agent-log.js', 'agent-state.js', 'agent-panel.js', 'agent-card.js', 'agent-usage.js', 'agent-follow.js', 'agents.js', 'agent-ask.js', 'agent-pages.js'], known, ['forgetOldSessions', 'sessionOf', 'takeNews', 'agentName', 'answerOf', 'moodBadge', 'agentSessions', 'doingNow']);
   return { ...known, ...island, heard, asked, flashed };
 }
 const step = (call, detail) => ({ kind: 'step', call, tool: 'Bash', title: '', detail }), done = call => ({ kind: 'done', call, ok: true, output: '', files: [] });
@@ -93,7 +93,7 @@ test('a permission says what is wanted, with the answers in one order everywhere
 test('a request not shown whole cannot be allowed, only refused or taken to the terminal', () => {
   const { sessionOf, H } = load();
   sessionOf('s', 'claude').asks = [{ ask: 7, tool: 'mcp__x__send', detail: 'x', project: 'p', always: ['Bash(npm run *)'], too_long: true }];
-  assert.match(H.claude(), /ask\.other Claude send/);
+  assert.match(H.claude(), /ask\.other Claude x: send/);
   assert.deepEqual([...H.claude().matchAll(/ask:7,(\w+)/g)].map(([, answer]) => answer), ['deny', 'terminal']);
 });
 
