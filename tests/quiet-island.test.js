@@ -45,11 +45,15 @@ test('the song goes on by itself, stops when paused and never passes its end', (
   assert.equal(songTime(), 60);
 });
 
-test('each choice of smoothness gives its own number of steps, and an unknown one the default', () => {
+test('each choice of smoothness gives its own number of steps, and an unknown one the calmest', () => {
   const { motionPaces } = loadScripts(['motion.js'], {}, ['motionPaces']), paces = choice => ({ ...motionPaces(choice) });
   assert.deepEqual(paces('30'), { turn: 'steps(90)', bars: 'steps(2)', barTime: 0 });
   assert.deepEqual(paces('60'), { turn: 'steps(180)', bars: 'steps(3)', barTime: 0.05 });
   assert.deepEqual(paces('240'), { turn: 'steps(720)', bars: 'steps(12)', barTime: 0.05 });
   assert.equal(paces('native').turn, 'linear');
   assert.deepEqual(paces(undefined), paces('30'));
+});
+
+test('smoothness starts at the monitor\'s own rate', () => {
+  assert.match(readSource('app.js'), /const cfg = \{[^\n]*motion: 'native'/);
 });
