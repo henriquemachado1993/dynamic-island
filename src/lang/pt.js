@@ -81,6 +81,9 @@ LANGUAGES.pt = {
   'battery.plug_now': 'Ligue o carregador agora',
 
   'sound.output': 'Saída de áudio',
+  'sound.change': 'Trocar por onde o som sai',
+  'sound.not_changed': 'O Windows não trocou',
+  'sound.passes': '{front} voltou para a frente. Programas assim costumam repassar o som para {device}.',
   'sound.no_output': 'Sem saída de áudio',
 
   'now.enable_weather': 'Ativar clima',

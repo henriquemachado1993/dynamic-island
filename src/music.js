@@ -100,7 +100,7 @@ V['x-music'] = () => {
     ${many.length > 1 ? `<div class="seg players">${many.map((p, i) => `<button data-do="player:${i}" aria-pressed="${p.id === m.app}">${esc(p.name)}</button>`).join('')}</div>` : ''}
     ${m.duration > 0 ? `<div class="r" style="margin:12px 0 4px"><small>${T('mt')}</small>${rng('seek', tr('music.position'), Math.round(m.duration), '--fc:var(--acc)')}<small>${T('ml')}</small></div>` : ''}
     <div class="r" style="justify-content:center;margin-top:6px">${bt('lyrics', 'lyrics', tr('music.lyrics'), cfg.lyrics ? 'lit' : 'n')}${bt('cmd:prev', 'prev', tr('music.previous'), 'n', 1)}${bt('cmd:toggle', m.playing ? 'pause' : 'play', m.playing ? tr('common.pause') : tr('music.play'), 'on', 1)}${bt('cmd:next', 'next', tr('music.next'), 'n', 1)}${bt('mixer', 'mixer', tr('mixer.title'), 'n')}</div>
-    </div>${words ? `<div class="side">${words}</div>` : ''}</div>`;
+    ${outputCard()}</div>${words ? `<div class="side">${words}</div>` : ''}</div>`;
 };
 
 /* ---------- volume of each app ---------- */
@@ -109,7 +109,7 @@ const soundName = name => name === '@windows' ? tr('mixer.windows') : esc(name);
 const appOf = name => sys?.apps?.find(a => a.name === name);
 ranges.mix = e => { const a = appOf(e.dataset.app); return !a || a.muted ? 0 : a.volume };
 values.mix = name => { const a = appOf(name); return !a ? '' : a.muted ? tr('common.muted') : a.volume + '%' };
-V['x-mixer'] = () => `<div class="x" style="--w:420px"><div class="r"><b class="g">${tr('mixer.title')}</b>${hub()}</div><div class="pane list">
+V['x-mixer'] = () => `<div class="x" style="--w:420px"><div class="r"><b class="g">${tr('mixer.title')}</b>${hub()}</div>${outputCard()}<div class="pane list">
   <div class="row">${bt('cmd:mute', sys?.muted ? 'mute' : 'vol', tr('mixer.mute_all'), 'n sm')}<span class="who">${tr('mixer.everything')}</span>${rng('vol', tr('mixer.overall'))}<span class="lvl">${T('vol')}</span></div>
   ${(sys?.apps ?? []).map((a, i) => `<div class="row">${bt('appmute:' + i, a.muted ? 'mute' : 'vol', a.muted ? tr('common.unmute') : tr('common.mute'), 'n sm')}<span class="who">${soundName(a.name)}</span><input type="range" min="0" max="100" data-in="mix" data-app="${esc(a.name)}" aria-label="${tr('mixer.of', { app: soundName(a.name) })}"><span class="lvl">${T('mix:' + esc(a.name))}</span></div>`).join('') || `<div class="zone">${tr('mixer.empty')}</div>`}</div></div>`;
 document.addEventListener('input', e => { if (e.target.dataset.in === 'mix') control('app_volume', [e.target.dataset.app, +e.target.value]) });

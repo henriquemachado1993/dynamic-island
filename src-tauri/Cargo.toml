@@ -19,6 +19,7 @@ drag = "2"
 png = "0.18"
 zip = { version = "2", default-features = false, features = ["deflate"] }
 windows-collections = "0.2"
+windows-core = "0.61"
 winreg = "0.55"
 windows = { version = "0.61", features = [
   "Foundation", "Foundation_Collections", "Media_Control", "Storage", "Storage_Search", "Storage_Streams", "ApplicationModel", "ApplicationModel_DataTransfer", "Data_Xml_Dom", "Devices_Geolocation", "Devices_Radios", "Networking_Connectivity", "Wdk_Graphics_Direct3D", "Wdk_System_Threading", "Win32_System_Kernel", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common", "Win32_Devices_Display", "Win32_System_Ioctl", "Win32_System_Performance", "Win32_System_Wmi", "Win32_System_Rpc", "Win32_System_WindowsProgramming", "Win32_System_Diagnostics_Debug", "Win32_UI_Input_XboxController", "Win32_System_LibraryLoader", "Win32_System_Diagnostics_ToolHelp", "UI_Notifications", "UI_Notifications_Management",

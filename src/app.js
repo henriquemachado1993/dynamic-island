@@ -325,8 +325,9 @@ listen('state', now => {
   if (S.exp === 'down' && old?.downloading.length && !now.downloading.length) S.exp = null;
   if (old) {
     watchBluetooth(old.bluetooth, now.bluetooth);
-    if (old.output !== now.output && !showsVolume() && !sameNews(now.output)) { outputToldAt = Date.now(); flash('output') }
-    else if ((old.volume !== now.volume || old.muted !== now.muted) && !showsVolume()) flash('vol', 1800);
+    if (old.output !== now.output) outputsChanged();
+    if (old.output !== now.output && !outputJustChosen() && !showsVolume() && !sameNews(now.output)) { outputToldAt = Date.now(); flash('output') }
+    else if ((old.volume !== now.volume || old.muted !== now.muted) && !showsVolume() && !outputJustChosen()) flash('vol', 1800);
     else if (old.caps !== now.caps) flash('caps', 1400);
     else if (old.charging !== now.charging && now.battery != null) flash('charge');
   }

@@ -11,7 +11,7 @@ function load({ coder = true, drives = [], pads = [], bluetooth = [] } = {}) {
     hardware: { drives }, sys: { bluetooth }, codes: () => coder, tr: (key, blanks) => key + (blanks?.name ? ' ' + blanks.name : ''),
     esc: text => String(text).replace(/</g, '&lt;'), I: String, T: String, bt: () => '', rng: () => '', sizeText: String,
     controllersWithCharge: () => pads, isLow: ({ battery }) => battery <= 20,
-    graphicsRows: () => '', networkCard: () => '[net]', drivesCard: () => '', devicesCard: () => '', portsCard: () => '[ports]',
+    graphicsRows: () => '', networkCard: () => '[net]', outputRows: () => '[outputs]', drivesCard: () => '', devicesCard: () => '', portsCard: () => '[ports]',
     askPing: shown => read.push(['ping', shown]), askPorts: shown => read.push(['ports', shown])
   };
   loadScripts(['system-pages.js'], known, []);

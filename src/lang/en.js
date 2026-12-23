@@ -81,6 +81,9 @@ LANGUAGES.en = {
   'battery.plug_now': 'Plug in the charger now',
 
   'sound.output': 'Audio output',
+  'sound.change': 'Change where the sound comes out',
+  'sound.not_changed': 'Windows did not change it',
+  'sound.passes': '{front} went back to the front. Programs like this usually send the sound on to {device}.',
   'sound.no_output': 'No audio output',
 
   'now.enable_weather': 'Turn on weather',

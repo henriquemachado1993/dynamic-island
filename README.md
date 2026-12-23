@@ -13,7 +13,7 @@ The first time it opens, it asks how you will use it. **Everyday** leaves out ev
 ## Features
 
 **Live activities**
-- **Music:** cover, controls, player picker, per-app volume and an equalizer driven by the audio that is playing. Synced lyrics are optional. A badge on the cover shows the app or site it comes from (YouTube, Deezer, Spotify, Netflix and others).
+- **Music:** cover, controls, player picker, a choice of where the sound comes out, per-app volume and an equalizer driven by the audio that is playing. Synced lyrics are optional. A badge on the cover shows the app or site it comes from (YouTube, Deezer, Spotify, Netflix and others).
 - **Timers:** several at once, with a name and any duration (for example `45 min bolo`), pomodoro cycles of 4 rounds (25 + 5 or 50 + 10) and a stopwatch.
 - **Privacy indicators:** which app is using the microphone or the camera, with a button to mute the microphone.
 - **Notices:** volume, audio output, Caps Lock, charger, low battery (20% and 10%), finished downloads, rain on the way and devices coming and going: USB sticks, disks, controllers, headsets, cameras, keyboards, phones, screens and Bluetooth, with their battery when they report it. A stick can be opened or ejected right there, and a controller running low says so. Trouble is told before it hurts: a drive almost full, the internet gone and back, and Windows waiting to restart.
@@ -26,11 +26,11 @@ The first time it opens, it asks how you will use it. **Everyday** leaves out ev
 - **Notes:** as many as you want, with search and pinning, written in Markdown. Buttons and shortcuts (Ctrl+B, Ctrl+I, Ctrl+E, Ctrl+K) do the formatting, lists go on by themselves, and tasks can be ticked while reading.
 - **Clipboard history:** up to 50 entries, images included, with search and pinning.
 - **Shelf:** up to 20 files, with thumbnails, selection, zip, the Windows share panel and drag out to other apps.
-- **System:** short pages (summary, internet, devices and ports), opening with what needs attention. They show CPU, memory, graphics card (use, memory and temperature), every drive with its free space, network traffic, connected devices and, if you want, the answer time and a speed test of your internet. Who writes code also sees the ports in use by their own programs, such as `localhost:3000`, to open or end them.
+- **System:** short pages (summary, internet, devices and ports), opening with what needs attention. They show the volume and where the sound comes out, CPU, memory, graphics card (use, memory and temperature), every drive with its free space, network traffic, connected devices and, if you want, the answer time and a speed test of your internet. Who writes code also sees the ports in use by their own programs, such as `localhost:3000`, to open or end them.
 - **AI agents:** follow Claude Code, Codex, Copilot CLI and, still experimental, Grok Build at a glance: how each conversation is going and for how long, the step under way, the plan, the changed files, the branch with its commits not sent yet, its pull request when GitHub is on, and, except for Grok, what is left of each limit of their plans. Know when they end, with the start of what they answered, and answer Claude Code's permission requests. One click opens the whole conversation, with its formatting, the output of each step and the differences in each file.
 - **GitHub:** your open pull requests with their checks, the ones waiting for your review and your unread notifications. Get a notice when someone asks for your review, mentions you or when CI fails, and run failed GitHub Actions again. Checks in progress show on the closed island.
 - **Games and full screen:** what arrives while an app covers the screen is kept and told together afterwards, with how long you played. A reminder to take a break is optional. Nothing is read from the games. The Windows power plan can follow you: Ultimate Performance (or High performance) while playing, Power saver when nobody uses the computer, and Balanced otherwise. It is off until you turn it on, and Ultimate Performance can be unlocked there when Windows hides it.
-- **Settings:** five short categories (appearance, notices, tabs, games and power, general). They hold pill or notch, six positions, monitor, size, smoothness of the continuous animations (30 Hz by default, up to the monitor's own rate), accent colour, keyboard shortcut, which notices appear, quiet hours, start with Windows, updates and which tabs appear, in which order. A hidden tab also stops looking for news and showing notices.
+- **Settings:** five short categories (appearance, notices, tabs, games and power, general). They hold pill or notch, six positions, monitor, size, smoothness of the continuous animations (the monitor's own rate by default, down to 30 Hz to save power), accent colour, keyboard shortcut, which notices appear, quiet hours, start with Windows, updates and which tabs appear, in which order. A hidden tab also stops looking for news and showing notices.
 - **Checkup** (in the settings): what each part in use needs, such as Windows permissions, Claude Code or the GitHub CLI, with a button to get what is missing.
 
 ![An urgent reminder on the island, the list of reminders and a note](docs/images/reminders.png)
@@ -107,7 +107,7 @@ To build the executable at `src-tauri\target\release\dynamic-island.exe`:
 npm run tauri build -- --no-bundle
 ```
 
-The version is set only in `package.json`. It appears at the end of the general settings, in the tray and in the properties of the executable. To change it, for example to the next minor version:
+The version is set only in `package.json`. It appears at the end of the general settings, in the tray and in the properties of the executable. Publishing a version changes it (see below). To change it without publishing, for example to the next minor version:
 
 ```powershell
 npm version minor --no-git-tag-version
@@ -131,13 +131,15 @@ npx tauri signer generate -w "$HOME\.tauri\dynamic-island.key"
 
 The content of `dynamic-island.key.pub` goes in `plugins.updater.pubkey`, in `src-tauri/tauri.conf.json`. The other file is secret: never commit it, and keep a copy somewhere safe. Without it, the islands already installed can never be updated again.
 
-Then, for each version, change its number (see above), commit, and run:
+Then, with everything committed, one command does the rest:
 
 ```powershell
-npm run release
+npm run release -- 0.4.0
 ```
 
-It asks for the key's password, builds both files and says the command that publishes them.
+Instead of the number, `patch`, `minor` or `major` raises that part of the current one. It checks that nothing is missing, runs the tests, builds, asks for the key's password, checks the signature as the islands will, shows what the release will say and asks before publishing. Until that question nothing leaves the computer, and giving up puts the version back. Then it commits the version, pushes, publishes and compares what went online with what was made.
+
+What the release says comes from the messages of the commits since the last one: `feat`, `fix` and `perf`. If GitHub fails halfway, `npm run release` goes on from there.
 
 ## Adding a language
 
@@ -239,5 +241,5 @@ Replying to messages, meetings from other apps, screen recording, airplane mode 
 |---|---|
 | `src/` | The interface: plain HTML, CSS and JavaScript, no bundler |
 | `src-tauri/src/` | Rust: window behaviour and Windows integration (media, audio, clipboard, files, system) |
-| `scripts/` | What builds a signed release |
+| `scripts/` | What builds, signs and publishes a release |
 | `mockup/` | The interactive HTML mockup the design started from |

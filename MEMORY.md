@@ -32,11 +32,12 @@ Decisions and findings that the code does not explain. Keep it short: one line e
   1. Commands without AI, in the same line as the sums on the Now tab: `timer 10 min coffee`, `remind me to pay the bill tomorrow 10am`, `note: ...`, `brightness 40`, `pause music`, `eject the stick`. `reminder-words.js` and `parseTimer` already read part of it.
   2. AI only for what the commands do not understand, through the user's own Claude Code, off until turned on and showing what would be sent. It gets a closed list of actions, because messages and pages may carry hidden orders, and anything that turns off, deletes, ends or sends asks first.
   3. Voice only while a shortcut is held. No wake word: the microphone would stay open.
-- Next meeting with a button to join (from a private calendar link), copying text from the screen, switching the audio output, and a backup file of notes, reminders and settings.
+- Next meeting with a button to join (from a private calendar link), copying text from the screen, and a backup file of notes, reminders and settings.
 
 ## Windows findings
 
 - The microphone and camera record keeps apps that crashed "in use" forever, even after they are updated. Check that the program exists and is running (`device_user.rs`).
+- Windows has no documented way to change the default audio device. `IPolicyConfig`, which its own settings use, does it without an administrator (`sound_output.rs`). FxSound takes the default back in 0.2 s but plays on the device that was chosen, so a test that changes the output and puts FxSound back leaves the user's sound somewhere else.
 - Notifications do not say which site a browser spoke for. Only the undocumented `wpndatabase.db` does (`notification_site.rs`).
 - Steam draws its own popups (windows titled `notificationtoasts_<id>_desktop`) and exposes no text to Windows. Reading it would take text recognition on the popup, so Steam was left out (2026-12-22).
 - Notification events only reach packaged apps, so messages are polled.
@@ -61,7 +62,7 @@ Decisions and findings that the code does not explain. Keep it short: one line e
 
 ## Performance
 
-- Drawing is what costs: a CSS animation without end redraws the transparent window at the screen's rate. An agent's logo turning took 14% of a core, and 4% in 30 steps a second, looking the same. A test refuses endless animations without `steps()`.
+- Drawing is what costs: a CSS animation without end redraws the transparent window at the screen's rate. An agent's logo turning took 14% of a core, and 4% in 30 steps a second, looking the same. Even so it follows the monitor by default since 2026-12-22, as the user asked: only while an agent works or music plays, and 30 is in the settings. A test keeps the pace of every endless animation in the user's hands.
 - Each `gh` reading takes about 300 ms of CPU, more than the closed island in the same minute. That is why it is read every 3 minutes.
 - Measure with animations forced on: a remote session turns them off and draws about 30 times a second, which hides the cost (2026-12-22).
 - Most of the memory, about 100 MB, is WebView2 itself; the Rust side takes about 6 MB.

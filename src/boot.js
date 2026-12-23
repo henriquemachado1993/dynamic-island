@@ -8,6 +8,7 @@ invoke('agent_hooks', {}).then(on => { S.hooksOn = !!on; followAgents() });
 if (cfg.chats.on) readChats();
 control('hello');
 invoke('hardware');
+readOutputs();
 if (cfg.power) switchPower();
 register(cfg.keys).then(ok => { if (!ok && cfg.keys) S.keyFail = ['keys.taken', cfg.keys.label] });
 loadWeather();

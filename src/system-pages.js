@@ -25,7 +25,7 @@ const meterRow = ([key, name]) => `<div class="row"><span class="k">${name}</spa
 const batteryRow = () => sys?.battery != null ? `<div class="row">${I('bolt')}<span class="g">${tr(sys.charging ? 'battery.name_charging' : 'battery.name')}</span>${T('bat')}</div>` : '';
 const metersCard = () => `<div class="card meters">${[['cpu', 'CPU'], ['ram', tr('system.memory')]].map(meterRow).join('')}${graphicsRows()}${batteryRow()}</div>`;
 const soundCard = () => `<div class="card"><div class="row">${bt('cmd:mute', sys?.muted ? 'mute' : 'vol', tr('common.mute'), 'n sm')}${rng('vol', tr('common.volume'))}<span class="lvl">${T('vol')}</span></div>
-  <div class="row">${I('out')}<span class="g">${esc(sys?.output || tr('sound.no_output'))}</span></div></div>`;
+  ${outputRows()}</div>`;
 const nothing = text => `<div class="zone">${tr(text)}</div>`;
 const SYS_VIEWS = {
   summary: () => alertsCard() + metersCard() + soundCard(),
