@@ -258,6 +258,7 @@ button.row:hover,.row.file:hover{background:#ffffff26}.row .g{overflow:hidden;te
 .quick.daily button{padding:6px 4px;font-size:12.500px;white-space:nowrap}
 /* quick answers, ports and the agent's branch */
 .answer-place:empty{display:none}.answer-place{margin-top:6px}.answer b{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:anywhere;user-select:text}
+.command{min-height:44px}.command b,.command .g small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.answer-place .command b{font-size:15px}
 .card .port{padding-block:7px}.port>b{width:48px;flex:none;font-size:15px}.port .g{line-height:1.35}.port small:empty{display:none}
 .glance small.bad{color:#ff7a70}.glance small.warned,.glance small.moving{color:#ffb02e}.glance small.good{color:#4ade80}.glance .p.fix{padding:0 12px;min-height:30px}
 /* notes */

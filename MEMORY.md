@@ -35,10 +35,7 @@ Decisions and findings that the code does not explain. Keep it short: one line e
 
 ## Left for later
 
-- An assistant that acts on the computer, not one that chats about everything (idea agreed on 2026-12-22, not started). In this order:
-  1. Commands without AI, in the same line as the sums on the Now tab: `timer 10 min coffee`, `remind me to pay the bill tomorrow 10am`, `note: ...`, `brightness 40`, `pause music`, `eject the stick`. `reminder-words.js` and `parseTimer` already read part of it.
-  2. AI only for what the commands do not understand, through the user's own Claude Code, off until turned on and showing what would be sent. It gets a closed list of actions, because messages and pages may carry hidden orders, and anything that turns off, deletes, ends or sends asks first.
-  3. Voice only while a shortcut is held. No wake word: the microphone would stay open.
+- Rick, an assistant that acts on the island and on the computer, by voice, shortcut or text (2026-12-23). The plan, with what was checked and what the user still has to decide, is in `docs/rick-plan.md`, and the look in `mockup/rick.html`. Not started: phase 0 measures how long each AI takes. Settled: any AI the user configured, with a main one and a model for each; a harness of our own with a closed list of actions; what is sensitive asks; deleting goes to the Recycle Bin and only after an explicit click, never by voice. Bars and a line for the sound were refused: the user wants an orb of light, and will refine it with `/stageshow`.
 - Next meeting with a button to join (from a private calendar link), copying text from the screen, and a backup file of notes, reminders and settings.
 
 ## Windows findings
