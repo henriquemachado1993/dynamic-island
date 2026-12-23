@@ -8,9 +8,15 @@ const SHORTCUTS = {
   tuck: { run() { if (S.tucked || isTucked()) A.untuck(); else { S.exp = null; tuck() } } },
   mic: { run() { micAskedAt = Date.now(); control('mic_mute') } },
   note: { front: true, run() { leaveNote(); A.hub(); A.tab('notes'); A.newnote(); useKeys() } },
-  timer: { front: true, run() { A.hub(); A.tab('focus'); useKeys(); typeIn('timer') } }
+  timer: { front: true, run() { A.hub(); A.tab('focus'); useKeys(); typeIn('timer') } },
+  shot: { run() { if (S.choosing) leaveChoosing(); else startCapture('photo') } },
+  screen: { run() { captureThisScreen('photo') } },
+  video: { run() { if (tape) endRecording(); else if (S.choosing) leaveChoosing(); else startCapture('video') } },
+  pause: { run() { pauseRecording() } }
 };
 const SHORTCUT_NAMES = Object.keys(SHORTCUTS);
+/* free in a Windows as it comes, and offered with a button */
+const SUGGESTED_KEYS = { shot: { mods: 9, code: 67, label: 'Alt + Win + C' }, screen: { mods: 9, code: 80, label: 'Alt + Win + P' }, video: { mods: 9, code: 86, label: 'Alt + Win + V' } };
 /* the first one is older than the others, and keeps its place in the settings already saved */
 const keysOf = name => name === 'open' ? cfg.keys : cfg.shortcuts?.[name] ?? null;
 function keepKeys(name, keys) {
@@ -83,19 +89,24 @@ function turnOff(name) {
   keepKeys(name, null);
   return register(name, null);
 }
+/* the page only hears this key when it is let go */
+const PRINT_SCREEN = 'PrintScreen';
 /* the others come turned off, so only this one has something to go back to */
 const isChanged = name => name === 'open' && (cfg.keys?.mods !== OPEN_KEYS.mods || cfg.keys.code !== OPEN_KEYS.code);
-document.addEventListener('keydown', async e => {
+async function hearKeys(e) {
   if (!isRecording()) return;
   e.preventDefault(); e.stopImmediatePropagation();
   if (['Control', 'Alt', 'Shift', 'Meta', 'AltGraph'].includes(e.key)) return;
   const mods = (e.altKey ? 1 : 0) | (e.ctrlKey ? 2 : 0) | (e.shiftKey ? 4 : 0) | (e.metaKey ? 8 : 0), name = S.rec;
-  if (!mods && e.key !== 'Escape' && e.key !== 'Backspace') return;
+  if (!mods && e.key !== PRINT_SCREEN && e.key !== 'Escape' && e.key !== 'Backspace') return;
   S.rec = false; delete shortcutFails[name];
-  if (mods) await choose(name, { mods, code: e.keyCode, label: keysLabel(mods, e) });
+  if (mods || e.key === PRINT_SCREEN) await choose(name, { mods, code: e.keyCode, label: keysLabel(mods, e) });
   else if (e.key === 'Backspace') turnOff(name);
   draw();
-}, true);
+}
+document.addEventListener('keydown', hearKeys, true);
+document.addEventListener('keyup', e => e.key === PRINT_SCREEN && hearKeys(e), true);
 A.shortcutoff = turnOff;
+A.shortcutuse = async name => { S.rec = false; delete shortcutFails[name]; await choose(name, SUGGESTED_KEYS[name]); draw() };
 A.shortcutreset = async name => { S.rec = false; delete shortcutFails[name]; await choose(name, OPEN_KEYS); draw() };
 A.record = name => { S.rec = S.rec === name ? false : name; if (S.rec) { delete shortcutFails[name]; useKeys() } };

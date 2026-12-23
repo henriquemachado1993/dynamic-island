@@ -28,6 +28,7 @@ Decisions and findings that the code does not explain. Keep it short: one line e
 - Updates: off until turned on, because looking for them asks GitHub, and never installed without a click, because the island closes for some seconds (2026-12-22).
 - Problem log: asked for by the user to bring evidence of bugs seen on other computers. Off by default, local and never sent. Text quoted by an error is taken out, because it may be a note or a message (2026-12-23).
 - Screen capture stays on the computer: no upload and no webcam in the video, left out on 2026-12-23. The microphone starts off, and throwing a recording away asks first.
+- The capture shortcuts come off like the others, with free combinations offered: Win + Shift + R, Win + Shift + S and Win + Alt + R belong to Windows (2026-12-23).
 - The app was called Ilha. Internal names keep it on purpose: changing the identifier `dev.ilha.app` would lose everyone's settings.
 
 ## Left for later

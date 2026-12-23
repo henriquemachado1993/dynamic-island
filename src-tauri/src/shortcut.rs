@@ -106,9 +106,12 @@ pub fn start(app: AppHandle, island: isize) -> Keys {
     Keys { thread: thread.recv().unwrap_or(0), answers: Mutex::new(rx) }
 }
 
-/// Alt 1, Ctrl 2, Shift 4, Win 8. A plain letter, or one with only Shift, would be lost to every other app.
+const PRINT_SCREEN: u32 = 0x2c;
+
+/// Alt 1, Ctrl 2, Shift 4, Win 8. A plain letter, or one with only Shift, would be lost to every other app. Print
+/// Screen is made for this, so it goes alone.
 fn sensible(mods: u32, code: u32) -> bool {
-    code == 0 || (mods & !15 == 0 && mods & 11 != 0 && code < 255)
+    code == 0 || (code == PRINT_SCREEN && mods & !15 == 0) || (mods & !15 == 0 && mods & 11 != 0 && code < 255)
 }
 
 /// Code 0 turns the shortcut off. False means another app already owns the combination.
@@ -152,7 +155,7 @@ mod tests {
 
     #[test]
     fn plain_keys_are_refused() {
-        assert!(sensible(3, 0x20) && sensible(8, 0x4a) && sensible(0, 0));
+        assert!(sensible(3, 0x20) && sensible(8, 0x4a) && sensible(0, 0) && sensible(0, 0x2c) && sensible(4, 0x2c));
         assert!(!sensible(0, 0x41) && !sensible(4, 0x41) && !sensible(16, 0x41));
     }
 }

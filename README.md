@@ -61,7 +61,7 @@ The island hides while a full screen app is running. An urgent reminder still ri
 
 ## Keyboard
 
-`Alt + Win + I` opens and closes the island from any app. Change it or turn it off in Settings, Shortcuts. There you can also give keys to hiding or showing the island, muting the microphone, a new note and a new timer, and see every gesture and key.
+`Alt + Win + I` opens and closes the island from any app. Change it or turn it off in Settings, Shortcuts. There you can also give keys to hiding or showing the island, muting the microphone, a new note, a new timer, capturing an area or the whole screen, and starting, stopping and pausing a recording, and see every gesture and key. Combinations that are free in Windows are suggested, and Print Screen can be used alone.
 
 While you choose what to capture, Enter captures and Esc gives up.
 

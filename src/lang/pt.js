@@ -301,7 +301,6 @@ LANGUAGES.pt = {
   'keys.note': 'Nova nota',
   'keys.timer': 'Novo timer',
   'keys.title': 'Atalhos',
-  'keys.anywhere': 'Em qualquer app',
   'keys.click_to_change': 'Clique nas teclas para trocar.',
   'keys.inside': 'Com a ilha aberta pelo teclado',
   'keys.in_notes': 'Escrevendo uma nota',
@@ -905,6 +904,13 @@ LANGUAGES.pt = {
   'mark.color': 'Cor {n}',
   'mark.undo': 'Desfazer',
   'mark.save': 'Salvar',
+  'keys.use': 'Usar {keys}',
+  'keys.group_island': 'Ilha',
+  'keys.group_capture': 'Captura de tela',
+  'keys.group_others': 'Som, notas e tempo',
+  'keys.shot': 'Capturar uma área',
+  'keys.screen': 'Capturar a tela toda',
   'keys.video': 'Gravar e parar de gravar',
+  'keys.pause': 'Pausar a gravação',
   'now.kind_rec': 'gravação'
 };

@@ -301,7 +301,6 @@ LANGUAGES.en = {
   'keys.note': 'New note',
   'keys.timer': 'New timer',
   'keys.title': 'Shortcuts',
-  'keys.anywhere': 'From any app',
   'keys.click_to_change': 'Click the keys to change them.',
   'keys.inside': 'With the island open by keyboard',
   'keys.in_notes': 'Writing a note',
@@ -905,6 +904,13 @@ LANGUAGES.en = {
   'mark.color': 'Color {n}',
   'mark.undo': 'Undo',
   'mark.save': 'Save',
+  'keys.use': 'Use {keys}',
+  'keys.group_island': 'Island',
+  'keys.group_capture': 'Screen capture',
+  'keys.group_others': 'Sound, notes and time',
+  'keys.shot': 'Capture an area',
+  'keys.screen': 'Capture the whole screen',
   'keys.video': 'Record and stop recording',
+  'keys.pause': 'Pause the recording',
   'now.kind_rec': 'recording'
 };

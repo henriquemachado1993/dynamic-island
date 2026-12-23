@@ -9,7 +9,10 @@ const ISLAND_KEYS = [['arrows', 'keys.arrows'], ['press', 'Enter'], ['go', '1 â€
 
 const hasFailed = name => !!shortcutFails[name] || (!!keysOf(name) && !shortcutWorks(name));
 const shortcutHint = name => S.rec === name ? `<small class="wrap">${tr('keys.hint')}</small>` : hasFailed(name) ? `<small class="wrap warned">${esc(failText(name))}</small>` : '';
-const shortcutTools = name => (isChanged(name) ? bt('shortcutreset:' + name, 'redo', tr('keys.reset'), 'n sm') : '') + (keysOf(name) ? bt('shortcutoff:' + name, 'x', tr('keys.turn_off'), 'n sm') : '');
+/* which group each one is in */
+const SHORTCUT_GROUPS = { island: ['open', 'tuck'], capture: ['shot', 'screen', 'video', 'pause'], others: ['mic', 'note', 'timer'] };
+const suggestion = name => !keysOf(name) && SUGGESTED_KEYS[name] ? `<button class="quiet-act suggested" data-do="shortcutuse:${name}">${tr('keys.use', { keys: SUGGESTED_KEYS[name].label })}</button>` : '';
+const shortcutTools = name => suggestion(name) + (isChanged(name) ? bt('shortcutreset:' + name, 'redo', tr('keys.reset'), 'n sm') : '') + (keysOf(name) ? bt('shortcutoff:' + name, 'x', tr('keys.turn_off'), 'n sm') : '');
 function shortcutRow(name) {
   const keys = keysOf(name), look = S.rec === name ? ' a' : keys ? '' : ' unset';
   return `<div class="row"><span class="g wrap">${tr('keys.' + name)}${shortcutHint(name)}</span>${S.rec === name ? '' : shortcutTools(name)}<button class="p fix${look}" data-do="record:${name}">${S.rec === name ? tr('keys.press') : keys ? esc(keys.label) : tr('keys.off')}</button></div>`;
@@ -21,7 +24,7 @@ const gestureCard = when => keyCard(tr('gesture.' + when), GESTURES[when].map(na
 const noteKeys = () => Object.entries(NOTE_TOOLS).filter(([, [, letter]]) => letter).map(([name, [, letter]]) => listedKey(tr('notes.' + name), `Ctrl + ${letter.toUpperCase()}`));
 
 const shortcutsSummary = () => cfg.keys ? esc(cfg.keys.label) : tr('keys.off');
-SUB.keys = () => back(tr('keys.title')) + keyCard(tr('keys.anywhere'), SHORTCUT_NAMES.map(shortcutRow)) + `<div class="hint">${tr('keys.click_to_change')}</div>`
+SUB.keys = () => back(tr('keys.title')) + `<div class="hint">${tr('keys.click_to_change')}</div>` + Object.entries(SHORTCUT_GROUPS).map(([group, names]) => keyCard(tr('keys.group_' + group), names.map(shortcutRow))).join('')
   + gestureCard('closed') + gestureCard('open')
   + keyCard(tr('keys.inside'), ISLAND_KEYS.map(([does, key]) => listedKey(tr(`keys.${does}_does`), key.startsWith('keys.') ? tr(key) : key)))
   + (tabOn('notes') ? keyCard(tr('keys.in_notes'), noteKeys()) : '');
