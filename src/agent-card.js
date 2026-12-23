@@ -7,7 +7,7 @@ Object.assign(P, {
 });
 
 const whereLine = session => `<span class="where"><span>${esc([BRAND_NAMES[session.agent], session.project].filter(Boolean).join(' · '))}</span>${branchLine(session)}</span>`;
-const agentHead = (session, corner) => `<div class="r agent-head"><span class="${session.working && !session.asks.length ? 'spin' : ''}">${brandLogo(session.agent)}</span><div class="g"><b>${esc(agentName(session))}</b>${whereLine(session)}</div>${moodBadge(session)}${corner}</div>`;
+const agentHead = (session, corner) => `<div class="r agent-head"><span class="${isWorking(session) && !session.asks.length ? 'spin' : ''}">${brandLogo(session.agent)}</span><div class="g"><b>${esc(agentName(session))}</b>${whereLine(session)}</div>${moodBadge(session)}${corner}</div>`;
 
 /* ---------- what it did and does ---------- */
 const STEP_MARKS = { ok: 'ok', fail: 'x', run: 'play' };
@@ -15,7 +15,7 @@ const stepLine = step => `<div class="stepline ${step.state}">${I(STEP_MARKS[ste
 function stepLines(session) {
   const steps = session.log.filter(({ kind }) => kind === 'step'), running = steps.findLast(({ state }) => state === 'run');
   const before = steps.filter(step => step !== running).slice(-STEPS_BEFORE).map(stepLine).join('');
-  if (!session.working) return before || `<div class="stepline">${tr('agent.nothing_yet')}</div>`;
+  if (!isWorking(session)) return before || `<div class="stepline">${tr('agent.nothing_yet')}</div>`;
   return before + (running ? stepLine(running) : `<div class="stepline run">${I('play')}<span>${tr('agent.thinking')}</span></div>`);
 }
 function planTile({ plan }) {
@@ -44,8 +44,10 @@ const MOMENTS = {
   }
 };
 
+MOMENTS.silent = MOMENTS.ready;
+
 /* ---------- the others ---------- */
-const MOOD_ORDER = ['asking', 'working', 'ready'];
+const MOOD_ORDER = ['asking', 'working', 'silent', 'ready'];
 const byNeed = (a, b) => MOOD_ORDER.indexOf(agentMood(a)) - MOOD_ORDER.indexOf(agentMood(b)) || b.seenAt - a.seenAt;
 const otherRow = session => `<button class="row other" data-do="agentpick:${esc(session.id)}">${brandLogo(session.agent, 'inline')}<span class="g">${esc(agentName(session))}${agentName(session) === session.project ? '' : `<small>${esc(session.project)}</small>`}</span>${moodBadge(session)}</button>`;
 function otherSessions(shown) {

@@ -4,7 +4,6 @@ Object.assign(P, {
   agent: '<rect x="4.500" y="8" width="15" height="11.500" rx="3.500"/><path d="M12 8V4M9.300 12.700v2M14.700 12.700v2M2 12.500v2.500M22 12.500v2.500"/>',
   hand: '<path d="M8 12V6a1.500 1.500 0 0 1 3 0v5M11 11V4.500a1.500 1.500 0 0 1 3 0V11M14 11V6a1.500 1.500 0 0 1 3 0v8a6 6 0 0 1-6 6c-3 0-4.500-1.500-6-4.500l-1.200-2.700a1.500 1.500 0 0 1 2.700-1.300L8 14"/>'
 });
-const SILENT_AGENT_MS = 600000;
 
 /* Not in use, Claude Code's hooks stay where they are and its questions go straight to the terminal. */
 function switchAgents() {
@@ -18,6 +17,7 @@ function switchAgents() {
 /* ---------- following ---------- */
 const finishedNotice = session => flash('agentdone', 8000, { agent: session.agent, session: session.id, project: session.project });
 listen('agent_log', news => {
+  forgetOldSessions();
   const finished = takeNews(news), session = sessionOf(news.session, news.agent);
   // Claude Code tells its own end through the hook, at once.
   if (finished && news.agent !== 'claude') finishedNotice(session);
@@ -40,6 +40,7 @@ listen('agent', event => {
   if (!agentsOn()) { if (event.ask) answerAgent(event.ask, 'terminal'); return }
   const act = AGENT_EVENTS[event.event];
   if (!act) return;
+  forgetOldSessions();
   const session = Object.assign(sessionOf(event.session, 'claude'), { seenAt: Date.now() });
   session.project ||= event.project;
   act(session, event); draw();
@@ -52,7 +53,7 @@ listen('agent_answered', id => {
 });
 const answerAgent = (id, verdict) => invoke('agent_answer', { id, verdict });
 
-const busyAgents = () => [...agentSessions.values()].filter(s => s.asks.length || (s.working && Date.now() - s.seenAt < SILENT_AGENT_MS));
+const busyAgents = () => [...agentSessions.values()].filter(s => s.asks.length || isWorking(s));
 const frontAgent = () => busyAgents().sort((a, b) => b.asks.length - a.asks.length || b.seenAt - a.seenAt)[0];
 function doingNow(session) {
   const step = session.log.findLast(entry => entry.kind === 'step');

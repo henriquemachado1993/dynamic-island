@@ -15,12 +15,15 @@ function openAgentPage(page) {
   if (page === 'limits') { askUsage(); readPlanLimits() }
 }
 PAGE_INSIDE.claude = agentPage;
-TAB_SHOWN.claude = shown => { if (!shown) { S.agentPage = null; S.leavingClaude = false } };
+TAB_SHOWN.claude = shown => { if (shown) forgetOldSessions(); else { S.agentPage = null; S.leavingClaude = false } };
 LEAVE_PAGE.claude = () => {
   if (agentPage() === 'now' || !followedAgents().length) return false;
   openAgentPage('now');
   return true;
 };
+/* The closed island shows the agent in front, so opening it shows that one and not the last one picked. */
+const openIsland = A.open;
+A.open = () => { S.agentId = null; openIsland() };
 Object.assign(A, {
   agentpage: openAgentPage,
   agents() { S.exp = 'agent'; S.agentPage = null; S.agentId = S.note?.data.session ?? null; if (S.note?.k === 'agentdone') next() },

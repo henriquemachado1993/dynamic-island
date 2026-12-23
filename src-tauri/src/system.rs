@@ -2,8 +2,6 @@
 
 use crate::device_user::{user_of, DeviceUser};
 use base64::Engine;
-use std::collections::{HashMap, HashSet};
-use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -225,36 +223,6 @@ fn clipboard_is_private() -> bool {
     }
 }
 
-fn is_partial(name: &str) -> bool {
-    [".crdownload", ".part", ".partial", ".opdownload", ".tmp"].iter().any(|e| name.ends_with(e))
-}
-
-/// Files in the folder with size and age. On Windows the listing already carries both.
-fn list(dir: &PathBuf) -> HashMap<PathBuf, (u64, Duration)> {
-    let Ok(entries) = std::fs::read_dir(dir) else { return HashMap::new() };
-    entries
-        .flatten()
-        .filter_map(|entry| {
-            let meta = entry.metadata().ok()?;
-            let age = meta.modified().ok()?.elapsed().unwrap_or_default();
-            meta.is_file().then(|| (entry.path(), (meta.len(), age)))
-        })
-        .collect()
-}
-
-/// Unfinished downloads still being written, always in the same order.
-fn in_progress(files: &HashMap<PathBuf, (u64, Duration)>) -> Vec<(String, u64)> {
-    let mut found: Vec<_> = files
-        .iter()
-        .filter_map(|(path, &(size, age))| {
-            let name = path.file_name()?.to_string_lossy().into_owned();
-            (is_partial(&name) && !name.ends_with(".tmp") && age < Duration::from_secs(30)).then_some((name, size))
-        })
-        .collect();
-    found.sort();
-    found
-}
-
 /// Bytes received and sent so far by the physical network adapters.
 fn traffic() -> (u64, u64) {
     let mut total = (0, 0);
@@ -303,8 +271,7 @@ pub fn start(app: AppHandle, commands: Receiver<Cmd>) {
     std::thread::spawn(move || unsafe {
         let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
         let Ok(devices) = CoCreateInstance::<_, IMMDeviceEnumerator>(&MMDeviceEnumerator, None, CLSCTX_ALL) else { return };
-        let downloads = app.path().download_dir().unwrap_or_default();
-        let mut known: HashSet<PathBuf> = list(&downloads).into_keys().collect();
+        let mut downloads = crate::downloads::Downloads::new(app.path().download_dir().unwrap_or_default());
         let mut clip_seq = GetClipboardSequenceNumber();
         let mut art_key = String::new();
         let mut sources = crate::media_source::SourceFinder::default();
@@ -443,18 +410,12 @@ pub fn start(app: AppHandle, commands: Receiver<Cmd>) {
                 snap.bluetooth = crate::bluetooth::read();
                 snap.mic_muted = endpoint(&devices, eCapture).and_then(|(_, m)| m.GetMute()).map(|m| m.as_bool()).unwrap_or(false);
 
-                let now = list(&downloads);
-                snap.downloading = in_progress(&now);
-                // Empty files are browser placeholders: they only count once something is in them.
-                let filled: HashSet<PathBuf> = now.into_iter().filter(|(_, (size, _))| *size > 0).map(|(path, _)| path).collect();
-                for path in &filled {
-                    let name = path.file_name().unwrap_or_default().to_string_lossy();
-                    let ours = crate::files::OWN.lock().unwrap().contains(path);
-                    if !ours && !known.contains(path) && !is_partial(&name) && !name.starts_with('.') {
+                if let Some(news) = downloads.look() {
+                    snap.downloading = news.in_progress;
+                    for path in news.finished {
                         let _ = app.emit("downloaded", path.to_string_lossy());
                     }
                 }
-                known = filled;
             }
             // The page redraws on every message, so it only hears about changes.
             let json = without_position(&snap);
@@ -496,18 +457,5 @@ mod tests {
         assert!(!has_jumped(Some((30.0, ten_seconds_ago)), &at(30.0, false)));
         assert!(!has_jumped(Some((195.0, ten_seconds_ago)), &at(200.0, true)));
         assert!(!has_jumped(None, &at(5.0, true)));
-    }
-
-    #[test]
-    fn every_live_download_is_listed_in_order() {
-        let file = |name: &str, size, age| (PathBuf::from(name), (size, Duration::from_secs(age)));
-        let files = HashMap::from([
-            file("b.zip.crdownload", 20, 1),
-            file("a.iso.part", 10, 1),
-            file("stalled.crdownload", 5, 60),
-            file("scratch.tmp", 5, 1),
-            file("done.pdf", 5, 1),
-        ]);
-        assert_eq!(in_progress(&files), [("a.iso.part".to_string(), 10), ("b.zip.crdownload".to_string(), 20)]);
     }
 }

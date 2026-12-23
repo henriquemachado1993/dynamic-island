@@ -15,6 +15,7 @@ mod clean_up;
 mod clips;
 mod device_tree;
 mod device_user;
+mod downloads;
 mod files;
 mod games;
 mod git_state;

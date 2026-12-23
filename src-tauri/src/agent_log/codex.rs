@@ -16,11 +16,16 @@ fn finished(item: &Value, tool: &str, detail: String, ok: bool, output: &str, fi
     vec![Entry::Step { call: call.clone(), tool: tool.into(), title: String::new(), detail }, Entry::Done { call, ok, output, files }]
 }
 
+/// The names of the file come before the first "@@". After it, "--- x" is a removed line that starts with "-- x".
+fn diff_lines(diff: &str) -> Vec<String> {
+    diff.lines().skip_while(|line| !line.starts_with("@@")).filter(|line| !["@@", "\\"].iter().any(|mark| line.starts_with(mark))).map(str::to_string).collect()
+}
+
 fn read_files(changes: &Value) -> Vec<FileChange> {
     let changes = changes.as_object().into_iter().flatten();
     changes
         .map(|(path, change)| match change["unified_diff"].as_str() {
-            Some(diff) => FileChange::new(path, diff.lines().filter(|line| !["+++", "---", "@@", "\\"].iter().any(|mark| line.starts_with(mark))).map(str::to_string).collect()),
+            Some(diff) => FileChange::new(path, diff_lines(diff)),
             None if change["type"] == "delete" => FileChange::replaced(path, change["content"].as_str().unwrap_or_default(), ""),
             None => FileChange::replaced(path, "", change["content"].as_str().unwrap_or_default()),
         })
@@ -83,6 +88,11 @@ mod tests {
         let change = item(json!({ "type": "FileChange", "id": "2", "changes": { "a.js": { "type": "update", "unified_diff": "--- a\n+++ b\n@@ -1 +1 @@\n-x\n+y\n z" } } }));
         let Entry::Done { files, .. } = &change[1] else { panic!() };
         assert_eq!((files[0].added, files[0].removed, files[0].lines.len()), (1, 1, 3));
+    }
+
+    #[test]
+    fn a_changed_line_that_looks_like_a_header_still_counts() {
+        assert_eq!(diff_lines("--- a.sql\n+++ b.sql\n@@ -1,2 +1 @@\n--- old comment\n+++i;\n\\ No newline at end of file"), ["--- old comment", "+++i;"]);
     }
 
     #[test]

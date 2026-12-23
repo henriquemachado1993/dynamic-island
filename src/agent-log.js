@@ -7,6 +7,12 @@ function sessionOf(id, agent) {
   return agentSessions.get(id);
 }
 
+/* One closed by force never says goodbye: a day later nobody is waiting for it. If it goes on, it is told again. */
+const FORGOTTEN_AFTER_MS = 24 * 3600000;
+function forgetOldSessions(now = Date.now()) {
+  for (const { id, asks, seenAt } of agentSessions.values()) if (!asks.length && now - seenAt > FORGOTTEN_AFTER_MS) agentSessions.delete(id);
+}
+
 /* a plan comes whole, or as steps forward in the one already known */
 function changedPlan(plan, change) {
   if (change.items) return change.items.map(({ content, status }) => ({ content, status }));

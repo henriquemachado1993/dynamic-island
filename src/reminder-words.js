@@ -71,11 +71,20 @@ function takeClock(words) {
   return clock < 24 && minutes < 60 ? [clock, minutes] : null;
 }
 
-/* when no time was given: 9 in the morning, or the next full hour if that is past */
+/* when no time was given: 9 in the morning, or the next full hour if that is past, without leaving the day */
+const LAST_HOUR = 23;
 function usualTime(day, now = new Date()) {
   const morning = setClock(day, DAYTIMES.morning);
-  return morning > now ? morning : setClock(now, now.getHours() + 1);
+  if (morning > now) return morning;
+  return now.getHours() < LAST_HOUR ? setClock(now, now.getHours() + 1) : setClock(now, LAST_HOUR, 59);
 }
+/* the first time of one that repeats: with the day almost over, it starts on the next one */
+function firstTime(day, isWeekly, now) {
+  const isOver = now.getHours() === LAST_HOUR && day.toDateString() === now.toDateString();
+  return usualTime(isOver ? addDays(day, isWeekly ? 7 : 1) : day, now);
+}
+const isWeekend = date => date.getDay() % 6 === 0;
+const onWorkday = date => isWeekend(date) ? onWorkday(addDays(date, 1)) : date;
 function readReminder(text, now = new Date()) {
   const words = wordTaker(text), level = takeLevel(words), [repeat, weekday] = takeRepeat(words), delay = takeDelay(words, now);
   const day = weekday >= 0 ? addDays(now, (weekday - now.getDay() + 7) % 7) : delay?.day ?? (delay ? null : takeDay(words, now)), clock = delay?.moment ? null : takeClock(words);
@@ -83,7 +92,9 @@ function readReminder(text, now = new Date()) {
   if (clock) {
     at = setClock(day ?? now, ...clock);
     if (at <= now && (!day || weekday >= 0)) at = addDays(at, weekday >= 0 ? 7 : 1);
-  } else if (!at && (day || repeat)) at = usualTime(day ?? now, now);
+  } else if (!at && repeat) at = firstTime(repeat === 'workdays' ? onWorkday(day ?? now) : day ?? now, weekday >= 0, now);
+  else if (!at && day) at = usualTime(day, now);
+  if (at && repeat === 'workdays') at = onWorkday(at);
   const title = words.text.replace(/\s+/g, ' ').replace(/\s+([,.;:])/g, '$1').replace(/^[\s,;:-]+|[\s,;:-]+$/g, '') || text.trim();
   return { title, level, repeat, at: at && +at };
 }

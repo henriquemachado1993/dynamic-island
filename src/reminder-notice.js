@@ -71,5 +71,5 @@ Object.assign(A, {
   putoff(choice) { const [id, minutes] = choice.split(','); putOffUntil(id, Date.now() + minutes * MINUTE_MS); leaveAnswered() },
   putofftomorrow(id) { putOffUntil(id, setClock(addDays(new Date(), 1), DAYTIMES.morning)); leaveAnswered() },
   putoffother(id) { puttingOff = id; if (id) typeIn('putoff') },
-  reminders() { S.exp = 'hub'; A.tab('remind'); reminderList = 'today'; openReminder = ''; if (isRemindNotice(S.note)) next() }
+  reminders() { S.exp = 'hub'; A.tab('remind'); reminderList = 'today'; openReminder = ''; if (isRemindNotice(S.note)) dismiss() }
 });

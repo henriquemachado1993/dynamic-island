@@ -6,14 +6,14 @@ const NOW = 1e12, minute = 60000;
 function load({ hooksOn = true, agents = ['codex', 'copilot'] } = {}) {
   const heard = {}, asked = [], flashed = [];
   const known = {
-    A: {}, H: {}, N: {}, P: {}, V: {}, S: { hooksOn, exp: 'hub', tab: 'claude' }, PAGE_INSIDE: {}, TAB_SHOWN: {}, LEAVE_PAGE: {}, summary: {}, cfg: { agents }, usage: null, waiting: [],
+    A: { open() { known.S.exp = 'agent' } }, H: {}, N: {}, P: {}, V: {}, S: { hooksOn, exp: 'hub', tab: 'claude' }, PAGE_INSIDE: {}, TAB_SHOWN: {}, LEAVE_PAGE: {}, summary: {}, cfg: { agents }, usage: null, waiting: [],
     Date: class extends Date { constructor(...given) { super(...(given.length ? given : [NOW])) } static now() { return NOW } },
     tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join(' ') : ''), esc: text => String(text).replace(/</g, '&lt;'), I: name => `(${name})`, bt: act => `<button data-do="${act}">`, brandLogo: name => `[${name}]`,
     BRAND_NAMES: { claude: 'Claude', codex: 'Codex', copilot: 'Copilot' }, base: path => path.split(/[\\/]/).pop(), bareLine: line => line.replace(/\*\*|`/g, '').trim(), playTime: ms => ms / minute + ' min', ageText: at => `ago ${(NOW - at) / minute}`,
     branchLine: () => '', pullGlance: () => '', pullLine: () => '', agentsOn: () => true, allowed: () => true, askUsage() {}, draw() {}, store() {}, next() {}, hub: () => '', C: String, CARD_WIDTH: 640, askWidth: () => 560, panelWidth: () => 900, panelHeight: () => 300,
     flash: (kind, ms, data) => flashed.push([kind, data]), listen: (event, hear) => { heard[event] = hear }, invoke: async (command, given) => { asked.push([command, given]); return [] }, T_: { core: { invoke: async () => false } }, markdown: String
   };
-  const island = loadScripts(['agent-log.js', 'agent-state.js', 'agent-panel.js', 'agent-card.js', 'agent-usage.js', 'agent-follow.js', 'agents.js', 'agent-pages.js'], known, ['sessionOf', 'takeNews', 'agentName', 'answerOf', 'moodBadge', 'agentSessions', 'doingNow']);
+  const island = loadScripts(['agent-log.js', 'agent-state.js', 'agent-panel.js', 'agent-card.js', 'agent-usage.js', 'agent-follow.js', 'agents.js', 'agent-pages.js'], known, ['forgetOldSessions', 'sessionOf', 'takeNews', 'agentName', 'answerOf', 'moodBadge', 'agentSessions', 'doingNow']);
   return { ...known, ...island, heard, asked, flashed };
 }
 const step = (call, detail) => ({ kind: 'step', call, tool: 'Bash', title: '', detail }), done = call => ({ kind: 'done', call, ok: true, output: '', files: [] });
@@ -133,4 +133,24 @@ test('the steps of Antigravity read like those of the others', () => {
   assert.equal(doing('run_command', 'npm test'), 'doing.run npm test');
   assert.equal(doing('view_file', 'D:/shop/cart.js'), 'doing.read cart.js');
   assert.equal(doing('multi_replace_file_content', 'D:/shop/cart.js'), 'doing.edit cart.js');
+});
+
+test('opened from the closed island, it shows the one that asks and not the last one picked', () => {
+  const { takeNews, heard, A, S, V } = load();
+  for (const id of ['a', 'b']) takeNews({ agent: 'claude', session: id, entries: [user('task ' + id), working(true)] });
+  A.agentpick('b');
+  heard.agent({ event: 'PermissionRequest', session: 'a', project: 'shop', tool: 'Bash', detail: 'x', ask: 7 });
+  S.exp = null; A.open();
+  assert.match(V['x-agent'](), /ask:7,allow/);
+});
+
+test('one without a word for long does not say it works, and is forgotten a day later', () => {
+  const { sessionOf, agentSessions, forgetOldSessions, moodBadge, H } = load();
+  const quiet = Object.assign(sessionOf('q', 'claude'), { working: true, seenAt: NOW - 11 * minute });
+  assert.match(moodBadge(quiet), /state_silent · ago 11/);
+  assert.doesNotMatch(H.claude(), /spin|agent\.thinking/);
+  Object.assign(sessionOf('old', 'claude'), { working: true, seenAt: NOW - 25 * 60 * minute });
+  Object.assign(sessionOf('asks', 'claude'), { asks: [{ ask: 1 }], seenAt: NOW - 25 * 60 * minute });
+  forgetOldSessions();
+  assert.deepEqual([...agentSessions.keys()], ['q', 'asks']);
 });

@@ -375,6 +375,7 @@ LANGUAGES.en = {
   'agent.finished': '{agent} finished',
   'agent.state_working': 'Working',
   'agent.state_ready': 'Done',
+  'agent.state_silent': 'No news',
   'agent.connect_hint': 'Connecting to Claude Code adds Dynamic Island to the hooks in ~/.claude/settings.json, so you can answer permissions from here. The hooks you already have stay there, and a copy of the original file is kept.',
   'agent.connect_failed': 'Could not change the file: {reason}',
   'agent.connected': 'Following. Conversations in progress appear here.',

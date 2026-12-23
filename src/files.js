@@ -54,7 +54,8 @@ function copied(c) {
   if (S.exp === 'hub' && S.tab === 'clip') draw();
 }
 listen('clip', text => copied({ text }));
-listen('clip_image', copied);
+/* only the images in `kept` can still be copied: older ones leave the history */
+listen('clip_image', ({ kept, ...image }) => { clips = clips.filter(({ img }) => !img || kept.includes(img)); copied(image) });
 const clipBy = u => [...pins, ...clips].find(c => c.u === +u);
 const clipName = c => c.img ? tr('clip.image', { width: c.w, height: c.h }) : c.text.replace(/\s+/g, ' ').trim();
 const clipRow = on => c => `<div class="row"><button class="g txt" data-do="copy:${c.u}" title="${tr('clip.copy_again')}">${c.img ? `<img class="shot" src="${esc(c.thumb)}" alt=""><span>${clipName(c)}</span>` : esc(clipName(c).slice(0, 120))}</button>${bt('pin:' + c.u, 'pin', on ? tr('clip.unpin') : tr('clip.pin'), `sm ${on ? 'lit' : 'n'}`)}</div>`;

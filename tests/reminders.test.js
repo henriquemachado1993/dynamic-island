@@ -17,7 +17,8 @@ function load({ language = 'pt-BR', saved = {}, off = [] } = {}) {
     document: { addEventListener() {} }, draw() {}, allowed: kind => !off.includes(kind), parseTimer: () => null, view: null,
     setTimeout: (run, pause) => { island.wake = run; island.pause = pause; return 1 }, clearTimeout() { island.wake = null },
     invoke: async (command, { on } = {}) => { if (command === 'alarm') alarms.push(on) },
-    flash(k, ms, data) { if (off.includes(k)) return; flashed.push([k, ms, data.ids.length]); S.note = { k, ms, data } }, next() { S.note = null }
+    flash(k, ms, data) { if (off.includes(k)) return; flashed.push([k, ms, data.ids.length]); S.note = { k, ms, data } }, next() { S.note = null },
+    dismiss() { known.SENT_AWAY[S.note.k]?.(S.note); S.note = null }
   };
   const page = loadScripts(FILES, known, NAMES);
   const pass = ms => { clock.now += ms; page.lookAtReminders() };
@@ -163,4 +164,29 @@ test('undoing is offered below the list, so no row moves under the pointer', () 
   newReminder({ title: 'b', at: clock.now + HOUR });
   A.finish(first.id);
   assert.ok(H.remind().indexOf('data-do="undo"') > H.remind().lastIndexOf('tickoff:'));
+});
+
+test('one for workdays never starts on a weekend', () => {
+  const first = (text, ...now) => { const at = new Date(load().readReminder(text, new Date(2026, 11, ...now)).at); return [at.getDate(), at.getHours()] };
+  assert.deepEqual(first('relatório todo dia útil às 9h', 25, 22), [28, 9]);
+  assert.deepEqual(first('relatório todo dia útil às 9h', 26, 8), [28, 9]);
+  assert.deepEqual(first('relatório dias úteis', 26, 15), [28, 9]);
+  assert.deepEqual(first('relatório dias úteis', 25, 23, 30), [28, 9]);
+  assert.deepEqual(first('relatório dias úteis', 22, 15), [22, 16]);
+});
+
+test('late at night, a day without a time does not become the next one', () => {
+  const first = text => { const at = new Date(load().readReminder(text, new Date(2026, 11, 21, 23, 30)).at); return [at.getDate(), at.getHours(), at.getMinutes()] };
+  assert.deepEqual(first('lixo hoje'), [21, 23, 59]);
+  assert.deepEqual(first('lixo toda segunda'), [28, 9, 0]);
+  assert.deepEqual(first('remédio todo dia'), [22, 9, 0]);
+});
+
+test('an urgent one left for the list still returns', () => {
+  const { newReminder, pass, flashed, A, clock } = load();
+  newReminder({ title: 'a', level: 'urgent', at: clock.now }); pass(0);
+  A.reminders(); pass(4 * MINUTE);
+  assert.equal(flashed.length, 1);
+  pass(MINUTE);
+  assert.equal(flashed.length, 2);
 });

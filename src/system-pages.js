@@ -11,7 +11,7 @@ const sysPageInView = () => sysPages().some(([page]) => page === sysPage) ? sysP
 /* ---------- what needs attention ---------- */
 const alertRow = (symbol, title, detail) => `<button class="row alert" data-do="syspage:devices"><span class="warned">${I(symbol)}</span><span class="g">${title}<small>${detail}</small></span>${I('more')}</button>`;
 const fullDrives = () => hardware.drives.filter(({ free, total }) => 1 - free / total > ALMOST_FULL);
-const driveAlert = ({ letter, name, place, free, total }) => alertRow('drive', tr('sys.drive_full', { name: `${esc(name) || tr(DRIVE_NAMES[place])} ${letter}:` }), tr('drive.free', { free: sizeText(free), total: sizeText(total) }));
+const driveAlert = ({ letter, name, place, free, total }) => alertRow('drive', tr('sys.drive_full', { name: `${esc(name) || tr(DRIVE_NAMES[place])} ${letter}` }), tr('drive.free', { free: sizeText(free), total: sizeText(total) }));
 /* controllers answer in two places; the rest only through Bluetooth */
 const lowDevices = () => [...controllersWithCharge(), ...(sys?.bluetooth ?? []).filter(({ kind }) => kind !== 'gamepad')].filter(isLow);
 const batteryAlert = ({ name, kind = 'gamepad', battery, level }) => alertRow(KIND_SYMBOLS[kind], tr('sys.low_battery', { name: esc(name) }), battery != null ? battery + '%' : tr('pad.' + level));

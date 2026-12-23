@@ -34,10 +34,10 @@ test('the ports page is only for who writes code', () => {
 });
 
 test('the summary shows first what needs attention, and nothing when all is well', () => {
-  assert.doesNotMatch(load({ drives: [disk('C', 50)] }).H.sys(), /row alert/);
-  const page = load({ drives: [disk('C', 50), disk('D', 5)], pads: [{ name: 'pad', battery: 15 }], bluetooth: [{ name: 'mouse', kind: 'input', battery: 10 }, { name: 'phones', kind: 'headset', battery: 80 }] }).H.sys();
+  assert.doesNotMatch(load({ drives: [disk('C:', 50)] }).H.sys(), /row alert/);
+  const page = load({ drives: [disk('C:', 50), disk('D:', 5)], pads: [{ name: 'pad', battery: 15 }], bluetooth: [{ name: 'mouse', kind: 'input', battery: 10 }, { name: 'phones', kind: 'headset', battery: 80 }] }).H.sys();
   assert.equal(page.match(/row alert/g).length, 3);
-  assert.match(page, /&lt;disk> D:/);
+  assert.match(page, /&lt;disk> D:(?!:)/);
   assert.ok(page.indexOf('row alert') < page.indexOf('data-w="cpu"'));
 });
 

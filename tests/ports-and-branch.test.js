@@ -37,16 +37,16 @@ test('ending asks first, says which program it meant, and tells when it failed',
   assert.match(portsCard(), /3000/);
 });
 
-function loadBranch(branch, github = { mine: [] }) {
-  const heard = {}, asked = [], known = { ...base(heard, asked, { branch_of: branch }), github, githubOn: () => !!github, pullState: () => ['redo', 'moving', '5/8'] };
+function loadBranch(branch, github = { mine: [] }, clock = Date) {
+  const heard = {}, asked = [], known = { Date: clock, ...base(heard, asked, { branch_of: branch }), github, githubOn: () => !!github, pullState: () => ['redo', 'moving', '5/8'] };
   return { asked, ...loadScripts(['agent-branch.js'], known, ['branchLine', 'pullGlance']) };
 }
-const session = { folder: 'D:\\shop', log: [1] }, pull = { number: 128, repository: 'Acme/Shop', branch: 'feat/cart', url: 'u' };
+const session = { folder: 'D:\\shop', seenAt: 1 }, pull = { number: 128, repository: 'Acme/Shop', branch: 'feat/cart', url: 'u' };
 
 test('the branch is asked once, however often the card is drawn', async () => {
   const { branchLine, asked } = loadBranch({ name: 'feat/<cart>', repository: '', unsent: 2 });
   branchLine(session); await tick(); branchLine(session);
-  assert.match(branchLine({ ...session, log: [1, 2] }), /feat\/&lt;cart>.*branch\.unsent2/);
+  assert.match(branchLine({ ...session, seenAt: Date.now() + 1 }), /feat\/&lt;cart>.*branch\.unsent2/);
   assert.equal(asked.length, 1);
 });
 
@@ -71,4 +71,14 @@ test('outside a repository, or with GitHub off, nothing is shown', async () => {
   assert.equal(none.branchLine(session) + none.pullGlance(session), '');
   const off = loadBranch({ name: 'feat/cart', repository: 'acme/shop', unsent: 0 }, null); off.pullGlance(session); await tick();
   assert.equal(off.pullGlance(session), '');
+});
+
+test('the branch is asked again after something new, however long the conversation, and not without it', async () => {
+  const clock = { time: 1000, now: () => clock.time }, { branchLine, asked } = loadBranch({ name: 'a', repository: '', unsent: 0 }, null, clock);
+  const long = { folder: 'D:\\shop', seenAt: 1000, log: Array(240) };
+  branchLine(long); await tick();
+  for (const [time, seenAt, times] of [[20000, 15000, 2], [40000, 15000, 2], [60000, 50000, 3]]) {
+    clock.time = time; branchLine({ ...long, seenAt }); await tick();
+    assert.equal(asked.length, times);
+  }
 });

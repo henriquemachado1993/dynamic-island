@@ -33,7 +33,7 @@ const REPEATS = { daily: (start, n) => addDays(start, n), workdays: (start, n) =
 function nextTime({ at, startsAt = at, repeat }, now = Date.now()) {
   for (let n = 1; ; n++) {
     const time = REPEATS[repeat](new Date(startsAt), n);
-    if (time > at && time > now && !(repeat === 'workdays' && time.getDay() % 6 === 0)) return +time;
+    if (time > at && time > now && !(repeat === 'workdays' && isWeekend(time))) return +time;
   }
 }
 

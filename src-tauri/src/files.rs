@@ -94,15 +94,20 @@ fn create(folder: &Path, name: &str) -> Result<(PathBuf, File)> {
     Err(Error::other("no free name"))
 }
 
-fn put(zip: &mut ZipWriter<File>, path: &Path, name: &str) -> Result<()> {
+/// The zip may be made inside a folder that goes into it, and must not swallow itself: it would never end.
+fn is_target(path: &Path, target: &Path) -> bool {
+    path.file_name() == target.file_name() && path.canonicalize().is_ok_and(|real| target.canonicalize().is_ok_and(|zip| zip == real))
+}
+
+fn put(zip: &mut ZipWriter<File>, path: &Path, name: &str, target: &Path) -> Result<()> {
     let options = SimpleFileOptions::default().large_file(true);
     if path.is_dir() {
         zip.add_directory(name, options)?;
         for entry in std::fs::read_dir(path)? {
             let entry = entry?;
             // Links are left out: they may lead back to a folder above.
-            if !entry.file_type()?.is_symlink() {
-                put(zip, &entry.path(), &format!("{name}/{}", entry.file_name().to_string_lossy()))?;
+            if !entry.file_type()?.is_symlink() && !is_target(&entry.path(), target) {
+                put(zip, &entry.path(), &format!("{name}/{}", entry.file_name().to_string_lossy()), target)?;
             }
         }
         return Ok(());
@@ -131,7 +136,7 @@ fn pack(paths: &[PathBuf], group: &str) -> Result<PathBuf> {
             name = format!("{stem} ({n}){ext}");
             n += 1;
         }
-        put(&mut zip, path, &name)
+        put(&mut zip, path, &name, &target)
     });
     let done = filled.and_then(|_| zip.finish().map_err(Error::from).map(drop));
     if let Err(e) = done {
@@ -222,6 +227,19 @@ mod tests {
         drop(zip);
         assert!(pack(&[root.join("sumiu.txt")], "").is_err());
         assert!(!root.join("sumiu.zip").exists());
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_zip_made_inside_a_folder_it_packs_leaves_itself_out() {
+        let root = std::env::temp_dir().join(format!("island-zip-inside-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::write(root.join("a.txt"), "one").unwrap();
+        let made = pack(&[root.join("a.txt"), root.clone()], "Files").unwrap();
+        let zip = zip::ZipArchive::new(File::open(&made).unwrap()).unwrap();
+        assert!(zip.file_names().any(|name| name.ends_with("/a.txt")));
+        assert!(!zip.file_names().any(|name| name.ends_with("Files.zip")));
+        drop(zip);
         std::fs::remove_dir_all(root).unwrap();
     }
 

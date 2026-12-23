@@ -61,7 +61,7 @@ function conversation(session) {
     blocks.push(entry.kind === 'user' ? `<div class="asked">${esc(entry.text)}</div>` : said(entry));
   }
   closeSteps();
-  if (session.working && !session.asks.length && session.log.at(-1)?.state !== 'run') blocks.push(`<div class="thinking"><span class="spin">${brandLogo(session.agent, 'inline')}</span>${tr('agent.thinking')}</div>`);
+  if (isWorking(session) && !session.asks.length && session.log.at(-1)?.state !== 'run') blocks.push(`<div class="thinking"><span class="spin">${brandLogo(session.agent, 'inline')}</span>${tr('agent.thinking')}</div>`);
   return blocks.join('') || `<div class="hint">${tr('agent.nothing_yet')}</div>`;
 }
 function openFile(session, file) {
@@ -83,7 +83,7 @@ function filesCard(session, files) {
 
 /* ---------- the panel ---------- */
 const shownAgent = () => agentSessions.get(S.agentId) ?? frontAgent() ?? [...agentSessions.values()].sort((a, b) => b.seenAt - a.seenAt)[0];
-const sessionTabs = shown => agentSessions.size < 2 ? '' : `<div class="session-tabs">${[...agentSessions.values()].map(session => `<button data-do="agentpick:${esc(session.id)}" aria-pressed="${session === shown}">${brandLogo(session.agent, 'inline')}<span>${esc(agentName(session))}</span>${session.asks.length ? `<i class="hand">${I('hand')}</i>` : session.working ? '<i class="busy"></i>' : ''}</button>`).join('')}</div>`;
+const sessionTabs = shown => agentSessions.size < 2 ? '' : `<div class="session-tabs">${[...agentSessions.values()].map(session => `<button data-do="agentpick:${esc(session.id)}" aria-pressed="${session === shown}">${brandLogo(session.agent, 'inline')}<span>${esc(agentName(session))}</span>${session.asks.length ? `<i class="hand">${I('hand')}</i>` : isWorking(session) ? '<i class="busy"></i>' : ''}</button>`).join('')}</div>`;
 function agentPanel(corner = '') {
   const session = shownAgent();
   if (!session) return '';

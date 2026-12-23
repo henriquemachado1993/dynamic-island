@@ -78,7 +78,9 @@ fn read_assistant(message: &Value) -> Vec<Entry> {
             _ => None,
         })
         .collect();
-    entries.push(Entry::Working { on: message["stop_reason"] != "end_turn" });
+    // An error of the service comes as a "stop_sequence", and nothing follows it.
+    let is_over = matches!(message["stop_reason"].as_str(), Some("end_turn" | "stop_sequence" | "refusal"));
+    entries.push(Entry::Working { on: !is_over });
     entries
 }
 
@@ -127,5 +129,6 @@ mod tests {
         let call = row(json!({ "type": "tool_use", "id": "1", "name": "Bash", "input": { "command": "ls", "description": "List files" } }), "tool_use");
         assert_eq!(call[0], Entry::Step { call: "1".into(), tool: "Bash".into(), title: "List files".into(), detail: "ls".into() });
         assert_eq!(call[1], Entry::Working { on: true });
+        assert_eq!(row(json!({ "type": "text", "text": "API Error" }), "stop_sequence")[1], Entry::Working { on: false });
     }
 }

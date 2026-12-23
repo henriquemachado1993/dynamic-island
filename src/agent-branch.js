@@ -2,17 +2,17 @@
 
 Object.assign(P, { branch: '<circle cx="7" cy="5.500" r="2.300"/><circle cx="7" cy="18.500" r="2.300"/><circle cx="17" cy="8.500" r="2.300"/><path d="M7 7.800v8.400M17 10.800c0 3.500-4 3-7 4.200"/>' });
 const BRANCH_KEPT_MS = 10000;
-/* by folder: { at, steps, branch } */
+/* by folder: { at, branch } */
 const knownBranches = new Map();
-/* asked again after new steps, and never more than once in a while */
-function branchOf({ folder, log }) {
+/* asked again after something new in the conversation, and never more than once in a while */
+function branchOf({ folder, seenAt }) {
   if (!folder) return null;
   const known = knownBranches.get(folder);
-  if (!known || (known.steps !== log.length && Date.now() - known.at > BRANCH_KEPT_MS)) readBranch(folder, log.length, known?.branch ?? null);
+  if (!known || (known.at <= seenAt && Date.now() - known.at > BRANCH_KEPT_MS)) readBranch(folder, known?.branch ?? null);
   return knownBranches.get(folder).branch;
 }
-async function readBranch(folder, steps, branch) {
-  knownBranches.set(folder, { at: Date.now(), steps, branch });
+async function readBranch(folder, branch) {
+  knownBranches.set(folder, { at: Date.now(), branch });
   const found = await invoke('branch_of', { folder }) ?? null;
   knownBranches.get(folder).branch = found;
   if (JSON.stringify(found) !== JSON.stringify(branch)) draw();

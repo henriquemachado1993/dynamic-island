@@ -332,7 +332,6 @@ listen('state', now => {
     else if (old.charging !== now.charging && now.battery != null) flash('charge');
   }
   watchBattery(); watchControllers();
-  loadLyrics();
   draw();
 });
 listen('claude', report => {

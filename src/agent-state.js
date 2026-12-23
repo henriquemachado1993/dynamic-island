@@ -3,12 +3,16 @@
 /* only Claude Code names its conversations: for the others, what was asked first says it better than the folder */
 const agentName = session => session.title || session.request || session.project;
 
-const agentMood = session => session.asks.length ? 'asking' : session.working ? 'working' : 'ready';
+/* without a word for this long, it may have been closed by force: nobody can tell that it still works */
+const SILENT_AGENT_MS = 600000;
+const isWorking = ({ working, seenAt }) => working && Date.now() - seenAt < SILENT_AGENT_MS;
+const agentMood = session => session.asks.length ? 'asking' : isWorking(session) ? 'working' : session.working ? 'silent' : 'ready';
 /* since when is not known for what was already going on before the island opened */
 const minutesIn = ({ since }) => since && Date.now() - since >= 60000 ? ' · ' + playTime(Date.now() - since) : '';
 const MOODS = {
   asking: () => I('hand') + tr('agent.asks_short'),
   working: session => `<i class="busy"></i>${tr('agent.state_working')}${minutesIn(session)}`,
+  silent: ({ seenAt }) => `${tr('agent.state_silent')} · ${ageText(seenAt)}`,
   ready: ({ since }) => `${I('ok')}${tr('agent.state_ready')}${since ? ' · ' + ageText(since) : ''}`
 };
 const moodBadge = session => `<span class="mood is-${agentMood(session)}">${MOODS[agentMood(session)](session)}</span>`;

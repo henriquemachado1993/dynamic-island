@@ -12,7 +12,14 @@ static IMAGES: Mutex<Vec<(String, Vec<u8>)>> = Mutex::new(Vec::new());
 const KEEP: usize = 12;
 
 #[derive(Clone, serde::Serialize)]
-struct Copied { img: String, w: usize, h: usize, thumb: String }
+struct Copied {
+    img: String,
+    w: usize,
+    h: usize,
+    thumb: String,
+    /// The images that can still be copied: the page forgets the others.
+    kept: Vec<String>,
+}
 
 pub fn png(rgba: &[u8], w: usize, h: usize) -> Option<Vec<u8>> {
     let mut out = vec![];
@@ -58,6 +65,18 @@ fn shrink(rgba: &[u8], w: usize, h: usize, max: usize) -> (Vec<u8>, usize, usize
     (out, nw, nh)
 }
 
+/// False when it is not among them.
+fn bring_forward(images: &mut Vec<(String, Vec<u8>)>, id: &str) -> bool {
+    let Some(at) = images.iter().position(|image| image.0 == id) else { return false };
+    images[..=at].rotate_right(1);
+    true
+}
+
+fn keep(images: &mut Vec<(String, Vec<u8>)>, id: String, full: Vec<u8>) {
+    images.insert(0, (id, full));
+    images.truncate(KEEP);
+}
+
 /// Encoding a big screenshot takes a moment, so it has its own thread.
 pub fn add(app: AppHandle, image: ImageData<'static>) {
     let (w, h) = (image.width, image.height);
@@ -72,24 +91,15 @@ pub fn add(app: AppHandle, image: ImageData<'static>) {
             hash.write(&pixel[..3]);
         }
         let img = format!("{:016x}", hash.finish());
-        let known = {
-            let mut images = IMAGES.lock().unwrap();
-            let at = images.iter().position(|i| i.0 == img);
-            if let Some(at) = at {
-                let found = images.remove(at);
-                images.insert(0, found);
-            }
-            at.is_some()
-        };
+        let known = bring_forward(&mut IMAGES.lock().unwrap(), &img);
         if !known {
             let Some(full) = png(&image.bytes, w, h) else { return };
-            let mut images = IMAGES.lock().unwrap();
-            images.insert(0, (img.clone(), full));
-            images.truncate(KEEP);
+            keep(&mut IMAGES.lock().unwrap(), img.clone(), full);
         }
+        let kept = IMAGES.lock().unwrap().iter().map(|image| image.0.clone()).collect();
         let (small, sw, sh) = shrink(&image.bytes, w, h, 160);
         if let Some(thumb) = png(&small, sw, sh) {
-            let _ = app.emit("clip_image", Copied { img, w, h, thumb: data_url(&thumb) });
+            let _ = app.emit("clip_image", Copied { img, w, h, thumb: data_url(&thumb), kept });
         }
     });
 }
@@ -135,6 +145,15 @@ mod tests {
         let rgba: Vec<u8> = (0..3 * 2 * 4).map(|i| i as u8).collect();
         let back = unpack(&png(&rgba, 3, 2).unwrap()).unwrap();
         assert_eq!((back.width, back.height, back.bytes.to_vec()), (3, 2, rgba));
+    }
+
+    #[test]
+    fn the_newest_images_are_kept_and_one_copied_again_comes_first() {
+        let mut images = vec![];
+        (0..=KEEP).for_each(|n| keep(&mut images, n.to_string(), vec![]));
+        assert_eq!((images.len(), images[0].0.as_str()), (KEEP, KEEP.to_string().as_str()));
+        assert!(!bring_forward(&mut images, "0") && bring_forward(&mut images, "3"));
+        assert_eq!((images[0].0.as_str(), images[1].0.as_str(), images.len()), ("3", KEEP.to_string().as_str(), KEEP));
     }
 
     #[test]

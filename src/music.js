@@ -61,6 +61,7 @@ function songNames(m) {
   if (split && /chrome|edge|firefox|brave|opera|308046/i.test(m.app)) [, artist, title] = split;
   return { artist, title };
 }
+/* called while drawing the player, so the words are asked for as soon as it opens or they are turned on */
 async function loadLyrics() {
   const m = sys?.media;
   if (!cfg.lyrics || S.exp !== 'music' || !m) return;
@@ -95,6 +96,7 @@ const lyrics = () => S.askLyrics ? `<div class="row"><span class="g wrap">${tr('
 V['x-music'] = () => {
   const m = sys?.media, many = sys?.players ?? [];
   if (!m) return note(I('music'), tr('music.nothing'), tr('music.press_play'), bt('mixer', 'mixer', tr('mixer.title'), 'n') + hub(), 380);
+  loadLyrics();
   const words = lyrics();
   return `<div class="x${words ? ' halves' : ''}" style="--w:${words ? 760 : 400}px"><div><div class="r">${coverWithSource()}<div class="g"><b>${esc(m.title)}</b><small>${esc(m.artist)}</small></div>${eq()}${hub()}</div>
     ${many.length > 1 ? `<div class="seg players">${many.map((p, i) => `<button data-do="player:${i}" aria-pressed="${p.id === m.app}">${esc(p.name)}</button>`).join('')}</div>` : ''}
