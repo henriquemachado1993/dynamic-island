@@ -1,12 +1,14 @@
 //! The private channel between Claude Code's hooks and the island: a named pipe of this Windows user.
 //! `dynamic-island.exe --agent-hook` is the hook. When the island is closed it ends at once and changes nothing.
 
+use crate::pipe_owner::{is_from_this_user, OnlyThisUser};
 use std::fs::{File, OpenOptions};
 use std::io::{BufRead, BufReader, Read, Write};
+use std::os::windows::fs::OpenOptionsExt;
 use std::os::windows::io::{AsRawHandle, FromRawHandle};
 use windows::core::HSTRING;
 use windows::Win32::Foundation::{ERROR_PIPE_CONNECTED, HANDLE};
-use windows::Win32::Storage::FileSystem::PIPE_ACCESS_DUPLEX;
+use windows::Win32::Storage::FileSystem::{PIPE_ACCESS_DUPLEX, SECURITY_IDENTIFICATION};
 use windows::Win32::System::Pipes::{
     ConnectNamedPipe, CreateNamedPipeW, PeekNamedPipe, PIPE_READMODE_BYTE, PIPE_REJECT_REMOTE_CLIENTS, PIPE_TYPE_BYTE, PIPE_UNLIMITED_INSTANCES,
 };
@@ -23,11 +25,12 @@ pub const OWN_RUN: &str = "ILHA_OWN_RUN";
 const GROK_RUN: &str = "GROK_HOOK_EVENT";
 const ERROR_PIPE_BUSY: i32 = 231;
 
-/// For an instant between two callers every end of the pipe is taken.
-fn connect() -> Option<File> {
+/// For an instant between two callers every end of the pipe is taken. With the island closed, another account could put
+/// a pipe of its own in this place, to read the events and approve the requests: that one is left alone.
+fn connect(name: &str) -> Option<File> {
     for _ in 0..10 {
-        match OpenOptions::new().read(true).write(true).open(pipe_name()) {
-            Ok(pipe) => return Some(pipe),
+        match OpenOptions::new().read(true).write(true).security_qos_flags(SECURITY_IDENTIFICATION.0).open(name) {
+            Ok(pipe) => return Some(pipe).filter(is_from_this_user),
             Err(e) if e.raw_os_error() == Some(ERROR_PIPE_BUSY) => std::thread::sleep(std::time::Duration::from_millis(20)),
             Err(_) => return None,
         }
@@ -48,7 +51,7 @@ pub fn relay_event() {
     if std::io::stdin().take(LONGEST_EVENT).read_to_string(&mut event).is_err() {
         return;
     }
-    let Some(mut pipe) = connect() else { return };
+    let Some(mut pipe) = connect(&pipe_name()) else { return };
     // One line per message; JSON never needs a raw line break.
     let line = event.replace(['\r', '\n'], " ") + "\n";
     if pipe.write_all(line.as_bytes()).is_err() {
@@ -83,11 +86,16 @@ impl Caller {
 }
 
 pub fn listen(on_call: impl Fn(Caller) + Send + Sync + Clone + 'static) {
+    listen_at(pipe_name(), on_call);
+}
+
+fn listen_at(name: String, on_call: impl Fn(Caller) + Send + Sync + Clone + 'static) {
     std::thread::spawn(move || {
-        let name = HSTRING::from(pipe_name());
+        let name = HSTRING::from(name);
+        let Ok(access) = OnlyThisUser::new() else { return };
         loop {
             let mode = PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_REJECT_REMOTE_CLIENTS;
-            let pipe = unsafe { CreateNamedPipeW(&name, PIPE_ACCESS_DUPLEX, mode, PIPE_UNLIMITED_INSTANCES, 65536, 65536, 0, None) };
+            let pipe = unsafe { CreateNamedPipeW(&name, PIPE_ACCESS_DUPLEX, mode, PIPE_UNLIMITED_INSTANCES, 65536, 65536, 0, Some(&access.attributes())) };
             if pipe.is_invalid() {
                 return;
             }
@@ -104,6 +112,20 @@ pub fn listen(on_call: impl Fn(Caller) + Send + Sync + Clone + 'static) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_hook_talks_to_a_pipe_of_this_user() {
+        let name = format!(r"\\.\pipe\island-test-{}", std::process::id());
+        listen_at(name.clone(), |caller| {
+            let event = caller.read_event().unwrap();
+            caller.answer(event["say"].as_str().unwrap());
+        });
+        let mut pipe = (0..50).find_map(|_| connect(&name).or_else(|| { std::thread::sleep(std::time::Duration::from_millis(20)); None })).unwrap();
+        pipe.write_all(b"{\"say\":\"hi\"}\n").unwrap();
+        let mut answer = String::new();
+        BufReader::new(pipe).read_line(&mut answer).unwrap();
+        assert_eq!(answer, "hi\n");
+    }
 
     #[test]
     fn hooks_run_by_grok_are_not_taken_for_claude() {
