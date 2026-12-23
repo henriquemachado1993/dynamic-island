@@ -47,9 +47,14 @@ fn setting<'a>(settings: &'a str, section: &str, name: &str) -> Option<&'a str> 
     inside.filter_map(|line| line.split_once('=')).find(|(key, _)| key.trim() == name).map(|(_, value)| value.trim())
 }
 
-/// From "https://github.com/a/b.git" or "git@github.com:a/b.git".
+/// From "https://github.com/a/b.git" or "git@github.com:a/b.git". Who has two accounts calls the second one something
+/// like "github.com-work" in the settings of SSH.
 fn github_name(address: &str) -> Option<String> {
-    let (_, path) = address.split_once("github.com")?;
+    let (_, after) = address.split_once("github.com")?;
+    let (alias, path) = after.split_at(after.find([':', '/'])?);
+    if !alias.is_empty() && !alias.starts_with('-') {
+        return None;
+    }
     let path = path.trim_start_matches([':', '/']);
     let path = path.strip_suffix(".git").unwrap_or(path).trim_end_matches('/');
     (path.split('/').count() == 2).then(|| path.to_string())
@@ -93,10 +98,11 @@ mod tests {
 
     #[test]
     fn github_is_recognized_in_every_kind_of_address() {
-        for address in ["https://github.com/a/b.git", "https://github.com/a/b/", "git@github.com:a/b.git", "ssh://git@github.com/a/b"] {
+        for address in ["https://github.com/a/b.git", "https://github.com/a/b/", "git@github.com:a/b.git", "ssh://git@github.com/a/b", "git@github.com-work:a/b.git"] {
             assert_eq!(github_name(address).as_deref(), Some("a/b"), "{address}");
         }
         assert_eq!(github_name("https://gitlab.com/a/b.git"), None);
+        assert_eq!(github_name("https://github.company.com/a/b.git"), None);
     }
 
     #[test]
