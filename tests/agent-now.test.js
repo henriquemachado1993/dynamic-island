@@ -162,3 +162,13 @@ test('an answer that comes in pieces is shown whole in the open conversation', (
   hear('is fixed.');
   assert.match(V['x-agentfull'](), /The cart is fixed\./);
 });
+
+test('a conversation that ended and goes on keeps its folder and its name', () => {
+  const { takeNews, sessionOf, agentSessions, heard } = load();
+  takeNews({ agent: 'claude', session: 'c', first: true, entries: [{ kind: 'folder', path: 'D:/shop' }, { kind: 'title', text: 'Cart' }, user('fix it')] });
+  heard.agent({ event: 'SessionEnd', session: 'c', project: 'shop' });
+  assert.equal(agentSessions.size, 0);
+  heard.agent({ event: 'UserPromptSubmit', session: 'c', project: 'shop' });
+  const { folder, title, project, log } = sessionOf('c', 'claude');
+  assert.deepEqual([folder, title, project, log.length], ['D:/shop', 'Cart', 'shop', 0]);
+});

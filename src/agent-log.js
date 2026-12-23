@@ -2,9 +2,16 @@
 
 const LOG_KEPT = 240;
 const agentSessions = new Map();
+/* what is known of the ones that ended: gone on with, their file does not tell it again */
+const endedSessions = new Map();
 function sessionOf(id, agent) {
-  if (!agentSessions.has(id)) agentSessions.set(id, { id, agent, project: '', folder: '', title: '', request: '', since: 0, log: [], plan: [], asks: [], turn: 0, working: false, seenAt: 0 });
+  if (!agentSessions.has(id)) agentSessions.set(id, { id, agent, project: '', folder: '', title: '', request: '', since: 0, log: [], plan: [], asks: [], turn: 0, working: false, seenAt: 0, ...endedSessions.get(id) });
+  endedSessions.delete(id);
   return agentSessions.get(id);
+}
+function endSession({ id, project, folder, title, request }) {
+  agentSessions.delete(id);
+  endedSessions.set(id, { project, folder, title, request });
 }
 
 /* One closed by force never says goodbye: a day later nobody is waiting for it. If it goes on, it is told again. */

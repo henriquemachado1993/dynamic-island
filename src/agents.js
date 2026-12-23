@@ -34,7 +34,7 @@ const AGENT_EVENTS = {
     flash('ask', 120000, event);
   },
   Stop(session) { session.working = false; session.since = Date.now(); finishSteps(session); finishedNotice(session) },
-  SessionEnd(session) { agentSessions.delete(session.id) }
+  SessionEnd(session) { endSession(session) }
 };
 listen('agent', event => {
   if (!agentsOn()) { if (event.ask) answerAgent(event.ask, 'terminal'); return }
