@@ -27,6 +27,7 @@ Decisions and findings that the code does not explain. Keep it short: one line e
 - Moving it is with the right button: swiping and holding with the left one already mean something else.
 - Updates: off until turned on, because looking for them asks GitHub, and never installed without a click, because the island closes for some seconds (2026-12-22).
 - Problem log: asked for by the user to bring evidence of bugs seen on other computers. Off by default, local and never sent. Text quoted by an error is taken out, because it may be a note or a message (2026-12-23).
+- Screen capture stays on the computer: no upload and no webcam in the video, left out on 2026-12-23. The microphone starts off, and throwing a recording away asks first.
 - The app was called Ilha. Internal names keep it on purpose: changing the identifier `dev.ilha.app` would lose everyone's settings.
 
 ## Left for later
@@ -53,6 +54,9 @@ Decisions and findings that the code does not explain. Keep it short: one line e
 - Antigravity's calls have no id: the results are the rows right after, in order. Its real store is a private SQLite, and `transcript_full.jsonl` is a copy for reading. `transcript.jsonl` has long texts cut (`antigravity.rs`).
 - `gh` ends with 4 when signed out, but with 1 and "HTTP 401" when the token stopped working.
 - An external hard disk says it is fixed, like the ones inside: what tells it apart is the USB bus (`drives.rs`).
+- The yellow border around what is captured goes away with `SetIsBorderRequired(false)`, without the permission Microsoft's page asks of Store apps. Tested on Windows 11 with the border on and off (`capture/source.rs`).
+- A window over the whole screen makes Windows say a full screen app is running, so the island hid from its own dark layer (`overlay::OPEN`).
+- A video whose size is not a multiple of 16 is read with filling, and its real size and row length are only known after the first picture (`video_file.rs`).
 - After sleeping, the computer finds every USB device again. That is not news, nor is a screen turning back on (`hardware/mod.rs`).
 - Temperature of any graphics card comes from `D3DKMTQueryAdapterInfo`, as in the Task Manager. In a remote session the card is listed twice and only the first has counters (`gpu.rs`).
 - The Wi-Fi network's name comes from the connection profile: asking the card for it needs the location permission since Windows 11 24H2 (`radios.rs`).
@@ -70,6 +74,7 @@ Decisions and findings that the code does not explain. Keep it short: one line e
 - Each `gh` reading takes about 300 ms of CPU, more than the closed island in the same minute. That is why it is read every 3 minutes.
 - Measure with animations forced on: a remote session turns them off and draws about 30 times a second, which hides the cost (2026-12-22).
 - Most of the memory, about 100 MB, is WebView2 itself; the Rust side takes about 6 MB.
+- Recording the whole screen at 30 pictures a second takes about 2.4% of a core, because the graphics card compresses it, and about 0.5 MB a second.
 
 ## Testing
 
@@ -79,4 +84,4 @@ Decisions and findings that the code does not explain. Keep it short: one line e
 - A test copy started with another `USERPROFILE` (with `AppData/Local`, `AppData/Roaming` and `Downloads` inside, or WebView2 does not open) and another `USERNAME` has its own agents, hooks, downloads and pipe.
 - Grok Build was written from its public source and Antigravity from other open source readers, without having either (2026-12-22). Antigravity was checked against the sample conversations in `tenequm/pond`, `entireio/cli` and `jazzyalex/agent-sessions`; older helpers there start like a conversation of the user, so they show up as one.
 - An update can be tried for real beside the open app: build two versions with `--debug --config` giving another `productName`, `mainBinaryName`, `identifier`, `version`, a throwaway key and a local address with `dangerousInsecureTransportProtocol`. `mainBinaryName` matters: the installer closes whatever runs with that name.
-- Never checked on real hardware: battery notices, Bluetooth connecting, camera in use, monitors with different scales, ejecting, controllers' battery, turning radios off, a game from start to end.
+- Never checked on real hardware: battery notices, Bluetooth connecting, camera in use, monitors with different scales, ejecting, controllers' battery, turning radios off, a game from start to end, capturing with two screens or different scales, a voice in the microphone of a recording.

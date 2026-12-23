@@ -24,12 +24,13 @@ const downloadRow = files => ({ kind: 'down', icon: I('down'), title: files.leng
 const checksRow = pull => ({ kind: 'pull', icon: brandLogo('github', 'inline'), title: esc(pull.title), detail: `PR #${pull.number} · ${pullState(pull)[2]}`, open: 'show:pull' });
 const cameraRow = app => ({ kind: 'cam', icon: inUse(app, 'cam'), title: esc(app.name), detail: tr('camera.using'), open: 'show:cam' });
 const microphoneRow = app => ({ kind: 'mic', icon: inUse(app, 'mic'), title: esc(app.name), detail: tr(sys.mic_muted ? 'mic.muted' : 'mic.using'), open: 'show:mic' });
+const tapeRow = () => ({ kind: 'rec', icon: tapeDot(), title: tapeDoing(), detail: T('tape'), open: 'show:rec', acts: tape.isSaving ? '' : `<button class="p stop fix" data-do="tapestop">${tr('capture.stop')}</button>` });
 const gameRow = game => ({ kind: 'game', icon: appIcon(game, 'gamepad'), title: esc(game.name), detail: tr('now.playing_for', { time: T('playtime') }) });
 
 function happening() {
   const agents = busyAgents(), asking = agents.filter(({ asks }) => asks.length), pull = pullInFront();
   return [
-    ...(remindersOn() ? dueReminders().map(dueRow) : []), ...asking.map(askingRow), ...timers.map(countingRow), ...(watch ? [stopwatchRow()] : []),
+    ...(tape ? [tapeRow()] : []), ...(remindersOn() ? dueReminders().map(dueRow) : []), ...asking.map(askingRow), ...timers.map(countingRow), ...(watch ? [stopwatchRow()] : []),
     ...(sys?.media ? [musicRow(sys.media)] : []), ...agents.filter(session => !asking.includes(session)).map(workingRow), ...(sys?.downloading?.length ? [downloadRow(sys.downloading)] : []),
     ...(pull ? [checksRow(pull)] : []), ...(playing ? [gameRow(playing)] : []), ...(sys?.cam_app ? [cameraRow(sys.cam_app)] : []), ...(sys?.mic_app ? [microphoneRow(sys.mic_app)] : [])
   ];
@@ -41,7 +42,7 @@ function happeningRow({ icon, title, detail, open, acts = '', needs }) {
   const text = `<b>${title}</b><small>${detail}</small>`;
   return `<div class="row live${needs ? ' needs' : ''}"><span class="lead">${icon}</span>${open ? `<button class="g" data-do="${open}">${text}</button>` : `<span class="g">${text}</span>`}${acts}</div>`;
 }
-const KIND_NAMES = { remind: 'now.kind_remind', agent: 'now.kind_agent', timer: 'now.kind_timer', watch: 'now.kind_watch', music: 'now.kind_music', down: 'now.kind_down', pull: 'now.kind_pull', game: 'now.kind_game', cam: 'now.kind_cam', mic: 'now.kind_mic' };
+const KIND_NAMES = { rec: 'now.kind_rec', remind: 'now.kind_remind', agent: 'now.kind_agent', timer: 'now.kind_timer', watch: 'now.kind_watch', music: 'now.kind_music', down: 'now.kind_down', pull: 'now.kind_pull', game: 'now.kind_game', cam: 'now.kind_cam', mic: 'now.kind_mic' };
 function moreLine(rows) {
   if (rows.length <= ROWS_AT_FIRST) return '';
   const hidden = rows.slice(ROWS_AT_FIRST), kinds = [...new Set(hidden.map(({ kind }) => tr(KIND_NAMES[kind])))].join(', ');

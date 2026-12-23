@@ -11,6 +11,7 @@ invoke('hardware');
 readOutputs();
 if (cfg.power) switchPower();
 registerAll();
+recoverRecording();
 loadWeather();
 lookAtReminders();
 startWarnings();

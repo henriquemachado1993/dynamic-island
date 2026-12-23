@@ -36,16 +36,18 @@ let weather = null, usage = null, warned = 0, sys = null, art = null, shelf = lo
 const S = { exp: null, note: null, drop: false, tab: 'now', first: null };
 
 /* activities: whatever started last is in front, a second one becomes the bubble */
-const running = () => ({ remind: insistentReminders().length > 0, timer: timers.length > 0, watch: !!watch?.start, agent: !!frontAgent(), music: !!sys?.media?.playing, down: !!sys?.downloading?.length, pull: !!pullInFront(), cam: !!sys?.cam_app, mic: !!sys?.mic_app && !sys.cam_app });
-const ORDER = ['remind', 'timer', 'watch', 'agent', 'music', 'down', 'pull', 'cam', 'mic'], AMBIENT = ['cam', 'mic'];
+const running = () => ({ rec: !!tape, remind: insistentReminders().length > 0, timer: timers.length > 0, watch: !!watch?.start, agent: !!frontAgent(), music: !!sys?.media?.playing, down: !!sys?.downloading?.length, pull: !!pullInFront(), cam: !!sys?.cam_app, mic: !!sys?.mic_app && !sys.cam_app });
+const ORDER = ['rec', 'remind', 'timer', 'watch', 'agent', 'music', 'down', 'pull', 'cam', 'mic'], AMBIENT = ['cam', 'mic'];
 /* starts by itself, so it never takes the front from what the user started */
 const MODEST = ['pull'];
 /* waits for an answer, so it never leaves the island by itself */
-const INSISTENT = ['remind'];
+const INSISTENT = ['remind', 'rec'];
 /* swiped away by the user: out of the front until they start again */
 const gone = new Set();
 const act = all => {
   const on = running(), list = ORDER.filter(k => on[k] && (all || !gone.has(k)));
+  // What is being recorded never leaves the front: it is where it stops.
+  if (list[0] === 'rec') return list;
   return S.first && list.includes(S.first) ? [S.first, ...list.filter(k => k !== S.first)] : list;
 };
 // Camera and microphone are ambient: they never take the front, and never drop out of sight either.
@@ -62,7 +64,7 @@ function arrivals() {
 }
 let bubbleHtml = '';
 function bubble() {
-  const second = !isTucked() && !S.note && !S.drop && !S.exp && besides(act());
+  const second = !S.choosing && !isTucked() && !S.note && !S.drop && !S.exp && besides(act());
   const look = !second ? 'off' : second === 'music' ? 'music' : '';
   if (look !== bub.className) { bub.className = look; areaChanges() }
   const h = second ? summary[second]()[0] : '';
@@ -139,7 +141,7 @@ const H = {
 };
 
 /* rendering: a new view cross-fades in while the island springs to its size */
-const key = () => S.drop ? 'drop' : S.exp ? 'x-' + S.exp : S.note ? S.note.k : isTucked() ? 'tucked' : (act()[0] ? 'c-' + act()[0] : 'idle');
+const key = () => S.choosing ? 'choose' : S.drop ? 'drop' : S.exp ? 'x-' + S.exp : S.note ? S.note.k : isTucked() ? 'tucked' : (act()[0] ? 'c-' + act()[0] : 'idle');
 let last, html, view, tm, away;
 const each = (q, f) => document.querySelectorAll(q).forEach(f);
 function paint() {

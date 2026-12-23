@@ -101,7 +101,6 @@ pub fn action(what: String) {
             unsafe { let _ = windows::Win32::System::Shutdown::LockWorkStation(); }
             return;
         }
-        "screenshot" => w!("ms-screenclip:"),
         "storage" => w!("ms-settings:storagesense"),
         _ => return,
     };

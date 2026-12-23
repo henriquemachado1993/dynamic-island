@@ -35,7 +35,7 @@ pub fn data_url(png: &[u8]) -> String {
     format!("data:image/png;base64,{}", base64::engine::general_purpose::STANDARD.encode(png))
 }
 
-fn unpack(bytes: &[u8]) -> Option<ImageData<'static>> {
+pub fn unpack(bytes: &[u8]) -> Option<ImageData<'static>> {
     let mut reader = png::Decoder::new(std::io::Cursor::new(bytes)).read_info().ok()?;
     let mut rgba = vec![0; reader.output_buffer_size()?];
     let info = reader.next_frame(&mut rgba).ok()?;
@@ -43,7 +43,7 @@ fn unpack(bytes: &[u8]) -> Option<ImageData<'static>> {
 }
 
 /// Averages blocks of pixels so the longest side is at most `max`.
-fn shrink(rgba: &[u8], w: usize, h: usize, max: usize) -> (Vec<u8>, usize, usize) {
+pub fn shrink(rgba: &[u8], w: usize, h: usize, max: usize) -> (Vec<u8>, usize, usize) {
     let step = w.max(h).div_ceil(max).max(1);
     let (nw, nh) = (w.div_ceil(step), h.div_ceil(step));
     let mut out = Vec::with_capacity(nw * nh * 4);

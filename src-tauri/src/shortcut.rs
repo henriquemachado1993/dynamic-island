@@ -15,6 +15,9 @@ use windows::Win32::UI::WindowsAndMessaging::{
 
 const CHANGE: u32 = WM_APP + 1;
 
+/// While an area is being chosen the island has no keyboard, so Windows brings it these two: id, key and what it means.
+const CAPTURE_KEYS: [(i32, u32, &str); 2] = [(101, 0x1b, "leave"), (102, 0x0d, "go")];
+
 /// The window that had the keyboard before the island took it.
 static BEFORE: AtomicIsize = AtomicIsize::new(0);
 
@@ -44,6 +47,20 @@ impl Wanted {
 /// Windows ties a shortcut to the thread that asked for it, so one thread does all the asking.
 pub struct Keys { thread: u32, answers: Mutex<Receiver<bool>> }
 
+impl Keys {
+    fn change(&self, wanted: Wanted, code: u32) -> bool {
+        let answers = self.answers.lock().unwrap();
+        let asked = unsafe { PostThreadMessageW(self.thread, CHANGE, WPARAM(wanted.pack()), LPARAM(code as isize)) };
+        asked.is_ok() && answers.recv_timeout(Duration::from_secs(2)).unwrap_or(false)
+    }
+
+    pub fn hold_capture_keys(&self, on: bool) {
+        for (id, code, _) in CAPTURE_KEYS {
+            self.change(Wanted { id, front: false, mods: 0 }, if on { code } else { 0 });
+        }
+    }
+}
+
 fn listen(app: AppHandle, island: isize, ready: Sender<u32>, answers: Sender<bool>) {
     unsafe {
         let mut message = MSG::default();
@@ -55,6 +72,10 @@ fn listen(app: AppHandle, island: isize, ready: Sender<u32>, answers: Sender<boo
             match message.message {
                 WM_HOTKEY => {
                     let id = message.wParam.0 as i32;
+                    if let Some((_, _, name)) = CAPTURE_KEYS.iter().find(|key| key.0 == id) {
+                        let _ = app.emit("capture_key", name);
+                        continue;
+                    }
                     let front = to_front.contains(&id);
                     // Over a full screen app nothing can be opened, but the microphone can still be muted.
                     if front && crate::audio::HIDDEN.load(Ordering::Relaxed) {
@@ -96,9 +117,7 @@ pub fn shortcut(keys: State<Keys>, id: u8, front: bool, mods: u32, code: u32) ->
     if !sensible(mods, code) {
         return false;
     }
-    let answers = keys.answers.lock().unwrap();
-    let asked = unsafe { PostThreadMessageW(keys.thread, CHANGE, WPARAM(Wanted { id: id as i32, front, mods }.pack()), LPARAM(code as isize)) };
-    asked.is_ok() && answers.recv_timeout(Duration::from_secs(2)).unwrap_or(false)
+    keys.change(Wanted { id: id as i32, front, mods }, code)
 }
 
 /// Keyboard focus is off so the island never steals it, except while it is used by keyboard or a field is in use.

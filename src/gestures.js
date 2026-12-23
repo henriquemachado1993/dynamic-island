@@ -27,7 +27,7 @@ function release() {
   g = null;
 }
 isl.addEventListener('pointerdown', e => {
-  if (e.button || S.drop || g) return;
+  if (e.button || S.drop || S.choosing || g) return;
   if (e.target.closest('input, textarea, [data-drag], [data-tab-item], .strip') || ((S.exp || S.note) && e.target.closest('button'))) return;
   g = { x: e.clientX, y: e.clientY, axis: null, open: !!S.exp };
   if (!S.exp && !S.note) g.hold = setTimeout(() => { release(); swallow = true; comeBack(); A.hub(); draw() }, 450);

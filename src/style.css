@@ -304,3 +304,13 @@ button.row:hover,.row.file:hover{background:#ffffff26}.row .g{overflow:hidden;te
    second unless the user picks more (motion.js), each under a pixel at this size. */
 .spin .brand,.check.wait svg.i,.eq:not(.off) i{will-change:transform}
 .spin .brand,.check.wait svg.i{animation:turn 3s var(--turn-pace,steps(90)) infinite}.eq:not(.off) i{transition:transform var(--bar-time,0s) var(--bar-pace,linear)}@keyframes turn{to{transform:rotate(360deg)}}
+/* capturing the screen */
+.choose-bar{display:flex;align-items:center;gap:8px;height:54px;padding:0 8px}.choose-bar .b{width:38px;height:38px}.choose-bar .b svg.i{width:18px;height:18px}.choose-bar .p{flex:none;min-height:38px}.choose-bar .seg button{padding:0 13px}.choose-bar .split{width:1px;height:24px;background:#ffffff26}
+.b.dim{color:#ffffff80}.count-down{width:38px;text-align:center;font-size:24px;font-weight:600}.choose-bar .g{min-width:190px;font-size:14px}
+.tape-dot{width:11px;height:11px;border-radius:50%;background:#ff453a;flex:none}.tape-dot.still{background:#ffffff80}.p.stop{background:#ff453a;color:#fff}.p.stop:hover{background:#ff5f55}
+.capture-thumb{width:124px;height:78px;border-radius:12px;overflow:hidden;background:#ffffff14;display:grid;place-items:center;flex:none;cursor:grab}.capture-thumb img{width:100%;height:100%;object-fit:cover;display:block;-webkit-user-drag:none}
+.quick.capture-acts{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr;margin-top:12px}
+.cut-line{position:relative;display:flex;height:46px;margin-top:14px;border-radius:10px;background:#ffffff14;overflow:hidden}.cut-line img{flex:1;height:100%;object-fit:cover}
+.cut-part{position:absolute;top:0;bottom:0;border:3px solid var(--acc);border-radius:9px;box-shadow:0 0 0 999px #000a;pointer-events:none}
+.cut-line input{position:absolute;inset:0;height:100%;pointer-events:none}.cut-line input[type=range]::-webkit-slider-runnable-track{height:100%;background:none}.cut-line input[type=range]::-webkit-slider-thumb{pointer-events:auto;width:14px;height:46px;margin:0;border-radius:6px;background:var(--acc);cursor:ew-resize}
+.cut-foot{margin-top:10px}.cut-foot small{font-size:13px}.suggested{color:var(--acc)}

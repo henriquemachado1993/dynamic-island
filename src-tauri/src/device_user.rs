@@ -48,12 +48,17 @@ fn is_leftover(recorded: &str) -> bool {
     !Path::new(&recorded.replace('#', "\\")).exists() || !is_running(exe)
 }
 
+/// The island recording the screen shows its own microphone.
+fn is_ours(recorded: &str) -> bool {
+    std::env::current_exe().is_ok_and(|ours| recorded.replace('#', "\\").eq_ignore_ascii_case(&ours.to_string_lossy()))
+}
+
 fn app_using(apps: &RegKey) -> Option<DeviceUser> {
     let using = apps.enum_keys().flatten().find(|name| {
         let Ok(app) = apps.open_subkey(name) else { return false };
         let start: u64 = app.get_value("LastUsedTimeStart").unwrap_or(0);
         let stop: u64 = app.get_value("LastUsedTimeStop").unwrap_or(1);
-        start > 0 && stop == 0 && !is_leftover(name)
+        start > 0 && stop == 0 && !is_leftover(name) && !is_ours(name)
     })?;
     Some(read_name(&using))
 }

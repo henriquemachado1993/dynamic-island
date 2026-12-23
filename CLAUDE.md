@@ -55,6 +55,7 @@ When finished work is worth a version, say which one and why, and give me the co
 - `src-tauri/src/agent_log/` reads each agent's conversation file into the same `Entry` list; `agent-log.js` builds the session, `agent-card.js` shows it at a glance and `agent-panel.js` in full. A new agent is one more file there.
 - `dynamic-island.exe --agent-hook` is the Claude Code hook: it passes the event to the running island through `agent_pipe.rs` and must stay silent and quick when the island is closed.
 - `src-tauri/src/hardware/` hears from Windows when a device comes or goes; `device_tree.rs` has the reading shared with `bluetooth.rs`. What a tab reads only while on screen goes in `TAB_SHOWN` (`island-area.js`).
+- `src-tauri/src/capture/` takes pictures and videos of the screen. `capture.html` is the dark layer where the area is chosen: a page of its own, apart from the scripts of `index.html`.
 - Logos of apps and sites are official files in `src/brands/`, shown with `brandLogo()`. Never draw one.
 - What the user writes is kept with `collection()` (`records.js`), never straight in `localStorage`, so a database can be added later.
 - Show notices with `flash()`. It applies the queue, the user's notice settings and quiet hours.

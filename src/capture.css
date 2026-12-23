@@ -1,0 +1,17 @@
+/* The dark layer where an area is chosen, and the frame around it while it is recorded. */
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;background:transparent;user-select:none;font:600 14px/1.4 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;color:#fff}
+body{background:#00000073;cursor:crosshair;touch-action:none}
+body.aimed{background:none}body.reach-window,body.reach-screen{cursor:default}
+#part{position:absolute;box-shadow:0 0 0 1.5px #fff,0 0 0 20000px #00000073}#part[hidden]{display:none}
+#part i{position:absolute;width:14px;height:14px;border-radius:50%;background:#fff;border:2px solid #1d1d1f}
+#part i[data-corner=lt]{left:-8px;top:-8px;cursor:nwse-resize}#part i[data-corner=rt]{right:-8px;top:-8px;cursor:nesw-resize}#part i[data-corner=lb]{left:-8px;bottom:-8px;cursor:nesw-resize}#part i[data-corner=rb]{right:-8px;bottom:-8px;cursor:nwse-resize}
+.reach-part #part{cursor:move}.reach-window #part i,.reach-screen #part i,.moving #size{display:none}
+#size,#tip{position:absolute;left:50%;translate:-50% 0;padding:4px 12px;border-radius:14px;background:#000;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
+#size{bottom:12px;max-width:min(90vw,480px);overflow:hidden;text-overflow:ellipsis}#size.outside{bottom:-40px}#size.above{bottom:calc(100% + 12px)}
+#tip{top:50%;padding:10px 18px;border-radius:22px;font-size:16px}#tip:empty,.aimed #tip,.counting #tip{display:none}#tip.nudge{animation:nudge .4s}
+@keyframes nudge{25%{translate:calc(-50% - 10px) 0}75%{translate:calc(-50% + 10px) 0}}
+#count{position:absolute;translate:-50% -50%;font-size:110px;line-height:1;text-shadow:0 2px 24px #000c;pointer-events:none}
+/* recording: the window is only as big as the area and this frame */
+body.frame{background:none;border:3px solid #ff453a;border-radius:4px}body.frame>*{display:none!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}

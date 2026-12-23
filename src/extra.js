@@ -36,7 +36,7 @@ function calendar(dayAct, chosen) {
   return `<div class="row cal"><div class="r"><button class="hint" data-do="month:-1" aria-label="${tr('now.previous_month')}">‹</button><b class="g">${dateText(first, { month: 'long', year: 'numeric' })}</b><button class="hint" data-do="month:1" aria-label="${tr('now.next_month')}">›</button></div><div class="days">${cells.join('')}</div></div>`;
 }
 let awake = false;
-const actions = () => `<div class="quick four daily">${[['run:screenshot', 'shot', tr('now.capture')], ['run:lock', 'lock', tr('now.lock')], ['awake', 'eye', tr('now.keep_awake')], ['cmd:mic_mute', sys?.mic_muted ? 'micx' : 'mic', tr(sys?.mic_muted ? 'mic.muted_short' : 'now.mute_mic')]]
+const actions = () => `<div class="quick daily">${[['capture:photo', 'shot', tr('now.capture')], ['capture:video', 'video', tr('capture.record')], ['run:lock', 'lock', tr('now.lock')], ['awake', 'eye', tr('now.keep_awake')], ['cmd:mic_mute', sys?.mic_muted ? 'micx' : 'mic', tr(sys?.mic_muted ? 'mic.muted_short' : 'now.mute_mic')]]
   .map(([d, i, l]) => `<button data-do="${d}" aria-pressed="${(d === 'awake' && awake) || (d === 'cmd:mic_mute' && !!sys?.mic_muted)}">${I(i)}${l}</button>`).join('')}</div>`;
 Object.assign(A, {
   month(n) { month += +n }, cal() { showCal = !showCal; month = 0 },

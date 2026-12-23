@@ -7,7 +7,7 @@ function load(happens = {}) {
   const finished = [];
   const known = {
     A: { finish: id => finished.push(id) }, H: {}, S: {}, TAB_SHOWN: { now() {} }, Date: class extends Date { static now() { return NOON } },
-    sys: null, timers: [], watch: null, playing: null, busyAgents: () => [], pullInFront: () => undefined, dueReminders: () => [], remindersOn: () => true, reminders: { all: () => [] },
+    tape: null, sys: null, timers: [], watch: null, playing: null, busyAgents: () => [], pullInFront: () => undefined, dueReminders: () => [], remindersOn: () => true, reminders: { all: () => [] },
     tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join(' ') : ''), esc: text => String(text).replace(/</g, '&lt;'), I: String, T: String, bt: act => `<button data-do="${act}">`, brandLogo: String, BRAND_NAMES: { claude: 'Claude' },
     agentName: ({ title }) => title, doingNow: () => 'doing', ring: String, nameOf: ({ name }) => name, cover: () => '', inUse: () => '', appIcon: () => '', pullState: () => ['', '', 'checks'], undoRow: () => '[undo]',
     dueTime: ({ at }) => at, isPending: ({ doneAt }) => !doneAt, isSameDay: (a, b) => new Date(a).toDateString() === new Date(b).toDateString(), whenText: time => 'At ' + new Date(time).getHours(), lowerFirst: text => text[0].toLowerCase() + text.slice(1),
