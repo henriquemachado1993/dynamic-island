@@ -84,20 +84,29 @@ impl WorkMeter {
     }
 }
 
-struct Switching { away_after: Option<Duration>, moment: Option<Moment>, before: Option<GUID>, work: WorkMeter }
+struct Switching { away_after: Option<Duration>, moment: Option<Moment>, before: Option<GUID>, by_hand: bool, work: WorkMeter }
 
 /// None while the user has it off, and then nothing is read.
 #[derive(Default)]
 pub struct Power(Mutex<Option<Switching>>);
 
 #[derive(serde::Serialize, Clone)]
-struct Reading { plan: Option<Plan>, available: Vec<Plan> }
+struct Reading { plan: Option<Plan>, available: Vec<Plan>, removable: bool }
 
 fn tell(app: &AppHandle) {
-    let _ = app.emit("power", Reading { plan: plans::active_plan(), available: plans::available() });
+    let _ = app.emit("power", Reading { plan: plans::active_plan(), available: plans::available(), removable: plans::can_remove_ultimate() });
 }
 
 impl Switching {
+    /// A plan picked by hand stays until the next moment, and also when this is turned off.
+    fn picked(&mut self, id: Option<GUID>) {
+        (self.before, self.by_hand) = (id, true);
+    }
+
+    fn leaves_a_plan_behind(&self) -> bool {
+        self.moment != Some(Moment::Normal) && !self.by_hand
+    }
+
     fn is_working(&mut self, untouched: Duration) -> bool {
         // It takes a minute to know, so it starts that much before the time comes.
         if self.away_after.is_none_or(|limit| untouched + WORK_MEASURED_OVER < limit) {
@@ -118,7 +127,7 @@ pub fn look(app: &AppHandle, playing: bool, covered: bool) {
     let entertained = covered || crate::audio::PLAYING.load(Ordering::Relaxed);
     let moment = moment_now(Signs { playing, untouched, entertained, working }, switching.away_after);
     if switching.moment != Some(moment) {
-        switching.moment = Some(moment);
+        (switching.moment, switching.by_hand) = (Some(moment), false);
         plans::use_first(plans_for(moment));
         tell(app);
     }
@@ -131,7 +140,7 @@ pub fn power_switching(app: AppHandle, power: State<Power>, on: bool, away_minut
     let away_after = (away_minutes > 0).then(|| Duration::from_secs(away_minutes * 60));
     match (power.as_mut(), on) {
         (Some(switching), true) => switching.away_after = away_after,
-        (None, true) => *power = Some(Switching { away_after, moment: None, before: plans::active(), work: WorkMeter { since: None, share: 1.0 } }),
+        (None, true) => *power = Some(Switching { away_after, moment: None, before: plans::active(), by_hand: false, work: WorkMeter { since: None, share: 1.0 } }),
         (Some(switching), false) => {
             if let Some(before) = switching.before {
                 plans::use_id(&before);
@@ -147,30 +156,62 @@ pub fn power_switching(app: AppHandle, power: State<Power>, on: bool, away_minut
 pub fn leave(app: &AppHandle) {
     let power = app.state::<Power>();
     let switching = power.0.lock().unwrap().take();
-    if switching.is_some_and(|switching| switching.moment != Some(Moment::Normal)) {
+    if switching.is_some_and(|switching| switching.leaves_a_plan_behind()) {
         plans::use_first(plans_for(Moment::Normal));
     }
+}
+
+/// What the page shows, also while this is off.
+#[tauri::command(async)]
+pub fn power_plans(app: AppHandle) {
+    tell(&app);
+}
+
+#[tauri::command(async)]
+pub fn use_plan(app: AppHandle, plan: Plan) {
+    if plans::use_first(&[plan]) {
+        if let Some(switching) = app.state::<Power>().0.lock().unwrap().as_mut() {
+            switching.picked(plans::active());
+        }
+    }
+    tell(&app);
+}
+
+/// Done by an administrator, it takes a moment to show up.
+fn wait_until(done: impl Fn() -> bool) -> bool {
+    (0..10).any(|_| done() || { std::thread::sleep(Duration::from_millis(500)); false }) || done()
+}
+
+/// False when Windows or the user refused.
+#[tauri::command(async)]
+pub fn remove_ultimate(app: AppHandle) -> bool {
+    let gone = plans::remove_ultimate() && wait_until(|| !plans::can_remove_ultimate());
+    if let Some(switching) = app.state::<Power>().0.lock().unwrap().as_mut() {
+        if switching.before.is_some_and(|id| !plans::exists(&id)) {
+            switching.before = plans::active();
+        }
+        // While playing, the next strongest takes its place.
+        if switching.moment == Some(Moment::Playing) && !switching.by_hand {
+            switching.moment = None;
+        }
+    }
+    tell(&app);
+    gone
 }
 
 /// False when Windows or the user refused.
 #[tauri::command(async)]
 pub fn unlock_ultimate(app: AppHandle) -> bool {
-    let done = plans::unlock_ultimate();
-    // Made by an administrator, it takes a moment to show up.
-    for _ in 0..10 {
-        if !done || plans::available().contains(&Plan::Ultimate) {
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(500));
-    }
+    let has_it = || plans::available().contains(&Plan::Ultimate);
+    let unlocked = plans::unlock_ultimate() && wait_until(has_it);
     // Unlocked while playing, it is used right away.
     if let Some(switching) = app.state::<Power>().0.lock().unwrap().as_mut() {
-        if switching.moment == Some(Moment::Playing) {
+        if switching.moment == Some(Moment::Playing) && !switching.by_hand {
             switching.moment = None;
         }
     }
     tell(&app);
-    plans::available().contains(&Plan::Ultimate)
+    unlocked
 }
 
 #[cfg(test)]
@@ -193,6 +234,16 @@ mod tests {
     fn a_game_wins_even_untouched_as_with_a_controller() {
         assert_eq!(moment_now(Signs { playing: true, ..signs(60) }, LIMIT), Moment::Playing);
         assert_eq!(plans_for(Moment::Playing), [Plan::Ultimate, Plan::High]);
+    }
+
+    #[test]
+    fn leaving_respects_a_plan_picked_by_hand() {
+        let mut switching = Switching { away_after: LIMIT, moment: Some(Moment::Playing), before: None, by_hand: false, work: WorkMeter { since: None, share: 1.0 } };
+        assert!(switching.leaves_a_plan_behind());
+        let mine = GUID::from_u128(7);
+        switching.picked(Some(mine));
+        assert!(!switching.leaves_a_plan_behind());
+        assert_eq!(switching.before, Some(mine));
     }
 
     #[test]

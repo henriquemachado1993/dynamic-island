@@ -721,6 +721,7 @@ LANGUAGES.en = {
   'power.unlock': 'Unlock',
   'power.unlock_hint': 'Windows comes with this plan hidden. It uses more power.',
   'power.unlock_failed': 'Windows did not allow it on this computer.',
+  'power.plan': 'Power plan',
   'power.tip': 'More performance is available',
   'power.tip_hint': 'The Ultimate Performance plan is hidden',
   'power.away_after': 'Save power after',

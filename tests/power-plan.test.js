@@ -5,7 +5,7 @@ const { loadScripts } = require('./load-scripts.js');
 function load(cfg = {}, answer = true) {
   const heard = {}, asked = [], flashed = [];
   const known = {
-    cfg: { power: true, poweraway: '10', ...cfg }, S: {}, A: {}, N: {}, RANK: {}, tr: String, I: String, line: (name, control) => name + control, toggle: String, seg: String, store() {}, draw() {}, next() {},
+    cfg: { power: true, poweraway: '10', ...cfg }, S: {}, A: { sub() {} }, N: {}, RANK: {}, tr: String, I: String, line: (name, control) => name + control, toggle: String, seg: String, bt: act => `[${act}]`, store() {}, draw() {}, next() {},
     listen: (event, hear) => { heard[event] = hear }, invoke: async (command, given) => { asked.push([command, { ...given }]); return answer }, flash: kind => flashed.push(kind)
   };
   return { ...known, heard, asked, flashed, ...loadScripts(['power-plan.js'], known, ['powerRows', 'suggestUltimate', 'unlockUltimate']) };
@@ -49,4 +49,16 @@ test('a refusal is said', async () => {
   heard.power(plans('high', 'balanced'));
   await unlockUltimate();
   assert.match(powerRows(), /power\.unlock_failed/);
+});
+
+test('a plan is picked by hand, with the automatic one on or off', () => {
+  for (const automatic of [true, false]) {
+    const { A, heard, asked, powerRows } = load({ power: automatic });
+    A.sub('games');
+    heard.power(plans('high', 'balanced'));
+    assert.match(powerRows(), /useplan:balanced" aria-pressed="true"/);
+    assert.match(powerRows(), /useplan:high" aria-pressed="false"/);
+    A.useplan('high');
+    assert.deepEqual(asked, [['power_plans', {}], ['use_plan', { plan: 'high' }]]);
+  }
 });

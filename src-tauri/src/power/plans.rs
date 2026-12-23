@@ -1,14 +1,14 @@
-//! The power plans of Windows: which ones this computer has, which is in use, and bringing back one that is hidden.
+//! The power plans of Windows: which ones this computer has, which is in use, and bringing back or taking away the hidden one.
 
 use windows::core::{w, GUID, HSTRING};
 use windows::Win32::Foundation::{LocalFree, ERROR_ACCESS_DENIED, ERROR_SUCCESS, HLOCAL};
-use windows::Win32::System::Power::{PowerDuplicateScheme, PowerEnumerate, PowerGetActiveScheme, PowerSetActiveScheme, ACCESS_SCHEME};
+use windows::Win32::System::Power::{PowerDeleteScheme, PowerDuplicateScheme, PowerEnumerate, PowerGetActiveScheme, PowerSetActiveScheme, ACCESS_SCHEME};
 use windows::Win32::UI::Shell::ShellExecuteW;
 use windows::Win32::UI::WindowsAndMessaging::SW_HIDE;
 use winreg::enums::HKEY_LOCAL_MACHINE;
 use winreg::RegKey;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Plan { Ultimate, High, Balanced, Saver }
 
@@ -53,6 +53,10 @@ fn find(plan: Plan) -> Option<GUID> {
     listed().into_iter().find(|id| plan_of(id) == Some(plan))
 }
 
+pub fn exists(id: &GUID) -> bool {
+    listed().contains(id)
+}
+
 pub fn active() -> Option<GUID> {
     let mut found: *mut GUID = std::ptr::null_mut();
     unsafe {
@@ -79,6 +83,37 @@ pub fn use_first(wanted: &[Plan]) -> bool {
     active_plan() == Some(plan) || use_id(&id)
 }
 
+/// The one that came with Windows, on some editions, could not be brought back, so only copies may go.
+fn is_copy_of_ultimate(id: &GUID, name: &str) -> bool {
+    *id != KNOWN[0].1 && recognize(id, name) == Some(Plan::Ultimate)
+}
+
+fn ultimate_copies() -> Vec<GUID> {
+    listed().into_iter().filter(|id| is_copy_of_ultimate(id, &name_of(id))).collect()
+}
+
+pub fn can_remove_ultimate() -> bool {
+    !ultimate_copies().is_empty()
+}
+
+/// Windows does not delete the plan in use, so the balanced one takes its place first.
+pub fn remove_ultimate() -> bool {
+    let copies = ultimate_copies();
+    if active().is_some_and(|id| copies.contains(&id)) && !use_first(&[Plan::Balanced]) {
+        return false;
+    }
+    !copies.is_empty() && copies.iter().all(|id| match unsafe { PowerDeleteScheme(None, id) } {
+        ERROR_SUCCESS => true,
+        ERROR_ACCESS_DENIED => ask_administrator(&format!("-delete {id:?}")),
+        _ => false,
+    })
+}
+
+/// Windows asks the user. True means it started, and the result shows up a moment later.
+fn ask_administrator(order: &str) -> bool {
+    unsafe { ShellExecuteW(None, w!("runas"), w!("powercfg.exe"), &HSTRING::from(order), None, SW_HIDE).0 as isize > 32 }
+}
+
 /// Makes a copy of the hidden plan, as `powercfg -duplicatescheme` does. When only an administrator may, Windows asks the user.
 pub fn unlock_ultimate() -> bool {
     if find(Plan::Ultimate).is_some() {
@@ -92,11 +127,7 @@ pub fn unlock_ultimate() -> bool {
                 LocalFree(Some(HLOCAL(copy as _)));
                 true
             }
-            ERROR_ACCESS_DENIED => {
-                let order = HSTRING::from(format!("-duplicatescheme {original:?}"));
-                // Above 32 means it started; the plan shows up a moment later.
-                ShellExecuteW(None, w!("runas"), w!("powercfg.exe"), &order, None, SW_HIDE).0 as isize > 32
-            }
+            ERROR_ACCESS_DENIED => ask_administrator(&format!("-duplicatescheme {original:?}")),
             _ => false,
         }
     }
@@ -116,6 +147,14 @@ mod tests {
     }
 
     #[test]
+    fn only_copies_of_the_strongest_plan_can_be_taken_away() {
+        let (copy, name) = (GUID::from_u128(1), "powrprof.dll,-19,Ultimate Performance");
+        assert!(is_copy_of_ultimate(&copy, name));
+        assert!(!is_copy_of_ultimate(&KNOWN[0].1, name));
+        assert!(!is_copy_of_ultimate(&KNOWN[1].1, "powrprof.dll,-13,High performance") && !is_copy_of_ultimate(&copy, "Mine"));
+    }
+
+    #[test]
     fn this_computer_has_a_plan_in_use() {
         assert!(active().is_some_and(|id| listed().contains(&id)));
     }
@@ -132,7 +171,6 @@ mod tests {
     #[test]
     #[ignore]
     fn a_hidden_plan_can_be_copied_without_an_administrator() {
-        use windows::Win32::System::Power::PowerDeleteScheme;
         let before = (listed(), active());
         let mut copy: *mut GUID = std::ptr::null_mut();
         let made = unsafe { PowerDuplicateScheme(None, &KNOWN[0].1, &mut copy) };

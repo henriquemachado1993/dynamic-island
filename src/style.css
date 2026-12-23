@@ -199,6 +199,7 @@ button.row:hover,.row.file:hover{background:#ffffff26}.row .g{overflow:hidden;te
 .mixer [data-in=mixvivid]::-webkit-slider-runnable-track{background:linear-gradient(90deg,hsl(var(--hue) 0% 60%),hsl(var(--hue) 100% 60%))}
 .mixer [data-in=mixlight]::-webkit-slider-runnable-track{background:linear-gradient(90deg,#000,hsl(var(--hue) var(--vivid) 50%),#fff)}
 .mixer input[type=range]::-webkit-slider-thumb{box-shadow:0 0 0 2px #000}
+.row.plan>button{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:34px;text-align:left;color:#ffffffc4}.row.plan>button:hover,.row.plan>button[aria-pressed=true]{color:#fff}.row.plan svg.i{width:18px;height:18px}.row.plan>.g svg.i{color:var(--acc)}
 .tog{width:44px;height:24px;border-radius:12px;background:#ffffff33;position:relative;flex:none}.tog::after{content:"";position:absolute;left:4px;top:4px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
 .tog[aria-checked=true]{background:var(--acc)}.tog[aria-checked=true]::after{left:24px;background:var(--knob,#fff)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.eq i{transform:scaleY(.5)!important}}

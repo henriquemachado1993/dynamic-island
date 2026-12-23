@@ -721,6 +721,7 @@ LANGUAGES.pt = {
   'power.unlock': 'Liberar',
   'power.unlock_hint': 'O Windows traz este plano escondido. Gasta mais energia.',
   'power.unlock_failed': 'O Windows não deixou liberar neste computador.',
+  'power.plan': 'Plano de energia',
   'power.tip': 'Dá para liberar mais desempenho',
   'power.tip_hint': 'O plano Desempenho Máximo está escondido',
   'power.away_after': 'Economizar após',
