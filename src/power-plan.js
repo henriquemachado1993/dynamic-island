@@ -1,7 +1,7 @@
 /* The power plan: picked by hand, or following what the user is doing. That one is off until turned on: it changes a
    setting of the whole computer. */
 
-/* { plan, available } from power/mod.rs, once it is asked for */
+/* { plan, available, removable } from power/mod.rs, once it is asked for */
 let power = null, unlocking = '';
 const AWAY_CHOICES = [['0', 'power.never'], ['5', '5 min'], ['10', '10 min'], ['30', '30 min']];
 const PLAN_NAMES = { ultimate: 'power.ultimate', high: 'power.high', balanced: 'power.balanced', saver: 'power.saver' };
@@ -18,6 +18,16 @@ async function unlockUltimate() {
   unlocking = await invoke('unlock_ultimate') ? '' : 'failed';
   draw();
 }
+/* ---------- taking it away ---------- */
+let removing = '';
+async function removeUltimate() {
+  if (removing === 'busy') return;
+  // Who takes it away does not want it suggested.
+  cfg.powertip = true; store('cfg', cfg);
+  removing = 'busy'; draw();
+  removing = await invoke('remove_ultimate') ? '' : 'failed';
+  draw();
+}
 
 /* offered once, after the first game played without it */
 Object.assign(RANK, { powertip: 1 });
@@ -29,8 +39,10 @@ function suggestUltimate() {
 }
 
 /* ---------- in the settings ---------- */
-const planChoice = plan => { const on = power.plan === plan; return `<div class="row plan"><button class="g" data-do="useplan:${plan}" aria-pressed="${on}">${planName(plan)}${on ? I('ok') : ''}</button></div>` };
-const planChoices = () => !power ? '' : `<div class="group-title">${tr('power.plan')}</div><div class="card">${power.available.map(planChoice).join('')}</div>` + unlockRow();
+const removeButton = plan => plan === 'ultimate' && power.removable && !removing ? bt('askremoveplan', 'trash', tr('power.remove'), 'n sm') : '';
+const planChoice = plan => { const on = power.plan === plan; return `<div class="row plan"><button class="g" data-do="useplan:${plan}" aria-pressed="${on}">${planName(plan)}${on ? I('ok') : ''}</button>${removeButton(plan)}</div>` };
+const removeQuestion = () => !['ask', 'busy', 'failed'].includes(removing) || !power.removable ? '' : `<div class="row"><span class="g wrap">${tr(removing === 'failed' ? 'power.remove_failed' : 'power.remove_ask')}<small class="wrap">${tr('power.remove_hint')}</small></span>${removing === 'busy' ? '' : `<button class="p fix" data-do="keepplan">${tr('check.cancel')}</button><button class="p a fix" data-do="removeplan">${tr('power.remove')}</button>`}</div>`;
+const planChoices = () => !power ? '' : `<div class="group-title">${tr('power.plan')}</div><div class="card">${power.available.map(planChoice).join('')}</div>` + removeQuestion() + unlockRow();
 const planLine = (text, plan) => `<div class="row"><span class="g">${tr(text)}</span><small${power?.plan === plan ? ' class="in-use"' : ''}>${planName(plan)}</small></div>`;
 const unlockRow = () => hasPlan('ultimate') ? '' : `<div class="row"><span class="g wrap">${tr('power.ultimate')}<small class="wrap">${tr(unlocking === 'failed' ? 'power.unlock_failed' : 'power.unlock_hint')}</small></span><button class="p fix" data-do="unlockultimate"${unlocking === 'busy' ? ' disabled' : ''}>${tr('power.unlock')}</button></div>`;
 /* a computer may have none of the strong ones, and then there is nothing to change to */
@@ -41,8 +53,9 @@ const powerRows = () => planChoices() + toggle(tr('power.title'), cfg.power, 'po
 const openPage = A.sub;
 Object.assign(A, {
   // Another program may have changed the plan since the last time.
-  sub(page) { openPage(page); if (page === 'games') invoke('power_plans') },
+  sub(page) { openPage(page); removing = ''; if (page === 'games') invoke('power_plans') },
   useplan(plan) { invoke('use_plan', { plan }) },
+  askremoveplan() { removing = 'ask' }, keepplan() { removing = '' }, removeplan() { removeUltimate() },
   powerswitch() { cfg.power = !cfg.power; store('cfg', cfg); switchPower() },
   unlockultimate() { unlockUltimate(); if (S.note?.k === 'powertip') next() }
 });

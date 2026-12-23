@@ -62,3 +62,24 @@ test('a plan is picked by hand, with the automatic one on or off', () => {
     assert.deepEqual(asked, [['power_plans', {}], ['use_plan', { plan: 'high' }]]);
   }
 });
+
+test('the strongest plan is taken away only after asking, and is not suggested again', async () => {
+  const { A, heard, asked, powerRows, suggestUltimate, flashed } = load();
+  heard.power({ ...plans('ultimate', 'high', 'balanced'), removable: true });
+  assert.doesNotMatch(powerRows(), /"removeplan"/);
+  A.askremoveplan();
+  assert.match(powerRows(), /data-do="removeplan"/);
+  assert.deepEqual(asked, []);
+  A.keepplan();
+  assert.doesNotMatch(powerRows(), /"removeplan"/);
+  A.askremoveplan(); A.removeplan();
+  assert.deepEqual(asked, [['remove_ultimate', {}]]);
+  heard.power(plans('high', 'balanced')); suggestUltimate();
+  assert.deepEqual(flashed, []);
+});
+
+test('the one that came with Windows cannot be taken away', () => {
+  const { heard, powerRows } = load();
+  heard.power({ ...plans('ultimate', 'balanced'), removable: false });
+  assert.doesNotMatch(powerRows(), /askremoveplan/);
+});
