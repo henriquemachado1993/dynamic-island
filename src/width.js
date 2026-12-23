@@ -14,4 +14,4 @@ const CARD_WIDTH = 640;
 const panelWidth = () => Math.min(1160, Math.floor((Math.min(screen.availWidth, innerWidth) - 60) / cfg.size));
 const panelHeight = () => Math.max(260, Math.min(520, Math.floor(Math.min(screen.availHeight, innerHeight) / cfg.size) - 250));
 const tabWidth = () => TAB_WIDTHS[S.tab]?.() ?? 460;
-const askWidth = ({ detail }) => detail.length > 60 || detail.includes('\n') ? 680 : 480;
+const askWidth = ({ detail }) => detail.length > 60 || detail.includes('\n') ? 680 : 560;

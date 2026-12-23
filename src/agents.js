@@ -5,13 +5,6 @@ Object.assign(P, {
   hand: '<path d="M8 12V6a1.500 1.500 0 0 1 3 0v5M11 11V4.500a1.500 1.500 0 0 1 3 0V11M14 11V6a1.500 1.500 0 0 1 3 0v8a6 6 0 0 1-6 6c-3 0-4.500-1.500-6-4.500l-1.200-2.700a1.500 1.500 0 0 1 2.700-1.300L8 14"/>'
 });
 const SILENT_AGENT_MS = 600000;
-/* followed by reading their files; Claude Code is followed while its hooks are connected */
-const FILE_AGENTS = ['codex', 'copilot'];
-const followedAgents = () => agentsOn() ? [...(S.hooksOn ? ['claude'] : []), ...cfg.agents] : [];
-const followAgents = () => {
-  for (const session of agentSessions.values()) if (!followedAgents().includes(session.agent)) agentSessions.delete(session.id);
-  invoke('follow_agents', { agents: followedAgents() });
-};
 
 /* Not in use, Claude Code's hooks stay where they are and its questions go straight to the terminal. */
 function switchAgents() {
@@ -23,7 +16,7 @@ function switchAgents() {
 }
 
 /* ---------- following ---------- */
-const finishedNotice = session => flash('agentdone', 8000, { agent: session.agent, project: session.project, title: session.title });
+const finishedNotice = session => flash('agentdone', 8000, { agent: session.agent, session: session.id, project: session.project });
 listen('agent_log', news => {
   const finished = takeNews(news), session = sessionOf(news.session, news.agent);
   // Claude Code tells its own end through the hook, at once.
@@ -31,14 +24,16 @@ listen('agent_log', news => {
   draw();
 });
 const AGENT_EVENTS = {
-  UserPromptSubmit(session) { session.working = true },
+  UserPromptSubmit(session) { session.working = true; session.since = Date.now() },
   PermissionRequest(session, event) {
     if (!event.ask) return flash('attention', 12000, event);
     if (!allowed('ask')) return answerAgent(event.ask, 'terminal');
     session.asks.push(event);
+    // Opened next, it has to show the question and not the page left there before.
+    if (!S.exp) S.agentPage = null;
     flash('ask', 120000, event);
   },
-  Stop(session) { session.working = false; finishSteps(session); finishedNotice(session) },
+  Stop(session) { session.working = false; session.since = Date.now(); finishSteps(session); finishedNotice(session) },
   SessionEnd(session) { agentSessions.delete(session.id) }
 };
 listen('agent', event => {
@@ -61,43 +56,31 @@ const busyAgents = () => [...agentSessions.values()].filter(s => s.asks.length |
 const frontAgent = () => busyAgents().sort((a, b) => b.asks.length - a.asks.length || b.seenAt - a.seenAt)[0];
 function doingNow(session) {
   const step = session.log.findLast(entry => entry.kind === 'step');
-  return step ? stepTitle(step) : tr('agent.thinking');
+  return step ? stepTitle(step, step.state === 'run' ? 'doing' : 'did') : tr('agent.thinking');
 }
 
 /* ---------- permission request ---------- */
-const askButtons = ask => `<div class="r asks"><button class="p" data-do="ask:${ask.ask},terminal">${tr('agent.in_terminal')}</button><button class="p" data-do="ask:${ask.ask},deny">${tr('agent.deny')}</button>${ask.too_long ? '' : `${ask.can_always ? `<button class="p" data-do="ask:${ask.ask},always">${tr('agent.always')}</button>` : ''}<button class="p a" data-do="ask:${ask.ask},allow">${tr('agent.allow')}</button>`}</div>`;
-const askCard = ask => `<div class="r"><span class="hand">${I('hand')}</span><div class="g"><b>${tr('agent.allow_tool', { tool: esc(ask.tool.split('__').pop()) })}</b><small>${esc(ask.project)}</small></div></div>
+const askTitle = ask => { const kind = stepKind(ask), agent = BRAND_NAMES.claude; return kind === 'other' ? tr('ask.other', { agent, tool: esc(ask.tool.split('__').pop()) }) : tr('ask.' + kind, { agent }) };
+/* the two usual answers first and always in the same order; the others are smaller, away from them */
+const answerButton = (ask, verdict, name, look = 'p') => `<button class="${look}" data-do="ask:${ask.ask},${verdict}"${verdict === 'always' ? ` title="${tr('agent.always_hint')}"` : ''}>${tr(name)}</button>`;
+const askButtons = ask => `<div class="r answers">${ask.too_long ? '' : answerButton(ask, 'allow', 'agent.allow', 'p a')}${answerButton(ask, 'deny', 'agent.deny')}<span class="g"></span>${ask.can_always && !ask.too_long ? answerButton(ask, 'always', 'agent.always', 'quiet-act') : ''}${answerButton(ask, 'terminal', 'agent.in_terminal', 'quiet-act')}</div>`;
+const askCard = ask => `<div class="r"><span class="hand">${I('hand')}</span><div class="g"><b>${askTitle(ask)}</b><small>${tr('ask.folder', { folder: esc(ask.project) })}</small></div></div>
   <pre class="cmd">${esc(ask.detail)}${ask.too_long ? '\n...' : ''}</pre>${ask.too_long ? `<div class="hint">${tr('agent.too_long')}</div>` : ''}${askButtons(ask)}`;
 V.ask = () => `<div class="x note" style="--w:${askWidth(S.note.data)}px">${askCard(S.note.data)}</div>`;
 N.ask = ask => [I('hand'), tr('agent.asks'), esc(ask.tool), `<button class="p" style="flex:none" data-do="agents">${tr('common.view')}</button>`];
 N.attention = event => [I('hand'), tr('agent.waits'), esc(event.project), '', 380];
-N.agentdone = done => [brandLogo(done.agent, 'inline'), tr('agent.finished', { agent: BRAND_NAMES[done.agent] }), esc([done.project, done.title].filter(Boolean).join(': ')), `<button class="p" style="flex:none" data-do="agents">${tr('common.view')}</button>`, 440];
+/* read while drawing: the answer may arrive after the news that it ended */
+N.agentdone = ({ agent, session: id, project }) => {
+  const session = agentSessions.get(id), finished = tr('agent.finished', { agent: BRAND_NAMES[agent] }), answer = session ? answerOf(session) : '';
+  return [brandLogo(agent, 'inline'), answer ? `${finished}: ${esc(agentName(session))}` : finished, answer ? `<span class="two-lines">${esc(answer)}</span>` : esc(session ? agentName(session) : project), `<button class="p" style="flex:none" data-do="agents">${tr('common.view')}</button>`, 480];
+};
 
 /* ---------- activity and tab ---------- */
 V['c-agent'] = () => {
   const session = frontAgent(), asking = session.asks.length;
   return C(`<span class="${asking ? 'hand' : 'spin'}">${asking ? I('hand') : brandLogo(session.agent, 'inline')}</span><span class="step">${esc(asking ? tr('agent.asks_short') : doingNow(session))}</span>`);
 };
-summary.agent = () => { const session = frontAgent(); return [`<span class="${session.asks.length ? 'hand' : 'spin'}">${session.asks.length ? I('hand') : brandLogo(session.agent, 'inline')}</span>`, esc(session.title || session.project), ''] };
-const cardOrUsage = () => `${cardHead()}${agentView() === 'usage' ? usageCard() : agentCard()}`;
-V['x-agent'] = () => shownAgent() || agentView() === 'usage' ? `<div class="x agents-card" style="--w:${CARD_WIDTH}px">${cardOrUsage()}</div>` : V['x-hub']();
-V['x-agentfull'] = () => shownAgent() ? `<div class="x" style="--w:${panelWidth()}px">${agentPanel(bt('agentcard', 'collapse', tr('agent.collapse'), 'n') + hub())}</div>` : V['x-hub']();
-
-const followRow = () => `<div class="row"><span class="g wrap">${tr('agent.follow')}<small class="wrap">${tr('agent.follow_hint')}</small></span>
-  <div class="chips follow"><button data-do="hooks:${S.hooksOn ? 'off' : 'on'}" aria-pressed="${!!S.hooksOn}">${brandLogo('claude')}</button>${FILE_AGENTS.map(agent => `<button data-do="follow:${agent}" aria-pressed="${cfg.agents.includes(agent)}">${brandLogo(agent)}</button>`).join('')}</div></div>${S.hooksOn ? '' : connectCard()}`;
-const connectCard = () => `<div class="hint">${tr('agent.connect_hint')}</div>
-  ${S.hooksError ? `<div class="hint">${tr('agent.connect_failed', { reason: esc(S.hooksError) })}</div>` : ''}<button class="p a flat" data-do="hooks:on">${tr('agent.connect')}</button>`;
-const claudeLimitRows = H.claude;
-H.claude = cardOrUsage;
+summary.agent = () => { const session = frontAgent(); return [`<span class="${session.asks.length ? 'hand' : 'spin'}">${session.asks.length ? I('hand') : brandLogo(session.agent, 'inline')}</span>`, esc(agentName(session)), ''] };
 Object.assign(A, {
-  ask(choice) { const [id, verdict] = choice.split(','); answerAgent(+id, verdict) },
-  agentview(view) { S.agentView = view; if (view === 'usage') { askUsage(); readPlanLimits() } },
-  agents() { S.exp = 'agent'; S.agentView = null; S.agentId = S.note?.data.session ?? null; if (S.note?.k === 'agentdone') next() },
-  usage() { A.tab('claude'); A.agentview('usage') },
-  follow(agent) { cfg.agents = cfg.agents.includes(agent) ? cfg.agents.filter(other => other !== agent) : [...cfg.agents, agent]; store('cfg', cfg); followAgents(); readPlanLimits() },
-  async hooks(to) {
-    S.hooksError = '';
-    try { S.hooksOn = await T_.core.invoke('agent_hooks', { set: to === 'on' }) } catch (error) { S.hooksError = String(error) }
-    followAgents(); draw();
-  }
+  ask(choice) { const [id, verdict] = choice.split(','); answerAgent(+id, verdict) }
 });

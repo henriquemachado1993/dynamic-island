@@ -25,7 +25,7 @@ The first time it opens, it asks how you will use it. **Everyday** leaves out ev
 - **Clipboard history:** up to 50 entries, images included, with search and pinning.
 - **Shelf:** up to 20 files, with thumbnails, selection, zip, the Windows share panel and drag out to other apps.
 - **System:** short pages (summary, internet, devices and ports), opening with what needs attention. They show CPU, memory, graphics card (use, memory and temperature), every drive with its free space, network traffic, connected devices and, if you want, the answer time and a speed test of your internet. Who writes code also sees the ports in use by their own programs, such as `localhost:3000`, to open or end them.
-- **AI agents:** follow Claude Code, Codex and Copilot CLI at a glance: the last steps, the plan, the changed files, the branch with its commits not sent yet, its pull request when GitHub is on, and what is left of each plan's limit. Know when they end and answer Claude Code's permission requests. One click opens the whole conversation, with its formatting, the output of each step and the differences in each file.
+- **AI agents:** follow Claude Code, Codex and Copilot CLI at a glance: how each conversation is going and for how long, the step under way, the plan, the changed files, the branch with its commits not sent yet, its pull request when GitHub is on, and what is left of each limit of their plans. Know when they end, with the start of what they answered, and answer Claude Code's permission requests. One click opens the whole conversation, with its formatting, the output of each step and the differences in each file.
 - **GitHub:** your open pull requests with their checks, the ones waiting for your review and your unread notifications. Get a notice when someone asks for your review, mentions you or when CI fails, and run failed GitHub Actions again. Checks in progress show on the closed island.
 - **Games and full screen:** what arrives while an app covers the screen is kept and told together afterwards, with how long you played. A reminder to take a break is optional. Nothing is read from the games. The Windows power plan can follow you: Ultimate Performance (or High performance) while playing, Power saver when nobody uses the computer, and Balanced otherwise. It is off until you turn it on, and Ultimate Performance can be unlocked there when Windows hides it.
 - **Settings:** five short categories (appearance, notices, tabs, games and power, general). They hold pill or notch, six positions, monitor, size, smoothness of the continuous animations (30 Hz by default, up to the monitor's own rate), accent colour, keyboard shortcut, which notices appear, quiet hours, start with Windows and which tabs appear, in which order. A hidden tab also stops looking for news and showing notices.
@@ -123,11 +123,20 @@ It then appears in the settings. `npm test` reports any missing text or blank.
 
 ## Following agents
 
-![Claude Code at work: its last steps and a permission request with the buttons to answer it](docs/images/agents.png)
+![A notice that Copilot finished, with the start of its answer, above a permission request from Claude Code and the other conversations](docs/images/agents.png)
 
-In the agents tab, choose which agents to follow. The island reads the files where they keep their conversations, on this computer: `~/.claude/projects`, `~/.codex/sessions` and `~/.copilot/session-state`. It never changes them. These formats are not documented, so an update of an agent may hide part of a conversation.
+In the agents tab, open **Agents** and choose which ones to follow. The island reads the files where they keep their conversations, on this computer: `~/.claude/projects`, `~/.codex/sessions` and `~/.copilot/session-state`. It never changes them. These formats are not documented, so an update of an agent may hide part of a conversation.
 
-To also answer permissions, connect to Claude Code. This adds the island to the hooks in `~/.claude/settings.json`, next to the ones you already have, and keeps a copy of the original as `settings.json.before-ilha`. Touch its logo in the tab to take them out again.
+To also answer permissions, connect to Claude Code. This adds the island to the hooks in `~/.claude/settings.json`, next to the ones you already have, and keeps a copy of the original as `settings.json.before-ilha`. Turn it off in the same place to take them out again.
+
+What each one lets the island show:
+
+| | Claude Code | Codex | Copilot CLI |
+|---|---|---|---|
+| Steps | As they start | When they finish | As they start |
+| Plan | Yes | Yes | No |
+| Limits | Yes | Yes | Yes |
+| Answer permissions | Yes | In its terminal | In its terminal |
 
 - A permission request waits up to 2 minutes for an answer in the island, then goes back to the terminal. It also goes there when the island is closed, hidden by a full screen app or has that notice turned off.
 - Requests too long to show in full can only be approved in the terminal.

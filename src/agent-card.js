@@ -1,34 +1,60 @@
-/* The agents at a glance: what is being done, and the answer it needs. The whole conversation is one click away. */
+/* The agents at a glance: the conversation in front, as it is now, and the others in a list. The whole conversation is
+   one click away. */
 
-const CARD_STEPS = 5;
+const STEPS_BEFORE = 2;
 Object.assign(P, {
-  checks: '<path d="M4 7l1.500 1.500L8 6M4 13l1.500 1.500L8 12M4 19l1.500 1.500L8 18M11.500 7.500H20M11.500 13.500H20M11.500 19.500H20"/>',
   expand: '<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>', collapse: '<path d="M20 10h-6V4M4 14h6v6M14 10l6-6M10 14l-6 6"/>'
 });
-const CARD_VIEWS = { progress: ['checks', 'agent.progress'], usage: ['gauge', 'agent.limits'] };
-const agentView = () => S.agentView ?? 'progress';
-const viewButton = view => { const [symbol, name] = CARD_VIEWS[view]; return `<button class="b view-pick" data-do="agentview:${view}" aria-pressed="${agentView() === view}" aria-label="${tr(name)}" title="${tr(name)}">${I(symbol)}${view === 'progress' && agentView() !== view && [...agentSessions.values()].some(session => session.asks.length) ? '<i class="alert-dot"></i>' : ''}</button>` };
-const cardHead = () => {
-  const [symbol, name] = CARD_VIEWS[agentView()];
-  return `<div class="card-head">${I(symbol)}<span class="g">${tr(name)}</span>${viewButton('progress')}${viewButton('usage')}${agentView() === 'progress' && shownAgent() ? bt('agentfull', 'expand', tr('agent.expand'), 'view-pick') : ''}${S.exp === 'agent' ? hub() : ''}</div>`;
+
+const whereLine = session => `<span class="where"><span>${esc([BRAND_NAMES[session.agent], session.project].filter(Boolean).join(' · '))}</span>${branchLine(session)}</span>`;
+const agentHead = (session, corner) => `<div class="r agent-head"><span class="${session.working && !session.asks.length ? 'spin' : ''}">${brandLogo(session.agent)}</span><div class="g"><b>${esc(agentName(session))}</b>${whereLine(session)}</div>${moodBadge(session)}${corner}</div>`;
+
+/* ---------- what it did and does ---------- */
+const STEP_MARKS = { ok: 'ok', fail: 'x', run: 'play' };
+const stepLine = step => `<div class="stepline ${step.state}">${I(STEP_MARKS[step.state])}<span>${esc(stepTitle(step, step.state === 'run' ? 'doing' : 'did'))}</span></div>`;
+function stepLines(session) {
+  const steps = session.log.filter(({ kind }) => kind === 'step'), running = steps.findLast(({ state }) => state === 'run');
+  const before = steps.filter(step => step !== running).slice(-STEPS_BEFORE).map(stepLine).join('');
+  if (!session.working) return before || `<div class="stepline">${tr('agent.nothing_yet')}</div>`;
+  return before + (running ? stepLine(running) : `<div class="stepline run">${I('play')}<span>${tr('agent.thinking')}</span></div>`);
+}
+function planTile({ plan }) {
+  if (!plan.length) return '';
+  const done = plan.filter(({ status }) => status === 'completed').length, current = plan.find(({ status }) => status === 'in_progress');
+  return `<div class="glance"><div class="r"><b class="g">${tr('agent.plan')}</b><small>${tr('settings.some_notices', { n: done, total: plan.length })}</small></div><div class="track"><i style="width:${done / plan.length * 100}%"></i></div>${current ? `<small>${esc(current.content)}</small>` : ''}</div>`;
+}
+const totalChange = files => files.reduce((sum, file) => ({ added: sum.added + file.added, removed: sum.removed + file.removed }), { added: 0, removed: 0 });
+function resultTiles(session) {
+  const files = changedFiles(session);
+  return (files.length ? `<button class="glance r" data-do="agentfull"><b class="g">${tr('agent.files', { n: files.length })}</b>${changeCount(totalChange(files))}</button>` : '') + pullGlance(session);
+}
+
+/* ---------- the three moments ---------- */
+const beside = (steps, side) => `<div class="card-body${side ? ' two' : ''}"><div class="card-steps">${steps}</div>${side ? `<div class="card-side">${side}</div>` : ''}</div>`;
+const tilesRow = tiles => tiles && `<div class="results">${tiles}</div>`;
+const MOMENTS = {
+  asking: session => `<div class="asking">${askCard(session.asks[0])}</div>`,
+  working(session) {
+    const plan = planTile(session), tiles = resultTiles(session);
+    return plan ? beside(stepLines(session), plan) + tilesRow(tiles) : beside(stepLines(session), tiles);
+  },
+  ready(session) {
+    const answer = answerOf(session), tiles = resultTiles(session);
+    return answer ? `<div class="answer"><p>${esc(answer)}</p></div>${tilesRow(tiles)}` : beside(stepLines(session), tiles);
+  }
 };
 
-function cardStep(step, asking) {
-  const waits = asking && step.state === 'run', symbol = waits ? 'hand' : { ok: 'ok', fail: 'x', run: 'play' }[step.state];
-  return `<div class="stepline ${step.state}">${I(symbol)}<span>${esc(stepTitle(step))}</span></div>`;
+/* ---------- the others ---------- */
+const MOOD_ORDER = ['asking', 'working', 'ready'];
+const byNeed = (a, b) => MOOD_ORDER.indexOf(agentMood(a)) - MOOD_ORDER.indexOf(agentMood(b)) || b.seenAt - a.seenAt;
+const otherRow = session => `<button class="row other" data-do="agentpick:${esc(session.id)}">${brandLogo(session.agent, 'inline')}<span class="g">${esc(agentName(session))}${agentName(session) === session.project ? '' : `<small>${esc(session.project)}</small>`}</span>${moodBadge(session)}</button>`;
+function otherSessions(shown) {
+  const others = [...agentSessions.values()].filter(session => session !== shown).sort(byNeed);
+  return others.length ? `<div class="group-title">${tr('agent.others')}</div><div class="card">${others.map(otherRow).join('')}</div>` : '';
 }
-function cardSummary(session) {
-  const files = changedFiles(session), done = session.plan.filter(item => item.status === 'completed').length, current = session.plan.find(item => item.status === 'in_progress');
-  const plan = session.plan.length ? `<div class="glance"><div class="r"><b class="g">${tr('agent.plan')}</b><small>${tr('settings.some_notices', { n: done, total: session.plan.length })}</small></div><div class="track"><i style="width:${done / session.plan.length * 100}%"></i></div>${current ? `<small>${esc(current.content)}</small>` : ''}</div>` : '';
-  const total = files.reduce((sum, file) => ({ added: sum.added + file.added, removed: sum.removed + file.removed }), { added: 0, removed: 0 });
-  return plan + (files.length ? `<button class="glance r" data-do="agentfull"><b class="g">${tr('agent.files', { n: files.length })}</b>${changeCount(total)}</button>` : '') + pullGlance(session);
-}
-function agentCard() {
+function agentsNow() {
   const session = shownAgent();
-  if (!session) return `<div class="zone">${tr(followedAgents().length ? 'agent.connected' : 'agent.invitation')}</div>${followedAgents().length ? '' : followRow()}`;
-  const steps = session.log.filter(entry => entry.kind === 'step').slice(-CARD_STEPS), ask = session.asks[0];
-  const side = ask ? `<div class="asking">${askCard(ask)}</div>` : cardSummary(session);
-  return `${sessionTabs(session)}<div class="card-title"><span class="${session.working ? 'spin' : ''}">${brandLogo(session.agent)}</span><b>${BRAND_NAMES[session.agent]}</b><i class="alert-dot still"></i><span>${esc(session.title || session.project)}</span></div>${branchLine(session)}
-    <div class="card-body${side ? ' two' : ''}"><div class="card-steps">${steps.map((step, i) => cardStep(step, ask && i === steps.length - 1)).join('') || `<div class="stepline">${tr(session.working ? 'agent.thinking' : 'agent.nothing_yet')}</div>`}</div>${side ? `<div class="card-side">${side}</div>` : ''}</div>`;
+  if (!session) return `<div class="zone">${tr(followedAgents().length ? 'agent.connected' : 'agent.none_followed')}</div>`;
+  return `<div class="agent-now">${agentHead(session, bt('agentfull', 'expand', tr('agent.expand'), 'sm'))}${MOMENTS[agentMood(session)](session)}</div>${otherSessions(session)}`;
 }
 Object.assign(A, { agentfull() { S.exp = 'agentfull' }, agentcard() { S.exp = 'agent' } });

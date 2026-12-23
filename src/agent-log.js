@@ -3,7 +3,7 @@
 const LOG_KEPT = 240;
 const agentSessions = new Map();
 function sessionOf(id, agent) {
-  if (!agentSessions.has(id)) agentSessions.set(id, { id, agent, project: '', folder: '', title: '', log: [], plan: [], asks: [], turn: 0, working: false, seenAt: 0 });
+  if (!agentSessions.has(id)) agentSessions.set(id, { id, agent, project: '', folder: '', title: '', request: '', since: 0, log: [], plan: [], asks: [], turn: 0, working: false, seenAt: 0 });
   return agentSessions.get(id);
 }
 
@@ -20,10 +20,12 @@ function changedPlan(plan, change) {
   if (change.start) start(next[change.start - 1]);
   return next;
 }
+/* the first line of what was asked first, to call the conversation by; what the agent adds on its own starts with a tag */
+const requestName = text => { const line = text.trim().split('\n')[0].trim(); return line.startsWith('<') ? '' : line.slice(0, 120) };
 const finishSteps = session => session.log.forEach(entry => { if (entry.state === 'run') entry.state = 'ok' });
 
 const ENTRY_KINDS = {
-  user(session, { text }) { session.turn++; finishSteps(session); session.log.push({ kind: 'user', text }) },
+  user(session, { text }) { session.turn++; session.request ||= requestName(text); finishSteps(session); session.log.push({ kind: 'user', text }) },
   say(session, { text }) { session.log.push({ kind: 'say', text }) },
   step(session, { call, tool, title, detail }) { session.log.push({ kind: 'step', call, tool, title, detail, state: 'run', output: '', files: [], turn: session.turn }) },
   done(session, { call, ok, output, files }) {
@@ -38,10 +40,11 @@ const ENTRY_KINDS = {
 /* returns whether the agent finished just now */
 function takeNews({ agent, session: id, entries, first }) {
   const session = sessionOf(id, agent), wasWorking = session.working;
-  if (first) Object.assign(session, { log: [], plan: [], turn: 0 });
+  if (first) Object.assign(session, { log: [], plan: [], turn: 0, request: '' });
   for (const entry of entries) ENTRY_KINDS[entry.kind]?.(session, entry);
   session.log = session.log.slice(-LOG_KEPT);
   session.seenAt = Date.now();
+  if (first) session.since = 0; else if (wasWorking !== session.working || entries.some(({ kind }) => kind === 'user')) session.since = session.seenAt;
   return !first && wasWorking && !session.working;
 }
 

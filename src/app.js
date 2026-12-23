@@ -116,7 +116,7 @@ const N = {
   charge: () => [I('bolt', 1), sys.charging ? tr('battery.charging') : tr('battery.on_battery'), tr('battery.computer'), `<span class="pct">${T('bat')}</span>`],
   battery: d => [I('batt'), tr('battery.low'), d.step > 1 ? tr('battery.plug_now') : tr('battery.plug'), `<span class="pct" style="color:#ff5a4d">${T('bat')}</span>`],
   output: () => [I('out'), tr('sound.output'), esc(sys?.output ?? ''), '', 360],
-  limit: d => [I('gauge'), tr('usage.warning', d), esc(d.reset ? tr('usage.warning_reset', { limit: label(d.label), when: d.reset }) : label(d.label)), '', 400],
+  limit: d => [I('gauge'), tr('usage.warning', d), esc(d.reset ? tr('usage.warning_reset', { limit: label(d.label), when: claudeResetText(d.reset) }) : label(d.label)), '', 400],
   copied: d => [I('ok'), tr('clip.copied'), esc(d.text)],
   downloaded: ({ paths }) => paths.length > 1
     ? [I('ok'), tr('download.done_count', { n: paths.length }), esc(paths.map(base).join(', ')), `<button class="p" style="flex:none" data-do="see_done">${tr('common.view')}</button>`, 400]
@@ -148,16 +148,6 @@ const H = {
     ${use}
     ${list.map(k => { const [a, b, c] = summary[k](); return `<button class="row" data-do="show:${k}">${a}<span class="g">${b}</span>${c}</button>` }).join('')}
     ${paused ? `<button class="row" data-do="show:music">${cover(1)}<span class="g">${esc(sys.media.title)}</span>${tr('now.paused')}</button>` : ''}`}`;
-  },
-  claude: () => {
-    if (!usage) return `<div class="zone">${tr('usage.loading')}</div>`;
-    if (usage.error) return `<div class="zone">${{
-      no_cli: tr('usage.no_cli'),
-      login: tr('usage.login'),
-      failed: tr('usage.failed')
-    }[usage.error]}</div><button class="row" data-do="refresh"><span class="g">${tr('common.retry')}</span></button>`;
-    return usage.limits.map(l => `<div class="row limit"><div class="r"><span class="g">${esc(label(l.label))}</span><b>${l.percent}%</b></div><div class="track"><i style="width:${l.percent}%;background:${level(l.percent)}"></i></div>${l.reset ? `<small>${tr('usage.resets', { when: esc(l.reset) })}</small>` : ''}</div>`).join('')
-      + `<button class="p flat" data-do="refresh">${tr('usage.refresh')}</button>`;
   },
 };
 

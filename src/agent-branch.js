@@ -20,10 +20,17 @@ async function readBranch(folder, steps, branch) {
 const sameRepository = (a, b) => a.toLowerCase() === b.toLowerCase();
 const pullOf = branch => branch?.repository && githubOn() ? github?.mine.find(pull => pull.branch === branch.name && sameRepository(pull.repository, branch.repository)) : undefined;
 const unsentText = ({ unsent }) => unsent == null ? tr('branch.never_sent') : unsent ? tr('branch.unsent', { n: unsent }) : tr('branch.all_sent');
-const branchLine = session => { const branch = branchOf(session); return branch ? `<div class="branch-line">${I('branch')}<span>${esc(branch.name)}</span><small>${unsentText(branch)}</small></div>` : '' };
+const branchLine = session => { const branch = branchOf(session); return branch ? `${I('branch')}<span>${esc(branch.name)}</span><small>${unsentText(branch)}</small>` : '' };
 function pullGlance(session) {
   const pull = pullOf(branchOf(session));
   if (!pull) return '';
   const [symbol, look, text] = pullState(pull);
   return `<div class="glance r"><span class="${look}">${I(symbol)}</span><span class="g"><b>PR #${pull.number}</b><small class="${look}">${text}</small></span><button class="p fix" data-do="github:${esc(pull.url)}">${tr('github.open')}</button></div>`;
+}
+/* the same, as one line beside the whole conversation */
+function pullLine(session) {
+  const pull = pullOf(branchOf(session));
+  if (!pull) return '';
+  const [symbol, look, text] = pullState(pull);
+  return `<div class="side-title"><b>PR #${pull.number}</b></div><button class="changed-file" data-do="github:${esc(pull.url)}"><span class="${look} mark">${I(symbol)}</span><span>${text}</span></button>`;
 }

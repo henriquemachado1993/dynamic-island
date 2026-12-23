@@ -11,10 +11,11 @@ Object.assign(P, {
 });
 const oneLine = text => text.replace(/\s+/g, ' ').trim();
 const stepKind = step => STEP_KINDS[step.tool.toLowerCase()] ?? 'other';
-function stepTitle(step) {
+/* `tense`: 'tool' for what a step is, 'doing' and 'did' for how it goes */
+function stepTitle(step, tense = 'tool') {
   if (step.title) return step.title;
   const kind = stepKind(step), what = ['read', 'edit', 'create'].includes(kind) ? step.detail.split(', ').map(base).join(', ') : oneLine(step.detail);
-  return kind === 'other' ? `${step.tool} ${what}`.trim() : tr('tool.' + kind, { what });
+  return kind === 'other' ? `${step.tool} ${what}`.trim() : tr(tense + '.' + kind, { what });
 }
 const localPath = (session, path) => { const clean = path.replaceAll('/', '\\'), folder = session.folder.replaceAll('/', '\\') + '\\'; return clean.toLowerCase().startsWith(folder.toLowerCase()) ? clean.slice(folder.length) : clean };
 const changeCount = ({ added, removed }) => `<span class="count-lines">${added ? `<i class="plus">+${added}</i>` : ''}${removed ? `<i class="minus">−${removed}</i>` : ''}</span>`;
@@ -73,20 +74,18 @@ function planCard({ plan }) {
 }
 function filesCard(session, files) {
   if (!files.length) return '';
-  const total = { added: files.reduce((sum, file) => sum + file.added, 0), removed: files.reduce((sum, file) => sum + file.removed, 0) };
-  return `<div class="side-title"><b>${tr('agent.files', { n: files.length })}</b>${changeCount(total)}</div>${files.map((file, i) => `<button class="changed-file" data-do="agentfile:${i}" aria-pressed="${S.agentFile === file.path}" title="${esc(localPath(session, file.path))}">${I('file')}<span>${esc(base(file.path))}</span>${changeCount(file)}</button>`).join('')}`;
+  return `<div class="side-title"><b>${tr('agent.files', { n: files.length })}</b>${changeCount(totalChange(files))}</div>${files.map((file, i) => `<button class="changed-file" data-do="agentfile:${i}" aria-pressed="${S.agentFile === file.path}" title="${esc(localPath(session, file.path))}">${I('file')}<span>${esc(base(file.path))}</span>${changeCount(file)}</button>`).join('')}`;
 }
 
 /* ---------- the panel ---------- */
 const shownAgent = () => agentSessions.get(S.agentId) ?? frontAgent() ?? [...agentSessions.values()].sort((a, b) => b.seenAt - a.seenAt)[0];
-const agentState = session => tr(session.asks.length ? 'agent.state_asking' : session.working ? 'agent.state_working' : 'agent.state_ready');
-const sessionTabs = shown => agentSessions.size < 2 ? '' : `<div class="session-tabs">${[...agentSessions.values()].map(session => `<button data-do="agentpick:${esc(session.id)}" aria-pressed="${session === shown}">${brandLogo(session.agent, 'inline')}<span>${esc(session.title || session.project)}</span>${session.working ? '<i class="busy"></i>' : ''}</button>`).join('')}</div>`;
+const sessionTabs = shown => agentSessions.size < 2 ? '' : `<div class="session-tabs">${[...agentSessions.values()].map(session => `<button data-do="agentpick:${esc(session.id)}" aria-pressed="${session === shown}">${brandLogo(session.agent, 'inline')}<span>${esc(agentName(session))}</span>${session.asks.length ? `<i class="hand">${I('hand')}</i>` : session.working ? '<i class="busy"></i>' : ''}</button>`).join('')}</div>`;
 function agentPanel(corner = '') {
   const session = shownAgent();
   if (!session) return '';
   const files = changedFiles(session), file = files.find(({ path }) => path === S.agentFile);
-  const aside = planCard(session) + filesCard(session, files);
-  return `${sessionTabs(session)}<div class="r agent-head"><span class="${session.working ? 'spin' : ''}">${brandLogo(session.agent)}</span><div class="g"><b>${esc(session.title || session.project)}</b><small>${esc([BRAND_NAMES[session.agent], session.title && session.project].filter(Boolean).join(' · '))}</small></div><small>${agentState(session)}</small>${corner}</div>
+  const aside = planCard(session) + filesCard(session, files) + pullLine(session);
+  return `${sessionTabs(session)}${agentHead(session, corner)}
     <div class="agent-body${aside ? ' with-aside' : ''}" style="--tall:${panelHeight()}px"><div class="agent-main">${file ? openFile(session, file) : `<div class="talk">${conversation(session)}</div>`}${session.asks.map(ask => `<div class="asking">${askCard(ask)}</div>`).join('')}</div>${aside ? `<div class="aside">${aside}</div>` : ''}</div>`;
 }
 Object.assign(A, {

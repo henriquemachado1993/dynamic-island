@@ -47,22 +47,27 @@ svg.f{fill:currentColor}
 
 .hand{color:#ffb02e}.step{max-width:330px;overflow:hidden;text-overflow:ellipsis}
 .cmd{margin:10px 0;padding:10px 12px;max-height:130px;overflow:auto;border-radius:12px;background:#ffffff14;font:13px/1.45 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:#ffc9a8}
-.asks{gap:6px}.asks .p{padding:0 10px;font-size:14px}
+.asks-mark{display:inline-block;width:8px;height:8px;margin-left:7px;border-radius:50%;background:#ffb02e}
 .card.agent{padding:12px;gap:6px}.stepline{display:flex;align-items:center;gap:10px;font-size:14px;color:#ffffffc4}.stepline svg.i{width:15px;height:15px;color:#e0825f}.stepline span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stepline.run{color:#fff;font-weight:600}.stepline.fail svg.i{color:#ff5a4d}
 .seg.wide{width:432px;margin-inline:auto}.seg.wide button{flex:1}
 /* agents at a glance */
 .card-head{display:flex;align-items:center;gap:8px;color:#ffffffa8;font-size:14px;font-weight:600;padding-left:4px}.card-head>svg.i{width:17px;height:17px}
-.b.view-pick{width:34px;height:34px}.b.view-pick svg.i{width:17px;height:17px}.b.view-pick[aria-pressed=true]{background:#4ade8033;color:#4ade80}.view-pick{position:relative}
-.alert-dot{width:8px;height:8px;border-radius:50%;background:#ffb02e;flex:none}.view-pick .alert-dot{position:absolute;top:1px;right:1px}.alert-dot.still{width:6px;height:6px;background:#e0825f}
-.card-title{display:flex;align-items:center;gap:9px;padding:0 4px;font-size:15px}.card-title b{font-size:17px;font-weight:600;flex:none}.card-title>span:last-child{color:#e8956f;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.card-body{padding:0 4px;min-height:132px}.card-body.two{display:grid;grid-template-columns:minmax(0,1fr) 262px;gap:20px}
+.card-body{padding:0}.card-body.two{display:grid;grid-template-columns:minmax(0,1fr) 262px;gap:20px}
 .card-steps{display:flex;flex-direction:column;gap:7px}.card-steps .stepline{font-size:14px;line-height:20px}.card-steps .run svg.i{color:#e0825f}
 .card-side{display:flex;flex-direction:column;gap:8px}.glance{background:#ffffff14;border-radius:14px;padding:11px 13px;font-size:14px;text-align:left}.glance b{font-weight:600;font-size:14px}.glance small{color:#ffffffa8;font-size:13px;line-height:1.35;display:block}.glance .track{margin:8px 0;flex:none}button.glance:hover{background:#ffffff26}
-.card-side .asking{padding:11px}.card-side .cmd{max-height:84px;margin:8px 0;padding:8px 10px}.card-side .asks{display:grid;grid-template-columns:1fr 1fr}.card-side .asks .a{order:1}
-.agents-card{display:flex;flex-direction:column;gap:10px}
-.plan-rings{display:flex;justify-content:center;gap:28px;padding:6px 0 10px}.plan-ring{display:flex;flex-direction:column;align-items:center;width:130px;border-radius:16px;padding:8px 4px}.plan-ring:hover{background:#ffffff12}.plan-ring b{font-weight:600;font-size:15px;margin-top:8px}.plan-ring small{font-size:13px;color:#ffffffa8;text-align:center;line-height:1.35}.plan-ring .faint{color:#ffffff80;font-size:12px}.plan-ring .needs{color:#ffb02e}
-.ring-box{position:relative;width:76px;height:76px;display:grid;place-items:center}.ring-box svg{position:absolute;inset:0;transform:rotate(-90deg);fill:none}.ring-box circle{stroke:#ffffff24;stroke-width:5}.ring-box circle+circle{stroke-linecap:round;transition:stroke-dasharray .5s}.ring-box .brand{width:38px;height:38px}
-.alert-mark{position:absolute;top:-2px;right:-2px;width:22px;height:22px;border-radius:50%;background:#ffb02e;color:#1a0f00;font:700 14px/22px "Segoe UI",sans-serif;text-align:center;box-shadow:0 0 0 3px #000}
+.agent-pages{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:8px;background:var(--ground,#000);box-shadow:0 0 0 8px var(--ground,#000)}.agent-pages .seg{flex:1}.agent-pages .seg button{flex:1}
+.agent-now{display:flex;flex-direction:column;gap:8px;padding:0 4px}.agent-now>.agent-head{padding:2px 0 0}
+.where{display:flex;align-items:center;gap:6px;font-size:13px;color:#ffffffa8;white-space:nowrap}.where>span{flex:none;max-width:60%;overflow:hidden;text-overflow:ellipsis}.where svg.i{width:14px;height:14px;margin-left:6px}.where small{color:#ffffff80}.where small::before{content:"· "}
+.mood{display:flex;align-items:center;gap:7px;flex:none;padding:4px 11px;border-radius:14px;background:#ffffff14;font-size:13px;font-weight:600;white-space:nowrap;color:#ffffffd0}.mood svg.i{width:15px;height:15px}.mood.is-asking{background:#ffb02e26;color:#ffb02e}.mood.is-ready{background:#4ade8022;color:#4ade80}
+.card-steps .stepline{padding:0 12px}.card-steps .stepline.run{padding:7px 12px;border-radius:12px;background:#ffffff14}
+.results{display:flex;gap:8px}.results>*{flex:1;min-height:46px;padding-block:4px}
+.answer{padding:12px 14px;border-radius:14px;background:#ffffff14;font-size:14px;line-height:1.5}.answer p{margin:0;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.row.other{border-radius:0}.row.other small{display:inline;margin-left:8px}.row.other .mood{background:none;padding:0}.card:has(>.other){overflow:hidden}
+.answers{gap:8px}.answers .p,.asking .answers .p{flex:none;min-width:104px;min-height:38px;font-size:14px}.agent-main .answers{flex-wrap:wrap;row-gap:4px}.agent-main .answers>.g{flex:0 0 100%;height:0}
+.quiet-act{padding:6px 8px;border-radius:10px;font-size:13px;color:#ffffffa8;white-space:nowrap}.quiet-act:hover{color:#fff;background:#ffffff14}
+.limits-of{display:flex;align-items:center;gap:10px;padding:6px 12px 0}.limits-of b{font-size:14px!important}.card.limits .row{min-height:30px;padding-block:0}.limits .row>b{width:104px;flex:none;font-size:13px;text-align:right}.limits small{width:140px;text-align:right}.limit-name{width:186px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.two-lines{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal}.strip .two-lines{display:inline;white-space:nowrap}
+.changed-file .mark{display:flex}.changed-file .mark svg.i{color:inherit}.session-tabs .hand svg.i{width:14px;height:14px}
 /* an agent's conversation */
 .agent-head{padding:4px 6px 2px}.agent-head b{font-size:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}.agent-head small{color:#ffffffa8;font-size:13px}
 .agent-body{display:grid;gap:14px;height:var(--tall);margin-top:8px}.agent-body.with-aside{grid-template-columns:minmax(0,1fr) 300px}
@@ -220,7 +225,6 @@ button.row:hover,.row.file:hover{background:#ffffff26}.row .g{overflow:hidden;te
 /* quick answers, ports and the agent's branch */
 .answer-place:empty{display:none}.answer-place{margin-top:6px}.answer b{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:anywhere;user-select:text}
 .card .port{padding-block:7px}.port>b{width:48px;flex:none;font-size:15px}.port .g{line-height:1.35}.port small:empty{display:none}
-.branch-line{display:flex;align-items:center;gap:7px;padding:0 4px;margin:-3px 0 2px;font-size:13px}.branch-line svg.i{width:15px;height:15px;color:#ffffffa8}.branch-line span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.branch-line small{flex:none;font-size:13px}.branch-line small::before{content:"· "}
 .glance small.bad{color:#ff7a70}.glance small.warned,.glance small.moving{color:#ffb02e}.glance small.good{color:#4ade80}.glance .p.fix{padding:0 12px;min-height:30px}
 /* notes */
 .found{display:flex;flex-direction:column;gap:8px}.search-line .b{width:42px;height:42px}
