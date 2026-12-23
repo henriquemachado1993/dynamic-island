@@ -32,3 +32,10 @@ test('tables and quotes', () => {
 test('unfinished text, as it is while being written, does not get stuck', () => {
   for (const text of ['```js\nhalf', '- ', '|', '| a |\n|--', '**half', '>', '1.', '- a\n\n  ']) assert.equal(typeof markdown(text), 'string');
 });
+
+test('links never closed do not hold the island', () => {
+  const started = performance.now();
+  markdown('![a]('.repeat(2400));
+  assert.ok(performance.now() - started < 3000);
+  assert.match(markdown('[site](https://a.com "its title")'), /title="https:\/\/a\.com">site</);
+});

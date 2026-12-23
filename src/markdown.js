@@ -8,7 +8,8 @@ function inlineMarkdown(text) {
   const link = address => keep(`<span class="link" title="${address}">`);
   return esc(text.replaceAll(CODE_MARK, ''))
     .replace(/(`+)([^`]|[^`][\s\S]*?[^`])\1(?!`)/g, (_, ticks, code) => keep(`<code>${code.trim()}</code>`))
-    .replace(/!?\[([^\]]+)\]\(([^)\s]+)[^)]*\)/g, (_, name, address) => `${link(address)}${name}</span>`)
+    // Each part starts where the one before cannot go on: otherwise a link never closed takes minutes to give up on.
+    .replace(/!?\[([^\]]+)\]\(([^)\s]+)(?:\s[^)]*)?\)/g, (_, name, address) => `${link(address)}${name}</span>`)
     .replace(/(^|[\s(])(https?:\/\/[^\s<\u0001]*[^\s<\u0001.,;:!?)])/g, (_, before, address) => `${before}${link(address)}${keep(address)}</span>`)
     .replace(/\*\*(?=\S)([\s\S]*?\S)\*\*/g, '<strong>$1</strong>')
     .replace(/(^|[^\w*])\*(?=[^\s*])([^*]*[^\s*])\*(?![\w*])/g, '$1<em>$2</em>')
