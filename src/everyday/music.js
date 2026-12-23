@@ -2,7 +2,8 @@
 
 Object.assign(P, {
   mixer: '<path d="M6 4v8M6 16v4M12 4v3M12 11v9M18 4v10M18 18v2"/><circle cx="6" cy="14" r="2"/><circle cx="12" cy="9" r="2"/><circle cx="18" cy="16" r="2"/>',
-  lyrics: '<path d="M4 5h16v11h-8l-4 4v-4H4zM8 9h8M8 12h5"/>'
+  /* held by who sings, so it is not taken for the one that mutes the microphone */
+  lyrics: '<circle cx="15.500" cy="8.500" r="4.500"/><path d="M11.100 7.600 4.200 17.600l2.200 2.200 10-6.900M12.300 5.300l6.400 6.400"/>'
 });
 
 /* ---------- colour of the cover ---------- */
