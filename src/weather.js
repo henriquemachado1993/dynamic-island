@@ -45,7 +45,7 @@ async function loadWeather() {
     if (i >= 0 && data.current.weather_code < 51 && rainWarned !== day && allowed('rain')) {
       rainWarned = day; flash('rain', 9000, { p: h.precipitation_probability[i], at: h.time[i].slice(11) });
     }
-  } catch { weatherError = true }
+  } catch (reason) { console.error('weather', reason); weatherError = true }
   draw();
 }
 async function searchCity(name) {
@@ -53,7 +53,7 @@ async function searchCity(name) {
   try {
     const data = await getJson(`https://geocoding-api.open-meteo.com/v1/search?count=4&language=${languageInUse()}&format=json&name=${encodeURIComponent(name)}`);
     places = data.results ?? [];
-  } catch { places = 'error' }
+  } catch (reason) { console.error('city search', reason); places = 'error' }
   draw();
 }
 

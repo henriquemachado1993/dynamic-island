@@ -189,7 +189,7 @@ fn watch(app: AppHandle, wishes: Receiver<Wish>) {
 pub fn start(app: AppHandle) -> Hardware {
     let (tx, rx) = mpsc::channel();
     if !listen_to_windows(tx.clone()) {
-        eprintln!("Windows will not tell when devices change");
+        crate::problem_log::note("hardware", || "Windows will not tell when devices change".into());
     }
     std::thread::spawn(move || watch(app, rx));
     Hardware(Mutex::new(tx))

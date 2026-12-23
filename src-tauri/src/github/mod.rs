@@ -5,6 +5,7 @@ mod pulls;
 
 use crate::installed::find_program;
 use crate::polling;
+use crate::problem_log::{answer, note};
 use crate::quiet_run::{run_quietly, Said};
 use std::path::PathBuf;
 use std::process::Command;
@@ -60,7 +61,11 @@ fn read() -> Reading {
     }
     let query = format!("query={}", pulls::QUERY);
     let Some(said) = ask(&["api", "graphql", "-f", &query]) else { return fail("failed") };
-    let Some(pulls) = pulls::read_pulls(&said.out) else { return fail(problem(&said)) };
+    let Some(pulls) = pulls::read_pulls(&said.out) else { 
+        // The answer itself has titles of pull requests: only what went wrong is noted.
+        note("github", || answer(said.code, "", &said.err));
+        return fail(problem(&said));
+    };
     let inbox = ask(&["api", "notifications?per_page=30"]).filter(|said| said.code == Some(0)).and_then(|said| inbox::read_inbox(&said.out));
     Reading { pulls, inbox, error: None }
 }

@@ -23,7 +23,7 @@ Object.assign(A, {
   follow(agent) { cfg.agents = cfg.agents.includes(agent) ? cfg.agents.filter(other => other !== agent) : [...cfg.agents, agent]; store('cfg', cfg); followAgents(); readPlanLimits() },
   async hooks(to) {
     S.hooksError = ''; S.leavingClaude = false;
-    try { S.hooksOn = await T_.core.invoke('agent_hooks', { set: to === 'on' }) } catch (error) { S.hooksError = String(error) }
+    try { S.hooksOn = await T_.core.invoke('agent_hooks', { set: to === 'on' }) } catch (error) { console.error('agent hooks', error); S.hooksError = String(error) }
     followAgents(); draw();
   }
 });

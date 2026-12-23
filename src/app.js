@@ -29,7 +29,7 @@ const load = (k, d) => { try { return JSON.parse(localStorage[k]) ?? d } catch {
 const store = (k, v) => { localStorage[k] = JSON.stringify(v) };
 
 const isl = $('#isl'), dock = $('#dock'), bub = $('#bub');
-const cfg = { pos: 'top', side: 'center', gamemode: true, playbreak: '0', power: false, poweraway: '10', ping: false, shape: 'pill', mon: 'main', size: '1', sound: true, acc: '#ff8a66', hide: false, cover: true, forecast: true, agents: [], keys: { mods: 9, code: 73, label: 'Alt + Win + I' }, off: [], tabs: [], hidden: [], github: false, remindsound: true, motion: 'native', limitsas: 'left', updates: false, quiet: { on: false, from: 22, to: 7 }, chats: { on: false, muted: [] }, chatprivacy: 'sender', lang: 'auto', ...load('cfg', {}) };
+const cfg = { pos: 'top', side: 'center', gamemode: true, playbreak: '0', power: false, poweraway: '10', ping: false, shape: 'pill', mon: 'main', size: '1', sound: true, acc: '#ff8a66', hide: false, cover: true, forecast: true, agents: [], keys: { mods: 9, code: 73, label: 'Alt + Win + I' }, off: [], tabs: [], hidden: [], github: false, remindsound: true, motion: 'native', limitsas: 'left', updates: false, log: false, quiet: { on: false, from: 22, to: 7 }, chats: { on: false, muted: [] }, chatprivacy: 'sender', lang: 'auto', ...load('cfg', {}) };
 let weather = null, usage = null, warned = 0, sys = null, art = null, shelf = load('shelf', []), auto = false;
 const S = { exp: null, note: null, drop: false, tab: 'now', first: null };
 

@@ -230,6 +230,7 @@ These are the only cases where something leaves your computer:
 - Messages are read on this computer, only after you turn them on, and are never stored.
 - Agents' conversations are read only while you follow that agent, kept in memory and never sent. Claude Code's requests travel through a local named pipe.
 - To find the site behind a browser's music or video, the island reads the names of the browser's windows and tabs and the address of the open tab, only when a new song or video starts. Nothing is kept or sent.
+- The problem log is off until you turn it on. It keeps errors and codes in a file on this computer, up to 512 KB, and is never sent: you open, copy or delete it in Settings, General.
 - The equalizer computes loudness levels from the system audio. Nothing is recorded.
 - Clipboard history lives in memory and is gone when you quit. Only pinned items are saved.
 - Content that password managers mark as private is not kept.

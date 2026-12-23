@@ -304,7 +304,7 @@ pub fn start(app: AppHandle, commands: Receiver<Cmd>) {
                         last_sent.clear();
                     }
                     if let Err(e) = run(cmd, &devices) {
-                        eprintln!("command failed: {e}");
+                        crate::problem_log::note("command", || e.to_string());
                     }
                 }
                 Err(RecvTimeoutError::Disconnected) => return,

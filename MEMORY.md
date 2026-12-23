@@ -26,6 +26,7 @@ Decisions and findings that the code does not explain. Keep it short: one line e
 - The line of the tucked island takes clicks, so one click brings it back. A double click was left out: the first one already opens the island, or reaches the window behind (2026-12-23).
 - Moving it is with the right button: swiping and holding with the left one already mean something else.
 - Updates: off until turned on, because looking for them asks GitHub, and never installed without a click, because the island closes for some seconds (2026-12-22).
+- Problem log: asked for by the user to bring evidence of bugs seen on other computers. Off by default, local and never sent. Text quoted by an error is taken out, because it may be a note or a message (2026-12-23).
 - The app was called Ilha. Internal names keep it on purpose: changing the identifier `dev.ilha.app` would lose everyone's settings.
 
 ## Left for later

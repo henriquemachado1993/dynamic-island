@@ -15,7 +15,7 @@ async function lookForUpdate() {
     const version = await T_.core.invoke('look_for_update') ?? '';
     Object.assign(update, { step: version ? 'found' : 'none', version });
     store('updatelooked', Date.now());
-  } catch { Object.assign(update, { step: 'failed', version: '' }) }
+  } catch (reason) { console.error('look for update', reason); Object.assign(update, { step: 'failed', version: '' }) }
   draw();
 }
 /* each version is told once; held back by quiet hours, it is still owed */
@@ -32,7 +32,7 @@ async function watchUpdates() {
 async function installUpdate() {
   Object.assign(update, { step: 'getting', percent: 0 }); draw();
   // When it works, the island closes before answering.
-  try { await T_.core.invoke('install_update') } catch { update.step = 'failed'; draw() }
+  try { await T_.core.invoke('install_update') } catch (reason) { console.error('install update', reason); update.step = 'failed'; draw() }
 }
 listen('update_progress', percent => { update.percent = percent; draw() });
 

@@ -3,6 +3,7 @@
 use crate::agent_log::antigravity;
 use crate::{claude, github};
 use crate::installed::find_program;
+use crate::problem_log::{answer, note};
 use std::os::windows::process::CommandExt;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
@@ -61,10 +62,15 @@ pub fn checkup() -> Findings {
 #[tauri::command(async)]
 pub fn install_helper(helper: Helper) -> bool {
     let Some(winget) = winget() else { return false };
+    note("install", || format!("{} starts", helper.package()));
     let mut command = Command::new(winget);
-    command.args(install_arguments(helper)).creation_flags(CREATE_NO_WINDOW.0);
-    command.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
-    command.status().is_ok_and(|status| status.success())
+    command.args(install_arguments(helper)).creation_flags(CREATE_NO_WINDOW.0).stdin(Stdio::null());
+    let ended = command.output();
+    note("install", || match &ended {
+        Ok(said) => format!("{} ended with {}", helper.package(), answer(said.status.code(), &String::from_utf8_lossy(&said.stdout), &String::from_utf8_lossy(&said.stderr))),
+        Err(e) => format!("winget did not start: {e}"),
+    });
+    ended.is_ok_and(|said| said.status.success())
 }
 
 /// The program signs in by itself, in its own window and the browser. Waits until that window closes.
@@ -74,7 +80,12 @@ pub fn sign_in_helper(helper: Helper) -> bool {
         Helper::Claude => claude::command(&["auth", "login"]),
         Helper::Github => github::command(&["auth", "login", "--hostname", "github.com", "--git-protocol", "https", "--web", "--clipboard"]),
     };
-    command.is_some_and(|mut command| command.creation_flags(CREATE_NEW_CONSOLE.0).status().is_ok_and(|status| status.success()))
+    let ended = command.map(|mut command| command.creation_flags(CREATE_NEW_CONSOLE.0).status());
+    let done = matches!(&ended, Some(Ok(status)) if status.success());
+    if !done {
+        note("sign in", || format!("{}: {ended:?}", helper.package()));
+    }
+    done
 }
 
 #[tauri::command]

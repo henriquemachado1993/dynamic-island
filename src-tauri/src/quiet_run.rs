@@ -1,5 +1,6 @@
 //! Runs a command line program out of sight and collects what it says.
 
+use crate::problem_log::note;
 use std::io::Read;
 use std::os::windows::process::CommandExt;
 use std::process::{Command, Stdio};
@@ -23,7 +24,8 @@ fn collect(pipe: Option<impl Read + Send + 'static>) -> JoinHandle<String> {
 /// None when it could not start or took longer than `limit`.
 pub fn run_quietly(mut command: Command, limit: Duration) -> Option<Said> {
     command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).creation_flags(CREATE_NO_WINDOW.0);
-    let mut child = command.spawn().ok()?;
+    let name = command.get_program().to_string_lossy().into_owned();
+    let mut child = command.spawn().inspect_err(|e| note("program", || format!("{name} did not start: {e}"))).ok()?;
     let (out, err) = (collect(child.stdout.take()), collect(child.stderr.take()));
     let started = Instant::now();
     loop {
@@ -33,6 +35,7 @@ pub fn run_quietly(mut command: Command, limit: Duration) -> Option<Said> {
         if started.elapsed() > limit {
             let _ = child.kill();
             let _ = child.wait();
+            note("program", || format!("{name} took longer than {} s", limit.as_secs()));
             return None;
         }
         std::thread::sleep(Duration::from_millis(50));
