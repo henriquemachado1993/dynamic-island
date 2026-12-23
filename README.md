@@ -72,9 +72,11 @@ To quit, use the tray icon and choose **Quit Dynamic Island**, or go to Settings
 
 ## Install
 
+Download the installer from [Releases](https://github.com/henriquemachado1993/dynamic-island/releases). This repository is public, so anyone can download it, without an account.
+
 Run `Dynamic Island_<version>_x64-setup.exe`. It installs for your user only, without asking for administrator rights, and brings WebView2 if Windows does not have it. Nothing else is needed: what is optional is offered by the checkup in the settings.
 
-The installer is not signed yet, so Windows may show a SmartScreen warning. **More info** and then **Run anyway** goes on.
+The installer is not signed yet, so Windows may show the SmartScreen warning "Windows protected your PC". **More info** and then **Run anyway** goes on.
 
 To update, run the newer installer over it: settings and connections are kept. Uninstalling also takes the island out of Claude Code's hooks and of what starts with Windows.
 
