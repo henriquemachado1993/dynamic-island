@@ -80,9 +80,9 @@ test('the other conversations are listed, first the one that needs an answer', (
 test('a permission says what is wanted, with the answers in one order everywhere', () => {
   const { heard, S, H, V } = load();
   S.exp = null; S.agentPage = 'limits';
-  heard.agent({ event: 'PermissionRequest', session: 's', project: 'shop', tool: 'Bash', detail: '<rm>', ask: 7, can_always: true, too_long: false });
+  heard.agent({ event: 'PermissionRequest', session: 's', project: 'shop', tool: 'Bash', detail: '<rm>', ask: 7, always: ['Bash(npm run *)'], too_long: false });
   assert.equal(S.agentPage, null);
-  S.exp = 'hub'; S.note = { data: { ask: 7, tool: 'Bash', detail: '<rm>', project: 'shop', can_always: true } };
+  S.exp = 'hub'; S.note = { data: { ask: 7, tool: 'Bash', detail: '<rm>', project: 'shop', always: ['Bash(npm run *)'] } };
   for (const html of [H.claude(), V.ask()]) {
     assert.match(html, /ask\.run Claude/);
     assert.match(html, /&lt;rm>/);
@@ -92,7 +92,7 @@ test('a permission says what is wanted, with the answers in one order everywhere
 
 test('a request not shown whole cannot be allowed, only refused or taken to the terminal', () => {
   const { sessionOf, H } = load();
-  sessionOf('s', 'claude').asks = [{ ask: 7, tool: 'mcp__x__send', detail: 'x', project: 'p', can_always: true, too_long: true }];
+  sessionOf('s', 'claude').asks = [{ ask: 7, tool: 'mcp__x__send', detail: 'x', project: 'p', always: ['Bash(npm run *)'], too_long: true }];
   assert.match(H.claude(), /ask\.other Claude send/);
   assert.deepEqual([...H.claude().matchAll(/ask:7,(\w+)/g)].map(([, answer]) => answer), ['deny', 'terminal']);
 });

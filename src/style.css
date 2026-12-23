@@ -239,7 +239,7 @@ button.row:hover,.row.file:hover{background:#ffffff26}.row .g{overflow:hidden;te
 .pulls{gap:18px}.pulls>div{display:flex;flex-direction:column;gap:6px}.pulls .row{padding-left:10px;gap:10px}.pull>.g{text-align:left}.pull>.g b{font-size:14px}.pull>.g small{flex:1}.pull>span svg.i{width:17px;height:17px}.pull .p.fix{padding:0 10px;font-size:12px;min-height:30px}
 .pull:hover{background:#ffffff26}.card-head small{font-weight:400}
 /* finishing: no lonely last words, room to read before a yes, and titles in two lines */
-.hint,.choice span{text-wrap:pretty}.zone{text-wrap:balance}.x small.warned,.hint.warned{color:#ffb02e}.hint.warned+.answers{margin-top:8px}
+.hint,.choice span{text-wrap:pretty}.zone{text-wrap:balance}.x small.warned,.hint.warned{color:#ffb02e}.hint.always{overflow-wrap:anywhere}.hint.warned+.answers,.hint.always{margin-top:8px}
 .check.confirming{flex-wrap:wrap;justify-content:flex-end;row-gap:10px;padding-bottom:10px}.check.confirming>.g{flex-basis:calc(100% - 40px)}
 .pull>.g b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
 /* drives, network, switches and power */

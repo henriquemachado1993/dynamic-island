@@ -424,6 +424,7 @@ LANGUAGES.en = {
   'agent.deny': 'Deny',
   'agent.always': 'Always allow',
   'agent.allow': 'Allow',
+  'agent.always_saves': '“Always allow” saves: {rules}',
   'agent.too_long': 'This request is too long to show in full. Approve it in the terminal.',
   'agent.asks': 'Claude asks for permission',
   'agent.asks_short': 'Needs permission',

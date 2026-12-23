@@ -424,6 +424,7 @@ LANGUAGES.pt = {
   'agent.deny': 'Negar',
   'agent.always': 'Sempre permitir',
   'agent.allow': 'Permitir',
+  'agent.always_saves': '“Sempre permitir” grava: {rules}',
   'agent.too_long': 'O pedido é longo demais para mostrar inteiro. Aprove no terminal.',
   'agent.asks': 'Claude pede permissão',
   'agent.asks_short': 'Pede permissão',

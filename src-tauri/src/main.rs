@@ -31,6 +31,7 @@ mod notification_site;
 mod mixer;
 mod own_path;
 mod ping;
+mod permission_rules;
 mod pipe_owner;
 mod place;
 mod polling;

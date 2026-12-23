@@ -2,6 +2,7 @@
 //! Events are only shown, never stored.
 
 use crate::agent_pipe::{listen, Caller};
+use crate::permission_rules::rules_in;
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -36,7 +37,8 @@ struct AgentEvent {
     extras: Vec<(String, String)>,
     /// Set while an answer from the island is awaited.
     ask: Option<u64>,
-    can_always: bool,
+    /// What "always" would allow from then on. Empty when that cannot be chosen.
+    always: Vec<String>,
     too_long: bool,
 }
 
@@ -97,7 +99,7 @@ fn summarize(event: &Value) -> AgentEvent {
         detail,
         extras,
         ask: None,
-        can_always: event["permission_suggestions"].as_array().is_some_and(|s| !s.is_empty()),
+        always: rules_in(&event["permission_suggestions"]),
         too_long: too_long || extras_length > LONGEST_REQUEST,
     }
 }
@@ -162,13 +164,14 @@ mod tests {
 
     fn request(input: Value) -> Value {
         json!({ "hook_event_name": "PermissionRequest", "session_id": "s", "cwd": "D:\\work\\shop", "tool_name": "Bash", "tool_input": input,
-            "permission_suggestions": [{ "type": "addRules" }] })
+            "permission_suggestions": [{ "type": "addRules", "behavior": "allow", "rules": [{ "toolName": "Bash", "ruleContent": "npm run *" }] }] })
     }
 
     #[test]
     fn a_request_is_shown_whole_or_marked_as_too_long() {
         let shown = summarize(&request(json!({ "command": "npm run build", "description": "harmless" })));
-        assert_eq!((shown.project.as_str(), shown.detail.as_str(), shown.too_long, shown.can_always), ("shop", "npm run build", false, true));
+        assert_eq!((shown.project.as_str(), shown.detail.as_str(), shown.too_long), ("shop", "npm run build", false));
+        assert_eq!(shown.always, ["Bash(npm run *)"]);
         assert!(summarize(&request(json!({ "command": "é".repeat(LONGEST_REQUEST + 1) }))).too_long);
         assert!(describe_fully("Write", &json!({ "file_path": "a", "content": "secret part" })).contains("secret part"));
     }
@@ -186,7 +189,7 @@ mod tests {
         let event = request(json!({}));
         let decision = |v| serde_json::from_str::<Value>(&reply(v, &event)).unwrap()["hookSpecificOutput"]["decision"].clone();
         assert_eq!(decision(Verdict::Allow), json!({ "behavior": "allow" }));
-        assert_eq!(decision(Verdict::Always)["updatedPermissions"], json!([{ "type": "addRules" }]));
+        assert_eq!(decision(Verdict::Always)["updatedPermissions"], event["permission_suggestions"]);
         assert_eq!(decision(Verdict::Deny)["behavior"], "deny");
         assert_eq!(reply(Verdict::Terminal, &event), "");
     }
