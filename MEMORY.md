@@ -35,7 +35,7 @@ Decisions and findings that the code does not explain. Keep it short: one line e
 
 ## Left for later
 
-- Rick, an assistant that acts on the island and on the computer, by voice, shortcut or text (2026-12-23). The plan, with what was checked and what the user still has to decide, is in `docs/rick-plan.md`, and the look in `mockup/rick.html`. Not started: phase 0 measures how long each AI takes. Settled: any AI the user configured, with a main one and a model for each; a harness of our own with a closed list of actions; what is sensitive asks; deleting goes to the Recycle Bin and only after an explicit click, never by voice. Bars and a line for the sound were refused: the user wants an orb of light, and will refine it with `/stageshow`.
+- Rick, an assistant that acts on the island and on the computer, by voice, shortcut or text. Plan, measured times and decisions in `docs/rick-plan.md`, look in `mockup/rick.html`, built in the branch `feat/rick`. Done on 2026-12-23: the AIs were timed, and orders typed on the first tab work without any AI. Next is phase 2, the loop and the permission gate in Rust. An AI has to be kept open: starting the program for each request is most of the wait. Grok and Antigravity will be tested by friends of the user. Bars and a line for the sound were refused: the user wants an orb of light, and will refine it with `/stageshow`.
 - Next meeting with a button to join (from a private calendar link), copying text from the screen, and a backup file of notes, reminders and settings.
 
 ## Windows findings
