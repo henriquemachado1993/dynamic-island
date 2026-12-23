@@ -6,7 +6,7 @@ Marcas: ✅ pronto ou verificado · ❓ ainda por verificar · sem marca, ainda 
 
 # Parte A · Como funciona hoje
 
-Situação em 23/12/2026, no branch `feat/rick`: funciona por **texto**, com **Claude Code**, **Codex**, **Copilot** e **Ollama**, nas ações da ilha. Ainda não há voz, ações no computador (arquivos, programas) nem as outras IAs.
+Situação em 23/12/2026, no branch `feat/rick`: funciona por **texto**, com **Claude Code**, **Codex**, **Copilot** e **Ollama**, nas ações da ilha. **Grok** e **Antigravity** estão prontos, mas só foram testados com programas de mentira. Ainda não há voz nem ações no computador (arquivos, programas).
 
 ## A1. O caminho de um pedido
 
@@ -25,9 +25,10 @@ O Rust fala com a tela pelo evento `rick`, com um **bilhete** por pergunta ou a�
 | `src-tauri/src/rick/catalog.rs` | A **lista fechada** de ações, os campos de cada uma e o tipo (`See`, `Do`, `Sensitive`, `Delete`) |
 | `gate.rs` | A **única porta**: modo + tipo + "leu algo de fora?" → fazer, perguntar, confirmar ou nunca |
 | `turn.rs` | O laço. Não conhece nem a IA nem a tela, só os contratos `Mind` e `Island` |
-| `minds/` | **Um arquivo por IA**. `mod.rs` tem o contrato, os motivos de falha e a lista `MAKERS`; `line_program.rs` serve a todo programa que fica aberto falando JSON por linha, e `rpc.rs` aos que usam JSON-RPC (Codex e os que falam ACP, como o Copilot) |
+| `minds/` | **Um arquivo por IA**. `mod.rs` tem o contrato, os motivos de falha e a lista `MAKERS`; `line_program.rs` serve a todo programa que fica aberto falando JSON por linha, `rpc.rs` aos que usam JSON-RPC e `acp.rs` aos que falam ACP (Copilot e Grok); `trouble.rs` guarda o que o programa disse ao falhar, só para o teste |
 | `page.rs` | A ilha vista pelo laço: perguntas, ações e bilhetes |
 | `request.rs` | As regras que toda IA recebe e o que vai em cada pedido |
+| `trial.rs` | O botão Testar e o resultado para copiar |
 | `mod.rs` | O estado (conversa, prazo do Sem perguntas) e os comandos que a tela chama |
 | `src/rick/actions/` | O que cada ação diz, faz e desfaz, e o que o Rick pode olhar |
 | `src/rick/talk/` | A linha, a conversa, a esfera e o pedido de permissão |
@@ -38,7 +39,7 @@ O Rust fala com a tela pelo evento `rick`, com um **bilhete** por pergunta ou a�
 
 **Nova ação da ilha:** uma linha em `ACTIONS` (`catalog.rs`), com o tipo certo, e uma entrada com o mesmo nome em `src/rick/actions/`, com `level`, `says` e `run` (que devolve como desfazer). O teste "the page and Rust have the same actions" falha se faltar um lado ou se a permissão for diferente. Se ela traz texto escrito por outros, use `outside(...)`.
 
-**Nova IA:** um arquivo em `minds/` com um `MAKER` e um `Mind` que responde o JSON do catálogo, e o nome em `MAKERS`. Regras: sem ferramentas próprias, sem disparar os ganchos do usuário, sem gravar a conversa na aba Agentes (`ILHA_OWN_RUN`), e `is_local` só se nada sai do computador. Depois, passar nas 60 frases.
+**Nova IA:** um arquivo em `minds/` com um `MAKER` e um `Mind` que responde o JSON do catálogo, e o nome em `MAKERS`. Regras: sem ferramentas próprias, sem disparar os ganchos do usuário, sem gravar a conversa na aba Agentes (`ILHA_OWN_RUN`), e `is_local` só se nada sai do computador. Depois, passar nas 60 frases. Enquanto ninguém a testou de verdade, use `is_proven: false`: ela só liga depois de passar no teste naquele computador.
 
 **Mudar as instruções (`request.rs`) ou o catálogo:** rodar as 60 frases (`phrases.json`) em cada IA. O mínimo é 90%. Gasta a cota do usuário:
 
@@ -76,7 +77,22 @@ Isso conta só a **primeira resposta**. No uso real, id inventado e formato erra
 
 O Ollama leva de 14 a 28 s para carregar o modelo na primeira vez; depois responde em menos de 1 s. Por isso ele começa a carregar quando a conversa abre, e o "Automático" escolhe o maior modelo de até 6 GB.
 
-## A6. Achados
+## A6. Grok e Antigravity: como provar
+
+Quem tiver o programa instalado e com login: Ajustes › Rick › **Testar** no cartão da IA, depois **Copiar resultado do teste** e mandar. O teste pede algo simples e depois pede que a IA use uma ferramenta própria: ela tem de recusar. O resultado traz versões, tempo e o erro nas palavras do programa, sem o nome do usuário nem pedidos dele.
+
+Quando um resultado "ok" chegar, rode as 60 frases com aquela pessoa, ou ao menos dez pedidos, e troque `is_proven` para `true`.
+
+| | O que foi lido | O que ainda não se sabe ❓ |
+|---|---|---|
+| **Grok** | Guia e código público do Grok Build | Se o perfil sem ferramentas funciona em `grok agent stdio`; como `grok models` escreve a lista; se os MCPs do usuário abrem mesmo assim |
+| **Antigravity** | Documentação do Google | Se `--json-schema` vale com `--input-format stream-json`; se o `deny` geral é aceito em `--settings`; se os ganchos do usuário disparam |
+
+- **Grok:** a lista de ferramentas permitidas com um nome desconhecido **libera todas**, e uma lista vazia é recusada (`builder.rs` do projeto dele). Por isso o perfil deixa só `AskUserQuestion` e ainda nega as outras.
+- **Antigravity:** não há opção para desligar ferramentas, mas uma regra `deny` sempre vence. Os arquivos de ajustes e do formato vão por caminho, porque o guia avisa que o Windows pode tirar as aspas.
+- Os dois guardam a conversa na pasta do usuário. A aba Agentes pula as do Rick: no Grok pela pasta, no Antigravity pela frase de abertura (`OPENING`).
+
+## A7. Achados
 
 - `claude.cmd` do npm não aceita linha de comando com mais de 8191 caracteres, e as regras do Rick passam disso: a ilha chama o `claude.exe` que está por trás dele.
 - **IA que tenta agir sozinha:** qualquer uso de ferramenta própria, ou pedido de permissão dela, encerra a conversa (`Fail::Meddled`). É a segunda trava, porque as ferramentas já são desligadas ao abrir.
@@ -416,4 +432,4 @@ Cada uma já é útil sozinha e só avança se passar.
 
 ## Próximo passo
 
-**Terminar a fase 2:** Grok e Antigravity, testados pelos amigos do usuário, com o botão Testar copiando o resultado. O Grok fala ACP (`grok agent stdio`), então deve aproveitar `rpc.rs`. Na fase 3 entra também o modo **Aceitar arquivos**, que só faz sentido com ações em arquivos.
+**Fechar a fase 2** com os resultados dos amigos no Grok e no Antigravity. Depois, a **fase 3**: arquivos, programas e janelas, com o modo **Aceitar arquivos**.

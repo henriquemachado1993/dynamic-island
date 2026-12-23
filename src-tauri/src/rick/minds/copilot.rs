@@ -1,24 +1,19 @@
 //! Copilot CLI, the user's own, through ACP. It gets a home of its own, so the hooks, MCP servers and history of the
 //! user stay out of it, and no tools. In that home it only finds the sign-in of the GitHub CLI.
 
-use super::rpc::{Heard, Rpc};
-use super::{json_in, own_folder, Fail, Maker, Mind, Rules, Stop};
+use super::acp::Acp;
+use super::{own_folder, Fail, Maker, Mind, Rules, Stop, AUTOMATIC};
 use crate::installed::find_program;
 use crate::quiet_run::run_quietly;
-use serde_json::{json, Value};
+use serde_json::Value;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
 
-pub const MAKER: Maker = Maker { id: "copilot", is_local: false, open, is_here: || find_copilot().is_some(), models };
-/// Copilot itself picks the model for each request. It takes no effort.
-const AUTOMATIC: &str = "auto";
+pub const MAKER: Maker = Maker { id: "copilot", is_local: false, open, is_proven: true, program: find_copilot, models };
 const CONVERSATIONS: &str = "session-state";
 const FORGOTTEN_AFTER: Duration = Duration::from_secs(3600);
 const HELPS_IN: Duration = Duration::from_secs(20);
-/// What it says besides words. Anything about a tool means it is doing something.
-const TOOL_NEWS: &[&str] = &["tool_call", "tool_call_update"];
-
 /// The one that comes with VS Code only offers to install it.
 fn find_copilot() -> Option<PathBuf> {
     find_program(&["copilot.exe", "copilot.cmd"]).filter(|found| !found.to_string_lossy().contains("copilot-shim"))
@@ -41,57 +36,17 @@ fn models() -> Vec<String> {
     help.map(|said| models_in(&said.out)).filter(|names| !names.is_empty()).unwrap_or_else(|| vec![AUTOMATIC.into()])
 }
 
-struct Copilot {
-    rpc: Option<Rpc>,
-    session: String,
-    /// Goes with the first request, because ACP has no place for it.
-    rules: String,
-}
-
 fn open(model: &str, rules: &Rules) -> Result<Box<dyn Mind>, Fail> {
     sweep(&own_folder("copilot").join(CONVERSATIONS), FORGOTTEN_AFTER);
+    // Then Copilot picks one for each request, which takes no effort.
     if model.is_empty() || model == AUTOMATIC { return talk_to(&[], rules) }
     // Not every model takes an effort, and it does not say which ones do.
     talk_to(&["--model", model, "--reasoning-effort", "low"], rules).or_else(|fail| if fail == Fail::Missing { talk_to(&["--model", model], rules) } else { Err(fail) })
 }
 fn talk_to(choice: &[&str], rules: &Rules) -> Result<Box<dyn Mind>, Fail> {
     let arguments = [&["--acp", "--available-tools=", "--no-custom-instructions", "--disable-builtin-mcps", "--no-auto-update"], choice].concat();
-    let (mut rpc, stop) = (Rpc::start(command(&arguments).ok_or(Fail::Missing)?)?, Stop::default());
-    rpc.ask("initialize", json!({ "protocolVersion": 1, "clientCapabilities": {} }), &stop, why)?;
-    let started = rpc.ask("session/new", json!({ "cwd": own_folder("empty"), "mcpServers": [] }), &stop, why)?;
-    let session = started["sessionId"].as_str().ok_or(Fail::Offline)?.to_string();
-    let rules = format!("{} Answer every request only with JSON of this schema, with no other text: {}\n", rules.system, rules.schema);
-    Ok(Box::new(Copilot { rpc: Some(rpc), session, rules }))
-}
-
-fn why(error: &Value) -> Fail {
-    let text = error.to_string().to_lowercase();
-    let says = |words: &[&str]| words.iter().any(|word| text.contains(word));
-    if says(&["authentic", "-32000", "unauthorized"]) { Fail::SignedOut }
-    else if says(&["quota", "limit", "premium"]) { Fail::Limit }
-    else if says(&["model"]) { Fail::Missing }
-    else { Fail::Offline }
-}
-
-impl Mind for Copilot {
-    fn say(&mut self, text: &str, stop: &Stop) -> Result<Value, Fail> {
-        let rpc = self.rpc.as_mut().ok_or(Fail::Offline)?;
-        let sent = rpc.send("session/prompt", json!({ "sessionId": self.session, "prompt": [{ "type": "text", "text": std::mem::take(&mut self.rules) + text }] }))?;
-        let mut said = String::new();
-        rpc.hear(sent, stop, |heard| match heard {
-            Heard::Answer(answer) => Some(answer.map(|_| ()).map_err(|error| why(&error))),
-            Heard::News { params, .. } => {
-                let update = &params["update"];
-                match update["sessionUpdate"].as_str().unwrap_or_default() {
-                    "agent_message_chunk" => said += update["content"]["text"].as_str().unwrap_or_default(),
-                    news if TOOL_NEWS.contains(&news) => return Some(Err(Fail::Meddled)),
-                    _ => {}
-                }
-                None
-            }
-        })?;
-        Ok(json_in(&said))
-    }
+    let talk = Acp::open(command(&arguments).ok_or(Fail::Missing)?, &own_folder("empty"), rules)?;
+    Ok(Box::new(Copilot(Some(talk))))
 }
 
 /// Those left by an island that ended without closing them. One still going is written to all the time.
@@ -102,12 +57,21 @@ fn sweep(conversations: &Path, older_than: Duration) {
     }
 }
 
+/// None only while it is being dropped.
+struct Copilot(Option<Acp>);
+impl Mind for Copilot {
+    fn say(&mut self, text: &str, stop: &Stop) -> Result<Value, Fail> {
+        self.0.as_mut().ok_or(Fail::Offline)?.say(text, stop)
+    }
+}
+
 /// It keeps every conversation in its home. Those of Rick are not worth keeping.
 impl Drop for Copilot {
     fn drop(&mut self) {
-        self.rpc = None;
-        if self.session.chars().all(|letter| letter.is_ascii_hexdigit() || letter == '-') && !self.session.is_empty() {
-            let _ = std::fs::remove_dir_all(own_folder("copilot").join(CONVERSATIONS).join(&self.session));
+        // The program has to end first, or it still holds the files.
+        let Some(session) = self.0.take().map(|talk| talk.session.clone()) else { return };
+        if session.chars().all(|letter| letter.is_ascii_hexdigit() || letter == '-') && !session.is_empty() {
+            let _ = std::fs::remove_dir_all(own_folder("copilot").join(CONVERSATIONS).join(session));
         }
     }
 }
@@ -133,12 +97,5 @@ mod tests {
         sweep(&home, Duration::ZERO);
         assert!(!home.join("conversation").exists() && home.join("other").exists());
         std::fs::remove_dir_all(home).unwrap();
-    }
-
-    #[test]
-    fn a_failure_says_why() {
-        for (message, fail) in [("Authentication required", Fail::SignedOut), ("You have exceeded your premium request quota", Fail::Limit), ("Model \"x\" is not available", Fail::Missing), ("socket closed", Fail::Offline)] {
-            assert_eq!(why(&json!({ "code": 1, "message": message })), fail, "{message}");
-        }
     }
 }

@@ -16,6 +16,8 @@ fn summary_of(log: &Path) -> Value {
 /// Agents started by another one have a conversation of their own, which the user did not open.
 pub fn is_helper(log: &Path) -> bool {
     let summary = summary_of(log);
+    // Rick's conversations are in a folder of the island.
+    if text_at(&summary["info"], "cwd").contains(crate::rick::OWN_FOLDER) { return true }
     summary["hidden"].as_bool().unwrap_or_else(|| text_at(&summary, "session_kind").starts_with("subagent"))
 }
 

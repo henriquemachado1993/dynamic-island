@@ -2,13 +2,13 @@
 //! conversation alone, and nothing is kept on disk.
 
 use super::rpc::{Heard, Rpc};
-use super::{json_in, own_folder, Fail, Maker, Mind, Rules, Stop};
+use super::{json_in, own_folder, trouble, Fail, Maker, Mind, Rules, Stop};
 use crate::installed::find_program;
 use serde_json::{json, Map, Value};
 use std::path::PathBuf;
 use std::process::Command;
 
-pub const MAKER: Maker = Maker { id: "codex", is_local: false, open, is_here: || find_codex().is_some(), models };
+pub const MAKER: Maker = Maker { id: "codex", is_local: false, open, is_proven: true, program: find_codex, models };
 
 /// What would let it act by itself, or makes it slower to answer. An unknown name is ignored by other versions.
 const TURNED_OFF: &[&str] = &[
@@ -74,7 +74,7 @@ impl Mind for Codex {
             Heard::Answer(Err(error)) => Some(Err(why(&error))),
             Heard::Answer(Ok(_)) => None,
             Heard::News { method, params } => match method.as_str() {
-                "item/started" if !ONLY_TALK.contains(&params["item"]["type"].as_str().unwrap_or_default()) => Some(Err(Fail::Meddled)),
+                "item/started" if !ONLY_TALK.contains(&params["item"]["type"].as_str().unwrap_or_default()) => { trouble::note(&format!("it used {}", params["item"]["type"])); Some(Err(Fail::Meddled)) }
                 "item/completed" if params["item"]["type"] == "agentMessage" => { said = params["item"]["text"].as_str().unwrap_or_default().into(); None }
                 "turn/completed" if params["turn"]["status"] == "completed" => Some(Ok(())),
                 "turn/completed" => Some(Err(why(&params["turn"]["error"]))),

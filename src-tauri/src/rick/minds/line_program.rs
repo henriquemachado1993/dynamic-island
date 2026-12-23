@@ -1,37 +1,48 @@
 //! A program that stays open and talks in lines of JSON. It ends when this is dropped.
 
-use super::{Fail, Stop};
+use super::{trouble, Fail, Stop};
 use serde_json::Value;
 use std::io::{BufRead, BufReader, Write};
 use std::os::windows::process::CommandExt;
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use windows::Win32::System::Threading::CREATE_NO_WINDOW;
 
 const LOOKS_EVERY: Duration = Duration::from_millis(50);
 const ENDS_WITHIN: Duration = Duration::from_secs(2);
 
-pub struct LineProgram { child: Child, input: Option<ChildStdin>, lines: Receiver<Value> }
+pub struct LineProgram { child: Child, input: Option<ChildStdin>, lines: Receiver<Value>, complaints: Arc<Mutex<String>> }
 
 impl LineProgram {
     pub fn start(mut command: Command) -> Result<Self, Fail> {
-        // What it complains about is not read: a full pipe would stop it.
-        command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).creation_flags(CREATE_NO_WINDOW.0);
+        command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).creation_flags(CREATE_NO_WINDOW.0);
         let mut child = command.spawn().map_err(|_| Fail::Missing)?;
         let (input, output) = (child.stdin.take().ok_or(Fail::Offline)?, child.stdout.take().ok_or(Fail::Offline)?);
+        let complaints = Arc::new(Mutex::new(String::new()));
+        // Read all the time: a full pipe would stop it.
+        if let Some(errors) = child.stderr.take() {
+            let kept = complaints.clone();
+            std::thread::spawn(move || for line in BufReader::new(errors).split(b'\n').map_while(Result::ok) { trouble::add(&mut kept.lock().unwrap(), &String::from_utf8_lossy(&line)) });
+        }
         let (tell, lines) = channel();
         std::thread::spawn(move || {
             for line in BufReader::new(output).split(b'\n').map_while(Result::ok) {
                 if serde_json::from_slice(&line).is_ok_and(|value| tell.send(value).is_err()) { break }
             }
         });
-        Ok(LineProgram { child, input: Some(input), lines })
+        Ok(LineProgram { child, input: Some(input), lines, complaints })
     }
 
     pub fn write(&mut self, message: &Value) -> Result<(), Fail> {
         let input = self.input.as_mut().ok_or(Fail::Offline)?;
         input.write_all(format!("{message}\n").as_bytes()).and_then(|()| input.flush()).map_err(|_| Fail::Offline)
+    }
+
+    /// The last things it wrote where errors go.
+    pub fn complaints(&self) -> String {
+        self.complaints.lock().unwrap().clone()
     }
 
     /// The first line that `pick` wants.
@@ -41,7 +52,12 @@ impl LineProgram {
             match self.lines.recv_timeout(LOOKS_EVERY) {
                 Ok(line) => if let Some(found) = pick(line) { return Ok(found) },
                 Err(RecvTimeoutError::Timeout) => {}
-                Err(RecvTimeoutError::Disconnected) => return Err(Fail::Offline),
+                Err(RecvTimeoutError::Disconnected) => {
+                    // What it said last may still be on its way.
+                    std::thread::sleep(LOOKS_EVERY);
+                    trouble::note(&self.complaints());
+                    return Err(Fail::Offline);
+                }
             }
         }
     }

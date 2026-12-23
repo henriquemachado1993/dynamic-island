@@ -35,6 +35,8 @@ fn folders() -> Vec<PathBuf> {
         variable("USERPROFILE").map(|home| home.join(".grok/bin")),
         // Copilot comes before the PATH, where VS Code puts a program of the same name that only installs it.
         variable("LOCALAPPDATA").map(|local| local.join("GitHubCopilotCLI")),
+        // Where Google's installer puts Antigravity's terminal agent.
+        variable("LOCALAPPDATA").map(|local| local.join("agy/bin")),
         variable("APPDATA").map(|roaming| roaming.join("npm")),
         variable("LOCALAPPDATA").map(|local| local.join("Microsoft/WinGet/Links")),
         variable("LOCALAPPDATA").map(|local| local.join("Microsoft/WindowsApps")),

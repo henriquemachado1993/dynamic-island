@@ -1,12 +1,16 @@
 //! The AIs Rick can use. Each one is a file here that answers a text with the JSON of the catalog, and nothing else: the
 //! loop, the permissions and the actions are the same for all of them. A new AI is one more file and one more `Maker`.
 
+mod acp;
+mod antigravity;
 mod claude;
 mod codex;
 mod copilot;
+mod grok;
 mod line_program;
 mod ollama;
 mod rpc;
+pub mod trouble;
 
 use serde_json::Value;
 use std::path::PathBuf;
@@ -55,35 +59,40 @@ pub trait Mind: Send {
     fn say(&mut self, text: &str, stop: &Stop) -> Result<Value, Fail>;
 }
 
+/// The choice of the AI itself, for those that do not list their models.
+const AUTOMATIC: &str = "auto";
+
 pub struct Rules { pub system: String, pub schema: Value }
 
 #[derive(serde::Serialize)]
-pub struct Found { id: &'static str, is_here: bool, is_local: bool, models: Vec<String> }
+pub struct Found { id: &'static str, is_here: bool, is_local: bool, is_proven: bool, models: Vec<String> }
 
 pub struct Maker {
     pub id: &'static str,
     /// What is said to it does not leave this computer.
     pub is_local: bool,
     pub open: fn(model: &str, rules: &Rules) -> Result<Box<dyn Mind>, Fail>,
-    is_here: fn() -> bool,
+    /// Tried for real by whoever wrote it. The others are turned on only after passing the test on the computer they run.
+    pub is_proven: bool,
+    pub program: fn() -> Option<PathBuf>,
     models: fn() -> Vec<String>,
 }
 
-pub const MAKERS: &[Maker] = &[claude::MAKER, codex::MAKER, copilot::MAKER, ollama::MAKER];
+pub const MAKERS: &[Maker] = &[claude::MAKER, codex::MAKER, copilot::MAKER, grok::MAKER, antigravity::MAKER, ollama::MAKER];
 
 pub fn maker(id: &str) -> Option<&'static Maker> {
     MAKERS.iter().find(|maker| maker.id == id)
 }
 
 pub fn found() -> Vec<Found> {
-    let find = |maker: &Maker| { let is_here = (maker.is_here)(); Found { id: maker.id, is_here, is_local: maker.is_local, models: if is_here { (maker.models)() } else { vec![] } } };
+    let find = |maker: &Maker| { let is_here = (maker.program)().is_some(); Found { id: maker.id, is_here, is_local: maker.is_local, is_proven: maker.is_proven, models: if is_here { (maker.models)() } else { vec![] } } };
     // Some have to start their program to say which models they have, so all are asked at once.
     std::thread::scope(|scope| MAKERS.iter().map(|maker| scope.spawn(move || find(maker))).collect::<Vec<_>>().into_iter().filter_map(|asked| asked.join().ok()).collect())
 }
 
 /// A folder apart for the programs that need one, with no project of the user in it.
 fn own_folder(name: &str) -> PathBuf {
-    let folder = std::env::temp_dir().join("dynamic-island-rick").join(name);
+    let folder = std::env::temp_dir().join(crate::rick::OWN_FOLDER).join(name);
     let _ = std::fs::create_dir_all(&folder);
     folder
 }

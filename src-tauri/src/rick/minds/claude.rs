@@ -6,7 +6,7 @@ use super::{Fail, Maker, Mind, Rules, Stop};
 use crate::claude::{command, find_cli};
 use serde_json::{json, Value};
 
-pub const MAKER: Maker = Maker { id: "claude", is_local: false, open, is_here: || find_cli().is_some(), models: || ["sonnet", "haiku", "opus"].map(String::from).to_vec() };
+pub const MAKER: Maker = Maker { id: "claude", is_local: false, open, is_proven: true, program: find_cli, models: || ["sonnet", "haiku", "opus"].map(String::from).to_vec() };
 /// Quick enough to talk to. The usual one of the user may be the slowest.
 const USUAL_MODEL: &str = "sonnet";
 

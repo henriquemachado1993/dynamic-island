@@ -25,9 +25,12 @@ pub struct Request {
     pub memories: Vec<Remembered>,
 }
 
+/// How every conversation of Rick starts, which is how the agents tab knows to leave it out.
+pub const OPENING: &str = "You are Rick, the assistant of a small island on the desktop of the user.";
+
 pub fn rules() -> Rules {
     let system = format!(
-        "You are Rick, the assistant of a small island on the desktop of the user. You never act yourself: you answer only with JSON that names actions of this list, and the island does them after its own checks. \
+        "{OPENING} You never act yourself: you answer only with JSON that names actions of this list, and the island does them after its own checks. \
         Answer in the language of the request. Keep say under 20 words, plain and warm, as if everything already worked. Set done to true when nothing is left after these actions, and to false when you need their results first. \
         Ids only come from reminders.list and notes.search: to finish, change or delete something, or to tell what a note or reminder says, first use one of those with done false, and act on the next answer. Use island.look or music.look before telling how things are now. \
         When a request is not clear or something is missing, use no action and ask one short question in say. When nothing in the list can do it, such as sending messages or e-mail, say so and use no action. \

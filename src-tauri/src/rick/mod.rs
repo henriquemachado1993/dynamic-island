@@ -5,7 +5,8 @@ mod catalog;
 mod gate;
 mod minds;
 mod page;
-mod request;
+pub mod request;
+mod trial;
 mod turn;
 
 use gate::Mode;
@@ -18,6 +19,8 @@ use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager, State};
 use turn::Talk;
 
+/// In the temporary folder, for the programs of the AIs that need a place.
+pub const OWN_FOLDER: &str = "dynamic-island-rick";
 /// The conversation is forgotten after this long without a request, and the program behind it ends.
 const TALK_LASTS: Duration = Duration::from_secs(300);
 const FREE_LASTS: Duration = Duration::from_secs(15 * 60);
@@ -132,15 +135,9 @@ pub fn rick_minds() -> Vec<Found> {
     minds::found()
 }
 
-/// Asks for something that does nothing and tells how long it took, in milliseconds.
 #[tauri::command(async)]
-pub fn rick_test(choice: Choice) -> Result<u64, Fail> {
-    let mut mind = (minds::maker(&choice.id).ok_or(Fail::Missing)?.open)(&choice.model, &rules())?;
-    let started = Instant::now();
-    let said = mind.say("Now: 2026-12-23T15:00, Wednesday. Language of the island: en. Request: set the volume to 35", &Stop::default())?;
-    let answer = catalog::read_answer(&said).map_err(|_| Fail::Format)?;
-    let is_right = answer.wanted.len() == 1 && answer.wanted[0].action.name == "volume.set" && answer.wanted[0].input["percent"] == 35;
-    if is_right { Ok(started.elapsed().as_millis() as u64) } else { Err(Fail::Format) }
+pub fn rick_test(app: AppHandle, choice: Choice) -> trial::Trial {
+    trial::try_out(&choice, &app.package_info().version.to_string())
 }
 
 #[cfg(test)]

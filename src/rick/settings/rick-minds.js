@@ -9,7 +9,7 @@ const rickReady = () => cfg.rick.on && mindsInUse().length > 0;
 
 /* { id, is_here, is_local, models } from minds/mod.rs, read when the page opens */
 let mindsFound = null;
-/* what the test of each one gave: a time in ms, or why it failed */
+/* what the test of each one gave: { took } in ms or { fail }, and a report to copy */
 const mindTests = {};
 async function findMinds() {
   mindsFound = await invoke('rick_minds') ?? [];
@@ -21,6 +21,8 @@ const changeMind = (id, change) => { saveRick({ minds: cfg.rick.minds.map(mind =
 const foundMind = id => mindsFound?.find(mind => mind.id === id);
 const mindUsable = id => { const found = foundMind(id); return !!found?.is_here && found.models.length > 0 };
 
+/* one that nobody here has tried is turned on only after passing its test on this computer */
+const needsTest = id => foundMind(id)?.is_proven === false && !cfg.rick.minds.find(mind => mind.id === id)?.passed;
 const ABOUT_MINDS = { ollama: 'rick.is_local', copilot: 'rick.needs_gh' };
 function mindState({ id, on }, place) {
   const found = foundMind(id), test = mindTests[id];
@@ -28,7 +30,8 @@ function mindState({ id, on }, place) {
   if (!found.is_here) return tr('rick.not_here');
   if (!found.models.length) return tr('rick.closed_ollama');
   if (test?.isGoing) return tr('rick.testing');
-  if (test) return test.ms ? tr('rick.took', { time: oneDecimal(test.ms / 1000) }) : tr('rick.fail_' + test.fail);
+  if (test) return test.took != null ? tr('rick.took', { time: oneDecimal(test.took / 1000) }) : tr('rick.fail_' + test.fail);
+  if (needsTest(id)) return tr('rick.test_first');
   return !on ? tr(ABOUT_MINDS[id] ?? 'rick.is_online') : tr(place ? 'rick.reserve' : 'rick.main');
 }
 /* more than these do not fit in a line, so they wait behind the one in use */
@@ -38,21 +41,26 @@ const modelName = name => name ? esc(name) : tr('rick.model_auto');
 const modelChoices = ({ id, model }) => `<div class="row models"><div class="seg">${['', ...foundMind(id).models].map((name, at) => `<button data-do="mindmodel:${id},${at}" aria-pressed="${model === name}">${modelName(name)}</button>`).join('')}</div></div>`;
 const modelButtons = mind => foundMind(mind.id).models.length <= MODELS_IN_SIGHT || choosingModelOf === mind.id ? modelChoices(mind)
   : `<button class="row" data-do="mindmodels:${mind.id}"><span class="g">${tr('rick.model', { name: modelName(mind.model) })}</span>${I('more')}</button>`;
+const copyTest = ({ id }) => mindTests[id]?.report ? `<button class="row" data-do="mindcopy:${id}">${I('copy')}<span class="g">${tr('rick.copy_test')}</span></button>` : '';
 function mindCard(mind) {
-  const place = mindsInUse().findIndex(({ id }) => id === mind.id), logo = BRAND_NAMES[mind.id] ? brandLogo(mind.id, 'inline') : I('local'), usable = mindUsable(mind.id);
-  return `<div class="card"><div class="row">${logo}<span class="g">${mindName(mind.id)}<small class="wrap">${mindState(mind, place)}</small></span>${place > 0 ? bt('mindfirst:' + mind.id, 'up', tr('rick.make_main'), 'n sm') : ''}${mind.on && usable ? `<button class="p fix" data-do="mindtest:${mind.id}">${tr('rick.test')}</button>` : ''}
-    <button class="tog" role="switch" aria-checked="${mind.on}" data-do="mind:${mind.id}" aria-label="${mindName(mind.id)}"${usable || mind.on ? '' : ' disabled'}></button></div>${mind.on && usable ? modelButtons(mind) : ''}</div>`;
+  const { id, on } = mind, place = mindsInUse().findIndex(other => other.id === id), logo = BRAND_NAMES[id] ? brandLogo(id, 'inline') : I('local'), usable = mindUsable(id);
+  const testButton = usable && (on || needsTest(id)) ? `<button class="p fix" data-do="mindtest:${id}"${mindTests[id]?.isGoing ? ' disabled' : ''}>${tr('rick.test')}</button>` : '';
+  const first = place > 0 ? bt('mindfirst:' + id, 'up', tr('rick.make_main'), 'n sm') : '';
+  const power = `<button class="tog" role="switch" aria-checked="${on}" data-do="mind:${id}" aria-label="${mindName(id)}"${on || (usable && !needsTest(id)) ? '' : ' disabled'}></button>`;
+  return `<div class="card"><div class="row">${logo}<span class="g">${mindName(id)}<small class="wrap">${mindState(mind, place)}</small></span>${first}${testButton}${power}</div>${on && usable ? modelButtons(mind) : ''}${copyTest(mind)}</div>`;
 }
 P.up = '<path d="M12 19V5M6 11l6-6 6 6"/>';
 Object.assign(A, {
   mind(id) { const { on } = cfg.rick.minds.find(mind => mind.id === id); changeMind(id, { on: !on }) },
   mindfirst(id) { const { minds } = cfg.rick; saveRick({ minds: [minds.find(mind => mind.id === id), ...minds.filter(mind => mind.id !== id)] }) },
+  mindcopy(id) { invoke('copy_text', { text: mindTests[id].report }); flash('copied', 1600, { text: tr('rick.copy_test') }) },
   mindmodels(id) { choosingModelOf = id },
   mindmodel(choice) { const [id, at] = choice.split(','); choosingModelOf = ''; changeMind(id, { model: ['', ...foundMind(id).models][at] }) },
   async mindtest(id) {
     const { model } = cfg.rick.minds.find(mind => mind.id === id);
     mindTests[id] = { isGoing: true };
-    mindTests[id] = await T_.core.invoke('rick_test', { choice: { id, model } }).then(ms => ({ ms }), fail => ({ fail: typeof fail === 'string' ? fail : 'offline' }));
-    draw();
+    const test = await invoke('rick_test', { choice: { id, model } }) ?? { fail: 'offline', report: '' };
+    if (test.took != null) changeMind(id, { passed: true });
+    mindTests[id] = test; draw();
   }
 });
