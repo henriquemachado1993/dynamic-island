@@ -1,5 +1,6 @@
-/* Out of the way: closed and pushed to the edge, the island becomes a thin line that lets clicks through to what is
-   behind it, such as a browser's tabs. It comes back with the shortcut, from the tray or by opening the app again. */
+/* Out of the way: closed and pushed to the edge, the island becomes a thin line, and the rest of what is behind it,
+   such as a browser's tabs, can be clicked. A click on the line brings it back, and so do the shortcut, the tray and
+   opening the app again. */
 
 const PUSHED_AT = 14, AT_THE_EDGE = 2, TUCK_TIP_MS = 7000;
 /* from here up a notice is worth interrupting for; `failed` is about something the user asked for */
@@ -20,6 +21,7 @@ function tuck() {
 const comeBack = () => { S.tucked = false };
 
 /* what is listening or watching still shows, as the colour of the line */
-V.tucked = () => `<div class="tuck-line${sys?.cam_app ? ' cam' : sys?.mic_app ? ' mic' : ''}"></div>`;
-N.tucktip = () => [I('ok'), tr('tuck.title'), cfg.keys && !S.keyFail ? tr('tuck.back_keys', { keys: esc(cfg.keys.label) }) : tr('tuck.back_tray'), '', 440];
-listen('called', () => { comeBack(); draw() });
+V.tucked = () => `<button class="tuck-line${sys?.cam_app ? ' cam' : sys?.mic_app ? ' mic' : ''}" data-do="untuck" aria-label="${tr('tuck.show')}"></button>`;
+N.tucktip = () => [I('ok'), tr('tuck.title'), cfg.keys && !S.keyFail ? tr('tuck.back_keys', { keys: esc(cfg.keys.label) }) : tr('tuck.back_click'), '', 440];
+A.untuck = comeBack;
+listen('called', () => { A.untuck(); draw() });

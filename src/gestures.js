@@ -28,7 +28,7 @@ isl.addEventListener('pointerdown', e => {
   if (e.button || S.drop || g) return;
   if (e.target.closest('input, textarea, [data-drag], [data-tab-item], .strip') || ((S.exp || S.note) && e.target.closest('button'))) return;
   g = { x: e.clientX, y: e.clientY, axis: null, open: !!S.exp };
-  if (!S.exp && !S.note) g.hold = setTimeout(() => { release(); swallow = true; A.hub(); draw() }, 450);
+  if (!S.exp && !S.note) g.hold = setTimeout(() => { release(); swallow = true; comeBack(); A.hub(); draw() }, 450);
 });
 document.addEventListener('pointermove', e => {
   if (!g) return;
@@ -54,7 +54,7 @@ document.addEventListener('pointerup', e => {
   if (axis === 'x' && !open && Math.abs(dx) > 36) swipe(dx < 0 ? 1 : -1);
   else if (axis === 'y' && open && dy < -30) S.exp = null;
   else if (axis === 'y' && !open && pushedToEdge(dy, e.clientY)) S.note ? dismiss() : tuck();
-  else if (axis === 'y' && !open && dy > 24 && !S.note) A.open();
+  else if (axis === 'y' && !open && dy > 24 && !S.note) { comeBack(); A.open() }
   else return;
   draw();
 });

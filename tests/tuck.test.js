@@ -8,7 +8,7 @@ const KEY = APP.match(/const key = .*/)[0];
 function load({ told = true, cfg = {}, running = {} } = {}) {
   const heard = {}, flashed = [], stored = {}, S = { exp: null, note: null, drop: false };
   const known = {
-    S, V: {}, N: {}, sys: null, innerHeight: 800, cfg: { pos: 'top', keys: { label: 'Alt + Win + I' }, ...cfg }, INSISTENT: ['remind'], RANK: { ask: 4, message: 2, downloaded: 1, failed: 1 },
+    S, V: {}, N: {}, A: {}, sys: null, innerHeight: 800, cfg: { pos: 'top', keys: { label: 'Alt + Win + I' }, ...cfg }, INSISTENT: ['remind'], RANK: { ask: 4, message: 2, downloaded: 1, failed: 1 },
     running: () => running, act: () => Object.keys(running), load: () => told, store: (name, value) => { stored[name] = value }, flash: kind => flashed.push(kind),
     listen: (event, hear) => { heard[event] = hear }, draw() {}, tr: (text, blanks) => text + (blanks?.keys ?? ''), esc: String, I: String
   };
@@ -56,7 +56,7 @@ test('only the first time it tells how to come back, and by a way that works', (
   assert.deepEqual([first.flashed, later.flashed], [['tucktip'], []]);
   assert.equal(first.stored.tucktold, true);
   assert.equal(first.N.tucktip()[2], 'tuck.back_keysAlt + Win + I');
-  assert.equal(load({ cfg: { keys: null } }).N.tucktip()[2], 'tuck.back_tray');
+  assert.equal(load({ cfg: { keys: null } }).N.tucktip()[2], 'tuck.back_click');
 });
 
 test('a push counts by its length or by reaching the edge, never away from it', () => {
@@ -65,13 +65,22 @@ test('a push counts by its length or by reaching the edge, never away from it', 
   assert.deepEqual([bottom(-9, 799), bottom(-9, 780)], [true, false]);
 });
 
-test('the line takes no clicks', () => {
-  const told = [], element = names => ({ classList: { contains: name => names.includes(name) }, querySelector: () => null, getBoundingClientRect: () => ({ x: 0, y: 0, width: 64, height: 3 }) });
+test('a click on the line brings the island back, closed', () => {
+  const { V, A, S, tuck, key } = load({ running: { agent: true } });
+  tuck();
+  const [, act] = V.tucked().match(/data-do="(\w+)"/);
+  A[act]();
+  assert.equal(key(), 'c-agent');
+  assert.equal(S.exp, null);
+});
+
+test('only the line takes clicks, not the place the island had', () => {
+  const told = [], element = names => ({ classList: { contains: name => names.includes(name) }, querySelector: () => null, getBoundingClientRect: () => ({ x: 0, y: 0, width: 72, height: 5 }) });
   let run;
   const { areaChanges } = loadScripts(['island-area.js'], {
     isl: element(['tucked']), bub: element(['off']), S: {}, control() {}, clearTimeout() {}, setTimeout: next => { run = next },
-    invoke: async (command, given) => { if (command === 'hit') told.push(given.rects.length) }
+    invoke: async (command, given) => { if (command === 'hit') told.push(given.rects.map(({ w, h }) => [w, h])) }
   }, ['areaChanges']);
   areaChanges(); run();
-  assert.deepEqual(told, [0]);
+  assert.equal(JSON.stringify(told), '[[[72,5]]]');
 });

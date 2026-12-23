@@ -227,8 +227,8 @@ LANGUAGES.pt = {
   'clip.pin_failed': 'Não consegui salvar a imagem.',
 
   'tuck.title': 'Fora do caminho',
-  'tuck.back_keys': '{keys} traz a ilha de volta',
-  'tuck.back_tray': 'Traga de volta pelo ícone perto do relógio',
+  'tuck.back_keys': 'Um clique no risquinho ou {keys} traz a ilha de volta',
+  'tuck.back_click': 'Um clique no risquinho traz a ilha de volta',
   'tuck.show': 'Mostrar a ilha',
 
   'settings.language': 'Idioma',

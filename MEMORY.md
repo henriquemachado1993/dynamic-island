@@ -23,6 +23,7 @@ Decisions and findings that the code does not explain. Keep it short: one line e
 - The island stays on the top or bottom edge. The middle of the sides would need a vertical design.
 - Power plan: off by default, because it changes the whole computer. It acts only when a game or a pause begins or ends, so a plan picked by hand is respected. Outside games it is Balanced, as the user asked, and not the plan from before (2026-12-22).
 - Covering a browser's tabs is solved by pushing the island to the edge. Shrinking by itself over a maximized window was offered and left out by the user (2026-12-23).
+- The line of the tucked island takes clicks, so one click brings it back. A double click was left out: the first one already opens the island, or reaches the window behind (2026-12-23).
 - Moving it is with the right button: swiping and holding with the left one already mean something else.
 - Updates: off until turned on, because looking for them asks GitHub, and never installed without a click, because the island closes for some seconds (2026-12-22).
 - The app was called Ilha. Internal names keep it on purpose: changing the identifier `dev.ilha.app` would lose everyone's settings.

@@ -227,8 +227,8 @@ LANGUAGES.en = {
   'clip.pin_failed': 'Could not save the image.',
 
   'tuck.title': 'Out of the way',
-  'tuck.back_keys': '{keys} brings it back',
-  'tuck.back_tray': 'Bring it back from the tray, by the clock',
+  'tuck.back_keys': 'A click on the line, or {keys}, brings it back',
+  'tuck.back_click': 'A click on the line brings it back',
   'tuck.show': 'Show the island',
 
   'settings.language': 'Language',
