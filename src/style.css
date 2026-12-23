@@ -10,7 +10,7 @@ svg.f{fill:currentColor}
 #dock{position:fixed;left:0;right:0;display:flex;justify-content:center;gap:8px;pointer-events:none;transform:scale(var(--s,1))}
 #dock.top{top:8px;transform-origin:50% 0;align-items:flex-start}
 #dock.bottom{bottom:8px;transform-origin:50% 100%;align-items:flex-end}
-#dock.left{justify-content:flex-start;padding-left:8px}#dock.right{flex-direction:row-reverse;padding-right:8px}
+#dock.left{justify-content:flex-start;padding-left:8px}#dock.right{flex-direction:row-reverse;justify-content:flex-start;padding-right:8px}
 #dock.top.left{transform-origin:0 0}#dock.top.right{transform-origin:100% 0}#dock.bottom.left{transform-origin:0 100%}#dock.bottom.right{transform-origin:100% 100%}
 #dock.notch.left{padding-left:22px}#dock.notch.right{padding-right:22px}
 #isl.carried{scale:1.06;cursor:grabbing}

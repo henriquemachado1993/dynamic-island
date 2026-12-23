@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { loadScripts } = require('./load-scripts.js');
+const { readSource, loadScripts } = require('./load-scripts.js');
 
 function load() {
   const heard = {}, asked = [], pointer = {}, cfg = { pos: 'top', side: 'center', mon: 'main' };
@@ -38,4 +38,11 @@ test('let go, it glides from where it was to its new place', async () => {
   assert.equal(cfg.side, 'left');
   // It was at 300 on the screen and now is at 8.
   assert.equal(known.glide, '292px 40px');
+});
+
+test('on each side the island is against its edge, not in the middle of its window', () => {
+  const rule = side => readSource('style.css').match(new RegExp(`#dock\\.${side}\\{([^}]*)\\}`))[1];
+  // Reversed on the right, so the start is that side.
+  for (const side of ['left', 'right']) assert.match(rule(side), /justify-content:flex-start/);
+  assert.match(rule('right'), /row-reverse/);
 });
