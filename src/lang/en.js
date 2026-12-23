@@ -395,6 +395,8 @@ LANGUAGES.en = {
   'ask.web': '{agent} wants to use the internet',
   'ask.agent': '{agent} wants to use a subagent',
   'ask.other': '{agent} wants to use {tool}',
+  'ask.no_sandbox': 'Runs outside the sandbox, without its limits',
+  'ask.background': 'Keeps running in the background',
   'ask.folder': 'in the folder {folder}',
   'did.run': 'Ran {what}',
   'did.read': 'Read {what}',

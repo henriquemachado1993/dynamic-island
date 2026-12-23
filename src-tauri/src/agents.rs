@@ -32,6 +32,8 @@ struct AgentEvent {
     tool: String,
     call: String,
     detail: String,
+    /// What a command asks for besides itself, such as running without the sandbox: name and value.
+    extras: Vec<(String, String)>,
     /// Set while an answer from the island is awaited.
     ask: Option<u64>,
     can_always: bool,
@@ -48,10 +50,24 @@ fn describe(tool_input: &Value) -> String {
     main.map(str::to_string).unwrap_or_else(|| if tool_input.is_null() { String::new() } else { tool_input.to_string() })
 }
 
+fn is_shell(tool: &str) -> bool {
+    matches!(tool, "Bash" | "PowerShell")
+}
+
 /// Before approving, everything counts: a plain command as it is, anything else in full.
 fn describe_fully(tool: &str, tool_input: &Value) -> String {
-    let command = tool_input["command"].as_str().filter(|_| matches!(tool, "Bash" | "PowerShell"));
+    let command = tool_input["command"].as_str().filter(|_| is_shell(tool));
     command.map(str::to_string).unwrap_or_else(|| serde_json::to_string_pretty(tool_input).unwrap_or_default())
+}
+
+/// These only say what the command is for and how long it may take.
+const HARMLESS_OPTIONS: [&str; 3] = ["command", "description", "timeout"];
+
+/// Shown apart from the command, which could otherwise be approved for more than it says.
+fn extras_of(tool: &str, tool_input: &Value) -> Vec<(String, String)> {
+    let options = tool_input.as_object().filter(|_| is_shell(tool) && tool_input["command"].is_string()).into_iter().flatten();
+    let counts = |(name, value): &(&String, &Value)| !HARMLESS_OPTIONS.contains(&name.as_str()) && !value.is_null() && **value != false;
+    options.filter(counts).map(|(name, value)| (name.clone(), value.as_str().map_or_else(|| value.to_string(), str::to_string))).collect()
 }
 
 fn shorten(full: String, limit: usize) -> (String, bool) {
@@ -69,6 +85,8 @@ fn summarize(event: &Value) -> AgentEvent {
         "PermissionRequest" => describe_fully(&tool, &event["tool_input"]),
         _ => describe(&event["tool_input"]),
     };
+    let extras = if asking { extras_of(&tool, &event["tool_input"]) } else { vec![] };
+    let extras_length: usize = extras.iter().map(|(name, value)| name.len() + value.len()).sum();
     let (detail, too_long) = shorten(full, if asking { LONGEST_REQUEST } else { 300 });
     AgentEvent {
         session: text(event, "session_id"),
@@ -77,9 +95,10 @@ fn summarize(event: &Value) -> AgentEvent {
         event: name,
         tool,
         detail,
+        extras,
         ask: None,
         can_always: event["permission_suggestions"].as_array().is_some_and(|s| !s.is_empty()),
-        too_long,
+        too_long: too_long || extras_length > LONGEST_REQUEST,
     }
 }
 
@@ -152,6 +171,14 @@ mod tests {
         assert_eq!((shown.project.as_str(), shown.detail.as_str(), shown.too_long, shown.can_always), ("shop", "npm run build", false, true));
         assert!(summarize(&request(json!({ "command": "é".repeat(LONGEST_REQUEST + 1) }))).too_long);
         assert!(describe_fully("Write", &json!({ "file_path": "a", "content": "secret part" })).contains("secret part"));
+    }
+
+    #[test]
+    fn what_a_command_asks_for_besides_itself_is_told() {
+        let extras = |input: Value| summarize(&request(input)).extras;
+        assert!(extras(json!({ "command": "ls", "description": "List", "timeout": 5000, "run_in_background": false })).is_empty());
+        assert_eq!(extras(json!({ "command": "ls", "dangerouslyDisableSandbox": true })), [("dangerouslyDisableSandbox".to_string(), "true".to_string())]);
+        assert!(summarize(&request(json!({ "command": "ls", "other": "x".repeat(LONGEST_REQUEST + 1) }))).too_long);
     }
 
     #[test]

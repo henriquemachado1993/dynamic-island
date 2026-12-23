@@ -65,8 +65,11 @@ const askTitle = ask => { const kind = stepKind(ask), agent = BRAND_NAMES.claude
 /* the two usual answers first and always in the same order; the others are smaller, away from them */
 const answerButton = (ask, verdict, name, look = 'p') => `<button class="${look}" data-do="ask:${ask.ask},${verdict}"${verdict === 'always' ? ` title="${tr('agent.always_hint')}"` : ''}>${tr(name)}</button>`;
 const askButtons = ask => `<div class="r answers">${ask.too_long ? '' : answerButton(ask, 'allow', 'agent.allow', 'p a')}${answerButton(ask, 'deny', 'agent.deny')}<span class="g"></span>${ask.can_always && !ask.too_long ? answerButton(ask, 'always', 'agent.always', 'quiet-act') : ''}${answerButton(ask, 'terminal', 'agent.in_terminal', 'quiet-act')}</div>`;
+/* what a command asks for besides itself; one without a text of its own shows as it came */
+const EXTRA_TEXTS = { dangerouslyDisableSandbox: 'ask.no_sandbox', run_in_background: 'ask.background' };
+const askExtras = ({ extras = [] }) => extras.map(([name, value]) => `<div class="hint warned">${EXTRA_TEXTS[name] && value === 'true' ? tr(EXTRA_TEXTS[name]) : esc(`${name}: ${value}`)}</div>`).join('');
 const askCard = ask => `<div class="r"><span class="hand">${I('hand')}</span><div class="g"><b>${askTitle(ask)}</b><small>${tr('ask.folder', { folder: esc(ask.project) })}</small></div></div>
-  <pre class="cmd">${esc(ask.detail)}${ask.too_long ? '\n...' : ''}</pre>${ask.too_long ? `<div class="hint">${tr('agent.too_long')}</div>` : ''}${askButtons(ask)}`;
+  <pre class="cmd">${esc(ask.detail)}${ask.too_long ? '\n...' : ''}</pre>${ask.too_long ? `<div class="hint">${tr('agent.too_long')}</div>` : ''}${askExtras(ask)}${askButtons(ask)}`;
 V.ask = () => `<div class="x note" style="--w:${askWidth(S.note.data)}px">${askCard(S.note.data)}</div>`;
 N.ask = ask => [I('hand'), tr('agent.asks'), esc(ask.tool), `<button class="p" style="flex:none" data-do="agents">${tr('common.view')}</button>`];
 N.attention = event => [I('hand'), tr('agent.waits'), esc(event.project), '', 380];

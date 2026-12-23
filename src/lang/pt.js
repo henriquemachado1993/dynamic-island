@@ -395,6 +395,8 @@ LANGUAGES.pt = {
   'ask.web': 'O {agent} quer acessar a internet',
   'ask.agent': 'O {agent} quer usar um subagente',
   'ask.other': 'O {agent} quer usar {tool}',
+  'ask.no_sandbox': 'Roda fora do sandbox, sem os limites dele',
+  'ask.background': 'Continua rodando em segundo plano',
   'ask.folder': 'na pasta {folder}',
   'did.run': 'Executou {what}',
   'did.read': 'Leu {what}',
