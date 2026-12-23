@@ -7,7 +7,7 @@ const GESTURES = {
 /* a key said in words is a text; the others are the same in every language */
 const ISLAND_KEYS = [['arrows', 'keys.arrows'], ['press', 'Enter'], ['go', '1 – 9'], ['back', 'Backspace'], ['move', 'keys.alt_arrows'], ['leave', 'Esc']];
 
-const shortcutHint = name => S.rec === name ? tr('keys.hint') : shortcutFails[name] ? esc(failText(name)) : '';
+const shortcutHint = name => S.rec === name ? tr('keys.hint') : shortcutFails[name] || (keysOf(name) && !shortcutWorks(name)) ? esc(failText(name)) : '';
 function shortcutRow(name) {
   const keys = keysOf(name), hint = shortcutHint(name);
   return `<div class="row"><span class="g wrap">${tr('keys.' + name)}${hint ? `<small class="wrap">${hint}</small>` : ''}</span><button class="p fix" data-do="record:${name}">${S.rec === name ? tr('keys.press') : keys ? esc(keys.label) : tr('keys.off')}</button></div>`;

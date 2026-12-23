@@ -83,3 +83,12 @@ test('the one that came with Windows cannot be taken away', () => {
   heard.power({ ...plans('ultimate', 'balanced'), removable: false });
   assert.doesNotMatch(powerRows(), /askremoveplan/);
 });
+
+test('while it is being taken away, leaving the page and coming back does not ask again', () => {
+  const { A, heard, asked, powerRows } = load();
+  heard.power({ ...plans('ultimate', 'balanced'), removable: true });
+  A.askremoveplan(); A.removeplan(); A.sub(''); A.sub('games');
+  assert.doesNotMatch(powerRows(), /askremoveplan|"removeplan"/);
+  A.removeplan();
+  assert.equal(asked.filter(([command]) => command === 'remove_ultimate').length, 1);
+});

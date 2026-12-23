@@ -98,7 +98,7 @@ Object.assign(A, {
   checkup() { S.exp = 'hub'; S.tab = 'set'; if (S.sub !== 'check') checkFrom = S.sub === 'general' ? 'general' : ''; A.sub('check'); S.confirming = ''; lookAround(); if (agentsOn() && !usage) askUsage() },
   recheck() { S.installFailed = ''; askAgain(); if (forecastOn()) loadWeather(); lookAround() },
   confirm(what) { S.confirming = what },
-  pickkeys() { S.sub = 'keys'; if (!S.rec) A.record('open') },
+  pickkeys() { S.sub = 'keys'; if (S.rec !== 'open') A.record('open') },
   install(helper) { runHelper(helper, 'installing', 'install_helper') },
   signin(helper) { runHelper(helper, 'signing_in', 'sign_in_helper') },
   helperpage(helper) { invoke('helper_page', { helper }) }

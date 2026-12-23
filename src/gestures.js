@@ -8,6 +8,8 @@ const inward = dy => cfg.pos === 'bottom' ? -dy : dy;
 /* returns whether there was anything to change */
 function swipe(dir) {
   if (S.note) { dismiss(); return true }
+  // What would change is out of sight.
+  if (isTucked()) return false;
   const list = act();
   if (list.length > 1) { S.first = ORDER.filter(k => list.includes(k)).at((ORDER.filter(k => list.includes(k)).indexOf(list[0]) + dir) % list.length); return true }
   // Alone, it leaves the front until it starts again. Camera, microphone and what waits for an answer always stay in sight.

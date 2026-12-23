@@ -97,3 +97,26 @@ test('collapsing with nothing active uses the same line, and ends when something
   assert.equal(S.exp, 'hub');
   assert.equal(load().key(), 'idle');
 });
+
+test('the line only answers to being clicked, pulled or held: nothing changes unseen', () => {
+  const S = { tucked: true }, gone = new Set(), hears = {}, asked = [];
+  const known = {
+    S, gone, cfg: { pos: 'top' }, sys: { volume: 50 }, SCROLLING: '', act: () => ['music'], AMBIENT: [], INSISTENT: [], isTucked: () => S.tucked, isNotch: () => false,
+    control: what => asked.push(what), showsVolume: () => false, flash() {}, paint() {}, draw() {}, document: { addEventListener() {} }, isl: { addEventListener: (type, act) => { hears[type] = act } }
+  };
+  const { swipe } = loadScripts(['gestures.js'], known, ['swipe']);
+  assert.equal(swipe(1), false);
+  assert.equal(gone.size, 0);
+  require('node:vm').runInNewContext(APP.match(/isl\.addEventListener\('wheel'[\s\S]*?passive: true \}\);/)[0], known);
+  const roll = () => hears.wheel({ target: { closest: () => null }, deltaX: 0, deltaY: 100 });
+  roll();
+  assert.deepEqual(asked, []);
+  S.tucked = false; roll();
+  assert.deepEqual(asked, ['volume']);
+});
+
+test('pushing the line of an island with nothing active does not keep it away later', () => {
+  const { key, tuck, running } = load({ cfg: { hide: true } });
+  tuck(); running.music = true;
+  assert.equal(key(), 'c-music');
+});

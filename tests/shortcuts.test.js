@@ -6,7 +6,7 @@ const OPEN = { mods: 9, code: 73, label: 'Alt + Win + I' };
 function load({ cfg = {}, taken = [] } = {}) {
   const heard = {}, asked = [], flashed = [], done = [];
   let press, clock = 10000;
-  const S = {}, sent = name => (...given) => done.push([name, ...given].join(':'));
+  const S = { exp: 'hub', tab: 'set', sub: 'keys' }, sent = name => (...given) => done.push([name, ...given].join(':'));
   const known = {
     cfg: { keys: OPEN, ...cfg }, S, N: {}, SUB: {}, sys: null, view: { contains: () => true }, tr: (key, blanks) => key + (blanks?.action ? ` ${blanks.action}` : ''), esc: String, I: String, back: String, Date: { now: () => clock },
     A: { hub: sent('hub'), tab: sent('tab'), newnote: sent('newnote'), untuck: sent('untuck') }, tuck: sent('tuck'), isTucked: () => false, comeBack() {}, useKeys: sent('useKeys'), leaveNote() {}, typeIn: sent('typeIn'),
@@ -14,7 +14,7 @@ function load({ cfg = {}, taken = [] } = {}) {
     listen: (event, hear) => { heard[event] = hear }, document: { addEventListener: (_, act) => { press = act } },
     invoke: async (_, given) => { asked.push({ ...given }); return !taken.includes(given.code) }
   };
-  const type = (code, mods = {}) => press({ code, key: code.startsWith('Key') ? code.slice(3).toLowerCase() : code, keyCode: code.replace(/^Key/, '').charCodeAt(), preventDefault() {}, stopImmediatePropagation() {}, ...mods });
+  const type = (code, mods = {}) => press({ code, key: code.startsWith('Key') ? code.slice(3).toLowerCase() : code, keyCode: code.replace(/^Key/, '').charCodeAt(), preventDefault() { done.push('swallowed') }, stopImmediatePropagation() {}, ...mods });
   return { ...known, S, heard, asked, flashed, done, type, later: ms => { clock += ms }, ...loadScripts(['shortcuts.js', 'shortcuts-page.js'], known, ['registerAll', 'keysOf', 'shortcutWorks', 'SHORTCUT_NAMES', 'GESTURES', 'ISLAND_KEYS']) };
 }
 
@@ -49,7 +49,8 @@ test('keys another app has are said, and the ones before stay', async () => {
   A.record('open'); await type('KeyK', { altKey: true });
   assert.equal(keysOf('open'), OPEN);
   assert.equal(asked.at(-1).code, 73);
-  assert.equal(shortcutWorks('open'), false);
+  // The ones before were given back by Windows, so they still work.
+  assert.equal(shortcutWorks('open'), true);
 });
 
 test('each one does its own thing', () => {
@@ -75,4 +76,21 @@ test('everything in the page has its text', () => {
   const { SHORTCUT_NAMES, GESTURES, ISLAND_KEYS } = load(), texts = readSource('lang/en.js');
   const keys = [...SHORTCUT_NAMES.map(name => 'keys.' + name), ...Object.keys(GESTURES).map(when => 'gesture.' + when), ...Object.values(GESTURES).flat().flatMap(name => [`gesture.${name}`, `gesture.${name}_does`]), ...ISLAND_KEYS.flatMap(([does, key]) => [`keys.${does}_does`, ...(key.startsWith('keys.') ? [key] : [])])];
   for (const key of keys) assert.ok(texts.includes(`'${key}':`), key);
+});
+
+test('keys taken since the start do not work, and it is still said after giving up on others', async () => {
+  const { registerAll, shortcutWorks, A, type, SUB } = load({ taken: [73] });
+  await registerAll();
+  assert.equal(shortcutWorks('open'), false);
+  A.record('open'); await type('Escape');
+  assert.equal(shortcutWorks('open'), false);
+  assert.match(SUB.keys(), /keys\.taken/);
+});
+
+test('leaving the page stops waiting for keys, so typing elsewhere is not swallowed', () => {
+  const { A, S, type, done } = load();
+  A.record('mic'); S.sub = ''; type('KeyA');
+  assert.ok(!S.rec && !done.includes('swallowed'));
+  S.sub = 'keys'; A.record('mic'); type('KeyA');
+  assert.ok(done.includes('swallowed'));
 });

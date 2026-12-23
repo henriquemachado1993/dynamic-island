@@ -53,7 +53,7 @@ const powerRows = () => planChoices() + toggle(tr('power.title'), cfg.power, 'po
 const openPage = A.sub;
 Object.assign(A, {
   // Another program may have changed the plan since the last time.
-  sub(page) { openPage(page); removing = ''; if (page === 'games') invoke('power_plans') },
+  sub(page) { openPage(page); if (removing !== 'busy') removing = ''; if (page === 'games') invoke('power_plans') },
   useplan(plan) { invoke('use_plan', { plan }) },
   askremoveplan() { removing = 'ask' }, keepplan() { removing = '' }, removeplan() { removeUltimate() },
   powerswitch() { cfg.power = !cfg.power; store('cfg', cfg); switchPower() },

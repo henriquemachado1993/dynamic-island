@@ -298,7 +298,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => { if (e.target.dataset.in === 'seek') control('seek', +e.target.value) });
 document.addEventListener('contextmenu', e => e.preventDefault());
 isl.addEventListener('wheel', e => {
-  if (e.target.closest(SCROLLING) || !sys || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
+  if (e.target.closest(SCROLLING) || !sys || isTucked() || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
   sys.volume = Math.max(0, Math.min(100, sys.volume + (e.deltaY < 0 ? 2 : -2)));
   sys.muted = false;
   control('volume', sys.volume);

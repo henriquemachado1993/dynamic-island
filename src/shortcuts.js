@@ -19,12 +19,24 @@ function keepKeys(name, keys) {
 }
 /* { action: [text, keys, other action] } */
 const shortcutFails = {};
-const shortcutWorks = name => !!keysOf(name) && !shortcutFails[name];
-const failText = name => { const [text, keys, other] = shortcutFails[name]; return tr(text, { keys, action: other ? tr('keys.' + other) : '' }) };
+/* the ones Windows did not give, because another app has them */
+const unheard = new Set();
+const shortcutWorks = name => !!keysOf(name) && !unheard.has(name);
+const failText = name => { const [text, keys, other] = shortcutFails[name] ?? ['keys.taken', keysOf(name).label]; return tr(text, { keys, action: other ? tr('keys.' + other) : '' }) };
 
-const register = (name, keys) => invoke('shortcut', { id: SHORTCUT_NAMES.indexOf(name) + 1, front: !!SHORTCUTS[name].front, mods: keys?.mods ?? 0, code: keys?.code ?? 0 });
+async function register(name, keys) {
+  const given = await invoke('shortcut', { id: SHORTCUT_NAMES.indexOf(name) + 1, front: !!SHORTCUTS[name].front, mods: keys?.mods ?? 0, code: keys?.code ?? 0 });
+  if (given) unheard.delete(name); else unheard.add(name);
+  return !!given;
+}
 async function registerAll() {
-  for (const name of SHORTCUT_NAMES.filter(keysOf)) if (!await register(name, keysOf(name))) shortcutFails[name] = ['keys.taken', keysOf(name).label];
+  for (const name of SHORTCUT_NAMES.filter(keysOf)) await register(name, keysOf(name));
+}
+
+/* only while its page is on screen, or keys typed somewhere else would be lost */
+function isRecording() {
+  if (S.exp !== 'hub' || S.tab !== 'set' || S.sub !== 'keys') S.rec = false;
+  return !!S.rec;
 }
 
 function openByKeyboard() {
@@ -37,7 +49,7 @@ function openByKeyboard() {
 listen('hotkey', id => {
   const name = SHORTCUT_NAMES[id - 1];
   // Windows keeps the keys of the island's own shortcuts from the page, so this is how it learns they were pressed.
-  if (S.rec) { refuse(S.rec, name); return draw() }
+  if (isRecording()) { refuse(S.rec, name); return draw() }
   if (S.drop) return;
   SHORTCUTS[name].run(); draw();
 });
@@ -64,10 +76,10 @@ async function choose(name, wanted) {
   if (owner) return refuse(name, owner);
   if (await register(name, wanted)) return keepKeys(name, wanted);
   shortcutFails[name] = ['keys.refused', wanted.label];
-  register(name, keysOf(name));
+  await register(name, keysOf(name));
 }
 document.addEventListener('keydown', async e => {
-  if (!S.rec) return;
+  if (!isRecording()) return;
   e.preventDefault(); e.stopImmediatePropagation();
   if (['Control', 'Alt', 'Shift', 'Meta', 'AltGraph'].includes(e.key)) return;
   const mods = (e.altKey ? 1 : 0) | (e.ctrlKey ? 2 : 0) | (e.shiftKey ? 4 : 0) | (e.metaKey ? 8 : 0), name = S.rec;

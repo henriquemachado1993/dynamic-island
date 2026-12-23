@@ -185,7 +185,12 @@ fn wait_until(done: impl Fn() -> bool) -> bool {
 /// False when Windows or the user refused.
 #[tauri::command(async)]
 pub fn remove_ultimate(app: AppHandle) -> bool {
+    let in_use = plans::active();
     let gone = plans::remove_ultimate() && wait_until(|| !plans::can_remove_ultimate());
+    // Refused, the plan that had to step aside comes back.
+    if let Some(before) = in_use.filter(|id| !gone && plans::exists(id)) {
+        plans::use_id(&before);
+    }
     if let Some(switching) = app.state::<Power>().0.lock().unwrap().as_mut() {
         if switching.before.is_some_and(|id| !plans::exists(&id)) {
             switching.before = plans::active();

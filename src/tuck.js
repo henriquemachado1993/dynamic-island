@@ -15,7 +15,7 @@ const leftOutWhileTucked = kind => !!S.tucked && !S.exp && !ALWAYS_TOLD.has(kind
 const pushedToEdge = (moved, y) => moved < -PUSHED_AT || (moved < 0 && (cfg.pos === 'bottom' ? innerHeight - y : y) <= AT_THE_EDGE);
 
 function tuck() {
-  if (waitsForAnswer()) return;
+  if (waitsForAnswer() || isTucked()) return;
   // The first time it tells how to bring it back.
   if (!load('tucktold', false)) { store('tucktold', true); flash('tucktip', TUCK_TIP_MS) }
   S.tucked = true;
