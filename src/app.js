@@ -96,7 +96,6 @@ const ranges = { vol: () => sys?.muted ? 0 : sys?.volume ?? 0, seek: () => songT
 
 const V = {
   idle: () => C(`${weather ? `${I(sky(weather.current.weather_code, weather.current.is_day)[0])}${deg(weather.current.temperature_2m)}<span style="width:8px"></span>` : ''}${lead() ? `${mark()}<span style="color:${leftColor(100 - lead().percent)}" title="${shareText(100 - lead().percent)}">${shownShare(100 - lead().percent)}%</span>` : sys?.battery != null ? `${I(sys.charging ? 'bolt' : 'batt')}<span${sys.battery <= 20 && !sys.charging ? ' style="color:#ff5a4d"' : ''}>${T('bat')}</span>` : ''}<span class="sp"></span>${T('hm')}`),
-  sliver: () => `<button class="sliver" data-do="hub" aria-label="${tr('island.hub')}"></button>`,
   'c-music': () => C(`${coverWithSource(1)}<span class="sp"></span><span class="sp"></span>${eq()}`),
   'c-down': () => C(`${I('down')}<span class="sp"></span>${T('dl')}`),
   'x-down': () => {
@@ -138,7 +137,7 @@ const H = {
 };
 
 /* rendering: a new view cross-fades in while the island springs to its size */
-const key = () => S.drop ? 'drop' : S.exp ? 'x-' + S.exp : S.note ? S.note.k : isTucked() ? 'tucked' : (act()[0] ? 'c-' + act()[0] : cfg.hide ? 'sliver' : 'idle');
+const key = () => S.drop ? 'drop' : S.exp ? 'x-' + S.exp : S.note ? S.note.k : isTucked() ? 'tucked' : (act()[0] ? 'c-' + act()[0] : 'idle');
 let last, html, view, tm, away;
 const each = (q, f) => document.querySelectorAll(q).forEach(f);
 function paint() {

@@ -122,7 +122,6 @@ svg.f{fill:currentColor}
 /* the dock stands 8 pixels off the edge, before the size chosen */
 .top:not(.notch) #isl.tucked{translate:0 calc(-8px / var(--s,1))}.bottom:not(.notch) #isl.tucked{translate:0 calc(8px / var(--s,1))}
 #isl.tucked{box-shadow:none}#isl.tucked::before,#isl.tucked::after{display:none}
-.sliver{width:110px;height:10px;display:block}
 .x{padding:18px;width:var(--w,400px)}
 .r{display:flex;align-items:center;gap:12px}.r>.g,.g{flex:1}
 .x b{display:block;font-size:16px;font-weight:600;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

@@ -8,7 +8,7 @@ const KEY = APP.match(/const key = .*/)[0];
 function load({ told = true, cfg = {}, running = {} } = {}) {
   const heard = {}, flashed = [], stored = {}, S = { exp: null, note: null, drop: false };
   const known = {
-    S, V: {}, N: {}, A: {}, sys: null, innerHeight: 800, cfg: { pos: 'top', keys: { label: 'Alt + Win + I' }, ...cfg }, INSISTENT: ['remind'], RANK: { ask: 4, message: 2, downloaded: 1, failed: 1 },
+    S, V: {}, N: {}, A: { hub() { S.exp = 'hub' } }, sys: null, innerHeight: 800, cfg: { pos: 'top', keys: { label: 'Alt + Win + I' }, ...cfg }, INSISTENT: ['remind'], RANK: { ask: 4, message: 2, downloaded: 1, failed: 1 },
     running: () => running, act: () => Object.keys(running), load: () => told, store: (name, value) => { stored[name] = value }, flash: kind => flashed.push(kind),
     listen: (event, hear) => { heard[event] = hear }, draw() {}, tr: (text, blanks) => text + (blanks?.keys ?? ''), esc: String, I: String
   };
@@ -83,4 +83,17 @@ test('only the line takes clicks, not the place the island had', () => {
   }, ['areaChanges']);
   areaChanges(); run();
   assert.equal(JSON.stringify(told), '[[[72,5]]]');
+});
+
+test('collapsing with nothing active uses the same line, and ends when something starts', () => {
+  const { key, A, S, running, leftOutWhileTucked } = load({ cfg: { hide: true } });
+  assert.equal(key(), 'tucked');
+  // Nobody sent it away, so the volume still shows.
+  assert.equal(leftOutWhileTucked('vol'), false);
+  running.music = true;
+  assert.equal(key(), 'c-music');
+  delete running.music;
+  A.untuck();
+  assert.equal(S.exp, 'hub');
+  assert.equal(load().key(), 'idle');
 });

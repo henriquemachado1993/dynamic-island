@@ -7,7 +7,9 @@ const PUSHED_AT = 14, AT_THE_EDGE = 2, TUCK_TIP_MS = 7000;
 const WORTH_COMING_BACK = 2;
 
 const waitsForAnswer = () => INSISTENT.some(kind => running()[kind]);
-const isTucked = () => !!S.tucked && !S.drop && !S.exp && !S.note && !waitsForAnswer();
+/* by itself, when the user asked for it and nothing is active: it comes back as soon as something starts */
+const restsTucked = () => !!cfg.hide && !act().length;
+const isTucked = () => (!!S.tucked || restsTucked()) && !S.drop && !S.exp && !S.note && !waitsForAnswer();
 const leftOutWhileTucked = kind => !!S.tucked && !S.exp && kind !== 'failed' && (RANK[kind] ?? 0) < WORTH_COMING_BACK;
 /* close to the edge there is little room to push, so getting there is enough */
 const pushedToEdge = (moved, y) => moved < -PUSHED_AT || (moved < 0 && (cfg.pos === 'bottom' ? innerHeight - y : y) <= AT_THE_EDGE);
@@ -23,5 +25,6 @@ const comeBack = () => { S.tucked = false };
 /* what is listening or watching still shows, as the colour of the line */
 V.tucked = () => `<button class="tuck-line${sys?.cam_app ? ' cam' : sys?.mic_app ? ' mic' : ''}" data-do="untuck" aria-label="${tr('tuck.show')}"></button>`;
 N.tucktip = () => [I('ok'), tr('tuck.title'), cfg.keys && !S.keyFail ? tr('tuck.back_keys', { keys: esc(cfg.keys.label) }) : tr('tuck.back_click'), '', 440];
-A.untuck = comeBack;
+/* with nothing active there is no closed island to come back to, so the hub opens */
+A.untuck = () => { comeBack(); if (restsTucked()) A.hub() };
 listen('called', () => { A.untuck(); draw() });
