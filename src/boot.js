@@ -10,7 +10,7 @@ control('hello');
 invoke('hardware');
 readOutputs();
 if (cfg.power) switchPower();
-register(cfg.keys).then(ok => { if (!ok && cfg.keys) S.keyFail = ['keys.taken', cfg.keys.label] });
+registerAll();
 loadWeather();
 lookAtReminders();
 startWarnings();

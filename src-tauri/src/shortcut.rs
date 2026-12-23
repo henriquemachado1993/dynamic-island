@@ -1,5 +1,6 @@
-//! The key combination that opens the island from anywhere, and the keyboard focus that goes with it.
+//! The key combinations that work from anywhere, and the keyboard focus that goes with opening the island.
 
+use std::collections::HashSet;
 use std::sync::atomic::{AtomicIsize, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Mutex;
@@ -26,6 +27,20 @@ fn note_front(ours: isize) -> bool {
     front == ours
 }
 
+/// What a message to the thread carries besides the key. `front` is a shortcut that opens the island.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Wanted { id: i32, front: bool, mods: u32 }
+
+impl Wanted {
+    fn pack(self) -> usize {
+        self.mods as usize | (self.front as usize) << 4 | (self.id as usize) << 8
+    }
+
+    fn unpack(packed: usize) -> Self {
+        Wanted { id: (packed >> 8) as i32, front: packed >> 4 & 1 == 1, mods: packed as u32 & 15 }
+    }
+}
+
 /// Windows ties a shortcut to the thread that asked for it, so one thread does all the asking.
 pub struct Keys { thread: u32, answers: Mutex<Receiver<bool>> }
 
@@ -35,19 +50,27 @@ fn listen(app: AppHandle, island: isize, ready: Sender<u32>, answers: Sender<boo
         // Looking once creates the queue the other threads post to.
         let _ = PeekMessageW(&mut message, None, 0, 0, PM_NOREMOVE);
         let _ = ready.send(GetCurrentThreadId());
+        let mut to_front = HashSet::new();
         while GetMessageW(&mut message, None, 0, 0).0 > 0 {
             match message.message {
-                WM_HOTKEY if !crate::audio::HIDDEN.load(Ordering::Relaxed) => {
+                WM_HOTKEY => {
+                    let id = message.wParam.0 as i32;
+                    let front = to_front.contains(&id);
+                    // Over a full screen app nothing can be opened, but the microphone can still be muted.
+                    if front && crate::audio::HIDDEN.load(Ordering::Relaxed) {
+                        continue;
+                    }
                     // Windows lets the shortcut's owner come to the front only right now, not after a round trip to the page.
-                    if !note_front(island) {
+                    if front && !note_front(island) {
                         let _ = SetForegroundWindow(HWND(island as _));
                     }
-                    let _ = app.emit("hotkey", ());
+                    let _ = app.emit("hotkey", id);
                 }
                 CHANGE => {
-                    let _ = UnregisterHotKey(None, 1);
-                    let (mods, code) = (message.wParam.0 as u32, message.lParam.0 as u32);
-                    let done = code == 0 || RegisterHotKey(None, 1, HOT_KEY_MODIFIERS(mods) | MOD_NOREPEAT, code).is_ok();
+                    let (Wanted { id, front, mods }, code) = (Wanted::unpack(message.wParam.0), message.lParam.0 as u32);
+                    let _ = UnregisterHotKey(None, id);
+                    if front { to_front.insert(id) } else { to_front.remove(&id) };
+                    let done = code == 0 || RegisterHotKey(None, id, HOT_KEY_MODIFIERS(mods) | MOD_NOREPEAT, code).is_ok();
                     let _ = answers.send(done);
                 }
                 _ => {}
@@ -69,12 +92,12 @@ fn sensible(mods: u32, code: u32) -> bool {
 
 /// Code 0 turns the shortcut off. False means another app already owns the combination.
 #[tauri::command(async)]
-pub fn shortcut(keys: State<Keys>, mods: u32, code: u32) -> bool {
+pub fn shortcut(keys: State<Keys>, id: u8, front: bool, mods: u32, code: u32) -> bool {
     if !sensible(mods, code) {
         return false;
     }
     let answers = keys.answers.lock().unwrap();
-    let asked = unsafe { PostThreadMessageW(keys.thread, CHANGE, WPARAM(mods as usize), LPARAM(code as isize)) };
+    let asked = unsafe { PostThreadMessageW(keys.thread, CHANGE, WPARAM(Wanted { id: id as i32, front, mods }.pack()), LPARAM(code as isize)) };
     asked.is_ok() && answers.recv_timeout(Duration::from_secs(2)).unwrap_or(false)
 }
 
@@ -99,7 +122,14 @@ pub fn focusable(window: WebviewWindow, on: bool, back: bool) -> tauri::Result<(
 
 #[cfg(test)]
 mod tests {
-    use super::sensible;
+    use super::{sensible, Wanted};
+
+    #[test]
+    fn a_shortcut_reaches_the_thread_whole() {
+        for wanted in [Wanted { id: 1, front: true, mods: 9 }, Wanted { id: 5, front: false, mods: 15 }] {
+            assert_eq!(Wanted::unpack(wanted.pack()), wanted);
+        }
+    }
 
     #[test]
     fn plain_keys_are_refused() {

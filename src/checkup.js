@@ -8,9 +8,9 @@ let findings = null;
 const fix = (act, name) => ({ act, name });
 const checkAutostart = () => ({ name: tr('settings.autostart'), ...auto ? { state: 'ok', text: tr('check.on') } : { state: 'optional', text: tr('check.off'), fix: fix('auto', tr('common.enable')) } });
 function checkShortcut() {
-  const name = tr('keys.shortcut');
+  const name = tr('keys.open');
   if (!cfg.keys) return { name, state: 'optional', text: tr('keys.off'), fix: fix('pickkeys', tr('check.choose')) };
-  if (S.keyFail) return { name, state: 'missing', text: tr(S.keyFail[0], { keys: S.keyFail[1] }), fix: fix('pickkeys', tr('check.choose')) };
+  if (!shortcutWorks('open')) return { name, state: 'missing', text: failText('open'), fix: fix('pickkeys', tr('check.choose')) };
   return { name, state: 'ok', text: cfg.keys.label };
 }
 function checkWeather() {
@@ -98,7 +98,7 @@ Object.assign(A, {
   checkup() { S.exp = 'hub'; S.tab = 'set'; if (S.sub !== 'check') checkFrom = S.sub === 'general' ? 'general' : ''; A.sub('check'); S.confirming = ''; lookAround(); if (agentsOn() && !usage) askUsage() },
   recheck() { S.installFailed = ''; askAgain(); if (forecastOn()) loadWeather(); lookAround() },
   confirm(what) { S.confirming = what },
-  pickkeys() { S.sub = 'general'; if (!S.rec) A.record() },
+  pickkeys() { S.sub = 'keys'; if (!S.rec) A.record('open') },
   install(helper) { runHelper(helper, 'installing', 'install_helper') },
   signin(helper) { runHelper(helper, 'signing_in', 'sign_in_helper') },
   helperpage(helper) { invoke('helper_page', { helper }) }

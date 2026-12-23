@@ -1,4 +1,4 @@
-/* The settings, in five short categories. What a row does stays with the part it belongs to. */
+/* The settings, in six short categories. What a row does stays with the part it belongs to. */
 
 const hintLine = text => `<div class="hint">${text}</div>`;
 const intoRow = (page, symbol, title, summary) => `<button class="row into" data-do="sub:${page}">${I(symbol)}<span class="g">${title}<small>${summary}</small></span>${I('more')}</button>`;
@@ -13,11 +13,11 @@ SUB.look = () => back(tr('settings.look')) + shapeRow() + placeRow()
   + `<div class="group-title">${tr('settings.animation')}</div>` + motionRow();
 
 /* ---------- general ---------- */
-const generalSummary = () => [tr('language.name'), cfg.keys ? esc(cfg.keys.label) : tr('keys.off')].join(' · ');
+const generalSummary = () => tr('language.name');
 const quitRow = () => S.quitting
   ? `<div class="row"><span class="g wrap">${tr('settings.quit_ask')}<small class="wrap">${tr('settings.quit_hint')}</small></span><button class="p fix" data-do="keeprunning">${tr('check.cancel')}</button><button class="p a fix" data-do="quit">${tr('settings.quit_now')}</button></div>`
   : `<button class="row" data-do="askquit"><span class="g">${tr('settings.quit')}</span></button>`;
-SUB.general = () => back(tr('settings.general')) + languageRow() + shortcutRow()
+SUB.general = () => back(tr('settings.general')) + languageRow()
   + toggle(tr('settings.autostart'), auto, 'auto') + toggle(tr('settings.collapse'), cfg.hide, 'hide')
   + checkupRow() + updateRows() + quitRow() + versionRow();
 
@@ -33,6 +33,7 @@ const settingsHome = () => checkupAlert() + updateAlert()
   + intoRow('notices', 'bell', tr('settings.notices'), noticeSummary())
   + intoRow('tabs', 'grid', tr('settings.tabs'), tabsSummary())
   + intoRow('games', 'gamepad', tr('game.title'), gamesSummary())
+  + intoRow('keys', 'keyboard', tr('keys.title'), shortcutsSummary())
   + intoRow('general', 'gear', tr('settings.general'), generalSummary());
 H.set = () => SUB[S.sub]?.() ?? settingsHome();
 

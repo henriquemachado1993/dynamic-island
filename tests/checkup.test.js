@@ -5,7 +5,7 @@ const { loadScripts } = require('./load-scripts.js');
 const GOOD = { notifications_denied: false, installer: true, claude: true, github: true, codex: true, copilot: false };
 async function check(found, { hidden = [], usage = { limits: [] }, S = {}, github = {}, agents = [] } = {}) {
   const known = {
-    cfg: { hidden, agents, tabs: [], forecast: true, chats: { on: true }, github: true, keys: { label: 'Alt + I' } }, S: { hooksOn: true, ...S }, A: {}, P: {}, SUB: {}, TABS: [], NOTICES: [], BRAND_NAMES: { codex: 'Codex', copilot: 'Copilot', grok: 'Grok', antigravity: 'Antigravity' }, EXPERIMENTAL_AGENTS: ['grok', 'antigravity'],
+    cfg: { hidden, agents, tabs: [], forecast: true, chats: { on: true }, github: true, keys: { label: 'Alt + I' } }, shortcutWorks: () => true, S: { hooksOn: true, ...S }, A: {}, P: {}, SUB: {}, TABS: [], NOTICES: [], BRAND_NAMES: { codex: 'Codex', copilot: 'Copilot', grok: 'Grok', antigravity: 'Antigravity' }, EXPERIMENTAL_AGENTS: ['grok', 'antigravity'],
     tr: String, esc: String, I: String, bt: () => '', back: () => '', line: String, store() {}, draw() {}, auto: true, usage, weather: {}, weatherError: false, weatherBlocked: () => false, askUsage() {}, askGithub() {}, github: { error: null, ...github },
     invoke: async command => command === 'checkup' ? { ...GOOD, ...found } : true
   };

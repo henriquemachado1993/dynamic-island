@@ -30,7 +30,7 @@ The first time it opens, it asks how you will use it. **Everyday** leaves out ev
 - **AI agents:** follow Claude Code, Codex, Copilot CLI and, still experimental, Grok Build and Google Antigravity at a glance: how each conversation is going and for how long, the step under way, the plan, the changed files, the branch with its commits not sent yet, its pull request when GitHub is on, and, except for the experimental ones, what is left of each limit of their plans. Know when they end, with the start of what they answered, and answer Claude Code's permission requests. One click opens the whole conversation, with its formatting, the output of each step and the differences in each file.
 - **GitHub:** your open pull requests with their checks, the ones waiting for your review and your unread notifications. Get a notice when someone asks for your review, mentions you or when CI fails, and run failed GitHub Actions again. Checks in progress show on the closed island.
 - **Games and full screen:** what arrives while an app covers the screen is kept and told together afterwards, with how long you played. A reminder to take a break is optional. Nothing is read from the games. The Windows power plan is picked there by hand, and Ultimate Performance can be unlocked or removed. It can also follow you: Ultimate Performance (or High performance) while playing, Power saver when nobody uses the computer, and Balanced otherwise. It is off until you turn it on, and Ultimate Performance can be unlocked there when Windows hides it.
-- **Settings:** five short categories (appearance, notices, tabs, games and power, general). They hold pill or notch, six positions, monitor, size, smoothness of the continuous animations (the monitor's own rate by default, down to 30 Hz to save power), accent colour (four ready ones or any other), keyboard shortcut, which notices appear, quiet hours, start with Windows, updates and which tabs appear, in which order. A hidden tab also stops looking for news and showing notices.
+- **Settings:** six short categories (appearance, notices, tabs, games and power, shortcuts, general). They hold pill or notch, six positions, monitor, size, smoothness of the continuous animations (the monitor's own rate by default, down to 30 Hz to save power), accent colour (four ready ones or any other), which notices appear, quiet hours, start with Windows, updates and which tabs appear, in which order. A hidden tab also stops looking for news and showing notices.
 - **Checkup** (in the settings): what each part in use needs, such as Windows permissions, Claude Code or the GitHub CLI, with a button to get what is missing.
 
 ![An urgent reminder on the island, the list of reminders and a note](docs/images/reminders.png)
@@ -60,7 +60,7 @@ The island hides while a full screen app is running. An urgent reminder still ri
 
 ## Keyboard
 
-`Alt + Win + I` opens and closes the island from any app. Change it or turn it off in the settings.
+`Alt + Win + I` opens and closes the island from any app. Change it or turn it off in Settings, Shortcuts. There you can also give keys to hiding or showing the island, muting the microphone, a new note and a new timer, and see every gesture and key.
 
 | Key | Does |
 |---|---|

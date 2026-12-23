@@ -40,14 +40,14 @@ function loadHome({ problems = 0, ...S } = {}) {
     A: {}, S: { sub: '', ...S }, SUB: {}, H: {}, TAB_SHOWN: {}, cfg: { pos: 'top', side: 'center', acc: '#ff8a66', keys: null },
     auto: false, findings: {}, checks: () => Array(problems).fill({ state: 'missing' }), toSolve: () => true, checkSummary: () => 'to solve',
     tr: text, esc: String, I: () => '', back: () => '', isNotch: () => false, colorName: () => '', colorRow: () => '', spotName: () => 'top', orderedTabs: () => [1, 2], codes: () => false,
-    noticeSummary: () => '', gamesSummary: () => '', languageRow: () => '', shortcutRow: () => '', toggle: () => '', checkupRow: () => '', versionRow: () => '', updateRows: () => '', updateAlert: () => ''
+    noticeSummary: () => '', gamesSummary: () => '', languageRow: () => '', shortcutsSummary: () => '', toggle: () => '', checkupRow: () => '', versionRow: () => '', updateRows: () => '', updateAlert: () => ''
   };
   return { ...known, ...loadScripts(['settings-pages.js'], known, ['SUB']) };
 }
 
-test('the first page is five categories, and a problem rises above them', () => {
+test('the first page is six categories, and a problem rises above them', () => {
   const calm = loadHome().H.set();
-  assert.deepEqual(calm.match(/sub:[a-z]+/g), ['sub:look', 'sub:notices', 'sub:tabs', 'sub:games', 'sub:general']);
+  assert.deepEqual(calm.match(/sub:[a-z]+/g), ['sub:look', 'sub:notices', 'sub:tabs', 'sub:games', 'sub:keys', 'sub:general']);
   assert.doesNotMatch(calm, /data-do="checkup"/);
   const page = loadHome({ problems: 1 }).H.set();
   assert.ok(page.indexOf('data-do="checkup"') < page.indexOf('sub:look'));

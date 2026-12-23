@@ -1,18 +1,10 @@
-/* The global shortcut and using the island by keyboard: arrows move, Enter presses, Backspace goes back, Esc leaves. */
+/* Using the island by keyboard, after a shortcut (shortcuts.js) opens it: arrows move, Enter presses, Backspace goes back, Esc leaves. */
 
 let keysAt = 0;
 function useKeys() {
   S.keys = true; keysAt = Date.now();
   invoke('focusable', { on: true, back: false });
 }
-listen('hotkey', () => {
-  if (S.drop || S.rec) return;
-  comeBack();
-  if (S.exp && S.keys) return close();
-  if (!S.exp) A.hub();
-  useKeys(); draw();
-  if (!view.contains(document.activeElement)) focusStart();
-});
 /* called by draw(): closing the island gives the keyboard back to the app that had it */
 function leaveKeys() {
   if (!S.keys || S.exp) return;
@@ -80,26 +72,3 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'Backspace') { e.preventDefault(); goBack(); draw() }
   else if (/^[1-9]$/.test(e.key) && S.exp === 'hub') { const t = orderedTabs()[e.key - 1]; if (t) { view.querySelector(`[data-do="tab:${t[0]}"]`)?.focus(); A.tab(t[0]); draw() } }
 });
-
-/* ---------- choosing the combination ---------- */
-const keyName = e => /^Key/.test(e.code) ? e.code.slice(3) : /^Digit/.test(e.code) ? e.code.slice(5) : { Space: tr('keys.space'), ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' }[e.code] ?? (e.key.length === 1 ? e.key.toUpperCase() : e.key);
-const register = k => invoke('shortcut', { mods: k?.mods ?? 0, code: k?.code ?? 0 });
-const shortcutRow = () => line(tr('keys.shortcut'), `<button class="p" style="flex:none" data-do="record">${S.rec ? tr('keys.press') : cfg.keys ? esc(cfg.keys.label) : tr('keys.off')}</button>`)
-  + (S.rec ? `<div class="hint">${tr('keys.hint')}</div>` : S.keyFail ? `<div class="hint">${tr(S.keyFail[0], { keys: esc(S.keyFail[1]) })}</div>` : '');
-document.addEventListener('keydown', async e => {
-  if (!S.rec) return;
-  e.preventDefault(); e.stopImmediatePropagation();
-  if (['Control', 'Alt', 'Shift', 'Meta', 'AltGraph'].includes(e.key)) return;
-  const mods = (e.altKey ? 1 : 0) | (e.ctrlKey ? 2 : 0) | (e.shiftKey ? 4 : 0) | (e.metaKey ? 8 : 0);
-  if (!mods && e.key !== 'Escape' && e.key !== 'Backspace') return;
-  S.rec = false; S.keyFail = null;
-  if (!mods && e.key === 'Backspace') { cfg.keys = null; register(null) }
-  else if (mods) {
-    const label = [[2, 'Ctrl'], [1, 'Alt'], [4, 'Shift'], [8, 'Win']].filter(m => mods & m[0]).map(m => m[1]).concat(keyName(e)).join(' + ');
-    const wanted = { mods, code: e.keyCode, label };
-    if (await register(wanted)) cfg.keys = wanted;
-    else { S.keyFail = ['keys.refused', label]; register(cfg.keys) }
-  }
-  store('cfg', cfg); draw();
-}, true);
-Object.assign(A, { record() { S.rec = !S.rec; S.keyFail = null; if (S.rec) useKeys() } });

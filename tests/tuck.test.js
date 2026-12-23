@@ -10,7 +10,7 @@ function load({ told = true, cfg = {}, running = {} } = {}) {
   const known = {
     S, V: {}, N: {}, A: { hub() { S.exp = 'hub' } }, sys: null, innerHeight: 800, cfg: { pos: 'top', keys: { label: 'Alt + Win + I' }, ...cfg }, INSISTENT: ['remind'], RANK: { ask: 4, message: 2, downloaded: 1, failed: 1 },
     running: () => running, act: () => Object.keys(running), load: () => told, store: (name, value) => { stored[name] = value }, flash: kind => flashed.push(kind),
-    listen: (event, hear) => { heard[event] = hear }, draw() {}, tr: (text, blanks) => text + (blanks?.keys ?? ''), esc: String, I: String
+    listen: (event, hear) => { heard[event] = hear }, draw() {}, tr: (text, blanks) => text + (blanks?.keys ?? ''), esc: String, I: String, shortcutWorks: () => !!known.cfg.keys
   };
   const code = `${KEY}\n${readSource('tuck.js')}\n;({ key, tuck, comeBack, isTucked, leftOutWhileTucked, pushedToEdge })`;
   return { ...known, known, heard, flashed, stored, running, ...require('node:vm').runInNewContext(code, known) };

@@ -1,0 +1,80 @@
+/* The shortcuts that work from any app: what each one does, and choosing its keys. Only the first starts turned on,
+   so no combination is taken from other programs without being asked for. */
+
+/* `front`: it opens the island to be used by keyboard, so Windows has to bring it forward. The place in the list is the
+   number Windows knows the shortcut by. */
+const SHORTCUTS = {
+  open: { front: true, run: openByKeyboard },
+  tuck: { run() { if (S.tucked || isTucked()) A.untuck(); else { S.exp = null; tuck() } } },
+  mic: { run() { micAskedAt = Date.now(); control('mic_mute') } },
+  note: { front: true, run() { leaveNote(); A.hub(); A.tab('notes'); A.newnote(); useKeys() } },
+  timer: { front: true, run() { A.hub(); A.tab('focus'); useKeys(); typeIn('timer') } }
+};
+const SHORTCUT_NAMES = Object.keys(SHORTCUTS);
+/* the first one is older than the others, and keeps its place in the settings already saved */
+const keysOf = name => name === 'open' ? cfg.keys : cfg.shortcuts?.[name] ?? null;
+function keepKeys(name, keys) {
+  if (name === 'open') cfg.keys = keys; else cfg.shortcuts = { ...cfg.shortcuts, [name]: keys };
+  store('cfg', cfg);
+}
+/* { action: [text, keys, other action] } */
+const shortcutFails = {};
+const shortcutWorks = name => !!keysOf(name) && !shortcutFails[name];
+const failText = name => { const [text, keys, other] = shortcutFails[name]; return tr(text, { keys, action: other ? tr('keys.' + other) : '' }) };
+
+const register = (name, keys) => invoke('shortcut', { id: SHORTCUT_NAMES.indexOf(name) + 1, front: !!SHORTCUTS[name].front, mods: keys?.mods ?? 0, code: keys?.code ?? 0 });
+async function registerAll() {
+  for (const name of SHORTCUT_NAMES.filter(keysOf)) if (!await register(name, keysOf(name))) shortcutFails[name] = ['keys.taken', keysOf(name).label];
+}
+
+function openByKeyboard() {
+  comeBack();
+  if (S.exp && S.keys) return close();
+  if (!S.exp) A.hub();
+  useKeys(); draw();
+  if (!view.contains(document.activeElement)) focusStart();
+}
+listen('hotkey', id => {
+  const name = SHORTCUT_NAMES[id - 1];
+  // Windows keeps the keys of the island's own shortcuts from the page, so this is how it learns they were pressed.
+  if (S.rec) { refuse(S.rec, name); return draw() }
+  if (S.drop) return;
+  SHORTCUTS[name].run(); draw();
+});
+
+/* the microphone may be off the screen, so the shortcut says how it was left */
+let micAskedAt = 0, micWasMuted = null;
+const MIC_ANSWERS_WITHIN = 3000;
+listen('state', ({ mic_muted: muted }) => {
+  if (micWasMuted !== null && muted !== micWasMuted && Date.now() - micAskedAt < MIC_ANSWERS_WITHIN) { micAskedAt = 0; flash('micswitch', 1800) }
+  micWasMuted = muted;
+});
+N.micswitch = () => [I(micSymbol()), tr('mic.name'), tr(sys?.mic_muted ? 'mic.muted' : 'mic.on')];
+
+/* ---------- choosing the combination ---------- */
+const keyName = e => /^Key/.test(e.code) ? e.code.slice(3) : /^Digit/.test(e.code) ? e.code.slice(5) : { Space: tr('keys.space'), ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' }[e.code] ?? (e.key.length === 1 ? e.key.toUpperCase() : e.key);
+const keysLabel = (mods, e) => [[2, 'Ctrl'], [1, 'Alt'], [4, 'Shift'], [8, 'Win']].filter(([bit]) => mods & bit).map(([, name]) => name).concat(keyName(e)).join(' + ');
+/* pressing its own keys again changes nothing */
+function refuse(name, owner) {
+  S.rec = false;
+  if (owner !== name) shortcutFails[name] = ['keys.own', keysOf(owner).label, owner];
+}
+async function choose(name, wanted) {
+  const owner = SHORTCUT_NAMES.find(other => other !== name && keysOf(other)?.mods === wanted.mods && keysOf(other).code === wanted.code);
+  if (owner) return refuse(name, owner);
+  if (await register(name, wanted)) return keepKeys(name, wanted);
+  shortcutFails[name] = ['keys.refused', wanted.label];
+  register(name, keysOf(name));
+}
+document.addEventListener('keydown', async e => {
+  if (!S.rec) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (['Control', 'Alt', 'Shift', 'Meta', 'AltGraph'].includes(e.key)) return;
+  const mods = (e.altKey ? 1 : 0) | (e.ctrlKey ? 2 : 0) | (e.shiftKey ? 4 : 0) | (e.metaKey ? 8 : 0), name = S.rec;
+  if (!mods && e.key !== 'Escape' && e.key !== 'Backspace') return;
+  S.rec = false; delete shortcutFails[name];
+  if (mods) await choose(name, { mods, code: e.keyCode, label: keysLabel(mods, e) });
+  else if (e.key === 'Backspace') { keepKeys(name, null); register(name, null) }
+  draw();
+}, true);
+A.record = name => { S.rec = S.rec === name ? false : name; if (S.rec) { delete shortcutFails[name]; useKeys() } };
