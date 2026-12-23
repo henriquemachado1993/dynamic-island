@@ -176,6 +176,7 @@ Grok Build and Antigravity are experimental: neither has been tried here with th
 - **Antigravity** covers the terminal agent (`agy`), the desktop app and the editor. Google does not document its files, so it was written from what other open source projects found in them, and checked against the sample conversations they publish. Older versions of the terminal agent write them only when each answer ends, so their steps may show up late.
 
 - A permission request waits up to 2 minutes for an answer in the island, then goes back to the terminal. It also goes there when the island is closed, hidden by a full screen app or has that notice turned off.
+- A request that does not fit has to be read to its end before it can be allowed, and the buttons only answer after it has been on screen for a moment, so a double click never answers the next one.
 - Requests too long to show in full can only be approved in the terminal.
 - If you move or rename `dynamic-island.exe`, open it once: it corrects the connection and the start with Windows.
 

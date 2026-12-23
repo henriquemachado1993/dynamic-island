@@ -397,6 +397,8 @@ LANGUAGES.en = {
   'ask.no_sandbox': 'Runs outside the sandbox, without its limits',
   'ask.background': 'Keeps running in the background',
   'ask.folder': 'in the folder {folder}',
+  'ask.more_lines': { one: '{n} more line', other: '{n} more lines' },
+  'ask.read_first': 'Read to the end to be able to allow it',
   'did.run': 'Ran {what}',
   'did.read': 'Read {what}',
   'did.edit': 'Edited {what}',

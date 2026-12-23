@@ -48,8 +48,10 @@ const EXTRA_TEXTS = { dangerouslyDisableSandbox: 'ask.no_sandbox', run_in_backgr
 const askExtras = ({ extras = [] }) => extras.map(([name, value]) => `<div class="hint warned">${EXTRA_TEXTS[name] && value === 'true' ? tr(EXTRA_TEXTS[name]) : esc(`${name}: ${value}`)}</div>`).join('');
 
 /* ---------- the answers ---------- */
-/* The two usual ones first and always in the same order; the others are smaller, away from them. */
-const answerButton = (ask, verdict, name, look = 'p') => `<button class="${look}" data-do="ask:${ask.ask},${verdict}"${verdict === 'always' ? ` title="${tr('agent.always_hint')}"` : ''}>${tr(name)}</button>`;
+/* The two usual ones first and always in the same order; the others are smaller, away from them. What allows starts
+   turned off: ask-guard.js turns it on once everything was in view. */
+const APPROVALS = ['allow', 'always'];
+const answerButton = (ask, verdict, name, look = 'p') => `<button class="${look}" data-do="ask:${ask.ask},${verdict}"${APPROVALS.includes(verdict) ? ' disabled' : ''}${verdict === 'always' ? ` title="${tr('agent.always_hint')}"` : ''}>${tr(name)}</button>`;
 const canAlways = ({ always = [], too_long }) => always.length > 0 && !too_long;
 const alwaysHint = ask => canAlways(ask) ? `<div class="hint always">${tr('agent.always_saves', { rules: esc(ask.always.join(', ')) })}</div>` : '';
 const askButtons = ask => `<div class="r answers">${ask.too_long ? '' : answerButton(ask, 'allow', 'agent.allow', 'p a')}${answerButton(ask, 'deny', 'agent.deny')}<span class="g"></span>${canAlways(ask) ? answerButton(ask, 'always', 'agent.always', 'quiet-act') : ''}${answerButton(ask, 'terminal', 'agent.in_terminal', 'quiet-act')}</div>`;
@@ -60,6 +62,6 @@ function askPlace({ ask }) {
   return all.length > 1 && all.includes(ask) ? `<span class="ask-place num">${tr('settings.some_notices', { n: all.indexOf(ask) + 1, total: all.length })}</span>` : '';
 }
 const askCard = ask => `<div data-asking="${ask.ask}"><div class="r"><span class="hand">${I('hand')}</span><div class="g"><b>${askTitle(ask)}</b><small>${tr('ask.folder', { folder: esc(ask.project) })}</small></div>${askPlace(ask)}</div>
-  <div class="ask-whole"><div class="cmd ask-text">${askBody(ask)}</div></div>${ask.too_long ? `<div class="hint">${tr('agent.too_long')}</div>` : ''}${askExtras(ask)}${askButtons(ask)}${alwaysHint(ask)}</div>`;
+  <div class="ask-whole"><div class="cmd ask-text">${askBody(ask)}</div><button class="ask-more" data-do="askmore:${ask.ask}" hidden></button></div>${ask.too_long ? `<div class="hint">${tr('agent.too_long')}</div>` : ''}${askExtras(ask)}${askButtons(ask)}${alwaysHint(ask)}</div>`;
 V.ask = () => `<div class="x note" style="--w:${askWidth(S.note.data)}px">${askCard(S.note.data)}</div>`;
 N.ask = ask => [I('hand'), tr('agent.asks'), esc(ask.tool), `<button class="p" style="flex:none" data-do="agents">${tr('common.view')}</button>`];

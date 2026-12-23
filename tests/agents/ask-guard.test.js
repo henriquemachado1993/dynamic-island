@@ -36,6 +36,19 @@ test('with several on screen, the ones that move up wait again', () => {
   assert.deepEqual(answered, [[1, 'allow']]);
 });
 
+test('what does not fit is allowed only after its end was seen, and can be refused before', () => {
+  const { answered, answer, show, pass, scrollTo } = load(), card = cardOf(1, 280), [allow, deny, always] = card.buttons;
+  show(card); pass(1000);
+  assert.deepEqual([allow.disabled, !!deny.disabled, always.disabled, card.more.hidden, card.more.textContent], [true, false, true, false, 'ask.more_lines 9']);
+  answer('1,allow'); answer('1,always');
+  assert.deepEqual(answered, []);
+  scrollTo(card, 80); assert.equal(allow.disabled, true);
+  scrollTo(card, 180); scrollTo(card, 0);
+  assert.deepEqual([allow.disabled, always.disabled, card.more.hidden], [false, false, true]);
+  answer('1,allow');
+  assert.deepEqual(answered, [[1, 'allow']]);
+});
+
 test('one that is not on screen is never answered', () => {
   const { answered, answer, show, pass } = load();
   show(cardOf(1)); pass(1000); show(); pass(1000); answer('1,deny');

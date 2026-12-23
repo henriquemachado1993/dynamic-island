@@ -397,6 +397,8 @@ LANGUAGES.pt = {
   'ask.no_sandbox': 'Roda fora do sandbox, sem os limites dele',
   'ask.background': 'Continua rodando em segundo plano',
   'ask.folder': 'na pasta {folder}',
+  'ask.more_lines': { one: 'Mais {n} linha', other: 'Mais {n} linhas' },
+  'ask.read_first': 'Leia até o fim para poder permitir',
   'did.run': 'Executou {what}',
   'did.read': 'Leu {what}',
   'did.edit': 'Editou {what}',
