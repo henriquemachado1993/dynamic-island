@@ -12,9 +12,19 @@ const EVENTS: [&str; 4] = ["UserPromptSubmit", ASKING, "Stop", "SessionEnd"];
 /// Longer than the island waits for an answer, so it is the one that gives up.
 const ASK_TIMEOUT_SECONDS: u32 = 130;
 
+fn calls_island(hook: &Value) -> bool {
+    hook["command"].as_str().is_some_and(|command| command.contains(HOOK_FLAG))
+}
+
 fn is_ours(group: &Value) -> bool {
-    let commands = group["hooks"].as_array().into_iter().flatten();
-    commands.filter_map(|hook| hook["command"].as_str()).any(|command| command.contains(HOOK_FLAG))
+    group["hooks"].as_array().is_some_and(|hooks| hooks.iter().any(calls_island))
+}
+
+/// The user may have put a hook of their own beside the island's. False when nothing is left.
+fn keeps_other_hooks(group: &mut Value) -> bool {
+    let Some(hooks) = group["hooks"].as_array_mut() else { return true };
+    hooks.retain(|hook| !calls_island(hook));
+    !hooks.is_empty()
 }
 
 fn is_installed(settings: &Value) -> bool {
@@ -33,7 +43,7 @@ fn without_island(mut settings: Value) -> Value {
     let touched: Vec<String> = hooks.iter().filter(|(_, g)| g.as_array().is_some_and(|g| g.iter().any(is_ours))).map(|(e, _)| e.clone()).collect();
     for event in touched {
         let groups = hooks[&event].as_array_mut().expect("checked above");
-        groups.retain(|group| !is_ours(group));
+        groups.retain_mut(|group| !is_ours(group) || keeps_other_hooks(group));
         if groups.is_empty() {
             hooks.shift_remove(&event);
         }
@@ -129,6 +139,13 @@ mod tests {
         assert_eq!(twice["hooks"][ASKING].as_array().unwrap().len(), 1);
         assert_eq!(twice["hooks"][ASKING][0]["hooks"][0]["command"], "new --agent-hook");
         assert_eq!(without_island(twice), json!({}));
+    }
+
+    #[test]
+    fn a_hook_of_the_user_beside_the_islands_stays() {
+        let group = |hooks: Value| json!({ "hooks": { "Stop": [{ "matcher": "x", "hooks": hooks }] } });
+        let shared = group(json!([{ "command": "beep" }, { "command": "ilha --agent-hook" }]));
+        assert_eq!(without_island(shared), group(json!([{ "command": "beep" }])));
     }
 
     #[test]
