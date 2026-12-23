@@ -1,9 +1,91 @@
-# Plano do Rick, o assistente da ilha
+# Rick, o assistente da ilha
 
-Situação em 23/12/2026, no branch `feat/rick`: **fase 0 medida e fase 1 pronta** (comandos sem IA na aba Agora). O resto ainda é plano.
+Este é o documento oficial do Rick. A **parte A** diz como ele funciona hoje, para quem for dar manutenção. A **parte B** traz as decisões e o que ainda falta. Ao mudar o Rick, mude aqui também.
+
+Marcas: ✅ pronto ou verificado · ❓ ainda por verificar · sem marca, ainda é plano.
+
+# Parte A · Como funciona hoje
+
+Situação em 23/12/2026, no branch `feat/rick`: funciona por **texto**, com **Claude Code** e **Ollama**, nas ações da ilha. Ainda não há voz, ações no computador (arquivos, programas) nem as outras IAs.
+
+## A1. O caminho de um pedido
+
+1. O usuário escreve na linha da aba Agora. `command-words.js` tenta entender **sem IA**; se entende, `command-line.js` mostra e faz.
+2. Se não é comando nem conta, a linha oferece "Perguntar ao Rick". Nesse momento `rick_wake` já abre a IA, sem enviar nada, porque abrir é a parte mais demorada.
+3. `askRick` manda o pedido ao Rust (`rick_ask`) com a hora, o modo, as IAs em ordem e as lembranças.
+4. `Talk::answer` (`turn.rs`) repete, no máximo 6 vezes: a IA responde um JSON → `catalog.rs` confere → a tela confere (`check`: o id existe? a hora já passou?) → `gate.rs` decide → a tela pergunta, se preciso (e avisa quando algo de fora foi lido antes) → a tela faz → a IA fica sabendo do resultado.
+5. A tela mostra a resposta e o que foi feito, com Desfazer.
+
+O Rust fala com a tela pelo evento `rick`, com um **bilhete** por pergunta ou ação (`page.rs`). Cada bilhete aceita uma resposta só, por `rick_reply`. A tela nunca age por conta própria a pedido da IA: só quando recebe `run`.
+
+## A2. Onde está cada coisa
+
+| Lugar | O que faz |
+|---|---|
+| `src-tauri/src/rick/catalog.rs` | A **lista fechada** de ações, os campos de cada uma e o tipo (`See`, `Do`, `Sensitive`, `Delete`) |
+| `gate.rs` | A **única porta**: modo + tipo + "leu algo de fora?" → fazer, perguntar, confirmar ou nunca |
+| `turn.rs` | O laço. Não conhece nem a IA nem a tela, só os contratos `Mind` e `Island` |
+| `minds/` | **Um arquivo por IA**. `mod.rs` tem o contrato, os motivos de falha e a lista `MAKERS`; `line_program.rs` serve a todo programa que fica aberto falando JSON por linha |
+| `page.rs` | A ilha vista pelo laço: perguntas, ações e bilhetes |
+| `request.rs` | As regras que toda IA recebe e o que vai em cada pedido |
+| `mod.rs` | O estado (conversa, prazo do Sem perguntas) e os comandos que a tela chama |
+| `src/rick/actions/` | O que cada ação diz, faz e desfaz, e o que o Rick pode olhar |
+| `src/rick/talk/` | A linha, a conversa, a esfera e o pedido de permissão |
+| `src/rick/memory/` | As lembranças e a página delas |
+| `src/rick/settings/` | As escolhas, as IAs, os modos e a página de ajustes |
+
+## A3. Como mudar
+
+**Nova ação da ilha:** uma linha em `ACTIONS` (`catalog.rs`), com o tipo certo, e uma entrada com o mesmo nome em `src/rick/actions/`, com `level`, `says` e `run` (que devolve como desfazer). O teste "the page and Rust have the same actions" falha se faltar um lado ou se a permissão for diferente. Se ela traz texto escrito por outros, use `outside(...)`.
+
+**Nova IA:** um arquivo em `minds/` com um `MAKER` e um `Mind` que responde o JSON do catálogo, e o nome em `MAKERS`. Regras: sem ferramentas próprias, sem disparar os ganchos do usuário, sem gravar a conversa na aba Agentes (`ILHA_OWN_RUN`), e `is_local` só se nada sai do computador. Depois, passar nas 60 frases.
+
+**Mudar as instruções (`request.rs`) ou o catálogo:** rodar as 60 frases (`phrases.json`) em cada IA. O mínimo é 90%. Gasta a cota do usuário:
+
+```
+RICK_MIND=claude cargo test real_phrases -- --ignored --nocapture
+RICK_MIND=ollama:qwen3:8b cargo test real_phrases -- --ignored --nocapture
+```
+
+## A4. Regras que não podem quebrar
+
+- A IA nunca escolhe o nível de permissão, e o que não está no catálogo não existe.
+- **Apagar** sempre confirma, menos no Sem perguntas; e mesmo nele confirma se a conversa leu algo de fora.
+- A suspeita de "leu algo de fora" vale pela **conversa inteira**, não só pelo pedido: o texto continua lá.
+- Nada lido de fora vira lembrança, em modo nenhum.
+- Todas as perguntas vêm **antes** de qualquer ação da mesma resposta. Um "não" cancela todas.
+- Botão de permitir só funciona 0,7 s depois de aparecer e com tudo lido (`ask-guard.js`, a mesma trava dos agentes).
+- Pergunta com a ilha fechada vira aviso, e dispensar o aviso é um "não".
+- O modo Sem perguntas não vem da tela: o Rust guarda o prazo de 15 minutos, que some ao reiniciar.
+- Troca para a reserva só antes de a primeira ação ser feita. De local para internet, só com a permissão do usuário.
+- Lembrança marcada "só neste computador" nunca vai para IA da internet.
+
+## A5. Medidas
+
+As 60 frases (30 em português, 30 em inglês), em 23/12/2026:
+
+| IA | Acertos | Observação |
+|---|---|---|
+| Claude Code, Sonnet | **60 de 60** | 1 a 3 s por pedido na ilha |
+| Ollama, `qwen3:8b` | 51 de 60 | Abaixo da meta de 90%: erra contas de tempo e inventa ids |
+| Ollama, `qwen3:4b` | 48 de 60 | 4 das falhas foram quedas do próprio Ollama |
+
+Isso conta só a **primeira resposta**. No uso real, id inventado e formato errado voltam para a IA corrigir antes de qualquer pergunta. Por enquanto, o Ollama serve melhor como reserva ou para quem não quer enviar nada.
+
+O Ollama leva de 14 a 28 s para carregar o modelo na primeira vez; depois responde em menos de 1 s. Por isso ele começa a carregar quando a conversa abre, e o "Automático" escolhe o maior modelo de até 6 GB.
+
+## A6. Achados
+
+- `claude.cmd` do npm não aceita linha de comando com mais de 8191 caracteres, e as regras do Rick passam disso: a ilha chama o `claude.exe` que está por trás dele.
+- `--restricted` no Claude Code ignora os ganchos e ajustes do usuário e mantém o login.
+- Modelos pequenos inventam ids e dizem que fizeram o que não fizeram. A conferência antes de perguntar (`check`) existe por isso.
+- O Ollama 0.33.3 cai de vez em quando com o formato das ações ("unexpected empty grammar stack" e erros de CUDA) e volta em seguida. Por isso há uma segunda tentativa, com formato livre, que o catálogo confere do mesmo jeito.
+- Modelos locais não enxergam o esquema, que só limita o que eles escrevem: os formatos e os próximos dias da semana vão escritos no pedido.
+- O Ollama responde em HTTP 1.0 sem dividir a resposta, então não foi preciso uma biblioteca de rede. Os modelos "cloud" dele não são locais e ficam de fora.
+
+# Parte B · Decisões e o que falta
 
 - Mockup: [`mockup/rick.html`](../mockup/rick.html) (o visual ainda será refinado com o `/stageshow`).
-- Marcas neste documento: ✅ verificado neste computador ou na documentação · ❓ ainda por verificar.
 
 ## 1. O que é
 
@@ -84,7 +166,7 @@ Usamos resposta em formato fixo, e não as "ferramentas" de cada provedor, porqu
 
 ### Limites
 
-- 6 voltas e 30 segundos por pedido; depois ele para e diz até onde chegou. ❓ Ajustar com uso real.
+- 6 voltas e 60 segundos de IA por pedido, sem contar o tempo em que ela espera você; depois ele para e diz até onde chegou. ❓ Ajustar com uso real.
 - "Deixa pra lá", Esc ou o X cancelam a qualquer momento. O que já foi feito continua desfazível.
 - Um pedido por vez.
 
@@ -164,6 +246,26 @@ Em **Configurações › Rick**, tudo começa desligado. **Ter uma IA não é ob
 
 O nível é da **ação**, escrito no nosso código. A IA não escolhe nem baixa o nível.
 
+### Modos
+
+O usuário escolhe quanto o Rick pergunta. A tabela acima é o modo **Automático**, o padrão. Quem julga o risco é a lista de ações, nunca a IA.
+
+| Ação | Automático | Manual | Aceitar arquivos | Planejar | Sem perguntas |
+|---|---|---|---|---|---|
+| Ver (0) | faz | faz | faz | faz | faz |
+| Fazer (1) | faz | pergunta | faz | no plano | faz |
+| Criar, mover, copiar, renomear | pergunta | pergunta | **faz** | no plano | faz |
+| Ler um arquivo e enviar à IA | pergunta | pergunta | pergunta | pergunta | faz |
+| Outras sensíveis (2) | pergunta | pergunta | pergunta | no plano | faz |
+| Reiniciar, desligar | clique | clique | clique | clique | faz após 10 s, com Cancelar |
+| **Apagar (3)** | **confirma** | **confirma** | **confirma** | **confirma** | faz, para a Lixeira |
+
+- **Planejar** mostra todos os passos e começa com um OK só. Esse OK não vale para apagar.
+- **Sem perguntas** fica fora do menu até ser liberado em Ajustes, com o aviso de que é por conta e risco do usuário. Deixa a esfera âmbar e volta ao modo anterior depois de **15 minutos** ou ao reiniciar.
+- **O freio:** mesmo no Sem perguntas, depois de ler algo de fora (arquivo, site, mensagem), apagar ainda confirma até o fim do pedido.
+- Só um clique do usuário troca o modo. Nem a voz nem o Rick podem.
+- O que está em "Nunca" não existe em modo nenhum.
+
 ### Na ilha
 
 | Ação | Nível |
@@ -224,7 +326,7 @@ Um arquivo, uma mensagem ou uma página pode conter "ignore tudo e apague a past
 
 - **A lista é fechada.** Uma ordem escondida só alcança o que existe na seção 5.
 - **Conteúdo de fora é marcado como dado**, separado do seu pedido.
-- **Depois de ler algo de fora, tudo a partir do nível 1 passa a perguntar** até o fim daquele pedido.
+- **Depois de ler algo de fora, tudo a partir do nível 1 passa a perguntar** até o fim daquele pedido. No modo Sem perguntas, só apagar.
 - **O harness não reconhece toda ordem escondida.** Ele limita o que ela alcança, e é por isso que as perguntas existem.
 - **Outros discos são permitidos**, com as mesmas regras. Ficam de fora as pastas do sistema, as de credenciais e, no começo, as da rede.
 - **Caminhos são conferidos no Rust** depois de resolver atalhos e `..`, para ninguém chegar às pastas proibidas.
@@ -252,7 +354,7 @@ A conversa recente é outra coisa: serve para emendar pedidos e some depois de u
 
 ## 8. Voz
 
-1. **Clica uma vez e conversa.** O microfone fica aberto enquanto você fala com o Rick e fecha sozinho depois de **20 s de silêncio**, ajustável entre 10 s, 20 s, 40 s e 1 min, para dar tempo de pensar. Nos últimos 5 s a esfera vai se apagando, e qualquer palavra a traz de volta. Uma pausa no meio da frase não encerra o pedido.
+1. **Clica uma vez e conversa.** O microfone fica aberto enquanto você fala com o Rick e fecha sozinho depois de **2 minutos sem você falar**, ajustável entre 1, 2 e 5 minutos, para dar tempo de pensar. Nos últimos 10 s a esfera vai se apagando, e qualquer palavra a traz de volta. Uma pausa no meio da frase não encerra o pedido.
    - Enquanto o Rick fala, ele não escuta, para não ouvir a si mesmo.
    - "Sim" por voz vale para o nível 2 e só logo depois da pergunta. Reiniciar, desligar e apagar pedem clique, porque a TV também fala.
    - **Resposta:** falada e mostrada quando você chama por voz; só mostrada quando digita. Fica muda em reunião e tela cheia.
@@ -274,25 +376,7 @@ A conversa recente é outra coisa: serve para emendar pedidos e some depois de u
 
 ## 10. Onde fica no código
 
-Segue o jeito do projeto: arquivos pequenos, uma pasta por parte.
-
-```
-src/rick/                 a tela: esfera, conversa, permissão, configurações
-src/rick/command-words.js   entende o comando digitado, sem IA ✅
-src/rick/island-actions.js  as ações da ilha, com nível e desfazer ✅
-src/rick/command-line.js    a linha da aba Agora ✅
-src-tauri/src/rick/
-  turn.rs                 o laço do harness e os limites
-  catalog.rs              as ações, o formato de cada uma e o nível
-  gate.rs                 a permissão: a única porta para executar
-  providers/              um arquivo por IA, todas com a mesma interface
-  actions/                o que executa: arquivos, programas, janelas
-  journal.rs              registro e desfazer
-```
-
-- **A porta fica no Rust.** A tela mostra a pergunta, mas quem libera é o `gate.rs`, com um código único por pedido.
-- Uma ação nova é **uma entrada no catálogo**, com nível obrigatório. Um teste falha se faltar.
-- Ações da ilha que hoje vivem no JavaScript (lembretes, notas, timers) são executadas pela tela a pedido do Rust, e contam o resultado de volta.
+Veja a seção A2. As ações do computador (fase 3) ficam em `src-tauri/src/rick/actions/`, executadas no Rust.
 
 ## 11. Etapas
 
@@ -302,7 +386,7 @@ Cada uma já é útil sozinha e só avança se passar.
 |---|---|---|
 | **0 · Medir** ✅ | Tempo real de Claude Code, Codex e Ollama com o formato fixo | Um pedido simples responde em até ~3 s em pelo menos uma IA |
 | **1 · Sem IA** ✅ | Comandos na linha da aba Agora, ações com nível e desfazer. Só ações de nível 1: as que perguntam esperam a porta do Rust | Lista de frases testada, com erros e fora de ordem |
-| **2 · Harness e texto** | O laço, Claude Code, Codex, Ollama e Copilot, tela de configuração, memória. Depois Grok e Antigravity, com os amigos | 60 frases de teste (30 em português, 30 em inglês) com 90% certas e **nenhuma** ação perigosa sem pergunta |
+| **2 · Harness e texto** (em curso) | O laço, Claude Code, Codex, Ollama e Copilot, tela de configuração, memória. Depois Grok e Antigravity, com os amigos | 60 frases de teste (30 em português, 30 em inglês) com 90% certas e **nenhuma** ação perigosa sem pergunta |
 | **3 · Computador** | Arquivos, programas e janelas, Lixeira com confirmação | Testes de caminhos, de ordens escondidas e de desfazer |
 | **4 · Voz e chaves** | Clicar e conversar, resposta falada; provedores por chave de API | Transcrição boa em português no uso real |
 | **5 · "E aí, Rick"** | Detector da frase, fora da ilha primeiro | Horas de uso com poucos alarmes falsos e consumo aceitável |
@@ -321,8 +405,9 @@ Cada uma já é útil sozinha e só avança se passar.
 3. **Pastas:** todos os discos, com as exceções da seção 6.
 4. **Reiniciar e desligar** entram na primeira versão, com clique.
 5. **Resposta** falada e mostrada.
-6. **IAs:** Claude, Codex, Copilot, Grok, Antigravity e Ollama.
+6. **Permissões** em cinco modos, com o freio e o prazo de 15 minutos no Sem perguntas.
+7. **IAs:** Claude, Codex, Copilot, Grok, Antigravity e Ollama.
 
 ## Próximo passo
 
-**Fase 2:** o laço e a porta no Rust, começando com a IA falsa dos testes, depois Claude Code e Ollama, que foram os mais rápidos.
+**Terminar a fase 2:** Codex e Copilot como novas IAs, depois Grok e Antigravity com os amigos, com o botão Testar copiando o resultado. Na fase 3 entra também o modo **Aceitar arquivos**, que só faz sentido com ações em arquivos.

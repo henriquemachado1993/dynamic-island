@@ -52,7 +52,7 @@ When finished work is worth a version, say which one and why, and give me the co
 
 - `src-tauri/src/system.rs` polls Windows on one thread and emits `state` only when something changed. The page sends actions back with `control`.
 - The scripts in `src/` share one global scope and load in the order of `index.html`, whatever their folder; `boot.js` is last. Each feature adds itself to the tables from `app.js`: `V` (views), `H` (hub tabs), `N` (notices), `A` (actions), `P` (icons).
-- Each folder of `src/` is one part of the island: `core/` (what every part uses), `island/` (its place, shape, movement and tabs), `now/` (the first tab), `system/` (devices, sound, network, power), `agents/`, `github/`, `notes/`, `reminders/`, `capture/`, `settings/`, and `everyday/` (small features of one file, such as music and weather).
+- Each folder of `src/` is one part of the island: `core/` (what every part uses), `island/` (its place, shape, movement and tabs), `now/` (the first tab), `system/` (devices, sound, network, power), `agents/`, `github/`, `notes/`, `reminders/`, `capture/`, `settings/`, `rick/` (the assistant, with folders of its own), and `everyday/` (small features of one file, such as music and weather).
 - A new script goes in the folder of its part and in `index.html`. Its name is unique in all of `src/`, because tests ask for it by name alone. The pages and `style.css` stay in `src/` itself: paths such as `brands/` start from there.
 - `src-tauri/src/agent_log/` reads each agent's conversation file into the same `Entry` list; `agent-log.js` builds the session, `agent-card.js` shows it at a glance and `agent-panel.js` in full. A new agent is one more file there.
 - `dynamic-island.exe --agent-hook` is the hook of Claude Code, and with `codex` after it, of Codex: it passes the event to the running island through `agent_pipe.rs` and must stay silent and quick when the island is closed.
@@ -60,6 +60,7 @@ When finished work is worth a version, say which one and why, and give me the co
 - `src-tauri/src/capture/` takes pictures and videos of the screen. `capture.html` is the dark layer where the area is chosen and `mark.html` the window to draw on a picture: pages of their own, apart from the scripts of `index.html`.
 - A redraw replaces the HTML of the view. What has to go on from where it was, such as words, steps and bars, is moved by `redraw-moves.js`, and endless animations keep their place with `keepPace()` (`motion.js`).
 - What moves while an agent works is its sign (`agent-signs.js`), beside a logo that stays still. A new agent needs one there.
+- Rick, the assistant, is in `src/rick/` (the page) and `src-tauri/src/rick/` (the loop, the closed list of actions, the permissions and one file for each AI). Read `docs/rick.md` before changing it, and keep that document true.
 - Logos of apps and sites are official files in `src/brands/`, shown with `brandLogo()`. Never draw one.
 - What the user writes is kept with `collection()` (`records.js`), never straight in `localStorage`, so a database can be added later.
 - Show notices with `flash()`. It applies the queue, the user's notice settings and quiet hours.

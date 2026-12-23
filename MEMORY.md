@@ -35,7 +35,7 @@ Decisions and findings that the code does not explain. Keep it short: one line e
 
 ## Left for later
 
-- Rick, an assistant that acts on the island and on the computer, by voice, shortcut or text. Plan, measured times and decisions in `docs/rick-plan.md`, look in `mockup/rick.html`, built in the branch `feat/rick`. Done on 2026-12-23: the AIs were timed, and orders typed on the first tab work without any AI. Next is phase 2, the loop and the permission gate in Rust. An AI has to be kept open: starting the program for each request is most of the wait. Grok and Antigravity will be tested by friends of the user. Bars and a line for the sound were refused: the user wants an orb of light, and will refine it with `/stageshow`.
+- Rick, the assistant, is built in the branch `feat/rick`. `docs/rick.md` is its official document: how it works, how to change it, the rules that cannot break, what was measured and what is missing. Works by text with Claude Code and Ollama on the actions of the island. Missing: Codex, Copilot, Grok and Antigravity (friends of the user test the last two), files and programs of the computer, voice. The look will be refined with `/stageshow`.
 - Next meeting with a button to join (from a private calendar link), copying text from the screen, and a backup file of notes, reminders and settings.
 
 ## Windows findings
