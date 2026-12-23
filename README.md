@@ -149,7 +149,7 @@ What the release says comes from the messages of the commits since the last one:
 
 1. Copy `src/lang/en.js` to a file named after the language code, such as `es.js`, and change `LANGUAGES.en` to `LANGUAGES.es`.
 2. Translate the texts. Keep the keys and the blanks in braces, such as `{n}`. A text that depends on a count can have one version for each plural form of the language.
-3. List the file in `src/index.html`, next to the others.
+3. List the file in `src/index.html`, `src/capture.html` and `src/mark.html`, next to the others.
 
 It then appears in the settings. `npm test` reports any missing text or blank.
 
@@ -247,7 +247,7 @@ Replying to messages, meetings from other apps, screen recording, airplane mode 
 
 | Path | Contents |
 |---|---|
-| `src/` | The interface: plain HTML, CSS and JavaScript, no bundler |
+| `src/` | The interface: plain HTML, CSS and JavaScript, no bundler. One folder for each part, such as `notes/` or `capture/`, and `core/` for what they share |
 | `src-tauri/src/` | Rust: window behaviour and Windows integration (media, audio, clipboard, files, system) |
 | `scripts/` | What builds, signs and publishes a release |
 | `mockup/` | The interactive HTML mockup the design started from |

@@ -33,7 +33,7 @@ When finished work is worth a version, say which one and why, and give me the co
 ## Code
 
 - Use clean code.
-- Small files and functions. Put a new feature in its own file instead of growing `src/app.js` or `src-tauri/src/system.rs`.
+- Small files and functions. Put a new feature in its own file instead of growing `src/core/app.js` or `src-tauri/src/system.rs`.
 - Unique, easy-to-search names — no "handler," "data," or "manager".
 - Every bug fix gets a test, except for database migrations.
 - Interface text never goes in the code: add it to every file in `src/lang/` and show it with `tr('key')`. Read it while drawing, not into a constant, so a language change takes effect.
@@ -43,7 +43,7 @@ When finished work is worth a version, say which one and why, and give me the co
 
 - `npm run dev`: run in development.
 - `npm version <new> --no-git-tag-version`: the version lives only in `package.json`.
-- `npm test`: interface tests, in `tests/`.
+- `npm test`: interface tests, in `tests/`, in the same folders as `src/`.
 - `cargo test` (in `src-tauri`): Rust tests.
 - `npm run tauri build -- --no-bundle`: build `src-tauri/target/release/dynamic-island.exe`. It fails while that exe is running: ask me to close it, never kill it.
 - `npm run release -- <new>`: test, build, sign and publish a version. Only the user runs it: it asks for the password of the private key.
@@ -51,7 +51,9 @@ When finished work is worth a version, say which one and why, and give me the co
 ## How it fits together
 
 - `src-tauri/src/system.rs` polls Windows on one thread and emits `state` only when something changed. The page sends actions back with `control`.
-- The scripts in `src/` share one global scope and load in the order of `index.html`; `boot.js` is last. Each feature adds itself to the tables from `app.js`: `V` (views), `H` (hub tabs), `N` (notices), `A` (actions), `P` (icons).
+- The scripts in `src/` share one global scope and load in the order of `index.html`, whatever their folder; `boot.js` is last. Each feature adds itself to the tables from `app.js`: `V` (views), `H` (hub tabs), `N` (notices), `A` (actions), `P` (icons).
+- Each folder of `src/` is one part of the island: `core/` (what every part uses), `island/` (its place, shape, movement and tabs), `now/` (the first tab), `system/` (devices, sound, network, power), `agents/`, `github/`, `notes/`, `reminders/`, `capture/`, `settings/`, and `everyday/` (small features of one file, such as music and weather).
+- A new script goes in the folder of its part and in `index.html`. Its name is unique in all of `src/`, because tests ask for it by name alone. The pages and `style.css` stay in `src/` itself: paths such as `brands/` start from there.
 - `src-tauri/src/agent_log/` reads each agent's conversation file into the same `Entry` list; `agent-log.js` builds the session, `agent-card.js` shows it at a glance and `agent-panel.js` in full. A new agent is one more file there.
 - `dynamic-island.exe --agent-hook` is the Claude Code hook: it passes the event to the running island through `agent_pipe.rs` and must stay silent and quick when the island is closed.
 - `src-tauri/src/hardware/` hears from Windows when a device comes or goes; `device_tree.rs` has the reading shared with `bluetooth.rs`. What a tab reads only while on screen goes in `TAB_SHOWN` (`island-area.js`).
