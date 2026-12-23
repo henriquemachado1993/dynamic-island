@@ -9,9 +9,10 @@ const ISLAND_KEYS = [['arrows', 'keys.arrows'], ['press', 'Enter'], ['go', '1 â€
 
 const hasFailed = name => !!shortcutFails[name] || (!!keysOf(name) && !shortcutWorks(name));
 const shortcutHint = name => S.rec === name ? `<small class="wrap">${tr('keys.hint')}</small>` : hasFailed(name) ? `<small class="wrap warned">${esc(failText(name))}</small>` : '';
+const shortcutTools = name => (isChanged(name) ? bt('shortcutreset:' + name, 'redo', tr('keys.reset'), 'n sm') : '') + (keysOf(name) ? bt('shortcutoff:' + name, 'x', tr('keys.turn_off'), 'n sm') : '');
 function shortcutRow(name) {
   const keys = keysOf(name), look = S.rec === name ? ' a' : keys ? '' : ' unset';
-  return `<div class="row"><span class="g wrap">${tr('keys.' + name)}${shortcutHint(name)}</span><button class="p fix${look}" data-do="record:${name}">${S.rec === name ? tr('keys.press') : keys ? esc(keys.label) : tr('keys.off')}</button></div>`;
+  return `<div class="row"><span class="g wrap">${tr('keys.' + name)}${shortcutHint(name)}</span>${S.rec === name ? '' : shortcutTools(name)}<button class="p fix${look}" data-do="record:${name}">${S.rec === name ? tr('keys.press') : keys ? esc(keys.label) : tr('keys.off')}</button></div>`;
 }
 const listed = (what, how) => `<div class="row listed"><span class="g wrap">${what}</span>${how}</div>`;
 const listedKey = (what, keys) => listed(what, `<span class="caps">${keys.split(' + ').map(key => `<kbd>${key}</kbd>`).join('')}</span>`);

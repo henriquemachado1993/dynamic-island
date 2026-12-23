@@ -78,6 +78,13 @@ async function choose(name, wanted) {
   shortcutFails[name] = ['keys.refused', wanted.label];
   await register(name, keysOf(name));
 }
+function turnOff(name) {
+  S.rec = false; delete shortcutFails[name];
+  keepKeys(name, null);
+  return register(name, null);
+}
+/* the others come turned off, so only this one has something to go back to */
+const isChanged = name => name === 'open' && (cfg.keys?.mods !== OPEN_KEYS.mods || cfg.keys.code !== OPEN_KEYS.code);
 document.addEventListener('keydown', async e => {
   if (!isRecording()) return;
   e.preventDefault(); e.stopImmediatePropagation();
@@ -86,7 +93,9 @@ document.addEventListener('keydown', async e => {
   if (!mods && e.key !== 'Escape' && e.key !== 'Backspace') return;
   S.rec = false; delete shortcutFails[name];
   if (mods) await choose(name, { mods, code: e.keyCode, label: keysLabel(mods, e) });
-  else if (e.key === 'Backspace') { keepKeys(name, null); register(name, null) }
+  else if (e.key === 'Backspace') turnOff(name);
   draw();
 }, true);
+A.shortcutoff = turnOff;
+A.shortcutreset = async name => { S.rec = false; delete shortcutFails[name]; await choose(name, OPEN_KEYS); draw() };
 A.record = name => { S.rec = S.rec === name ? false : name; if (S.rec) { delete shortcutFails[name]; useKeys() } };

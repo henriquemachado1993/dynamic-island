@@ -8,7 +8,7 @@ function load({ cfg = {}, taken = [] } = {}) {
   let press, clock = 10000;
   const S = { exp: 'hub', tab: 'set', sub: 'keys' }, sent = name => (...given) => done.push([name, ...given].join(':'));
   const known = {
-    cfg: { keys: OPEN, ...cfg }, S, N: {}, SUB: {}, sys: null, view: { contains: () => true }, tr: (key, blanks) => key + (blanks?.action ? ` ${blanks.action}` : ''), esc: String, I: String, back: String, Date: { now: () => clock },
+    cfg: { keys: OPEN, ...cfg }, OPEN_KEYS: OPEN, bt: act => `[${act}]`, S, N: {}, SUB: {}, sys: null, view: { contains: () => true }, tr: (key, blanks) => key + (blanks?.action ? ` ${blanks.action}` : ''), esc: String, I: String, back: String, Date: { now: () => clock },
     A: { hub: sent('hub'), tab: sent('tab'), newnote: sent('newnote'), untuck: sent('untuck') }, tuck: sent('tuck'), isTucked: () => false, comeBack() {}, useKeys: sent('useKeys'), leaveNote() {}, typeIn: sent('typeIn'),
     store() {}, draw() {}, close: sent('close'), control: sent('control'), flash: kind => flashed.push(kind), micSymbol: () => 'mic', tabOn: () => true, NOTE_TOOLS: { bold: [null, 'b'], heading: [null, ''] },
     listen: (event, hear) => { heard[event] = hear }, document: { addEventListener: (_, act) => { press = act } },
@@ -93,4 +93,18 @@ test('leaving the page stops waiting for keys, so typing elsewhere is not swallo
   assert.ok(!S.rec && !done.includes('swallowed'));
   S.sub = 'keys'; A.record('mic'); type('KeyA');
   assert.ok(done.includes('swallowed'));
+});
+
+test('a shortcut is turned off by its button, and the one to open can go back to its default', async () => {
+  const { A, asked, keysOf, SUB, cfg } = load({ cfg: { shortcuts: { mic: { mods: 3, code: 77, label: 'Ctrl + Alt + M' } } } });
+  assert.match(SUB.keys(), /\[shortcutoff:mic\]/);
+  assert.doesNotMatch(SUB.keys(), /shortcutreset|shortcutoff:note/);
+  await A.shortcutoff('mic');
+  assert.deepEqual([keysOf('mic'), asked.at(-1).id, asked.at(-1).code], [null, 3, 0]);
+  await A.shortcutoff('open');
+  assert.equal(cfg.keys, null);
+  assert.match(SUB.keys(), /\[shortcutreset:open\]/);
+  await A.shortcutreset('open');
+  assert.deepEqual([cfg.keys.label, asked.at(-1).code], ['Alt + Win + I', 73]);
+  assert.doesNotMatch(SUB.keys(), /shortcutreset/);
 });

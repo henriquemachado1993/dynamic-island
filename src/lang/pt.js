@@ -336,6 +336,8 @@ LANGUAGES.pt = {
   'gesture.slide_does': 'Trocar de aba',
   'gesture.order': 'Arrastar um ícone',
   'gesture.order_does': 'Mudar a ordem das abas',
+  'keys.turn_off': 'Desligar',
+  'keys.reset': 'Voltar ao padrão',
   'keys.press': 'Aperte as teclas',
   'keys.off': 'Desligado',
   'keys.space': 'Espaço',

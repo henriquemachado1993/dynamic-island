@@ -336,6 +336,8 @@ LANGUAGES.en = {
   'gesture.slide_does': 'Change tab',
   'gesture.order': 'Drag an icon',
   'gesture.order_does': 'Change the order of the tabs',
+  'keys.turn_off': 'Turn off',
+  'keys.reset': 'Back to the default',
   'keys.press': 'Press the keys',
   'keys.off': 'Off',
   'keys.space': 'Space',
