@@ -58,6 +58,7 @@ When finished work is worth a version, say which one and why, and give me the co
 - `dynamic-island.exe --agent-hook` is the Claude Code hook: it passes the event to the running island through `agent_pipe.rs` and must stay silent and quick when the island is closed.
 - `src-tauri/src/hardware/` hears from Windows when a device comes or goes; `device_tree.rs` has the reading shared with `bluetooth.rs`. What a tab reads only while on screen goes in `TAB_SHOWN` (`island-area.js`).
 - `src-tauri/src/capture/` takes pictures and videos of the screen. `capture.html` is the dark layer where the area is chosen and `mark.html` the window to draw on a picture: pages of their own, apart from the scripts of `index.html`.
+- A redraw replaces the HTML of the view. What has to go on from where it was, such as words, steps and bars, is moved by `redraw-moves.js`, and endless animations keep their place with `keepPace()` (`motion.js`).
 - What moves while an agent works is its sign (`agent-signs.js`), beside a logo that stays still. A new agent needs one there.
 - Logos of apps and sites are official files in `src/brands/`, shown with `brandLogo()`. Never draw one.
 - What the user writes is kept with `collection()` (`records.js`), never straight in `localStorage`, so a database can be added later.

@@ -184,7 +184,7 @@ function draw() {
   arrivals();
   bubble();
   const moved = drawStrip();
-  let places = null;
+  let places = null, moves = null;
   const k = key(); isl.dataset.tone = toneOfIsland(k);
   const h = V[k] ? V[k]() : note(...N[k](S.note.data));
   if (k !== last) {
@@ -193,11 +193,13 @@ function draw() {
     void view.offsetWidth; view.classList.remove('in');
   } else if (h !== html && !view.querySelector('input:active, [data-text]:focus, .lifted')) {
     places = shownPage === pageInView() ? holdScroll(view) : null;
-    view.innerHTML = h;
+    moves = holdMoves(view); view.innerHTML = h; keepRoom(view, moves);
   } else { paint(); if (moved) { fit(); edges() } return }
+  // The words of a working agent change all the time: without the spring, or the island would never rest.
+  isl.classList.toggle('calm', k === last && k === 'c-agent');
   last = k; html = h;
   isl.classList.toggle('drop', S.drop); isl.classList.toggle('tucked', k === 'tucked');
-  paint(); fit(); restoreScroll(view, places); edges(); keepPace(view);
+  paint(); fit(); restoreScroll(view, places); edges(); moveOn(view, moves); keepPace(view);
   const pane = view.querySelector('.pane');
   if (pane && shownPage !== pageInView()) pane.classList.add('enter');
   shownPage = pageInView();

@@ -300,6 +300,8 @@ button.row:hover,.row.file:hover{background:#ffffff26}.row .g{overflow:hidden;te
 [data-tone=urgent] .due .seg{background:#0000002e}[data-tone=attention] .due .seg{background:#0000001f}[data-tone=attention] .due .seg button:hover{background:#0000001f}[data-tone=attention] .due .field{background:#0000001f;color:inherit}[data-tone=attention] .due .field::placeholder{color:#1a0f00b3}[data-tone=urgent] .due .field::placeholder{color:#ffffffc4}
 .strip[data-kind=remindurgent]{background:#c9211c}.strip[data-kind=remindurgent]>svg.i,.strip[data-kind=remindurgent] small{color:#fff}.strip[data-kind=remindurgent] .p.a{background:#fff;color:#8f0f0b}.strip[data-kind=remind] small,.strip[data-kind=remindurgent] small{min-width:40px}.strip[data-kind=remind] b,.strip[data-kind=remindurgent] b{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}
 .fresh .due-sign svg.i{animation:shake .5s 4}@keyframes shake{0%,100%{rotate:0deg}25%{rotate:14deg}75%{rotate:-14deg}}
+/* with the words of a working agent it opens without the spring, together with redraw-moves.js */
+#isl.calm{transition-duration:.32s;transition-timing-function:cubic-bezier(.16,1,.3,1)}
 /* What moves for long gets a layer of its own, so it is not painted again each time. Turning goes in steps, 30 a
    second unless the user picks more (motion.js), each under a pixel at this size. */
 .check.wait svg.i,.eq:not(.off) i{will-change:transform}
