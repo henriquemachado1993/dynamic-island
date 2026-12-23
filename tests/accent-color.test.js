@@ -15,6 +15,13 @@ function load(acc = '#ff8a66') {
   return { cfg, S, A, style, ranges, type, slide, ...loadScripts(['accent-color.js'], known, NAMES) };
 }
 
+test('the knob of a switch can be seen on every colour', () => {
+  const knob = acc => { const { paintAccent, style } = load(acc); paintAccent(); return style['--knob'] };
+  assert.equal(knob('#ffffff'), '#1a0f0a');
+  assert.equal(knob('#ffd166'), '#1a0f0a');
+  assert.equal(knob('#ff8a66'), '#fff');
+  assert.match(readSource('style.css'), /\.tog\[aria-checked=true\]::after\{[^}]*background:var\(--knob/);
+});
 
 test('any colour can be typed, whole or short, and half a code changes nothing', () => {
   const { type, cfg, colorName, typedHex } = load();

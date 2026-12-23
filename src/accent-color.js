@@ -1,8 +1,9 @@
 /* The island's colour: four ready ones, or any other mixed with three sliders or typed as a code. */
 
 const COLORS = [['#ff8a66', 'settings.coral'], ['#ffd166', 'settings.yellow'], ['#6fd3c1', 'settings.turquoise'], ['#ffffff', 'settings.white']];
-/* what reads on the black island */
-const READABLE_LIGHT = 0.2;
+/* what reads on the black island, and from where a white knob would be lost on the colour */
+const READABLE_LIGHT = 0.2, TOO_LIGHT_FOR_WHITE = 0.5;
+const DARK_KNOB = '#1a0f0a', LIGHT_KNOB = '#fff';
 
 /* ---------- colours as three numbers from 0 to 1 ---------- */
 const linear = v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
@@ -33,6 +34,7 @@ function fromMix({ hue, vivid, light }) {
 function paintAccent() {
   const { style } = document.documentElement;
   style.setProperty('--acc', cfg.acc);
+  style.setProperty('--knob', lightOf(fromHex(cfg.acc)) > TOO_LIGHT_FOR_WHITE ? DARK_KNOB : LIGHT_KNOB);
   paintTone();
 }
 const readyColor = () => COLORS.find(([color]) => color === cfg.acc);
