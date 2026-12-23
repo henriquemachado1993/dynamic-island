@@ -1,0 +1,12 @@
+/* What the installed islands read to learn about a new version: latest.json, one of the files of the release. */
+
+const REPOSITORY = 'https://github.com/henriquemachado1993/dynamic-island';
+const installerName = version => `Dynamic Island_${version}_x64-setup.exe`;
+/* GitHub writes a dot where the name of a file has a space */
+const downloadAddress = version => `${REPOSITORY}/releases/download/v${version}/${installerName(version).replaceAll(' ', '.')}`;
+
+const releaseManifest = ({ version, signature, date = new Date() }) => ({
+  version, pub_date: date.toISOString(),
+  platforms: { 'windows-x86_64': { signature: signature.trim(), url: downloadAddress(version) } }
+});
+module.exports = { installerName, downloadAddress, releaseManifest };

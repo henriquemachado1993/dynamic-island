@@ -3,7 +3,7 @@
 /* every notice of NOTICES is in one group */
 const NOTICE_GROUPS = {
   devices: ['output', 'bt', 'plugged', 'unplugged', 'padlow', 'charge', 'battery'],
-  computer: ['vol', 'caps', 'downloaded', 'fulldrive', 'internet', 'restart'],
+  computer: ['vol', 'caps', 'downloaded', 'fulldrive', 'internet', 'restart', 'update'],
   news: ['message', 'rain'],
   agents: ['ask', 'attention', 'agentdone', 'limit', 'review', 'cifailed', 'mention'],
   reminders: ['remind', 'tdone']

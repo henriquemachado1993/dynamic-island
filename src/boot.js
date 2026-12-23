@@ -13,6 +13,7 @@ register(cfg.keys).then(ok => { if (!ok && cfg.keys) S.keyFail = ['keys.taken', 
 loadWeather();
 lookAtReminders();
 startWarnings();
+startUpdates();
 // The first reading may arrive before the page listens.
 setTimeout(askUsage, 1500);
 setTimeout(askGithub, 1500);

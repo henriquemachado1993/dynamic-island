@@ -1,9 +1,9 @@
 /* What the settings share: quiet hours, which notices are allowed, and going between pages. */
 
 /* the name of each comes from the text 'notice.<key>' */
-const NOTICES = ['vol', 'output', 'caps', 'charge', 'battery', 'bt', 'plugged', 'unplugged', 'padlow', 'fulldrive', 'internet', 'restart', 'downloaded', 'limit', 'message', 'ask', 'attention', 'agentdone', 'review', 'cifailed', 'mention', 'rain', 'tdone', 'remind'];
+const NOTICES = ['vol', 'output', 'caps', 'charge', 'battery', 'bt', 'plugged', 'unplugged', 'padlow', 'fulldrive', 'internet', 'restart', 'update', 'downloaded', 'limit', 'message', 'ask', 'attention', 'agentdone', 'review', 'cifailed', 'mention', 'rain', 'tdone', 'remind'];
 /* quiet hours hold back what arrives by itself; timers, reminders, a dying battery and your own actions still show */
-const QUIETED = new Set(['output', 'charge', 'downloaded', 'limit', 'rain', 'agentdone', 'message', 'review', 'cifailed', 'mention', 'fulldrive', 'internet', 'restart']);
+const QUIETED = new Set(['output', 'charge', 'downloaded', 'limit', 'rain', 'agentdone', 'message', 'review', 'cifailed', 'mention', 'fulldrive', 'internet', 'restart', 'update', 'updated']);
 const hour = n => tr('hour', { n: p2(n) });
 function quietNow(h = new Date().getHours()) {
   const { on, from, to } = cfg.quiet;

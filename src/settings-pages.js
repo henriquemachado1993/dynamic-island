@@ -21,7 +21,7 @@ const quitRow = () => S.quitting
   : `<button class="row" data-do="askquit"><span class="g">${tr('settings.quit')}</span></button>`;
 SUB.general = () => back(tr('settings.general')) + languageRow() + shortcutRow()
   + toggle(tr('settings.autostart'), auto, 'auto') + toggle(tr('settings.collapse'), cfg.hide, 'hide')
-  + checkupRow() + quitRow() + versionRow();
+  + checkupRow() + updateRows() + quitRow() + versionRow();
 
 /* ---------- the first page ---------- */
 const tabsSummary = () => `${tr('settings.tabs_summary', { n: orderedTabs().length })} · ${tr(codes() ? 'use.coder' : 'use.general')}`;
@@ -30,7 +30,7 @@ function checkupAlert() {
   const missing = findings ? checks().filter(toSolve).length : 0;
   return missing ? `<button class="row into alert" data-do="checkup"><span class="warned">${I('alert')}</span><span class="g">${tr('check.title')}<small class="warned">${checkSummary()}</small></span>${I('more')}</button>` : '';
 }
-const settingsHome = () => checkupAlert()
+const settingsHome = () => checkupAlert() + updateAlert()
   + intoRow('look', 'eye', tr('settings.look'), lookSummary())
   + intoRow('notices', 'bell', tr('settings.notices'), noticeSummary())
   + intoRow('tabs', 'grid', tr('settings.tabs'), tabsSummary())

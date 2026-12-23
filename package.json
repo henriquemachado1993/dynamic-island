@@ -1,11 +1,12 @@
 {
   "name": "dynamic-island",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "scripts": {
     "tauri": "tauri",
     "dev": "tauri dev",
     "build": "tauri build",
+    "release": "node scripts/release.js",
     "test": "node --test"
   },
   "devDependencies": {

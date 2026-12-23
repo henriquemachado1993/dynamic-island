@@ -8,7 +8,7 @@ function load(saved, { files = ['modules.js'], names = [], ...more } = {}) {
   const known = {
     cfg: { hidden: [], tabs: [], forecast: true, chats: { on: true }, keys: { label: 'Alt + I' }, ...saved }, localStorage, TABS, NOTICES: ['vol', 'limit', 'ask', 'rain'],
     S: {}, A: { hub() {}, tab() {} }, P: {}, SUB: {}, V: { 'x-hub': () => 'the hub' }, tr: String, esc: String, I: String, bt: () => '', back: () => '', line: (_, control) => control,
-    store() {}, draw() {}, switchAgents: () => switched.push('claude'), readChats: () => switched.push('msgs'), loadWeather: () => switched.push('weather'), weather: null, ...more
+    store() {}, draw() {}, switchAgents: () => switched.push('claude'), readChats: () => switched.push('msgs'), loadWeather: () => switched.push('weather'), weather: null, update: { possible: true }, updateSwitch: () => '[updates]', ...more
   };
   return { known, switched, ...known, ...loadScripts(files, known, ['orderedTabs', 'agentsOn', 'noticesInUse', ...names]) };
 }
@@ -37,7 +37,7 @@ test('the question is only for who never opened the island, and comes back until
   assert.equal(load({}, withWelcome).V['x-hub'](), 'the hub');
   const fresh = load(null, withWelcome);
   assert.ok(!fresh.agentsOn());
-  assert.match(fresh.V['x-hub'](), /start:general[\s\S]*start:coder/);
+  assert.match(fresh.V['x-hub'](), /start:general[\s\S]*start:coder[\s\S]*\[updates\]/);
   fresh.A.checkup = () => {};
   fresh.A.start('coder');
   assert.equal(fresh.V['x-hub'](), 'the hub');

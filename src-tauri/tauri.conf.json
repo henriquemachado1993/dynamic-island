@@ -17,6 +17,13 @@
     ],
     "security": { "csp": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost https://api.open-meteo.com https://geocoding-api.open-meteo.com https://lrclib.net https://speed.cloudflare.com https://api.frankfurter.dev" }
   },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEU5RTQ5RkVDMjk2MzAzQTMKUldTakEyTXA3Si9rNmJ6UHYreXhIMVg1eDJCcWhtT0dtdXlFS0JPR3VSajZ5YkNBVWZDekdJMHgK",
+      "requireSignedVersion": true,
+      "endpoints": ["https://github.com/henriquemachado1993/dynamic-island/releases/latest/download/latest.json"]
+    }
+  },
   "bundle": {
     "active": true, "targets": ["nsis"], "icon": ["icons/32x32.png", "icons/128x128.png", "icons/icon.ico"],
     "publisher": "Dynamic Island", "homepage": "https://github.com/henriquemachado1993/dynamic-island",

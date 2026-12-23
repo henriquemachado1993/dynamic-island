@@ -23,6 +23,7 @@ Decisions and findings that the code does not explain. Keep it short: one line e
 - The island stays on the top or bottom edge. The middle of the sides would need a vertical design.
 - Power plan: off by default, because it changes the whole computer. It acts only when a game or a pause begins or ends, so a plan picked by hand is respected. Outside games it is Balanced, as the user asked, and not the plan from before (2026-12-22).
 - Moving it is with the right button: swiping and holding with the left one already mean something else.
+- Updates: off until turned on, because looking for them asks GitHub, and never installed without a click, because the island closes for some seconds (2026-12-22).
 - The app was called Ilha. Internal names keep it on purpose: changing the identifier `dev.ilha.app` would lose everyone's settings.
 
 ## Left for later
@@ -31,7 +32,7 @@ Decisions and findings that the code does not explain. Keep it short: one line e
   1. Commands without AI, in the same line as the sums on the Now tab: `timer 10 min coffee`, `remind me to pay the bill tomorrow 10am`, `note: ...`, `brightness 40`, `pause music`, `eject the stick`. `reminder-words.js` and `parseTimer` already read part of it.
   2. AI only for what the commands do not understand, through the user's own Claude Code, off until turned on and showing what would be sent. It gets a closed list of actions, because messages and pages may carry hidden orders, and anything that turns off, deletes, ends or sends asks first.
   3. Voice only while a shortcut is held. No wake word: the microphone would stay open.
-- Next meeting with a button to join (from a private calendar link), copying text from the screen, switching the audio output, automatic updates, and a backup file of notes, reminders and settings.
+- Next meeting with a button to join (from a private calendar link), copying text from the screen, switching the audio output, and a backup file of notes, reminders and settings.
 
 ## Windows findings
 
@@ -55,6 +56,7 @@ Decisions and findings that the code does not explain. Keep it short: one line e
 - Power plans are recognized by the number in `FriendlyName` (`powrprof.dll,-19` is Ultimate Performance): copies get a new id and the text changes with the language. Copying the hidden one needs no administrator (`power/plans.rs`).
 - A controller does not count as input in `GetLastInputInfo`: a game has to win over an untouched computer (`power/mod.rs`).
 - A DualSense on Bluetooth sends no battery until a program asks for its full mode. Asking would break games that read the simple one, so it is not done (`controllers.rs`).
+- The updater ends the program with `exit(0)`, so `RunEvent::Exit` never comes: what has to be undone goes in `on_before_exit` (`updates.rs`).
 - The uninstaller calls `dynamic-island.exe --clean-up` (`clean_up.rs`), which only takes out what points to that same copy: the one being developed and the installed one can live side by side.
 
 ## Performance
@@ -70,4 +72,5 @@ Decisions and findings that the code does not explain. Keep it short: one line e
 - To test beside the open app, build with another identifier: `npx tauri build --debug --no-bundle --config <file with {"identifier":"dev.ilha.teste"}>`. The agents' pipe is shared, so hook events may reach either one.
 - `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9333` opens the real page to scripts.
 - Grok Build was written from its public source, without having it: never tried with a real conversation (2026-12-22).
+- An update can be tried for real beside the open app: build two versions with `--debug --config` giving another `productName`, `mainBinaryName`, `identifier`, `version`, a throwaway key and a local address with `dangerousInsecureTransportProtocol`. `mainBinaryName` matters: the installer closes whatever runs with that name.
 - Never checked on real hardware: battery notices, Bluetooth connecting, camera in use, monitors with different scales, ejecting, controllers' battery, turning radios off, a game from start to end.

@@ -30,7 +30,7 @@ The first time it opens, it asks how you will use it. **Everyday** leaves out ev
 - **AI agents:** follow Claude Code, Codex, Copilot CLI and, still experimental, Grok Build at a glance: how each conversation is going and for how long, the step under way, the plan, the changed files, the branch with its commits not sent yet, its pull request when GitHub is on, and, except for Grok, what is left of each limit of their plans. Know when they end, with the start of what they answered, and answer Claude Code's permission requests. One click opens the whole conversation, with its formatting, the output of each step and the differences in each file.
 - **GitHub:** your open pull requests with their checks, the ones waiting for your review and your unread notifications. Get a notice when someone asks for your review, mentions you or when CI fails, and run failed GitHub Actions again. Checks in progress show on the closed island.
 - **Games and full screen:** what arrives while an app covers the screen is kept and told together afterwards, with how long you played. A reminder to take a break is optional. Nothing is read from the games. The Windows power plan can follow you: Ultimate Performance (or High performance) while playing, Power saver when nobody uses the computer, and Balanced otherwise. It is off until you turn it on, and Ultimate Performance can be unlocked there when Windows hides it.
-- **Settings:** five short categories (appearance, notices, tabs, games and power, general). They hold pill or notch, six positions, monitor, size, smoothness of the continuous animations (30 Hz by default, up to the monitor's own rate), accent colour, keyboard shortcut, which notices appear, quiet hours, start with Windows and which tabs appear, in which order. A hidden tab also stops looking for news and showing notices.
+- **Settings:** five short categories (appearance, notices, tabs, games and power, general). They hold pill or notch, six positions, monitor, size, smoothness of the continuous animations (30 Hz by default, up to the monitor's own rate), accent colour, keyboard shortcut, which notices appear, quiet hours, start with Windows, updates and which tabs appear, in which order. A hidden tab also stops looking for news and showing notices.
 - **Checkup** (in the settings): what each part in use needs, such as Windows permissions, Claude Code or the GitHub CLI, with a button to get what is missing.
 
 ![An urgent reminder on the island, the list of reminders and a note](docs/images/reminders.png)
@@ -78,9 +78,11 @@ Download the installer from [Releases](https://github.com/henriquemachado1993/dy
 
 Run `Dynamic Island_<version>_x64-setup.exe`. It installs for your user only, without asking for administrator rights, and brings WebView2 if Windows does not have it. Nothing else is needed: what is optional is offered by the checkup in the settings.
 
-The installer is not signed yet, so Windows may show the SmartScreen warning "Windows protected your PC". **More info** and then **Run anyway** goes on.
+The installer has no Windows certificate yet, so Windows may show the SmartScreen warning "Windows protected your PC". **More info** and then **Run anyway** goes on.
 
-To update, run the newer installer over it: settings and connections are kept. Uninstalling also takes the island out of Claude Code's hooks and of what starts with Windows.
+The island can look for new versions once a day. Turn it on in the first question or in Settings, General, where you can also look at any time. It tells you when there is one, and **Update** downloads it, closes the island and opens the new one, with settings and connections kept. Only an installer signed with the project's own key is accepted.
+
+Version 0.2.0 does not have this yet. To update it, or if you prefer to do it by hand, run the newer installer over it. Uninstalling also takes the island out of Claude Code's hooks and of what starts with Windows.
 
 ## Requirements to build
 
@@ -118,6 +120,24 @@ npm run build
 ```
 
 Run the interface tests with `npm test` and the Rust tests from `src-tauri` with `cargo test`.
+
+## Publishing a version
+
+Each release carries `latest.json`, which tells the installed islands about it, and an installer signed with the project's private key. The key is made once:
+
+```powershell
+npx tauri signer generate -w "$HOME\.tauri\dynamic-island.key"
+```
+
+The content of `dynamic-island.key.pub` goes in `plugins.updater.pubkey`, in `src-tauri/tauri.conf.json`. The other file is secret: never commit it, and keep a copy somewhere safe. Without it, the islands already installed can never be updated again.
+
+Then, for each version, change its number (see above), commit, and run:
+
+```powershell
+npm run release
+```
+
+It asks for the key's password, builds both files and says the command that publishes them.
 
 ## Adding a language
 
@@ -198,6 +218,7 @@ These are the only cases where something leaves your computer:
 | Answer time (ping) | Cloudflare, at 1.1.1.1 | An empty ping every 3 seconds, only while the internet page of the system tab is open. Off until you turn it on |
 | Speed test | [Cloudflare](https://speed.cloudflare.com) | Meaningless bytes, for about 17 seconds. Only when you press Measure |
 | Exchange rates | [Frankfurter](https://frankfurter.dev) | Nothing about you: the same table of rates everyone gets, at most twice a day. Only when you type a conversion of money |
+| New versions | GitHub, where the releases are | The request for the newest version, once a day, and the download when you press Update. Off until you turn it on, except when you press Look now |
 | Installing from the checkup | winget, from Microsoft | The name of the program to install; only when you confirm |
 
 - Messages are read on this computer, only after you turn them on, and are never stored.
@@ -218,4 +239,5 @@ Replying to messages, meetings from other apps, screen recording, airplane mode 
 |---|---|
 | `src/` | The interface: plain HTML, CSS and JavaScript, no bundler |
 | `src-tauri/src/` | Rust: window behaviour and Windows integration (media, audio, clipboard, files, system) |
+| `scripts/` | What builds a signed release |
 | `mockup/` | The interactive HTML mockup the design started from |

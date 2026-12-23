@@ -26,6 +26,7 @@ Past decisions and Windows quirks are in @MEMORY.md. Add to it only what the cod
 - `npm test`: interface tests, in `tests/`.
 - `cargo test` (in `src-tauri`): Rust tests.
 - `npm run tauri build -- --no-bundle`: build `src-tauri/target/release/dynamic-island.exe`. It fails while that exe is running: ask me to close it, never kill it.
+- `npm run release`: build the signed installer and `latest.json`. It needs the private key, which only the user has.
 
 ## How it fits together
 
