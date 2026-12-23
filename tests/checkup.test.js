@@ -61,3 +61,10 @@ test('an experimental agent is only looked for by who follows it', async () => {
   const found = names(await check({ grok: true }, { agents: ['grok'] }));
   assert.ok(found.includes('Grok') && !found.includes('Antigravity'));
 });
+
+test('who follows Grok can install it and then sign in', async () => {
+  const row = async found => (await check(found, { agents: ['grok'] })).rows.find(({ name }) => name === 'Grok');
+  assert.equal((await row({ grok: false })).fix.act, 'confirm:install-grok');
+  assert.equal((await row({ grok: true, grok_ready: false })).fix.act, 'signin:grok');
+  assert.equal((await row({ grok: true, grok_ready: true })).state, 'ok');
+});

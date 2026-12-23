@@ -31,6 +31,8 @@ fn folders() -> Vec<PathBuf> {
     let variable = |name| std::env::var_os(name).map(PathBuf::from);
     let known = [
         variable("USERPROFILE").map(|home| home.join(".local/bin")),
+        // Where xAI's own installer puts Grok Build.
+        variable("USERPROFILE").map(|home| home.join(".grok/bin")),
         variable("LOCALAPPDATA").map(|local| local.join("Microsoft/WinGet/Links")),
         variable("LOCALAPPDATA").map(|local| local.join("Microsoft/WindowsApps")),
         variable("ProgramFiles").map(|programs| programs.join("GitHub CLI")),

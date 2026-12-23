@@ -11,20 +11,20 @@ use windows::UI::Notifications::Management::{UserNotificationListener, UserNotif
 use windows::Win32::System::Threading::{CREATE_NEW_CONSOLE, CREATE_NO_WINDOW};
 
 #[derive(serde::Serialize)]
-pub struct Findings { notifications_denied: bool, installer: bool, claude: bool, github: bool, codex: bool, copilot: bool, grok: bool, antigravity: bool }
+pub struct Findings { notifications_denied: bool, installer: bool, claude: bool, github: bool, codex: bool, copilot: bool, grok: bool, grok_ready: bool, antigravity: bool }
 
 /// The only programs the page can ask for.
 #[derive(serde::Deserialize, Clone, Copy)]
 #[serde(rename_all = "snake_case")]
-pub enum Helper { Claude, Github }
+pub enum Helper { Claude, Github, Grok }
 
 impl Helper {
     fn package(self) -> &'static str {
-        match self { Helper::Claude => "Anthropic.ClaudeCode", Helper::Github => "GitHub.cli" }
+        match self { Helper::Claude => "Anthropic.ClaudeCode", Helper::Github => "GitHub.cli", Helper::Grok => "xAI.GrokBuild" }
     }
 
     fn official_page(self) -> &'static str {
-        match self { Helper::Claude => "https://claude.com/product/claude-code", Helper::Github => "https://cli.github.com" }
+        match self { Helper::Claude => "https://claude.com/product/claude-code", Helper::Github => "https://cli.github.com", Helper::Grok => "https://x.ai/cli" }
     }
 }
 
@@ -42,6 +42,12 @@ fn keeps_folder(name: &str) -> bool {
     std::env::var_os("USERPROFILE").is_some_and(|home| PathBuf::from(home).join(name).is_dir())
 }
 
+/// Signed in, or used before in some other way. The file with the login is never read, only seen.
+fn grok_is_ready() -> bool {
+    let kept = std::env::var_os("USERPROFILE").map(|home| PathBuf::from(home).join(".grok"));
+    std::env::var_os("XAI_API_KEY").is_some() || kept.is_some_and(|folder| folder.join("auth.json").is_file() || folder.join("sessions").is_dir())
+}
+
 /// Only looks: nothing is asked of the user and no program is started.
 #[tauri::command(async)]
 pub fn checkup() -> Findings {
@@ -53,7 +59,8 @@ pub fn checkup() -> Findings {
         github: github::find_cli().is_some(),
         codex: keeps_folder(".codex"),
         copilot: keeps_folder(".copilot"),
-        grok: keeps_folder(".grok"),
+        grok: find_program(&["grok.exe"]).is_some() || grok_is_ready(),
+        grok_ready: grok_is_ready(),
         antigravity: std::env::var_os("USERPROFILE").is_some_and(|home| antigravity::is_here(home.as_ref())),
     }
 }
@@ -79,6 +86,11 @@ pub fn sign_in_helper(helper: Helper) -> bool {
     let command = match helper {
         Helper::Claude => claude::command(&["auth", "login"]),
         Helper::Github => github::command(&["auth", "login", "--hostname", "github.com", "--git-protocol", "https", "--web", "--clipboard"]),
+        Helper::Grok => find_program(&["grok.exe"]).map(|program| {
+            let mut command = Command::new(program);
+            command.arg("login").current_dir(std::env::temp_dir());
+            command
+        }),
     };
     let ended = command.map(|mut command| command.creation_flags(CREATE_NEW_CONSOLE.0).status());
     let done = matches!(&ended, Some(Ok(status)) if status.success());
@@ -101,7 +113,8 @@ mod tests {
     fn installs_exactly_one_known_package() {
         let arguments = install_arguments(Helper::Claude);
         assert_eq!(arguments[..4], ["install", "--id", "Anthropic.ClaudeCode", "--exact"]);
-        assert!(serde_json::from_str::<Helper>("\"claude\"").is_ok());
+        assert_eq!(install_arguments(Helper::Grok)[2], "xAI.GrokBuild");
+        assert!(serde_json::from_str::<Helper>("\"claude\"").is_ok() && serde_json::from_str::<Helper>("\"grok\"").is_ok());
         assert!(serde_json::from_str::<Helper>("\"anything else\"").is_err());
     }
 

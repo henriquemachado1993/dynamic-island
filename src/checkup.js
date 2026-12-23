@@ -25,7 +25,7 @@ function checkMessages() {
   return cfg.chats.on ? { name, state: 'ok', text: tr('check.on') } : { name, state: 'optional', text: tr('check.messages_off'), fix: fix('tab:msgs', tr('common.view')) };
 }
 /* the programs the island can install and sign in to; the names are the ones checkup.rs knows */
-const HELPERS = { claude: { name: 'Claude Code', program: 'Claude Code', maker: 'Anthropic' }, github: { name: 'GitHub', program: 'GitHub CLI', maker: 'GitHub' } };
+const HELPERS = { claude: { name: 'Claude Code', program: 'Claude Code', maker: 'Anthropic' }, github: { name: 'GitHub', program: 'GitHub CLI', maker: 'GitHub' }, grok: { name: 'Grok', program: 'Grok Build', maker: 'xAI' } };
 /* the row while the program is missing or being set up, and nothing once it is there */
 function checkInstalled(helper) {
   const { name, program, maker } = HELPERS[helper];
@@ -54,13 +54,15 @@ function checkGithub() {
   if (github.error === 'login') return signedOut('github');
   return github.error ? { name, state: 'missing', text: tr('github.failed'), fix: fix('recheck', tr('common.retry')) } : { name, state: 'ok', text: tr('check.connected') };
 }
+/* only for who chose to follow it */
+const checkGrok = () => checkInstalled('grok') ?? (findings.grok_ready ? { name: HELPERS.grok.name, state: 'ok', text: tr('check.found') } : signedOut('grok'));
 const checkOther = agent => ({ name: BRAND_NAMES[agent], ...findings[agent] ? { state: 'ok', text: tr('check.found') } : { state: 'optional', text: tr('check.not_found') } });
 
 /* only the parts in use: nobody is told to install what they chose not to see */
 const toSolve = ({ state }) => state === 'missing';
 /* what needs the user comes first */
 const checks = () => allChecks().sort((a, b) => toSolve(b) - toSolve(a));
-const allChecks = () => [checkAutostart(), checkShortcut(), ...forecastOn() ? [checkWeather()] : [], ...tabOn('msgs') ? [checkMessages()] : [], ...agentsOn() ? [checkClaude(), checkOther('codex'), checkOther('copilot'), ...EXPERIMENTAL_AGENTS.filter(agent => cfg.agents.includes(agent)).map(checkOther)] : [], ...tabOn('github') ? [checkGithub()] : []];
+const allChecks = () => [checkAutostart(), checkShortcut(), ...forecastOn() ? [checkWeather()] : [], ...tabOn('msgs') ? [checkMessages()] : [], ...agentsOn() ? [checkClaude(), checkOther('codex'), checkOther('copilot'), ...EXPERIMENTAL_AGENTS.filter(agent => cfg.agents.includes(agent)).map(agent => agent === 'grok' ? checkGrok() : checkOther(agent))] : [], ...tabOn('github') ? [checkGithub()] : []];
 
 const fixButton = ({ act, name }, look = '') => `<button class="p fix ${look}" data-do="${act}">${name}</button>`;
 const checkRow = ({ name, state, text, fix, confirm }) => {

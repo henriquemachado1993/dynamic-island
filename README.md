@@ -225,7 +225,7 @@ These are the only cases where something leaves your computer:
 | Speed test | [Cloudflare](https://speed.cloudflare.com) | Meaningless bytes, for about 17 seconds. Only when you press Measure |
 | Exchange rates | [Frankfurter](https://frankfurter.dev) | Nothing about you: the same table of rates everyone gets, at most twice a day. Only when you type a conversion of money |
 | New versions | GitHub, where the releases are | The request for the newest version, once a day, and the download when you press Update. Off until you turn it on, except when you press Look now |
-| Installing from the checkup | winget, from Microsoft | The name of the program to install; only when you confirm |
+| Installing Claude Code, GitHub CLI or Grok Build from the checkup | winget, from Microsoft | The name of the program to install; only when you confirm |
 
 - Messages are read on this computer, only after you turn them on, and are never stored.
 - Agents' conversations are read only while you follow that agent, kept in memory and never sent. Claude Code's requests travel through a local named pipe.
