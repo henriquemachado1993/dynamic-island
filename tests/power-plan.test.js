@@ -69,6 +69,8 @@ test('the strongest plan is taken away only after asking, and is not suggested a
   assert.doesNotMatch(powerRows(), /"removeplan"/);
   A.askremoveplan();
   assert.match(powerRows(), /data-do="removeplan"/);
+  // Asked in its place, so it cannot be chosen meanwhile.
+  assert.doesNotMatch(powerRows(), /useplan:ultimate/);
   assert.deepEqual(asked, []);
   A.keepplan();
   assert.doesNotMatch(powerRows(), /"removeplan"/);

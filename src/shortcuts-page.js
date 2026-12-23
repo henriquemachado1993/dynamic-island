@@ -7,14 +7,16 @@ const GESTURES = {
 /* a key said in words is a text; the others are the same in every language */
 const ISLAND_KEYS = [['arrows', 'keys.arrows'], ['press', 'Enter'], ['go', '1 – 9'], ['back', 'Backspace'], ['move', 'keys.alt_arrows'], ['leave', 'Esc']];
 
-const shortcutHint = name => S.rec === name ? tr('keys.hint') : shortcutFails[name] || (keysOf(name) && !shortcutWorks(name)) ? esc(failText(name)) : '';
+const hasFailed = name => !!shortcutFails[name] || (!!keysOf(name) && !shortcutWorks(name));
+const shortcutHint = name => S.rec === name ? `<small class="wrap">${tr('keys.hint')}</small>` : hasFailed(name) ? `<small class="wrap warned">${esc(failText(name))}</small>` : '';
 function shortcutRow(name) {
-  const keys = keysOf(name), hint = shortcutHint(name);
-  return `<div class="row"><span class="g wrap">${tr('keys.' + name)}${hint ? `<small class="wrap">${hint}</small>` : ''}</span><button class="p fix" data-do="record:${name}">${S.rec === name ? tr('keys.press') : keys ? esc(keys.label) : tr('keys.off')}</button></div>`;
+  const keys = keysOf(name), look = S.rec === name ? ' a' : keys ? '' : ' unset';
+  return `<div class="row"><span class="g wrap">${tr('keys.' + name)}${shortcutHint(name)}</span><button class="p fix${look}" data-do="record:${name}">${S.rec === name ? tr('keys.press') : keys ? esc(keys.label) : tr('keys.off')}</button></div>`;
 }
-const listedKey = (what, keys) => `<div class="row"><span class="g wrap">${what}</span><small>${keys}</small></div>`;
+const listed = (what, how) => `<div class="row listed"><span class="g wrap">${what}</span>${how}</div>`;
+const listedKey = (what, keys) => listed(what, `<span class="caps">${keys.split(' + ').map(key => `<kbd>${key}</kbd>`).join('')}</span>`);
 const keyCard = (title, rows) => `<div class="group-title">${title}</div><div class="card">${rows.join('')}</div>`;
-const gestureCard = when => keyCard(tr('gesture.' + when), GESTURES[when].map(name => listedKey(tr(`gesture.${name}_does`), tr('gesture.' + name))));
+const gestureCard = when => keyCard(tr('gesture.' + when), GESTURES[when].map(name => listed(tr(`gesture.${name}_does`), `<small>${tr('gesture.' + name)}</small>`)));
 const noteKeys = () => Object.entries(NOTE_TOOLS).filter(([, [, letter]]) => letter).map(([name, [, letter]]) => listedKey(tr('notes.' + name), `Ctrl + ${letter.toUpperCase()}`));
 
 const shortcutsSummary = () => cfg.keys ? esc(cfg.keys.label) : tr('keys.off');

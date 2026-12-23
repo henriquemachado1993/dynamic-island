@@ -22,9 +22,9 @@ if (cfg.log) tellLog('switch_problem_log', { on: true });
 let logSize = 0, logStep = '';
 async function measureLog() { logSize = await invoke('problem_log_size') ?? 0; draw() }
 const logButtons = () => logStep === 'asking'
-  ? `<div class="row"><span class="g wrap">${tr('log.delete_ask')}</span><button class="p fix" data-do="keeplog">${tr('check.cancel')}</button><button class="p a fix" data-do="deletelog">${tr('log.delete')}</button></div>`
-  : `<div class="row"><span class="g wrap">${tr('log.written')}<small>${logSize ? Math.ceil(logSize / 1024) + ' KB' : tr('log.empty')}</small></span>${logSize ? ['open', 'copy', 'askdelete'].map(act => `<button class="p fix" data-do="${act}log">${tr({ open: 'log.open', copy: logStep === 'copied' ? 'clip.copied' : 'log.copy', askdelete: 'log.delete' }[act])}</button>`).join('') : ''}</div>`;
-SUB.log = () => back(tr('log.title'), 'general') + toggle(tr('log.switch'), cfg.log, 'switchlog') + `<div class="hint">${tr('log.hint')}</div><div class="hint">${tr('log.how')}</div>` + logButtons();
+  ? `<div class="row log-row"><span class="g wrap">${tr('log.delete_ask')}</span><button class="p fix" data-do="keeplog">${tr('check.cancel')}</button><button class="p a fix" data-do="deletelog">${tr('log.delete')}</button></div>`
+  : `<div class="row log-row"><span class="g wrap">${tr('log.written')}<small>${logSize ? Math.ceil(logSize / 1024) + ' KB' : tr('log.empty')}</small></span>${logSize ? ['open', 'copy', 'askdelete'].map(act => `<button class="p fix" data-do="${act}log">${tr({ open: 'log.open', copy: logStep === 'copied' ? 'clip.copied' : 'log.copy', askdelete: 'log.delete' }[act])}</button>`).join('') : ''}</div>`;
+SUB.log = () => back(tr('log.title'), 'general') + toggle(tr('log.switch'), cfg.log, 'switchlog') + `<div class="hint">${tr('log.how')}</div>` + logButtons() + `<div class="hint">${tr('log.hint')}</div>`;
 const logRow = () => `<button class="row" data-do="logpage"><span class="g">${tr('log.title')}</span><small>${tr(cfg.log ? 'check.on' : 'check.off')}</small>${I('more')}</button>`;
 Object.assign(A, {
   logpage() { A.sub('log'); logStep = ''; measureLog() },
