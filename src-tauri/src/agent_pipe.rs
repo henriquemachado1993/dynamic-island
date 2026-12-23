@@ -19,6 +19,8 @@ fn pipe_name() -> String {
 
 /// Set on the CLI runs the island starts itself, which are not worth telling it about.
 pub const OWN_RUN: &str = "ILHA_OWN_RUN";
+/// Grok Build also runs the hooks of Claude Code, and sets this on them. It is followed by its files instead.
+const GROK_RUN: &str = "GROK_HOOK_EVENT";
 const ERROR_PIPE_BUSY: i32 = 231;
 
 /// For an instant between two callers every end of the pipe is taken.
@@ -33,9 +35,13 @@ fn connect() -> Option<File> {
     None
 }
 
+fn is_from_claude(is_set: impl Fn(&str) -> bool) -> bool {
+    !is_set(OWN_RUN) && !is_set(GROK_RUN)
+}
+
 /// The hook side: passes the event on and prints the island's answer, if it gives one.
 pub fn relay_event() {
-    if std::env::var_os(OWN_RUN).is_some() {
+    if !is_from_claude(|name| std::env::var_os(name).is_some()) {
         return;
     }
     let mut event = String::new();
@@ -93,4 +99,16 @@ pub fn listen(on_call: impl Fn(Caller) + Send + Sync + Clone + 'static) {
             }
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hooks_run_by_grok_are_not_taken_for_claude() {
+        assert!(is_from_claude(|_| false));
+        assert!(!is_from_claude(|name| name == "GROK_HOOK_EVENT"));
+        assert!(!is_from_claude(|name| name == OWN_RUN));
+    }
 }

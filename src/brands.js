@@ -3,7 +3,7 @@
 const BRAND_NAMES = {
   youtube: 'YouTube', ytmusic: 'YouTube Music', spotify: 'Spotify', deezer: 'Deezer', soundcloud: 'SoundCloud', applemusic: 'Apple Music', amazonmusic: 'Amazon Music',
   primevideo: 'Prime Video', netflix: 'Netflix', twitch: 'Twitch', tidal: 'TIDAL', vimeo: 'Vimeo', vlc: 'VLC', chrome: 'Chrome', edge: 'Edge', firefox: 'Firefox', brave: 'Brave', opera: 'Opera',
-  whatsapp: 'WhatsApp', teams: 'Teams', slack: 'Slack', discord: 'Discord', telegram: 'Telegram', signal: 'Signal', messenger: 'Messenger', instagram: 'Instagram', googlechat: 'Google Chat', claude: 'Claude', codex: 'Codex', copilot: 'Copilot', github: 'GitHub'
+  whatsapp: 'WhatsApp', teams: 'Teams', slack: 'Slack', discord: 'Discord', telegram: 'Telegram', signal: 'Signal', messenger: 'Messenger', instagram: 'Instagram', googlechat: 'Google Chat', claude: 'Claude', codex: 'Codex', copilot: 'Copilot', grok: 'Grok', github: 'GitHub'
 };
 const brandLogo = (brand, look = '') => BRAND_NAMES[brand] ? `<img class="brand ${look}" src="brands/${brand}.svg" alt="${BRAND_NAMES[brand]}" title="${BRAND_NAMES[brand]}" draggable="false">` : '';
 const coverWithSource = small => `<span class="sourced">${cover(small)}${brandLogo(sys?.media?.source, 'source')}</span>`;

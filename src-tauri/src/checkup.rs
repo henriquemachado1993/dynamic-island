@@ -9,7 +9,7 @@ use windows::UI::Notifications::Management::{UserNotificationListener, UserNotif
 use windows::Win32::System::Threading::{CREATE_NEW_CONSOLE, CREATE_NO_WINDOW};
 
 #[derive(serde::Serialize)]
-pub struct Findings { notifications_denied: bool, installer: bool, claude: bool, github: bool, codex: bool, copilot: bool }
+pub struct Findings { notifications_denied: bool, installer: bool, claude: bool, github: bool, codex: bool, copilot: bool, grok: bool }
 
 /// The only programs the page can ask for.
 #[derive(serde::Deserialize, Clone, Copy)]
@@ -51,6 +51,7 @@ pub fn checkup() -> Findings {
         github: github::find_cli().is_some(),
         codex: keeps_folder(".codex"),
         copilot: keeps_folder(".copilot"),
+        grok: keeps_folder(".grok"),
     }
 }
 

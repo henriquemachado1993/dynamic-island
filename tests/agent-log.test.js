@@ -40,3 +40,10 @@ test('a plan moves forward', () => {
   assert.deepEqual(states(changedPlan(plan, { advance: true })), ['completed', 'in_progress', 'pending']);
   assert.deepEqual(states(changedPlan(plan, { done: [1, 2], start: 3 })), ['completed', 'completed', 'in_progress']);
 });
+
+test('a message written in pieces is one message, until something else happens', () => {
+  const { takeNews, agentSessions } = load(), more = text => ({ kind: 'say_more', text });
+  takeNews(news([more('\n'), more('Looking '), more('at the cart.')]));
+  takeNews(news([more(' Found it.'), step('1'), more('Fixed.')]));
+  assert.deepEqual([...[...agentSessions.values()][0].log.filter(entry => entry.kind === 'say').map(entry => entry.text)], ['Looking at the cart. Found it.', 'Fixed.']);
+});

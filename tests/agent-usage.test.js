@@ -55,3 +55,8 @@ test('a limit is told as used or as left, and the color always means what is lef
   assert.match(left.shareBar(18), /width:18%;background:#ffb02e/);
   assert.match(used.shareBar(18), /width:82%;background:#ffb02e/);
 });
+
+test('Grok is told as not read, and never as a limit reached', () => {
+  const { limitsCard } = load({ limits: [] });
+  assert.match(limitsCard('grok'), /usage\.not_told/);
+});

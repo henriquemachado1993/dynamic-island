@@ -119,3 +119,10 @@ test('with nobody followed it opens where they are chosen, and leaving the tab g
   A.agentpage('limits'); TAB_SHOWN.claude(false);
   assert.match(H.claude(), /agentpage:now" aria-pressed="true"/);
 });
+
+test('the steps of Grok read like those of the others', () => {
+  const { takeNews, sessionOf, doingNow } = load({ agents: ['grok'] });
+  const doing = (tool, detail) => { takeNews({ agent: 'grok', session: 'g', entries: [{ kind: 'step', call: tool, tool, title: '', detail }] }); return doingNow(sessionOf('g', 'grok')) };
+  assert.equal(doing('run_terminal_command', 'npm test'), 'doing.run npm test');
+  assert.equal(doing('search_replace', 'D:/shop/cart.js'), 'doing.edit cart.js');
+});

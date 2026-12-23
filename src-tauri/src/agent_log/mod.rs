@@ -1,9 +1,10 @@
 //! The conversations coding agents keep on this computer, turned into one simple form for the page.
-//! Each agent has its own file format, none of them documented: what is not recognized is skipped.
+//! Each agent has its own file format, which changes without notice: what is not recognized is skipped.
 
 mod claude;
 mod codex;
 mod copilot;
+mod grok;
 pub mod follow;
 pub mod limits;
 mod tail;
@@ -22,6 +23,8 @@ pub enum Entry {
     User { text: String },
     /// What the agent wrote, in Markdown.
     Say { text: String },
+    /// A piece of it, for agents that write one message in several rows.
+    SayMore { text: String },
     Step { call: String, tool: String, title: String, detail: String },
     Done { call: String, ok: bool, output: String, files: Vec<FileChange> },
     /// Items of a plan, or a step forward in it.
@@ -80,14 +83,14 @@ fn say(text: &str) -> Option<Entry> {
 
 /// The argument that tells most about a call.
 fn main_argument(input: &Value) -> String {
-    let keys = ["command", "file_path", "path", "pattern", "url", "query", "skill", "prompt"];
+    let keys = ["command", "file_path", "path", "target_file", "target_directory", "pattern", "url", "query", "skill", "prompt"];
     let main = keys.iter().find_map(|key| input[*key].as_str()).map(str::to_string);
     shorten(&main.unwrap_or_else(|| if input.is_object() { input.to_string() } else { String::new() }), LONGEST_OUTPUT)
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum Agent { Claude, Codex, Copilot }
+pub enum Agent { Claude, Codex, Copilot, Grok }
 
 impl Agent {
     fn read(self, row: &Value) -> Vec<Entry> {
@@ -95,6 +98,7 @@ impl Agent {
             Agent::Claude => claude::read(row),
             Agent::Codex => codex::read(row),
             Agent::Copilot => copilot::read(row),
+            Agent::Grok => grok::read(row),
         }
     }
 }

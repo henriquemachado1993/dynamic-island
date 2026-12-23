@@ -53,6 +53,7 @@ const shareChoice = () => line(tr('usage.show_as'), seg('limitsas', [['used', tr
 const limitRow = ({ name, left, note }) => `<div class="row"><span class="limit-name">${esc(name)}</span><div class="track">${left == null ? '' : shareBar(left)}</div><b class="num"${left != null && left <= 20 ? ` style="color:${leftColor(left)}"` : ''}>${left == null ? '' : shareText(left)}</b><small>${esc(note)}</small></div>`;
 const CLAUDE_TROUBLES = { no_cli: 'usage.no_cli', login: 'usage.login', failed: 'usage.failed' };
 function noLimits(agent) {
+  if (agent === 'grok') return tr('usage.not_told');
   if (agent !== 'claude') return tr('usage.no_reading');
   return !usage ? tr('usage.loading') : usage.error ? tr(CLAUDE_TROUBLES[usage.error]) : tr('usage.no_reading');
 }

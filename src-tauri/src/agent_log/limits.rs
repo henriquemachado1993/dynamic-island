@@ -41,7 +41,8 @@ fn last_limits(agent: Agent, mut files: Vec<PathBuf>) -> Vec<PlanLimit> {
     let read = match agent {
         Agent::Codex => codex_limits,
         Agent::Copilot => copilot_limits,
-        Agent::Claude => return vec![],
+        // Claude Code is asked, and Grok does not write its limits in the conversation.
+        Agent::Claude | Agent::Grok => return vec![],
     };
     files.sort_by_key(|path| std::cmp::Reverse(path.metadata().and_then(|file| file.modified()).ok()));
     let found = files.into_iter().take(FILES_TRIED).find_map(|path| Tail::new(path).read_new().ok()?.iter().rev().find_map(read));

@@ -27,6 +27,10 @@ const finishSteps = session => session.log.forEach(entry => { if (entry.state ==
 const ENTRY_KINDS = {
   user(session, { text }) { session.turn++; session.request ||= requestName(text); finishSteps(session); session.log.push({ kind: 'user', text }) },
   say(session, { text }) { session.log.push({ kind: 'say', text }) },
+  say_more(session, { text }) {
+    const last = session.log.at(-1);
+    if (last?.kind === 'say') last.text += text; else if (text.trim()) session.log.push({ kind: 'say', text });
+  },
   step(session, { call, tool, title, detail }) { session.log.push({ kind: 'step', call, tool, title, detail, state: 'run', output: '', files: [], turn: session.turn }) },
   done(session, { call, ok, output, files }) {
     const step = session.log.findLast(entry => entry.call === call);

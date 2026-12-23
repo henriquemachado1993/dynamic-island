@@ -1,7 +1,7 @@
 //! Finds the conversations in progress and tells the page what is new in them.
 
 use super::tail::Tail;
-use super::{codex, Agent, Entry};
+use super::{codex, grok, Agent, Entry};
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 use std::io::{BufRead, BufReader};
@@ -52,6 +52,7 @@ pub fn files_of(agent: Agent, home: &Path) -> Vec<PathBuf> {
         Agent::Claude => deep_inside(&home.join(".claude/projects"), 2),
         Agent::Codex => deep_inside(&home.join(".codex/sessions"), 4),
         Agent::Copilot => inside(&home.join(".copilot/session-state")).into_iter().map(|folder| folder.join("events.jsonl")).collect(),
+        Agent::Grok => deep_inside(&home.join(".grok/sessions"), 2).into_iter().map(|folder| folder.join("updates.jsonl")).collect(),
     };
     files.into_iter().filter(|path| path.extension().is_some_and(|end| end == "jsonl")).collect()
 }
@@ -59,10 +60,19 @@ pub fn files_of(agent: Agent, home: &Path) -> Vec<PathBuf> {
 /// The ones in progress, each with its name. Those in `seen` are skipped, and all are added to it.
 fn conversations_of(agent: Agent, home: &Path, seen: &mut HashSet<PathBuf>) -> Vec<(PathBuf, String)> {
     files_of(agent, home).into_iter().filter(|path| seen.insert(path.clone())).filter(|path| is_recent(path)).filter_map(|path| {
-        let named = if agent == Agent::Copilot { path.parent()?.file_name()? } else { path.file_stem()? };
+        let named = if matches!(agent, Agent::Copilot | Agent::Grok) { path.parent()?.file_name()? } else { path.file_stem()? };
         Some((path.clone(), named.to_string_lossy().into_owned()))
     })
     .collect()
+}
+
+/// Conversations an agent has with itself, which the user did not open.
+fn is_helper(agent: Agent, path: &Path) -> bool {
+    match agent {
+        Agent::Codex => first_row(path).is_some_and(|row| codex::is_helper(&row)),
+        Agent::Grok => grok::is_helper(path),
+        Agent::Claude | Agent::Copilot => false,
+    }
 }
 
 impl Conversation {
@@ -80,11 +90,15 @@ impl Conversation {
 
     fn news(&mut self) -> Option<News> {
         let mut rows = self.tail.read_new().ok()?;
-        if self.first {
+        if self.first && self.agent != Agent::Grok {
             // The start tells the folder, and may be out of the recent part.
             rows.splice(0..0, first_row(&self.tail.path));
         }
         let mut entries: Vec<Entry> = rows.iter().flat_map(|row| self.agent.read(row)).collect();
+        // Grok keeps them in another file, and changes the title as the conversation goes.
+        if self.agent == Agent::Grok && (self.first || entries.contains(&Entry::Working { on: false })) {
+            entries.splice(0..0, grok::about(&self.tail.path));
+        }
         entries.retain(|entry| self.is_news(entry));
         if self.first {
             let kept = entries.len().saturating_sub(FIRST_ENTRIES);
@@ -100,8 +114,7 @@ fn look_for_new(wanted: &[Agent], home: &Path, seen: &mut HashSet<PathBuf>, open
     open.retain(|path, conversation| wanted.contains(&conversation.agent) && is_recent(path));
     for agent in wanted {
         for (path, session) in conversations_of(*agent, home, seen) {
-            let helper = || *agent == Agent::Codex && first_row(&path).is_some_and(|row| codex::is_helper(&row));
-            if open.len() < MOST_CONVERSATIONS && !open.contains_key(&path) && !helper() {
+            if open.len() < MOST_CONVERSATIONS && !open.contains_key(&path) && !is_helper(*agent, &path) {
                 open.insert(path.clone(), Conversation::open(*agent, path, session));
             }
         }
@@ -164,6 +177,20 @@ mod tests {
         assert!(names(&mut seen).is_empty());
         std::fs::write(folder.join("two.jsonl"), "{}").unwrap();
         assert_eq!(names(&mut seen), ["two"]);
+        std::fs::remove_dir_all(&home).unwrap();
+    }
+
+    #[test]
+    fn a_grok_conversation_is_found_and_its_question_told_once() {
+        let home = std::env::temp_dir().join(format!("island-follow-grok-{}", std::process::id()));
+        let folder = home.join(".grok/sessions/D%3A%5Cshop/one");
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join("summary.json"), r#"{"info":{"id":"one","cwd":"D:\\shop"},"session_summary":"Cart"}"#).unwrap();
+        std::fs::write(folder.join("updates.jsonl"), "{\"params\":{\"update\":{\"sessionUpdate\":\"user_message_chunk\",\"content\":{\"type\":\"text\",\"text\":\"fix it\"}}}}\n").unwrap();
+        let found = conversations_of(Agent::Grok, &home, &mut HashSet::new());
+        assert_eq!((found.len(), found[0].1.as_str()), (1, "one"));
+        let news = Conversation::open(Agent::Grok, found[0].0.clone(), found[0].1.clone()).news().unwrap();
+        assert_eq!(news.entries, [Entry::Folder { path: "D:\\shop".into() }, Entry::Title { text: "Cart".into() }, Entry::User { text: "fix it".into() }, Entry::Working { on: true }]);
         std::fs::remove_dir_all(&home).unwrap();
     }
 
