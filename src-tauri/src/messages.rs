@@ -34,8 +34,21 @@ struct Message {
     from_site: bool,
 }
 
-/// Looked up once per notification: the site never changes.
-type KnownSites = HashMap<u32, String>;
+/// Windows may write its record a moment after it shows the notification.
+const SITE_TRIES: u8 = 5;
+
+/// The site of each notification never changes. While it is not found, how many times it was looked for.
+type KnownSites = HashMap<u32, std::result::Result<String, u8>>;
+
+fn known_site(sites: &mut KnownSites, id: u32, look: impl Fn(u32) -> Option<String>) -> &str {
+    let site = sites.entry(id).or_insert(Err(0));
+    if let Err(tries) = *site {
+        if tries < SITE_TRIES {
+            *site = look(id).ok_or(tries + 1);
+        }
+    }
+    site.as_deref().unwrap_or_default()
+}
 
 fn read_message(notification: &UserNotification, sites: &mut KnownSites) -> Result<Option<Message>> {
     let id = notification.Id()?;
@@ -44,7 +57,7 @@ fn read_message(notification: &UserNotification, sites: &mut KnownSites) -> Resu
     let name = app.DisplayInfo().and_then(|info| info.DisplayName()).unwrap_or_default();
     let texts = notification.Notification()?.Visual()?.GetBinding(&KnownNotificationBindings::ToastGeneric()?)?.GetTextElements()?;
     let lines = texts.into_iter().filter_map(|text| text.Text().ok()).map(|text| text.to_string()).collect();
-    let site = if is_browser(&app_id) { sites.entry(id).or_insert_with(|| site_of(id).unwrap_or_default()).as_str() } else { "" };
+    let site = if is_browser(&app_id) { known_site(sites, id, site_of) } else { "" };
     let Some(said) = read_said(&format!("{app_id} {name}"), site, lines) else { return Ok(None) };
     let at = notification.CreationTime()?.UniversalTime / 10_000 - 11_644_473_600_000;
     Ok(Some(Message { id, app: said.app, sender: said.sender, text: said.text, at, app_id, from_site: said.from_site }))
@@ -127,6 +140,21 @@ pub fn notification_privacy() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_site_not_written_yet_is_looked_for_again_but_not_forever() {
+        let (mut sites, asked) = (KnownSites::new(), std::cell::Cell::new(0));
+        let look = |found: Option<&str>| { asked.set(asked.get() + 1); found.map(str::to_string) };
+        assert_eq!(known_site(&mut sites, 1, |_| look(None)), "");
+        for _ in 0..3 {
+            assert_eq!(known_site(&mut sites, 1, |_| look(Some("web.whatsapp.com"))), "web.whatsapp.com");
+        }
+        assert_eq!(asked.get(), 2);
+        for _ in 0..20 {
+            known_site(&mut sites, 2, |_| look(None));
+        }
+        assert_eq!(asked.get(), 2 + SITE_TRIES as i32);
+    }
 
     /// Shows how Windows hands over a notification titled "Ana": `cargo test raw_notification -- --ignored --nocapture`.
     #[test]
