@@ -43,6 +43,7 @@ mod problem_log;
 mod quiet_run;
 mod radios;
 mod restart;
+mod rick;
 mod shell;
 mod shortcut;
 mod sound_output;
@@ -229,12 +230,14 @@ fn main() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(updates::Found::default())
         .manage(Hit::default())
+        .manage(rick::Rick::default())
         .manage(Place::default())
         .manage(power::Power::default())
         .manage(capture::overlay::Choosing::default())
         .manage(capture::commands::Recording::default())
         .manage(capture::marking::Marking::default())
         .invoke_handler(tauri::generate_handler![
+            rick::rick_ask, rick::rick_wake, rick::rick_reply, rick::rick_stop, rick::rick_free, rick::rick_minds, rick::rick_test,
             hit, control, name_tray, claude_limits, checkup::checkup, checkup::install_helper, checkup::sign_in_helper, checkup::helper_page, github::github_watch, github::github_open, github::github_rerun, github::github_mark_read, place::place, place::carry, hardware::hardware, hardware::eject, hardware::open_drive,
             radios::radios, radios::switch_radio, brightness::read_brightness, brightness::set_brightness, ping::ping_watch, power::power_switching, power::power_plans, power::use_plan, power::remove_ultimate, power::unlock_ultimate, restart::restart_pending, internet::internet, git_state::branch_of,
             ports::ports_watch, ports::open_port, ports::stop_port, sound_output::sound_outputs, sound_output::use_sound_output, problem_log::switch_problem_log, problem_log::note_problem, problem_log::problem_log_size, problem_log::copy_problem_log, problem_log::open_problem_log, problem_log::delete_problem_log, updates::can_update, updates::look_for_update, updates::install_update, autostart, quit, shortcut::focusable, shortcut::shortcut, watching, shell::action,

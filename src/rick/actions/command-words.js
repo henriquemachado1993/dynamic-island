@@ -93,9 +93,15 @@ const readAs = (text, { order, at, end }) => {
   const [before, after] = [text.slice(0, at), text.slice(end)];
   return ORDER_READERS[order](order === 'reminder' ? before.replace(/(^|\s)me\s+$/i, '$1') + ' ' + after.replace(/^\s+(?:me\s+)?(?:de|que|to|that|me)\s+/i, ' ') : without(text, { at, end }));
 };
+/* "lembra que eu moro em Recife": without a time it is a fact to keep, not a reminder. Only Rick keeps those. */
+const MEMORY_ORDER = /^\s*(?:(?:lembra|lembre)(?:-se)? (?:de )?que|remember that)\s+/i;
+function readMemory(text) {
+  const start = cfg.rick?.on && text.match(MEMORY_ORDER), fact = start ? text.slice(start[0].length).trim() : '';
+  return fact && !readReminder(fact).at ? { name: 'memory.keep', input: { text: fact } } : null;
+}
 function readCommand(typed) {
   const text = typed.normalize('NFC');
-  const whole = readNote(text) ?? readTab(text);
+  const whole = readNote(text) ?? readMemory(text) ?? readTab(text);
   if (whole) return whole;
   const words = wordsIn(text), named = words.filter(({ word }) => orderNamed.has(word)).map(found => ({ ...found, order: orderNamed.get(found.word) }));
   const keeper = named.find(({ order }) => KEEP_WORDS.includes(order));

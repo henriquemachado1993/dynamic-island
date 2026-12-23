@@ -250,7 +250,9 @@ function flash(k, ms = 2600, data = {}) {
 /* what else happens when the user sends a notice away */
 const SENT_AWAY = { tdone: () => invoke('alarm', { on: false }) };
 function dismiss() { SENT_AWAY[S.note?.k]?.(S.note); next() }
-const close = () => { S.exp = null; draw() };
+/* what a part still has to tell once the user closes the island */
+const WHEN_CLOSED = [];
+const close = () => { S.exp = null; WHEN_CLOSED.forEach(tell => tell()); draw() };
 const keep = p => { shelf = [p, ...shelf.filter(x => x !== p)].slice(0, 20); store('shelf', shelf) };
 
 function apply() {

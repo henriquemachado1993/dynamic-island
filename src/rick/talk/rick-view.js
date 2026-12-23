@@ -1,0 +1,33 @@
+/* The conversation with Rick: what was asked, what he wants to do or did, and his answer. Short, for a two second look. */
+
+/* the tickets of Rick and the requests of the agents share one guard, so their numbers must not meet */
+const rickAskId = ticket => 1e9 + ticket;
+
+const rickAskItem = ({ name, input }) => {
+  const read = inputFor(name, input), { icon, says } = ISLAND_ACTIONS[name], [what, detail] = says(read);
+  return `<div class="rick-item">${I(icon)}<div class="g"><b>${esc(what)}</b><small>${esc(detail)}</small></div></div>`;
+};
+function rickAskCard({ ticket, items, isDeleting, hasReadOutside }) {
+  const button = (verdict, name, look) => `<button class="${look}" data-do="rickanswer:${ticket},${verdict}"${verdict === 'allow' ? ' disabled' : ''}>${name}</button>`;
+  return `<div data-asking="${rickAskId(ticket)}"><div class="r"><span class="hand">${I('hand')}</span><div class="g"><b>${tr(isDeleting ? 'rick.may_delete' : 'rick.may_do')}</b><small>${tr(isDeleting ? 'rick.delete_hint' : 'rick.do_hint')}</small></div></div>
+    <div class="ask-whole"><div class="cmd ask-text">${items.map(rickAskItem).join('')}</div><button class="ask-more" data-do="askmore:${rickAskId(ticket)}" hidden></button></div>${hasReadOutside ? `<div class="hint warned">${tr('rick.suspect')}</div>` : ''}
+    <div class="r answers">${button('allow', isDeleting ? tr('rick.delete_items', { n: items.length }) : tr('rick.do'), 'p a')}${button('deny', tr('check.cancel'), 'p')}</div></div>`;
+}
+const rickAct = ({ icon, what, detail, undo, isUndone }, at) => `<div class="row rick-act${isUndone ? ' undone' : ''}" data-step="act${at}">${I(icon)}<span class="g"><b>${esc(what)}</b><small>${esc(isUndone ? tr('rick.undone') : detail)}</small></span>${undo ? `<button class="p fix" data-do="rickundo:${at}">${tr('common.undo')}</button>` : isUndone ? '' : `<span class="did">${I('ok')}</span>`}</div>`;
+const rickSays = ({ say, refused, fail }) => refused ? tr('rick.refused') : fail ? tr('rick.fail_' + fail) : esc(say);
+const rickField = () => rickReady() ? `<input class="field" data-text="rick" placeholder="${tr('rick.placeholder')}" autocomplete="off" aria-label="${tr('rick.placeholder')}">` : `<button class="p" data-do="ricksettings">${tr('rick.choose_ai')}</button>`;
+const freeMark = () => isFree() ? `<span class="mood is-asking">${tr('rick.mode_free')}</span>` : '';
+
+V['x-rick'] = () => {
+  if (!rickTalk) return `<div class="x rick" style="--w:460px"><div class="r">${orb(false)}<div class="g"><b>Rick</b></div>${freeMark()}${hub()}</div>${rickField()}</div>`;
+  const { text, stage, by, acts, ask, told } = rickTalk;
+  if (ask) return `<div class="x rick" style="--w:520px">${rickAskCard(ask)}</div>`;
+  const head = `<div class="r">${orb(stage === 'thinking')}<div class="g asked">${esc(text)}</div>${freeMark()}${stage === 'thinking' ? bt('rickstop', 'x', tr('rick.stop'), 'n') : hub()}</div>`;
+  const done = acts.length ? `<div class="pane list">${acts.map(rickAct).join('')}</div>` : '';
+  if (stage === 'thinking') return `<div class="x rick" style="--w:460px">${head}${done}<small role="status">${tr('rick.thinking', { ai: mindName(by) })}</small></div>`;
+  return `<div class="x rick" style="--w:460px">${head}<div class="said${told.fail ? ' warned' : ''}" role="status">${rickSays(told)}</div>${done}${rickField()}${told.fail || !told.by ? '' : `<small>${tr('rick.by', { ai: mindName(told.by) })}</small>`}</div>`;
+};
+N.rickdone = () => [I(rickTalk.told.fail ? 'alert' : 'ok'), 'Rick', rickSays(rickTalk.told), `<button class="p fix" data-do="seerick">${tr('common.view')}</button>`, 440];
+N.rickask = () => [I('hand'), tr('rick.waits'), rickTalk.ask ? tr(rickTalk.ask.isDeleting ? 'rick.may_delete' : 'rick.may_do') : '', `<button class="p a fix" data-do="seerick">${tr('common.view')}</button>`, 400];
+A.seerick = () => { S.exp = 'rick'; next() };
+A.ricksettings = () => { S.exp = 'hub'; A.tab('set'); S.sub = 'rick'; TAB_SHOWN.set?.(true) };

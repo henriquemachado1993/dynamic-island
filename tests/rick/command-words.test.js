@@ -4,9 +4,9 @@ const { loadScripts } = require('../load-scripts.js');
 
 const NOW = new Date(2026, 11, 23, 15);
 const FakeDate = class extends Date { constructor(...given) { super(...(given.length ? given : [+NOW])) } static now() { return +NOW } };
-function load(language = 'pt-BR') {
+function load(language = 'pt-BR', rick = { on: true }) {
   const known = {
-    A: {}, V: {}, H: {}, N: {}, P: {}, S: {}, values: {}, rings: {}, summary: {}, localStorage: {}, cfg: { lang: 'auto' }, navigator: { languages: [language] }, Date: FakeDate, document: { addEventListener() {} }, setInterval() {}, load: (name, usual) => usual, store() {}, invoke() {}, I: String, T: String,
+    A: {}, V: {}, H: {}, N: {}, P: {}, S: {}, values: {}, rings: {}, summary: {}, localStorage: {}, cfg: { lang: 'auto', rick }, navigator: { languages: [language] }, Date: FakeDate, document: { addEventListener() {} }, setInterval() {}, load: (name, usual) => usual, store() {}, invoke() {}, I: String, T: String,
     screens: [{ id: 'a', name: 'MSI G27', percent: 80 }, { id: 'b', name: 'LG', percent: 50 }], orderedTabs: () => [['now'], ['weather'], ['notes'], ['sys'], ['remind']]
   };
   return loadScripts(['i18n.js', 'pt.js', 'en.js', 'timers.js', 'reminder-words.js', 'quick-math.js', 'command-words.js'], known, ['readCommand', 'isNearly']);
@@ -59,4 +59,10 @@ test('a small slip in the order is fixed and told, the words of the user never a
 
 test('a tab opens by its name, in either language', () => {
   for (const [text, tab] of Object.entries({ clima: 'weather', 'abrir o clima': 'weather', 'open weather': 'weather', notas: 'notes', sistema: 'sys' })) assert.deepEqual(read(text), { name: 'tab.open', input: { tab } }, text);
+});
+
+test('a fact without a time is kept by Rick, and only when he is on', () => {
+  assert.deepEqual(read('lembra que eu moro em Recife'), { name: 'memory.keep', input: { text: 'eu moro em Recife' } });
+  assert.equal(read('lembra que amanhã 10h tem reunião').name, 'reminder.create');
+  assert.equal(load('pt-BR', { on: false }).readCommand('lembra que eu moro em Recife').name, 'reminder.create');
 });

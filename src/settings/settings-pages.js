@@ -1,4 +1,4 @@
-/* The settings, in seven short categories. What a row does stays with the part it belongs to. */
+/* The settings, in eight short categories. What a row does stays with the part it belongs to. */
 
 const hintLine = text => `<div class="hint">${text}</div>`;
 const intoRow = (page, symbol, title, summary) => `<button class="row into" data-do="sub:${page}">${I(symbol)}<span class="g">${title}<small>${summary}</small></span>${I('more')}</button>`;
@@ -35,6 +35,7 @@ const settingsHome = () => checkupAlert() + updateAlert()
   + intoRow('games', 'gamepad', tr('game.title'), gamesSummary())
   + intoRow('capture', 'shot', tr('capture.title'), captureSummary())
   + intoRow('keys', 'keyboard', tr('keys.title'), shortcutsSummary())
+  + intoRow('rick', 'rick', 'Rick', rickSummary())
   + intoRow('general', 'gear', tr('settings.general'), generalSummary());
 H.set = () => SUB[S.sub]?.() ?? settingsHome();
 

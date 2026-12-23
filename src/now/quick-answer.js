@@ -46,7 +46,7 @@ const answerBox = () => {
   const order = commandBox(question);
   if (order) return order;
   const answer = answerTo(question);
-  if (!answer) return '';
+  if (!answer?.text && !wantsAnswer && !answer?.hint) return rickOffer(question);
   return `<div class="row answer"><span class="g">${answer.text ? `<b>${esc(answer.text)}</b>` : ''}${answer.hint ? `<small>${esc(answer.hint)}</small>` : ''}</span>${answer.text ? bt('copyanswer', 'copy', tr('answer.copy'), 'sm') : ''}</div>`;
 };
 const askLine = () => `<div class="ask-line"><input class="field" data-text="question" value="${esc(question)}" placeholder="${tr('answer.placeholder')}" autocomplete="off" spellcheck="false" aria-label="${tr('answer.name')}"><div class="answer-place" aria-live="polite">${answerBox()}</div></div>`;
@@ -60,6 +60,7 @@ function showAnswer() {
 async function copyAnswer() {
   if (doTyped()) return;
   const answer = answerTo(question);
+  if (!answer && giveToRick()) return;
   if (!answer?.text) { wantsAnswer = true; return showAnswer() }
   await invoke('copy_text', { text: answer.text });
   flash('copied', 1600, { text: answer.text });

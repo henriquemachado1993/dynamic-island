@@ -14,7 +14,7 @@ function commandBox(text) {
   const { icon, says } = ISLAND_ACTIONS[read.name], reason = whyNot(read);
   if (reason) return commandHint(esc(reason));
   const [what, detail] = says(read.input), fixed = read.fixed ? tr('rick.understood', { word: read.fixed }) : '';
-  return `<div class="row command">${I(icon)}<span class="g"><b>${esc(what)}</b><small>${esc([detail, fixed].filter(Boolean).join(' · '))}</small></span><button class="p a fix" data-do="docommand">${tr('rick.do')}</button></div>`;
+  return `<div class="row command">${I(icon)}<span class="g"><b>${esc(what)}</b><small>${esc([detail, fixed].filter(Boolean).join(' · '))}</small></span>${rickReady() ? `<button class="p fix" data-do="askrick">${tr('rick.ask')}</button>` : ''}<button class="p a fix" data-do="docommand">${tr('rick.do')}</button></div>`;
 }
 /* returns whether the line was an order, even one that cannot be done now */
 function doTyped() {

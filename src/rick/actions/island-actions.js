@@ -1,5 +1,6 @@
-/* Everything Rick can do in the island: a closed list. Each action has its level, says what it will do before doing it,
-   and returns how to take it back. Levels: 0 only looks, 1 is easy to undo, 2 asks first, 3 deletes and always asks. */
+/* What can be ordered to the island by typing, and by Rick too: a closed list. Each action says what it will do before
+   doing it, and `run` returns how to take it back. Levels: 1 is easy to undo, 2 asks first, 3 deletes and always asks.
+   What the user is really asked is decided in Rust (src-tauri/src/rick/gate.rs), and a test keeps both the same. */
 
 const switched = (now, wanted, change) => { if (now === wanted) return null; change(); return change };
 const setVolume = percent => { sys.volume = percent; sys.muted = false; control('volume', percent) };
@@ -42,8 +43,8 @@ const ISLAND_ACTIONS = {
   'music.play': { level: 1, icon: 'music', blocked: needsMusic, says: ({ on }) => [tr('rick.music'), tr(on ? 'music.play' : 'common.pause')], run: ({ on }) => switched(sys.media.playing, on, () => control('toggle')) },
   'music.next': { level: 1, icon: 'next', blocked: needsMusic, says: () => [tr('rick.music'), tr('music.next')], run: skipSong('next') },
   'music.previous': { level: 1, icon: 'prev', blocked: needsMusic, says: () => [tr('rick.music'), tr('music.previous')], run: skipSong('prev') },
-  'microphone.switch': { level: 1, icon: 'mic', says: () => [tr('rick.microphone'), tr(sys?.mic_muted ? 'rick.turn_on' : 'rick.turn_off')], run() { control('mic_mute'); return () => control('mic_mute') } },
-  'awake.switch': { level: 1, icon: 'eye', says: () => [tr('now.keep_awake'), tr(awake ? 'rick.turn_off' : 'rick.turn_on')], run() { A.awake(); return A.awake } },
+  'microphone.switch': { level: 1, icon: 'mic', says: ({ on = !!sys?.mic_muted }) => [tr('rick.microphone'), tr(on ? 'rick.turn_on' : 'rick.turn_off')], run: ({ on = !!sys.mic_muted }) => switched(!sys.mic_muted, on, () => control('mic_mute')) },
+  'awake.switch': { level: 1, icon: 'eye', says: ({ on = !awake }) => [tr('now.keep_awake'), tr(on ? 'rick.turn_on' : 'rick.turn_off')], run: ({ on = !awake }) => switched(awake, on, () => A.awake()) },
   'tab.open': { level: 1, icon: 'grid', says: ({ tab }) => [tr('tab.' + tab), tr('rick.open')], run({ tab }) { S.exp = 'hub'; A.tab(tab); return null } },
   'screen.lock': { level: 1, icon: 'lock', says: () => [tr('now.lock'), ''], run() { A.run('lock'); return null } },
   'photo.take': { level: 1, icon: 'shot', says: () => [tr('now.capture'), ''], run() { A.capture('photo'); return null } }

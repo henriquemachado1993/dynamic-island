@@ -7,7 +7,7 @@ const TABLE = { date: '2026-12-22', rates: { USD: 1.1, BRL: 5.5 } };
 function load({ answer = async () => ({ ok: true, json: async () => TABLE }), kept = null } = {}) {
   const events = {}, asked = [], copied = [], place = { innerHTML: '' };
   const known = {
-    A: {}, TAB_SHOWN: { now() {} }, document: { addEventListener: (event, act) => { events[event] = act } }, view: { querySelector: () => place }, fit() {}, edges() {}, locale: () => 'pt-BR', load: () => kept, store() {}, console: { error() {} }, flash() {}, commandBox: () => '', doTyped: () => false,
+    A: {}, TAB_SHOWN: { now() {} }, document: { addEventListener: (event, act) => { events[event] = act } }, view: { querySelector: () => place }, fit() {}, edges() {}, locale: () => 'pt-BR', load: () => kept, store() {}, console: { error() {} }, flash() {}, commandBox: () => '', doTyped: () => false, rickOffer: () => '', giveToRick: () => false,
     tr: (key, blanks) => key + (blanks?.rate ?? ''), esc: text => text.replace(/</g, '&lt;'), bt: String, dateText: () => '22/12', fetch: async address => { asked.push(address); return answer() }, invoke: async (command, given) => { copied.push(given.text) }
   };
   loadScripts(['quick-math.js', 'quick-answer.js'], known, ['askLine']);
