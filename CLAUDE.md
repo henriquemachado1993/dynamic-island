@@ -10,6 +10,26 @@ Past decisions and Windows quirks are in @MEMORY.md. Add to it only what the cod
 - Commit messages in English, in Conventional Commits format (`feat:`, `fix:`, `docs:`).
 - PR descriptions should be concise and informative, without excessively long texts.
 
+## Commits and versions
+
+The release notes are the first lines of the commits since the last version, one line for each (`scripts/release-notes.js`). The body is not shown.
+
+- One commit for each change someone would notice. Never gather several fixes in one: split them before committing, each with its test.
+- `feat:` goes under "New"; `fix:` and `perf:` under "Fixed and improved". `docs:`, `test:`, `refactor:` and `chore:` are left out, so use them for what the user of the island does not notice.
+- Write the first line for whoever uses the island: what changed for them, not the file or the function. Details go in the body.
+  - Good: `fix: urgent reminders return after being left for the list`
+  - Bad: `fix: call dismiss() in A.reminders`, `fix: several bugs`
+- A fix for something not published yet goes as `chore:`: nobody had that bug.
+
+When to publish, always from `main` with everything committed:
+
+- `patch` (0.3.2 to 0.3.3): only `fix` and `perf` since the last version. Soon after a serious bug is fixed, such as lost data, a full disk or a missed reminder; small ones can wait and go together.
+- `minor` (0.3.2 to 0.4.0): there is at least one `feat`.
+- `major` (to 1.0.0): only when I say so.
+- Nothing but `docs`, `test`, `refactor` or `chore`: no version.
+
+When finished work is worth a version, say which one and why, and give me the command. Never change the version or publish by yourself.
+
 ## Code
 
 - Use clean code.
@@ -27,7 +47,6 @@ Past decisions and Windows quirks are in @MEMORY.md. Add to it only what the cod
 - `cargo test` (in `src-tauri`): Rust tests.
 - `npm run tauri build -- --no-bundle`: build `src-tauri/target/release/dynamic-island.exe`. It fails while that exe is running: ask me to close it, never kill it.
 - `npm run release -- <new>`: test, build, sign and publish a version. Only the user runs it: it asks for the password of the private key.
-- What the release says is made of the `feat`, `fix` and `perf` commits, so write those for whoever uses the island, and one for each change.
 
 ## How it fits together
 
