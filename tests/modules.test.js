@@ -32,12 +32,6 @@ test('hiding a tab switches off its part, and the settings can never be hidden',
   assert.deepEqual(island.switched, ['weather', 'msgs']);
 });
 
-test('moving a tab counts the hidden ones too', () => {
-  const island = load({ hidden: ['weather'] });
-  island.A.move('msgs,-1');
-  assert.deepEqual([...island.cfg.tabs], ['now', 'msgs', 'weather', 'claude', 'set']);
-});
-
 const withWelcome = { files: ['modules.js', 'welcome.js'], names: ['askFirstUse'] };
 test('the question is only for who never opened the island, and comes back until answered', () => {
   assert.equal(load({}, withWelcome).V['x-hub'](), 'the hub');

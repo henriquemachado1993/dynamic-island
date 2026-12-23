@@ -53,6 +53,7 @@ The island hides while a full screen app is running. An urgent reminder still ri
 | Closed | Scroll | Change the volume |
 | Open | Push back towards the edge | Close it |
 | Open | Two-finger swipe sideways | Change tabs |
+| Open | Drag an icon of the bar sideways | Change the order of the tabs |
 
 ## Keyboard
 
@@ -64,6 +65,7 @@ The island hides while a full screen app is running. An urgent reminder still ri
 | Enter or Space | Press |
 | 1 to 9 | Go straight to a tab |
 | Backspace | Go back |
+| Alt + arrows | Move the tab in focus, in the bar or in the settings |
 | Esc | Close and return to the app you were in |
 
 To quit, use the tray icon and choose **Quit Dynamic Island**, or go to Settings, General.

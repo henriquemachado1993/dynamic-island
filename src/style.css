@@ -24,7 +24,9 @@ svg.f{fill:currentColor}
 #bub{width:36px;height:36px;border-radius:18px;display:grid;place-items:center;transition:width .5s var(--spring),margin .5s var(--spring),opacity .2s,scale .35s var(--spring);flex:none}
 #bub:hover{scale:1.1}
 #bub.off{width:0;margin-left:-8px;opacity:0;pointer-events:none;visibility:hidden}
+/* a layer of its own while open: as the island changes width, nothing inside is placed again on whole pixels */
 .view{position:absolute;left:50%;translate:-50% 0;width:max-content;transition:opacity .28s .08s,filter .28s .08s,transform .45s var(--spring)}
+#isl:not(.small)>.view{will-change:transform}
 .top .view{top:0;transform-origin:50% 0}.bottom .view{bottom:0;transform-origin:50% 100%}
 .view.in,.view.out{opacity:0;filter:blur(8px);transform:scale(.88)}
 .view.out{transition-delay:0s;transition-duration:.16s;pointer-events:none}
@@ -105,7 +107,8 @@ svg.f{fill:currentColor}
 /* two columns: what is happening, and what goes with it */
 .halves{display:grid;grid-template-columns:1fr 1fr;gap:20px}.x.halves{grid-template-columns:364px 1fr}.side{display:grid;align-content:center;border-left:1px solid #ffffff1f;padding-left:20px}
 .steps{display:flex;flex-direction:column;gap:6px}.asking{border:1px solid #ffb02e66;border-radius:14px;padding:12px}.asking+.asking{margin-top:8px}.asking .p{flex:1 1 auto;padding:0 8px;font-size:13px;min-height:36px}
-.tabs{width:432px;margin-inline:auto!important}
+/* wider than the narrowest island has room for: centered all the same, or the icons jump from one tab to another */
+.tabs{width:432px;margin-inline:calc(50% - 216px)!important}
 .strip{position:absolute;left:0;right:0;height:44px;padding:0 12px 0 18px;display:flex;align-items:center;gap:10px;background:#ffffff1f;font-size:14px;white-space:nowrap}
 .strip[hidden]{display:none}.top .strip{bottom:0}.bottom .strip{top:0}
 .strip>svg.i{color:var(--acc);width:18px;height:18px}.strip b{font-weight:600;flex:none}.strip small{flex:1;font-size:13px;color:#ffffffa8;overflow:hidden;text-overflow:ellipsis}
@@ -163,7 +166,8 @@ input[type=range]::-webkit-slider-thumb{appearance:none;width:16px;height:16px;m
 /* the strip takes its room from the pane: the island never outgrows its window */
 .noted .pane{max-height:328px}.bottom .noted .pane{height:328px}
 .pane.more{mask-image:linear-gradient(#000 calc(100% - 36px),transparent)}
-.pane.enter{animation:enter .28s cubic-bezier(.25,1,.5,1)}
+/* what picks the page stays still while the page comes in */
+.pane.enter>:not(.sys-pages,.agent-pages,.back){animation:enter .28s cubic-bezier(.25,1,.5,1)}
 @keyframes enter{from{opacity:0;transform:translateY(6px)}}
 .card{display:flex;flex-direction:column;border-radius:14px;background:#ffffff14;padding:4px 0}
 .card .row{background:none;min-height:38px;padding-block:2px;border-radius:0}
@@ -188,6 +192,9 @@ button.row:hover,.row.file:hover{background:#ffffff26}.row .g{overflow:hidden;te
 .tog[aria-checked=true]{background:var(--acc)}.tog[aria-checked=true]::after{left:24px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.eq i{transform:scaleY(.5)!important}}
 .tabs svg.i{margin:auto;width:18px;height:18px}
+/* changing the order */
+.tab-list{display:flex;flex-direction:column;gap:8px}.tab-list .row{cursor:grab;touch-action:none}.tabs button{touch-action:none}.grip{display:flex;margin:0 -4px;color:#ffffff73;border-radius:6px}.grip svg.i{stroke-width:2.600}.row:hover>.grip{color:#fff}
+.sorting>*{transition:translate .18s cubic-bezier(.25,1,.5,1)}.sorting>.lifted{position:relative;z-index:2;transition:none;cursor:grabbing}.sorting>.lifted.settling{transition:translate .16s cubic-bezier(.25,1,.5,1)}.tab-list>.lifted{background:#3a3a3c;box-shadow:0 6px 18px #000a}.tabs>.lifted{background:#ffffff38;color:#fff}
 /* stays on top while its page scrolls */
 .sys-pages{position:sticky;top:0;z-index:1;background:#1c1c1c;box-shadow:0 0 0 8px var(--ground,#000)}.sys-pages button{flex:1}
 .pane>button.row.back{position:sticky;top:0;z-index:1;background:#262626;box-shadow:0 0 0 8px var(--ground,#000)}.pane>button.row.back:hover{background:#303030}

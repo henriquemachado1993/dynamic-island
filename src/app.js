@@ -107,7 +107,7 @@ const V = {
   vol: () => `<div class="r" style="padding:4px 18px 4px 4px;width:320px">${bt('cmd:mute', sys?.muted ? 'mute' : 'vol', sys?.muted ? tr('common.unmute') : tr('common.mute'), 'n')}${rng('vol', tr('common.volume'))}<span style="width:44px;text-align:right">${T('vol')}</span></div>`,
   caps: () => `<div class="c" style="padding:0 16px 0 12px">${I('caps')}${tr(sys?.caps ? 'caps.on' : 'caps.off')}</div>`,
   drop: () => `<div class="x" style="--w:340px;padding:12px"><div class="zone" style="min-height:110px;border-color:var(--acc);color:#fff">${tr('shelf.drop')}</div></div>`,
-  'x-hub': () => `<div class="x" style="--w:${tabWidth()}px"><div class="tabs" role="tablist">${orderedTabs().map(([k, i]) => `<button role="tab" aria-selected="${S.tab === k}" data-do="tab:${k}" title="${tr('tab.' + k)}" aria-label="${tr('tab.' + k)}">${I(i)}${tabBadge(k)}</button>`).join('')}</div><div class="pane">${H[S.tab]()}</div></div>`
+  'x-hub': () => `<div class="x" style="--w:${tabWidth()}px"><div class="tabs" role="tablist">${orderedTabs().map(([k, i]) => `<button role="tab" data-tab-item="${k}" aria-selected="${S.tab === k}" data-do="tab:${k}" title="${tr('tab.' + k)}" aria-label="${tr('tab.' + k)}">${I(i)}${tabBadge(k)}</button>`).join('')}</div><div class="pane">${H[S.tab]()}</div></div>`
 };
 
 /* notices: what each one says, given its data. Closed, the island becomes the notice; open, it shows as a strip */
@@ -190,7 +190,7 @@ function draw() {
     if (view) { const old = view; old.classList.add('out'); old.inert = true; setTimeout(() => old.remove(), 200) }
     view = document.createElement('div'); view.className = `view in${k.endsWith('-music') ? ' music' : ''}`; view.innerHTML = h; isl.append(view);
     void view.offsetWidth; view.classList.remove('in');
-  } else if (h !== html && !view.querySelector('input:active, [data-text]:focus')) {
+  } else if (h !== html && !view.querySelector('input:active, [data-text]:focus, .lifted')) {
     places = shownPage === pageInView() ? holdScroll(view) : null;
     view.innerHTML = h;
   } else { paint(); if (moved) { fit(); edges() } return }

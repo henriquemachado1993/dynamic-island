@@ -12,7 +12,7 @@ function quietNow(h = new Date().getHours()) {
 function allowed(k) { return !cfg.off.includes(k) && !(QUIETED.has(k) && quietNow()) }
 
 const step = (k, l, v) => `<div class="row"><span class="g">${l}</span>${bt(`quiet:${k},-1`, 'minus', tr('settings.hour_earlier'), 'n sm')}<b class="hour">${hour(v)}</b>${bt(`quiet:${k},1`, 'plus', tr('settings.hour_later'), 'n sm')}</div>`;
-Object.assign(P, { minus: '<path d="M6 12h12"/>', plus: '<path d="M6 12h12M12 6v12"/>', up: '<path d="M6 14.500l6-6 6 6"/>', dn: '<path d="M6 9.500l6 6 6-6"/>', back: '<path d="M14.500 6l-6 6 6 6"/>', more: '<path d="M9.500 6l6 6-6 6"/>' });
+Object.assign(P, { minus: '<path d="M6 12h12"/>', plus: '<path d="M6 12h12M12 6v12"/>', dn: '<path d="M6 9.500l6 6 6-6"/>', back: '<path d="M14.500 6l-6 6 6 6"/>', more: '<path d="M9.500 6l6 6-6 6"/>' });
 const back = (title, parent = '') => `<button class="row back" data-do="sub:${parent}">${I('back')}<b class="g">${title}</b></button>`;
 
 const SUB = {};

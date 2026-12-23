@@ -27,20 +27,15 @@ const noticesInUse = () => NOTICES.filter(notice => tabOn(NOTICE_TAB[notice]));
 
 /* ---------- in the settings ---------- */
 const tabSwitch = tab => ALWAYS_SHOWN.includes(tab) ? '' : `<button class="tog" role="switch" aria-checked="${tabOn(tab)}" data-do="showtab:${tab}" aria-label="${tr('tab.' + tab)}"></button>`;
-const moveButton = (tab, by, symbol, name, possible) => bt(`move:${tab},${by}`, symbol, name, `n sm${possible ? '' : ' none'}`);
+/* the handle is also where the keyboard moves it from */
+const grip = tab => `<span class="grip" tabindex="0" role="button" data-name="${tab}" aria-label="${tr('settings.move_tab', { tab: tr('tab.' + tab) })}">${I('grip')}</span>`;
 SUB.tabs = () => back(tr('settings.tabs')) + useRow() + `<div class="hint">${tr('settings.tabs_hint')}</div>`
-  + allTabs().map(([tab, symbol], i, all) => `<div class="row">${I(symbol)}<span class="g">${tr('tab.' + tab)}</span>${moveButton(tab, -1, 'up', tr('settings.move_up'), i > 0)}${moveButton(tab, 1, 'dn', tr('settings.move_down'), i < all.length - 1)}<span class="tog-place">${tabSwitch(tab)}</span></div>`).join('')
+  + `<div class="tab-list">${allTabs().map(([tab, symbol]) => `<div class="row" data-tab-item="${tab}">${grip(tab)}${I(symbol)}<span class="g">${tr('tab.' + tab)}</span><span class="tog-place">${tabSwitch(tab)}</span></div>`).join('')}</div>`
   + (tabOn('weather') ? toggle(tr('settings.forecast'), cfg.forecast, 'forecast') : '');
 
 const codes = () => CODER_TABS.some(tabOn);
 const useRow = () => line(tr('use.title'), `<div class="seg">${[['general', !codes()], ['coder', codes()]].map(([use, on]) => `<button data-do="use:${use}" aria-pressed="${on}">${tr('use.' + use)}</button>`).join('')}</div>`);
 Object.assign(A, {
   showtab(tab) { showTab(tab, !tabOn(tab)) },
-  use(kind) { CODER_TABS.forEach(tab => showTab(tab, kind === 'coder')) },
-  move(change) {
-    const [tab, by] = change.split(','), order = allTabs().map(([name]) => name), from = order.indexOf(tab), to = from + +by;
-    if (to < 0 || to >= order.length) return;
-    [order[from], order[to]] = [order[to], order[from]];
-    cfg.tabs = order; store('cfg', cfg);
-  }
+  use(kind) { CODER_TABS.forEach(tab => showTab(tab, kind === 'coder')) }
 });
