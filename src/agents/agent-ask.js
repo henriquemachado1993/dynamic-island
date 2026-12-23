@@ -1,4 +1,4 @@
-/* A permission request of Claude Code: what it wants to do, all of it, and the answers. */
+/* A permission request of Claude Code: what it wants to do, all of it, and the answers. When they are taken is in ask-guard.js. */
 
 /* "mcp__claude_ai_Gmail__send_message" is Gmail: send message */
 function toolName(tool) {
@@ -54,10 +54,12 @@ const canAlways = ({ always = [], too_long }) => always.length > 0 && !too_long;
 const alwaysHint = ask => canAlways(ask) ? `<div class="hint always">${tr('agent.always_saves', { rules: esc(ask.always.join(', ')) })}</div>` : '';
 const askButtons = ask => `<div class="r answers">${ask.too_long ? '' : answerButton(ask, 'allow', 'agent.allow', 'p a')}${answerButton(ask, 'deny', 'agent.deny')}<span class="g"></span>${canAlways(ask) ? answerButton(ask, 'always', 'agent.always', 'quiet-act') : ''}${answerButton(ask, 'terminal', 'agent.in_terminal', 'quiet-act')}</div>`;
 
-const askCard = ask => `<div data-asking="${ask.ask}"><div class="r"><span class="hand">${I('hand')}</span><div class="g"><b>${askTitle(ask)}</b><small>${tr('ask.folder', { folder: esc(ask.project) })}</small></div></div>
+/* which one this is, when others wait behind it */
+function askPlace({ ask }) {
+  const all = [...agentSessions.values()].flatMap(({ asks }) => asks.map(other => other.ask)).sort((a, b) => a - b);
+  return all.length > 1 && all.includes(ask) ? `<span class="ask-place num">${tr('settings.some_notices', { n: all.indexOf(ask) + 1, total: all.length })}</span>` : '';
+}
+const askCard = ask => `<div data-asking="${ask.ask}"><div class="r"><span class="hand">${I('hand')}</span><div class="g"><b>${askTitle(ask)}</b><small>${tr('ask.folder', { folder: esc(ask.project) })}</small></div>${askPlace(ask)}</div>
   <div class="ask-whole"><div class="cmd ask-text">${askBody(ask)}</div></div>${ask.too_long ? `<div class="hint">${tr('agent.too_long')}</div>` : ''}${askExtras(ask)}${askButtons(ask)}${alwaysHint(ask)}</div>`;
 V.ask = () => `<div class="x note" style="--w:${askWidth(S.note.data)}px">${askCard(S.note.data)}</div>`;
 N.ask = ask => [I('hand'), tr('agent.asks'), esc(ask.tool), `<button class="p" style="flex:none" data-do="agents">${tr('common.view')}</button>`];
-Object.assign(A, {
-  ask(choice) { const [id, verdict] = choice.split(','); answerAgent(+id, verdict) }
-});

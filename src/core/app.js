@@ -199,7 +199,7 @@ function draw() {
   isl.classList.toggle('calm', k === last && k === 'c-agent');
   last = k; html = h;
   isl.classList.toggle('drop', S.drop); isl.classList.toggle('tucked', k === 'tucked');
-  paint(); fit(); restoreScroll(view, places); edges(); moveOn(view, moves); keepPace(view);
+  paint(); fit(); restoreScroll(view, places); edges(); moveOn(view, moves); keepPace(view); guardAsks();
   const pane = view.querySelector('.pane');
   if (pane && shownPage !== pageInView()) pane.classList.add('enter');
   shownPage = pageInView();

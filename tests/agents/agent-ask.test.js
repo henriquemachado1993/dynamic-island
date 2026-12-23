@@ -51,3 +51,11 @@ test('a command is shown as it came, even one that looks like something else', (
   assert.match(askCard(ask({ detail: '{"file_path":"a"}' })), /<pre>\{"file_path":"a"\}<\/pre>/);
   assert.match(askCard(ask({ tool: 'Write', detail: '{"file_path":"a","cont', too_long: true })), /<pre>\{"file_path":"a","cont\n\.\.\.<\/pre>/);
 });
+
+test('with others waiting it says which one this is', () => {
+  assert.doesNotMatch(askCard(ask()), /ask-place/);
+  agentSessions.set('b', { asks: [{ ask: 4 }] }).set('a', { asks: [{ ask: 1 }] });
+  assert.match(askCard(ask()), /some_notices 1 2/);
+  assert.match(askCard(ask({ ask: 4 })), /some_notices 2 2/);
+  agentSessions.clear();
+});
