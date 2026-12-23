@@ -13,7 +13,7 @@ The first time it opens, it asks how you will use it. **Everyday** leaves out ev
 ## Features
 
 **Live activities**
-- **Music:** cover, controls, player picker, a choice of where the sound comes out, per-app volume and an equalizer driven by the audio that is playing. Synced lyrics are optional. A badge on the cover shows the app or site it comes from (YouTube, Deezer, Spotify, Netflix and others).
+- **Music:** cover, controls, player picker, one button for where the sound comes out and the volume of each app, and an equalizer driven by the audio that is playing. Synced lyrics are optional. A badge on the cover shows the app or site it comes from (YouTube, Deezer, Spotify, Netflix and others).
 - **Timers:** several at once, with a name and any duration (for example `45 min bolo`), pomodoro cycles of 4 rounds (25 + 5 or 50 + 10) and a stopwatch.
 - **Privacy indicators:** which app is using the microphone or the camera, with a button to mute the microphone.
 - **Notices:** volume, audio output, Caps Lock, charger, low battery (20% and 10%), finished downloads, rain on the way and devices coming and going: USB sticks, disks, controllers, headsets, cameras, keyboards, phones, screens and Bluetooth, with their battery when they report it. A stick can be opened or ejected right there, and a controller running low says so. Trouble is told before it hurts: a drive almost full, the internet gone and back, and Windows waiting to restart.

@@ -142,7 +142,7 @@ svg.f{fill:currentColor}
 .txt{text-align:left;display:flex;align-items:center;gap:10px;min-height:34px}.row .txt{display:block;line-height:34px}.row .txt:has(img){display:flex}
 .shot{max-width:72px;max-height:44px;border-radius:6px;flex:none}
 .wrap{white-space:normal!important}
-.outputs{margin-top:12px}.outputs+.row{margin-top:8px}.row.output{padding-left:44px;color:#ffffffc4}.row.output[aria-pressed=true]{color:#fff;font-weight:600}
+.pane.list{gap:8px}.pane.list:has(.output-list){max-height:480px}.outputs{flex:none;padding:0;overflow:hidden}.card .row.output-now{min-height:52px;font-weight:600}.row.output-now small,.row.output small{display:block;font-weight:400;overflow:hidden;text-overflow:ellipsis}.output-list{padding:4px;border-top:1px solid #ffffff12}.card .row.output{min-height:44px;padding:4px 8px;border-radius:10px;color:#ffffffc4}.card .row.output:hover{background:#ffffff1a;color:#fff}.row.output svg.i:first-child{opacity:.7}.row.output[aria-pressed=true]{color:#fff}.row.output[aria-pressed=true] svg.i{opacity:1;color:var(--acc)}
 .players{margin-top:12px;overflow:hidden}.players button{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lyrics{text-align:center}.lyrics p{margin:0;min-height:22px;font-size:14px;line-height:22px;color:#ffffff80;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lyrics .on{color:#fff;font-size:16px;font-weight:600;line-height:28px;min-height:28px}
 .who{width:110px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lvl{width:44px;text-align:right;flex:none}

@@ -83,7 +83,8 @@ LANGUAGES.en = {
   'sound.output': 'Audio output',
   'sound.change': 'Change where the sound comes out',
   'sound.not_changed': 'Windows did not change it',
-  'sound.passes': '{front} went back to the front. Programs like this usually send the sound on to {device}.',
+  'sound.through': '{device}, through {program}',
+  'sound.taken_back': '{program} took the sound back. Change it in that program.',
   'sound.no_output': 'No audio output',
 
   'now.enable_weather': 'Turn on weather',
@@ -186,7 +187,7 @@ LANGUAGES.en = {
   'music.lyrics_failed': 'Could not get the lyrics right now.',
   'music.lyrics_loading': 'Getting the lyrics...',
 
-  'mixer.title': 'Volume by app',
+  'mixer.title': 'Output and volume',
   'mixer.mute_all': 'Mute everything',
   'mixer.everything': 'Everything',
   'mixer.overall': 'Overall volume',

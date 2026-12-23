@@ -83,7 +83,8 @@ LANGUAGES.pt = {
   'sound.output': 'Saída de áudio',
   'sound.change': 'Trocar por onde o som sai',
   'sound.not_changed': 'O Windows não trocou',
-  'sound.passes': '{front} voltou para a frente. Programas assim costumam repassar o som para {device}.',
+  'sound.through': '{device}, pelo {program}',
+  'sound.taken_back': '{program} tomou o som de volta. Troque nesse programa.',
   'sound.no_output': 'Sem saída de áudio',
 
   'now.enable_weather': 'Ativar clima',
@@ -186,7 +187,7 @@ LANGUAGES.pt = {
   'music.lyrics_failed': 'Não consegui buscar a letra agora.',
   'music.lyrics_loading': 'Buscando a letra...',
 
-  'mixer.title': 'Volume por app',
+  'mixer.title': 'Saída e volume',
   'mixer.mute_all': 'Silenciar tudo',
   'mixer.everything': 'Geral',
   'mixer.overall': 'Volume geral',

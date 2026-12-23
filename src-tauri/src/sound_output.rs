@@ -3,7 +3,8 @@
 use windows::core::{interface, IUnknown, IUnknown_Vtbl, Result, GUID, HRESULT, HSTRING, PCWSTR};
 use windows::Win32::Devices::FunctionDiscovery::PKEY_Device_FriendlyName;
 use windows::Win32::Media::Audio::{
-    eCommunications, eConsole, eMultimedia, eRender, ERole, IMMDevice, IMMDeviceEnumerator, MMDeviceEnumerator, DEVICE_STATE_ACTIVE,
+    eCommunications, eConsole, eMultimedia, eRender, DigitalAudioDisplayDevice, ERole, EndpointFormFactor, Headphones, Headset, IMMDevice, IMMDeviceEnumerator, MMDeviceEnumerator, DEVICE_STATE_ACTIVE,
+    PKEY_AudioEndpoint_FormFactor,
 };
 use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CoTaskMemFree, CLSCTX_ALL, COINIT_MULTITHREADED, STGM_READ};
 
@@ -26,7 +27,7 @@ unsafe trait IPolicyConfig: IUnknown {
 const POLICY_CONFIG: GUID = GUID::from_u128(0x870af99c_171d_4f9e_af0d_e63df40c2bc9);
 
 #[derive(serde::Serialize, Debug, Clone, PartialEq)]
-pub struct Output { id: String, name: String, current: bool }
+pub struct Output { id: String, name: String, kind: &'static str, current: bool }
 
 fn id_of(device: &IMMDevice) -> Result<String> {
     unsafe {
@@ -39,6 +40,15 @@ fn id_of(device: &IMMDevice) -> Result<String> {
 
 fn name_of(device: &IMMDevice) -> Result<String> {
     unsafe { Ok(device.OpenPropertyStore(STGM_READ)?.GetValue(&PKEY_Device_FriendlyName)?.to_string()) }
+}
+
+fn kind_of(device: &IMMDevice) -> &'static str {
+    let form = unsafe { device.OpenPropertyStore(STGM_READ).and_then(|store| store.GetValue(&PKEY_AudioEndpoint_FormFactor)) };
+    match form.ok().and_then(|value| u32::try_from(&value).ok()).map(|form| EndpointFormFactor(form as i32)) {
+        Some(form) if form == Headphones || form == Headset => "headphones",
+        Some(form) if form == DigitalAudioDisplayDevice => "screen",
+        _ => "speakers",
+    }
 }
 
 fn devices() -> Result<IMMDeviceEnumerator> {
@@ -60,7 +70,7 @@ fn list() -> Result<Vec<Output>> {
         let read = |at| -> Result<Output> {
             let device = active.Item(at)?;
             let id = id_of(&device)?;
-            Ok(Output { name: name_of(&device)?, current: current.as_ref() == Some(&id), id })
+            Ok(Output { name: name_of(&device)?, kind: kind_of(&device), current: current.as_ref() == Some(&id), id })
         };
         Ok((0..active.GetCount()?).filter_map(|at| read(at).ok()).collect())
     }
@@ -104,13 +114,20 @@ mod tests {
         assert_eq!(roles_to_change(id("speakers"), id("headset")), [eConsole, eMultimedia]);
     }
 
+    /// `cargo test names_here -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn names_here() {
+        list().unwrap().iter().for_each(|output| println!("{output:?}"));
+    }
+
     /// Changes the real output for an instant and puts it back: `cargo test outputs_here -- --ignored --nocapture`.
     #[test]
     #[ignore]
     fn outputs_here() {
         let now = || [eConsole, eMultimedia, eCommunications].map(|role| used_for(&devices().unwrap(), role));
         let (outputs, before) = (list().unwrap(), now());
-        outputs.iter().for_each(|output| println!("{} {}", if output.current { "*" } else { " " }, output.name));
+        outputs.iter().for_each(|output| println!("{} {} [{}]", if output.current { "*" } else { " " }, output.name, output.kind));
         let current = outputs.iter().find(|output| output.current).unwrap().id.clone();
         // Calls kept on the other one would come back together with the sound.
         let Some(other) = outputs.iter().find(|output| !output.current && before[2].as_ref() != Some(&output.id)) else { return };

@@ -114,7 +114,7 @@ const V = {
 const N = {
   charge: () => [I('bolt', 1), sys.charging ? tr('battery.charging') : tr('battery.on_battery'), tr('battery.computer'), `<span class="pct">${T('bat')}</span>`],
   battery: d => [I('batt'), tr('battery.low'), d.step > 1 ? tr('battery.plug_now') : tr('battery.plug'), `<span class="pct" style="color:#ff5a4d">${T('bat')}</span>`],
-  output: () => [I('out'), tr('sound.output'), esc(sys?.output ?? ''), '', 360],
+  output: () => [I('out'), tr('sound.output'), esc(outputTitle(sys?.output ?? '').title), '', 360],
   limit: d => [I('gauge'), tr('usage.warning', { share: shareText(100 - d.percent) }), esc(d.reset ? tr('usage.warning_reset', { limit: label(d.label), when: claudeResetText(d.reset) }) : label(d.label)), '', 400],
   copied: d => [I('ok'), tr('clip.copied'), esc(d.text)],
   downloaded: ({ paths }) => paths.length > 1
