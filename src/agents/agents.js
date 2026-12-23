@@ -84,9 +84,10 @@ N.agentdone = ({ agent, session: id, project }) => {
 /* ---------- activity and tab ---------- */
 V['c-agent'] = () => {
   const session = frontAgent(), asking = session.asks.length;
-  return C(`<span class="${asking ? 'hand' : 'spin'}">${asking ? I('hand') : brandLogo(session.agent, 'inline')}</span><span class="step">${esc(asking ? tr('agent.asks_short') : doingNow(session))}</span>`);
+  if (asking) return C(`<span class="hand">${I('hand')}</span><span class="step">${tr('agent.asks_short')}</span>`);
+  return C(`${brandLogo(session.agent, 'inline')}<span class="words"><span class="step${shineOf(session.agent)}">${esc(doingNow(session))}</span></span>${agentSign(session.agent)}`);
 };
-summary.agent = () => { const session = frontAgent(); return [`<span class="${session.asks.length ? 'hand' : 'spin'}">${session.asks.length ? I('hand') : brandLogo(session.agent, 'inline')}</span>`, esc(agentName(session)), ''] };
+summary.agent = () => { const session = frontAgent(); return [session.asks.length ? `<span class="hand">${I('hand')}</span>` : `<span class="duo">${brandLogo(session.agent, 'inline')}${agentSign(session.agent)}</span>`, esc(agentName(session)), ''] };
 Object.assign(A, {
   ask(choice) { const [id, verdict] = choice.split(','); answerAgent(+id, verdict) }
 });

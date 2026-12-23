@@ -10,7 +10,7 @@ const askingRow = session => ({
   kind: 'agent', icon: I('hand'), title: tr('now.agent_asks', { agent: BRAND_NAMES[session.agent] }), detail: esc(agentName(session)), open: 'seeagent:' + esc(session.id), needs: true,
   acts: `<button class="p fix" data-do="seeagent:${esc(session.id)}">${tr('now.see_request')}</button>`
 });
-const workingRow = session => ({ kind: 'agent', icon: `<span class="spin">${brandLogo(session.agent, 'inline')}</span>`, title: esc(agentName(session)), detail: esc(doingNow(session)), open: 'seeagent:' + esc(session.id) });
+const workingRow = session => ({ kind: 'agent', icon: brandLogo(session.agent, 'inline'), title: esc(agentName(session)), detail: esc(doingNow(session)), open: 'seeagent:' + esc(session.id), acts: agentSign(session.agent) });
 const pauseButton = (act, running, name = tr(running ? 'common.pause' : 'common.resume')) => bt(act, running ? 'pause' : 'play', name, 'sm', 1);
 const countingRow = timer => ({
   kind: 'timer', icon: ring(timer.id), title: esc(nameOf(timer)), detail: tr(timer.end ? 'now.time_left' : 'now.stopped_at', { time: T('tl:' + timer.id) }), open: 'tshow:' + timer.id, acts: pauseButton('tpause:' + timer.id, !!timer.end)

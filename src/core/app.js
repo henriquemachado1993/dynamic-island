@@ -68,7 +68,7 @@ function bubble() {
   const look = !second ? 'off' : second === 'music' ? 'music' : '';
   if (look !== bub.className) { bub.className = look; areaChanges() }
   const h = second ? summary[second]()[0] : '';
-  if (second && h !== bubbleHtml) bub.innerHTML = bubbleHtml = h;
+  if (second && h !== bubbleHtml) { bub.innerHTML = bubbleHtml = h; keepPace(bub) }
 }
 
 const lead = () => usage?.limits[0];
@@ -197,7 +197,7 @@ function draw() {
   } else { paint(); if (moved) { fit(); edges() } return }
   last = k; html = h;
   isl.classList.toggle('drop', S.drop); isl.classList.toggle('tucked', k === 'tucked');
-  paint(); fit(); restoreScroll(view, places); edges();
+  paint(); fit(); restoreScroll(view, places); edges(); keepPace(view);
   const pane = view.querySelector('.pane');
   if (pane && shownPage !== pageInView()) pane.classList.add('enter');
   shownPage = pageInView();

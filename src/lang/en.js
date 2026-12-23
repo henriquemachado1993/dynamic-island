@@ -249,7 +249,7 @@ LANGUAGES.en = {
   'settings.large': 'L',
   'settings.motion': 'Smoothness (Hz)',
   'settings.motion_native': 'Native',
-  'settings.motion_hint': 'For the agent icon and the music bars. Higher is smoother and uses more power. Above the rate of the monitor nothing changes.',
+  'settings.motion_hint': 'For what moves while an agent works and for the music bars. Higher is smoother and uses more power. Above the rate of the monitor nothing changes.',
   'settings.color': 'Color',
   'settings.coral': 'Coral',
   'settings.yellow': 'Yellow',

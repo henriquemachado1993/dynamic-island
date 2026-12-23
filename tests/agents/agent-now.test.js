@@ -10,7 +10,7 @@ function load({ hooksOn = true, agents = ['codex', 'copilot'] } = {}) {
     Date: class extends Date { constructor(...given) { super(...(given.length ? given : [NOW])) } static now() { return NOW } },
     tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join(' ') : ''), esc: text => String(text).replace(/</g, '&lt;'), I: name => `(${name})`, bt: act => `<button data-do="${act}">`, brandLogo: name => `[${name}]`,
     BRAND_NAMES: { claude: 'Claude', codex: 'Codex', copilot: 'Copilot' }, base: path => path.split(/[\\/]/).pop(), bareLine: line => line.replace(/\*\*|`/g, '').trim(), playTime: ms => ms / minute + ' min', ageText: at => `ago ${(NOW - at) / minute}`,
-    branchLine: () => '', pullGlance: () => '', pullLine: () => '', agentsOn: () => true, allowed: () => true, askUsage() {}, draw() {}, store() {}, next() {}, hub: () => '', C: String, CARD_WIDTH: 640, askWidth: () => 560, panelWidth: () => 900, panelHeight: () => 300,
+    agentSign: agent => `<sign ${agent}>`, busyDot: () => '(dot)', shineOf: () => '', branchLine: () => '', pullGlance: () => '', pullLine: () => '', agentsOn: () => true, allowed: () => true, askUsage() {}, draw() {}, store() {}, next() {}, hub: () => '', C: String, CARD_WIDTH: 640, askWidth: () => 560, panelWidth: () => 900, panelHeight: () => 300,
     flash: (kind, ms, data) => flashed.push([kind, data]), listen: (event, hear) => { heard[event] = hear }, invoke: async (command, given) => { asked.push([command, given]); return [] }, T_: { core: { invoke: async () => false } }, markdown: String
   };
   const island = loadScripts(['agent-log.js', 'agent-state.js', 'agent-panel.js', 'agent-card.js', 'agent-usage.js', 'agent-follow.js', 'agents.js', 'agent-pages.js'], known, ['forgetOldSessions', 'sessionOf', 'takeNews', 'agentName', 'answerOf', 'moodBadge', 'agentSessions', 'doingNow']);
@@ -64,7 +64,7 @@ test('the step going on stands out, and Codex, which only tells finished ones, i
   assert.match(H.claude(), /did\.run b.*did\.run c.*agent\.thinking/s);
   assert.equal(doingNow(sessionOf('s')), 'did.run c');
   takeNews({ agent: 'codex', session: 's', entries: [step('4', 'd')] });
-  assert.match(H.claude(), /stepline run">\(play\)<span>doing\.run d/);
+  assert.match(H.claude(), /stepline run" data-step="4">\(dot\)<span>doing\.run d/);
 });
 
 test('the other conversations are listed, first the one that needs an answer', () => {
@@ -148,7 +148,7 @@ test('one without a word for long does not say it works, and is forgotten a day 
   const { sessionOf, agentSessions, forgetOldSessions, moodBadge, H } = load();
   const quiet = Object.assign(sessionOf('q', 'claude'), { working: true, seenAt: NOW - 11 * minute });
   assert.match(moodBadge(quiet), /state_silent · ago 11/);
-  assert.doesNotMatch(H.claude(), /spin|agent\.thinking/);
+  assert.doesNotMatch(H.claude(), /<sign|agent\.thinking/);
   Object.assign(sessionOf('old', 'claude'), { working: true, seenAt: NOW - 25 * 60 * minute });
   Object.assign(sessionOf('asks', 'claude'), { asks: [{ ask: 1 }], seenAt: NOW - 25 * 60 * minute });
   forgetOldSessions();

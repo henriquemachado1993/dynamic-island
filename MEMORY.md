@@ -14,6 +14,7 @@ Decisions and findings that the code does not explain. Keep it short: one line e
 - The island is also for people who do not code: coding tools are optional, never shown as missing in everyday use, and anything new for coders goes in `CODER_TABS` (2026-12-22).
 - GitHub goes through the user's `gh`, off until turned on. Approving and merging stay out: too easy to click by mistake. The branch and pull request are on the agent's card since 2026-12-22.
 - Notes and reminders are kept through `collection()` (`records.js`), local for now. A cloud database was asked for later, only if the user sets it up: the local copy stays the main one, the cloud sends and receives through `changedSince` and `merge`. What only matters to one computer, such as which reminders it already announced, stays out of the records (2026-12-22).
+- A working agent shows its still logo and, beside it, the animation of its own program, picked by the user over the turning logo. Claude's is the three balls ("Nodes") of its app, made again in CSS and not copied. Codex and Copilot follow their open source; Grok (from a community copy) and Antigravity (from what a user wrote) were never seen for real (2026-12-23).
 - Reminders: attention and urgent never leave the island by themselves, because missing one is worse than being bothered. Over a full screen app only the alarm sounds.
 - GitHub notices: a conversation is told once, because GitHub keeps the reason "mention" for every later comment. Nothing older than a day is news (2026-12-22).
 - Airplane mode and energy saver were left out by the user: Windows has no official way to switch them. Frames per second too: it needs a special permission (2026-12-22).
@@ -71,7 +72,8 @@ Decisions and findings that the code does not explain. Keep it short: one line e
 
 ## Performance
 
-- Drawing is what costs: a CSS animation without end redraws the transparent window at the screen's rate. An agent's logo turning took 14% of a core, and 4% in 30 steps a second, looking the same. Even so it follows the monitor by default since 2026-12-22, as the user asked: only while an agent works or music plays, and 30 is in the settings. A test keeps the pace of every endless animation in the user's hands.
+- Drawing is what costs: a CSS animation without end redraws the transparent window at the screen's rate. An agent's logo turning took 14% of a core, and 4% in 30 steps a second, looking the same. Even so it follows the monitor by default since 2026-12-22, as the user asked: only while an agent works or music plays, and 30 is in the settings. A test keeps every endless animation in steps, or at the pace the user picked.
+- With the monitor at 180 a second, one working agent on the closed island takes: Claude 15% of a core (5% at 30 a second), the same as the turning logo before; Codex 10%, Antigravity 3%. Copilot took 20% with its arc at the monitor's rate, so that one stays at 30 (2026-12-23).
 - Each `gh` reading takes about 300 ms of CPU, more than the closed island in the same minute. That is why it is read every 3 minutes.
 - Measure with animations forced on: a remote session turns them off and draws about 30 times a second, which hides the cost (2026-12-22).
 - Most of the memory, about 100 MB, is WebView2 itself; the Rust side takes about 6 MB.
