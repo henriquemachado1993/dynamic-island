@@ -44,7 +44,7 @@ test('when it ends, the summary and the notice show what it answered', () => {
   for (const agent of ['claude', 'codex', 'copilot']) {
     const { takeNews, sessionOf, H, N } = load();
     takeNews({ agent, session: 's', entries: [user('fix it'), working(true), step('1', 'npm test'), done('1'), say('**Done**: <b> works\n```\ncode\n```\n| a | b |'), working(false)] });
-    assert.match(H.claude(), /class="answer"><p>Done: &lt;b> works<\/p>/);
+    assert.match(H.claude(), /class="agent-answer"><p>Done: &lt;b> works<\/p>/);
     const [, title, text] = N.agentdone({ agent, session: 's', project: 'shop' });
     assert.match(title, /agent\.finished .*fix it/);
     assert.match(text, /Done: &lt;b> works/);

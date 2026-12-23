@@ -17,7 +17,6 @@ Object.assign(P, {
   shot: '<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><circle cx="12" cy="12" r="3"/>',
   lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   eye: '<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/>',
-  calc: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8.500 12h.01M12 12h.01M15.500 12h.01M8.500 16h.01M12 16h.01M15.500 16h.01"/>'
 });
 
 /* each tab and its symbol; the name comes from the text 'tab.<key>' */
@@ -37,7 +36,7 @@ function calendar(dayAct, chosen) {
   return `<div class="row cal"><div class="r"><button class="hint" data-do="month:-1" aria-label="${tr('now.previous_month')}">‹</button><b class="g">${dateText(first, { month: 'long', year: 'numeric' })}</b><button class="hint" data-do="month:1" aria-label="${tr('now.next_month')}">›</button></div><div class="days">${cells.join('')}</div></div>`;
 }
 let awake = false;
-const actions = () => `<div class="quick">${[['run:screenshot', 'shot', tr('now.capture')], ['run:lock', 'lock', tr('now.lock')], ['awake', 'eye', tr('now.keep_awake')], ['cmd:mic_mute', sys?.mic_muted ? 'micx' : 'mic', sys?.mic_muted ? tr('mic.muted_short') : tr('mic.name')], ['run:calculator', 'calc', tr('now.calculator')]]
+const actions = () => `<div class="quick four daily">${[['run:screenshot', 'shot', tr('now.capture')], ['run:lock', 'lock', tr('now.lock')], ['awake', 'eye', tr('now.keep_awake')], ['cmd:mic_mute', sys?.mic_muted ? 'micx' : 'mic', tr(sys?.mic_muted ? 'mic.muted_short' : 'now.mute_mic')]]
   .map(([d, i, l]) => `<button data-do="${d}" aria-pressed="${(d === 'awake' && awake) || (d === 'cmd:mic_mute' && !!sys?.mic_muted)}">${I(i)}${l}</button>`).join('')}</div>`;
 Object.assign(A, {
   month(n) { month += +n }, cal() { showCal = !showCal; month = 0 },

@@ -17,7 +17,7 @@ The first time it opens, it asks how you will use it. **Everyday** leaves out ev
 - **Notices:** volume, audio output, Caps Lock, charger, low battery (20% and 10%), finished downloads, rain on the way and devices coming and going: USB sticks, disks, controllers, headsets, cameras, keyboards, phones, screens and Bluetooth, with their battery when they report it. A stick can be opened or ejected right there, and a controller running low says so. Trouble is told before it hurts: a drive almost full, the internet gone and back, and Windows waiting to restart.
 
 **The hub** (open the island)
-- **Now:** a line that answers while you type, such as `15% of 340`, `200 + 10%`, `20 eur in usd` or `5 km in miles` (Enter copies), clock, calendar, current activities and quick actions (screenshot, lock, keep awake, microphone, calculator), with Wi-Fi (and the network in use), Bluetooth and screen brightness when the computer has them. Each screen has its own brightness, and external monitors take part, on a desktop too, if they accept orders by cable (DDC/CI).
+- **Now:** what is happening comes first, by urgency, each with its own button: finish or put off a reminder, see an agent's request, pause a timer or the music. Then the next reminder of the day, a line that answers while you type, such as `15% of 340`, `200 + 10%`, `20 eur in usd` or `5 km in miles` (Enter copies), and quick actions (screenshot, lock, keep awake, mute the microphone), with Wi-Fi (and the network in use), Bluetooth and screen brightness when the computer has them. Each screen has its own brightness, and external monitors take part, on a desktop too, if they accept orders by cable (DDC/CI).
 - **Weather:** where you are, from the Windows location, or in a city you choose: current conditions, the next hours and 5 days.
 - **Messages:** WhatsApp, Teams, Slack, Discord, Telegram, Signal, Messenger, Instagram and Google Chat, from the installed app or the site in a browser. The notice can show everything, only the name or nothing, and a button opens the app.
 - **Reminders:** write them as you would say them, such as `pay the gym tomorrow 10am !!` or `pagar academia amanhã 10h !!`, or pick the day, time and repetition. One marked **attention** stays on the closed island, in amber, until you finish it or put it off. An **urgent** one turns the island red, rings an alarm even in quiet hours, and returns every 5 minutes. Put off for 5 minutes, an hour, until tomorrow or for as long as you type.
@@ -162,6 +162,8 @@ Turn them on in the messages tab. The island reads the notifications Windows sho
 - To avoid seeing each message twice, turn off that app's banners in the Windows settings and keep it in the notification center.
 
 ## Claude Code usage limits
+
+Limits are shown by what is left. In the Limits page of the agents tab you can choose what was used instead, and the first tab, the closed island and the notices follow. The color always tells how close the end is.
 
 The island runs `claude -p "/usage"` every 15 minutes, and when you open the tab, unless the agents tab is hidden. It never reads or stores a token. The checkup in the settings installs the CLI with winget, after you confirm, and opens its sign in. To do it yourself:
 

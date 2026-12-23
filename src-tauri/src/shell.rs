@@ -102,7 +102,6 @@ pub fn action(what: String) {
             return;
         }
         "screenshot" => w!("ms-screenclip:"),
-        "calculator" => w!("calculator:"),
         "storage" => w!("ms-settings:storagesense"),
         _ => return,
     };

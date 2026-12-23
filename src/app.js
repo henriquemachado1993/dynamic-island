@@ -29,7 +29,7 @@ const load = (k, d) => { try { return JSON.parse(localStorage[k]) ?? d } catch {
 const store = (k, v) => { localStorage[k] = JSON.stringify(v) };
 
 const isl = $('#isl'), dock = $('#dock'), bub = $('#bub');
-const cfg = { pos: 'top', side: 'center', gamemode: true, playbreak: '0', power: false, poweraway: '10', ping: false, shape: 'pill', mon: 'main', size: '1', sound: true, acc: '#ff8a66', hide: false, cover: true, forecast: true, agents: [], keys: { mods: 9, code: 73, label: 'Alt + Win + I' }, off: [], tabs: [], hidden: [], github: false, remindsound: true, motion: '30', quiet: { on: false, from: 22, to: 7 }, chats: { on: false, muted: [] }, chatprivacy: 'sender', lang: 'auto', ...load('cfg', {}) };
+const cfg = { pos: 'top', side: 'center', gamemode: true, playbreak: '0', power: false, poweraway: '10', ping: false, shape: 'pill', mon: 'main', size: '1', sound: true, acc: '#ff8a66', hide: false, cover: true, forecast: true, agents: [], keys: { mods: 9, code: 73, label: 'Alt + Win + I' }, off: [], tabs: [], hidden: [], github: false, remindsound: true, motion: '30', limitsas: 'left', quiet: { on: false, from: 22, to: 7 }, chats: { on: false, muted: [] }, chatprivacy: 'sender', lang: 'auto', ...load('cfg', {}) };
 let weather = null, usage = null, warned = 0, sys = null, art = null, shelf = load('shelf', []), auto = false;
 const S = { exp: null, note: null, drop: false, tab: 'now', first: null };
 
@@ -70,7 +70,6 @@ function bubble() {
 const lead = () => usage?.limits[0];
 /* the CLI answers in English */
 const label = l => l.replace('Current session', tr('usage.session')).replace('Current week', tr('usage.week')).replace('all models', tr('usage.all_models'));
-const level = p => p >= 95 ? '#ff5a4d' : p >= 80 ? '#ffb02e' : 'var(--acc)';
 const mark = () => brandLogo('claude', 'inline');
 const askUsage = () => invoke('claude_limits', { wanted: agentsOn() });
 
@@ -96,7 +95,7 @@ const bars = { cpu: () => sys?.cpu ?? 0, ram: () => sys?.ram ?? 0 };
 const ranges = { vol: () => sys?.muted ? 0 : sys?.volume ?? 0, seek: () => songTime() };
 
 const V = {
-  idle: () => C(`${weather ? `${I(sky(weather.current.weather_code, weather.current.is_day)[0])}${deg(weather.current.temperature_2m)}<span style="width:8px"></span>` : ''}${lead() ? `${mark()}<span style="color:${level(lead().percent)}">${lead().percent}%</span>` : sys?.battery != null ? `${I(sys.charging ? 'bolt' : 'batt')}<span${sys.battery <= 20 && !sys.charging ? ' style="color:#ff5a4d"' : ''}>${T('bat')}</span>` : ''}<span class="sp"></span>${T('hm')}`),
+  idle: () => C(`${weather ? `${I(sky(weather.current.weather_code, weather.current.is_day)[0])}${deg(weather.current.temperature_2m)}<span style="width:8px"></span>` : ''}${lead() ? `${mark()}<span style="color:${leftColor(100 - lead().percent)}" title="${shareText(100 - lead().percent)}">${shownShare(100 - lead().percent)}%</span>` : sys?.battery != null ? `${I(sys.charging ? 'bolt' : 'batt')}<span${sys.battery <= 20 && !sys.charging ? ' style="color:#ff5a4d"' : ''}>${T('bat')}</span>` : ''}<span class="sp"></span>${T('hm')}`),
   sliver: () => `<button class="sliver" data-do="hub" aria-label="${tr('island.hub')}"></button>`,
   'c-music': () => C(`${coverWithSource(1)}<span class="sp"></span><span class="sp"></span>${eq()}`),
   'c-down': () => C(`${I('down')}<span class="sp"></span>${T('dl')}`),
@@ -116,7 +115,7 @@ const N = {
   charge: () => [I('bolt', 1), sys.charging ? tr('battery.charging') : tr('battery.on_battery'), tr('battery.computer'), `<span class="pct">${T('bat')}</span>`],
   battery: d => [I('batt'), tr('battery.low'), d.step > 1 ? tr('battery.plug_now') : tr('battery.plug'), `<span class="pct" style="color:#ff5a4d">${T('bat')}</span>`],
   output: () => [I('out'), tr('sound.output'), esc(sys?.output ?? ''), '', 360],
-  limit: d => [I('gauge'), tr('usage.warning', d), esc(d.reset ? tr('usage.warning_reset', { limit: label(d.label), when: claudeResetText(d.reset) }) : label(d.label)), '', 400],
+  limit: d => [I('gauge'), tr('usage.warning', { share: shareText(100 - d.percent) }), esc(d.reset ? tr('usage.warning_reset', { limit: label(d.label), when: claudeResetText(d.reset) }) : label(d.label)), '', 400],
   copied: d => [I('ok'), tr('clip.copied'), esc(d.text)],
   downloaded: ({ paths }) => paths.length > 1
     ? [I('ok'), tr('download.done_count', { n: paths.length }), esc(paths.map(base).join(', ')), `<button class="p" style="flex:none" data-do="see_done">${tr('common.view')}</button>`, 400]
@@ -138,17 +137,6 @@ const toggle = (label, on, act) => line(label, `<button class="tog" role="switch
 const line = (label, control) => `<div class="row"><span class="g">${label}</span>${control}</div>`;
 
 const H = {
-  now: () => {
-    const list = act(true), paused = sys?.media && !sys.media.playing;
-    const use = lead() ? `<button class="row" data-do="usage">${mark()}<span class="g">${esc(label(lead().label))}</span>${lead().percent}%</button>` : '';
-    return `<div class="r" style="padding:2px 6px 4px"><div class="g"><span class="big">${T('hm')}</span><button class="date" data-do="cal" aria-expanded="${showCal}">${now({ weekday: 'long', day: 'numeric', month: 'long' })}</button></div>${weather ? `<button class="wnow" data-do="tab:weather"><span>${I(sky(weather.current.weather_code, weather.current.is_day)[0])}${deg(weather.current.temperature_2m)}</span><small>${sky(weather.current.weather_code)[1]}</small></button>` : tabOn('weather') ? `<button class="hint" data-do="tab:weather">${tr('now.enable_weather')}</button>` : ''}</div>
-    ${showCal ? calendar() : `${askLine()}${actions()}
-    ${switchRows()}
-    ${gameRow()}
-    ${use}
-    ${list.map(k => { const [a, b, c] = summary[k](); return `<button class="row" data-do="show:${k}">${a}<span class="g">${b}</span>${c}</button>` }).join('')}
-    ${paused ? `<button class="row" data-do="show:music">${cover(1)}<span class="g">${esc(sys.media.title)}</span>${tr('now.paused')}</button>` : ''}`}`;
-  },
 };
 
 /* rendering: a new view cross-fades in while the island springs to its size */

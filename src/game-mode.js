@@ -61,7 +61,6 @@ function remindBreaks() {
 }
 N.playbreak = ({ name, time }) => [I('gamepad'), tr('game.break'), tr('game.playing_for', { name: esc(name), time: playTime(time) }), '', 400];
 values.playtime = () => playing ? playTime(Date.now() - playing.since) : '';
-const gameRow = () => playing ? `<div class="row">${appIcon(playing, 'gamepad')}<span class="g">${esc(playing.name)}</span>${T('playtime')}</div>` : '';
 
 /* ---------- in the settings ---------- */
 const BREAKS = [['0', 'game.break_never'], ['60', '1 h'], ['90', '1 h 30'], ['120', '2 h']];

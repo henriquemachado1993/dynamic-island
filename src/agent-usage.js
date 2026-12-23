@@ -41,9 +41,16 @@ function fileLimit({ minutes, percent_left, resets }) {
 const claudeLimit = ({ label: name, percent, reset }) => ({ name: label(name), left: 100 - percent, note: reset ? tr('usage.resets', { when: claudeResetText(reset) }) : '' });
 const limitsOf = agent => agent === 'claude' ? (usage?.limits ?? []).map(claudeLimit) : planLimits.filter(limit => limit.agent === agent).map(fileLimit);
 
-/* ---------- the page ---------- */
+/* ---------- how it is shown ---------- */
+/* the color always tells what is left, whichever of the two numbers the user prefers to read */
 const leftColor = left => left <= 5 ? '#ff5a4d' : left <= 20 ? '#ffb02e' : '#4ade80';
-const limitRow = ({ name, left, note }) => `<div class="row"><span class="limit-name">${esc(name)}</span><div class="track">${left == null ? '' : `<i style="width:${left}%;background:${leftColor(left)}"></i>`}</div><b class="num"${left != null && left <= 20 ? ` style="color:${leftColor(left)}"` : ''}>${left == null ? '' : tr('usage.left', { percent: left })}</b><small>${esc(note)}</small></div>`;
+const shownShare = left => cfg.limitsas === 'used' ? 100 - left : left;
+const shareText = left => tr(cfg.limitsas === 'used' ? 'usage.used' : 'usage.left', { percent: shownShare(left) });
+const shareBar = left => `<i style="width:${shownShare(left)}%;background:${leftColor(left)}"></i>`;
+const shareChoice = () => line(tr('usage.show_as'), seg('limitsas', [['used', tr('usage.as_used')], ['left', tr('usage.as_left')]]));
+
+/* ---------- the page ---------- */
+const limitRow = ({ name, left, note }) => `<div class="row"><span class="limit-name">${esc(name)}</span><div class="track">${left == null ? '' : shareBar(left)}</div><b class="num"${left != null && left <= 20 ? ` style="color:${leftColor(left)}"` : ''}>${left == null ? '' : shareText(left)}</b><small>${esc(note)}</small></div>`;
 const CLAUDE_TROUBLES = { no_cli: 'usage.no_cli', login: 'usage.login', failed: 'usage.failed' };
 function noLimits(agent) {
   if (agent !== 'claude') return tr('usage.no_reading');
@@ -55,4 +62,4 @@ function limitsCard(agent) {
 }
 /* Claude Code answers even when its conversations are not followed, but who does not use it need not hear it is missing */
 const hasClaude = () => S.hooksOn || !!usage?.limits?.length;
-const agentsLimits = () => [...(hasClaude() || !cfg.agents.length ? ['claude'] : []), ...cfg.agents].map(limitsCard).join('');
+const agentsLimits = () => [...(hasClaude() || !cfg.agents.length ? ['claude'] : []), ...cfg.agents].map(limitsCard).join('') + shareChoice();

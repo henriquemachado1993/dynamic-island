@@ -40,7 +40,7 @@ const MOMENTS = {
   },
   ready(session) {
     const answer = answerOf(session), tiles = resultTiles(session);
-    return answer ? `<div class="answer"><p>${esc(answer)}</p></div>${tilesRow(tiles)}` : beside(stepLines(session), tiles);
+    return answer ? `<div class="agent-answer"><p>${esc(answer)}</p></div>${tilesRow(tiles)}` : beside(stepLines(session), tiles);
   }
 };
 

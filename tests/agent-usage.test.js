@@ -2,12 +2,12 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { loadScripts } = require('./load-scripts.js');
 
-function load({ limits = [], usage = null, hooksOn = true } = {}) {
+function load({ limits = [], usage = null, hooksOn = true, limitsas = 'left' } = {}) {
   const known = {
-    usage, cfg: { agents: ['codex', 'copilot'] }, S: { hooksOn }, A: {}, tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join() : ''), esc: String, label: String,
+    usage, cfg: { agents: ['codex', 'copilot'], limitsas }, line: () => '', seg: () => '', S: { hooksOn }, A: {}, tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join() : ''), esc: String, label: String,
     brandLogo: String, BRAND_NAMES: {}, whenText: time => 'At ' + new Date(time).toISOString(), draw() {}, invoke: async () => limits
   };
-  return loadScripts(['agent-usage.js'], known, ['readPlanLimits', 'limitsOf', 'limitsCard', 'agentsLimits', 'claudeRenewal', 'windowName']);
+  return loadScripts(['agent-usage.js'], known, ['readPlanLimits', 'limitsOf', 'limitsCard', 'agentsLimits', 'claudeRenewal', 'windowName', 'shareText', 'shareBar']);
 }
 const inDays = days => new Date(Date.now() + days * 86400000);
 
@@ -47,4 +47,11 @@ test('the time Claude writes in English becomes a date', () => {
   assert.equal(read('Dec 26, 9am (America/Sao_Paulo)'), '2026 12 26 9 0');
   assert.equal(read('Jan 2 at 12:30pm'), '2027 1 2 12 30');
   assert.equal(read('in a while'), null);
+});
+
+test('a limit is told as used or as left, and the color always means what is left', () => {
+  const [left, used] = ['left', 'used'].map(limitsas => load({ limitsas }));
+  assert.deepEqual([left.shareText(18), used.shareText(18)], ['usage.left 18', 'usage.used 82']);
+  assert.match(left.shareBar(18), /width:18%;background:#ffb02e/);
+  assert.match(used.shareBar(18), /width:82%;background:#ffb02e/);
 });
