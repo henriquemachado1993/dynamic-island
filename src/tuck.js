@@ -1,0 +1,25 @@
+/* Out of the way: closed and pushed to the edge, the island becomes a thin line that lets clicks through to what is
+   behind it, such as a browser's tabs. It comes back with the shortcut, from the tray or by opening the app again. */
+
+const PUSHED_AT = 14, AT_THE_EDGE = 2, TUCK_TIP_MS = 7000;
+/* from here up a notice is worth interrupting for; `failed` is about something the user asked for */
+const WORTH_COMING_BACK = 2;
+
+const waitsForAnswer = () => INSISTENT.some(kind => running()[kind]);
+const isTucked = () => !!S.tucked && !S.drop && !S.exp && !S.note && !waitsForAnswer();
+const leftOutWhileTucked = kind => !!S.tucked && !S.exp && kind !== 'failed' && (RANK[kind] ?? 0) < WORTH_COMING_BACK;
+/* close to the edge there is little room to push, so getting there is enough */
+const pushedToEdge = (moved, y) => moved < -PUSHED_AT || (moved < 0 && (cfg.pos === 'bottom' ? innerHeight - y : y) <= AT_THE_EDGE);
+
+function tuck() {
+  if (waitsForAnswer()) return;
+  // The first time it tells how to bring it back.
+  if (!load('tucktold', false)) { store('tucktold', true); flash('tucktip', TUCK_TIP_MS) }
+  S.tucked = true;
+}
+const comeBack = () => { S.tucked = false };
+
+/* what is listening or watching still shows, as the colour of the line */
+V.tucked = () => `<div class="tuck-line${sys?.cam_app ? ' cam' : sys?.mic_app ? ' mic' : ''}"></div>`;
+N.tucktip = () => [I('ok'), tr('tuck.title'), cfg.keys && !S.keyFail ? tr('tuck.back_keys', { keys: esc(cfg.keys.label) }) : tr('tuck.back_tray'), '', 440];
+listen('called', () => { comeBack(); draw() });

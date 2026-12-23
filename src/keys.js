@@ -7,6 +7,7 @@ function useKeys() {
 }
 listen('hotkey', () => {
   if (S.drop || S.rec) return;
+  comeBack();
   if (S.exp && S.keys) return close();
   if (!S.exp) A.hub();
   useKeys(); draw();

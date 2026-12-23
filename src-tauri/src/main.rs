@@ -104,12 +104,18 @@ fn watching(card: State<CardWatch>, hardware: State<hardware::Hardware>, bars: b
     }
 }
 
-struct TrayExit(MenuItem<tauri::Wry>);
+struct TrayEntries { show: MenuItem<tauri::Wry>, exit: MenuItem<tauri::Wry> }
 
-/// The page knows the user's language, so it names the tray's only entry.
+/// The page knows the user's language, so it names the tray's entries.
 #[tauri::command]
-fn name_tray_exit(exit: State<TrayExit>, text: String) -> tauri::Result<()> {
-    exit.0.set_text(text)
+fn name_tray(entries: State<TrayEntries>, show: String, exit: String) -> tauri::Result<()> {
+    entries.show.set_text(show)?;
+    entries.exit.set_text(exit)
+}
+
+/// Brings back an island that was pushed out of the way.
+fn call_back(app: &AppHandle) {
+    let _ = app.emit("called", ());
 }
 
 #[tauri::command]
@@ -212,7 +218,7 @@ fn main() {
         return clean_up::clean_up();
     }
     tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|_, _, _| {}))
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| call_back(app)))
         .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, None))
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(updates::Found::default())
@@ -220,7 +226,7 @@ fn main() {
         .manage(Place::default())
         .manage(power::Power::default())
         .invoke_handler(tauri::generate_handler![
-            hit, control, name_tray_exit, claude_limits, checkup::checkup, checkup::install_helper, checkup::sign_in_helper, checkup::helper_page, github::github_watch, github::github_open, github::github_rerun, github::github_mark_read, place::place, place::carry, hardware::hardware, hardware::eject, hardware::open_drive,
+            hit, control, name_tray, claude_limits, checkup::checkup, checkup::install_helper, checkup::sign_in_helper, checkup::helper_page, github::github_watch, github::github_open, github::github_rerun, github::github_mark_read, place::place, place::carry, hardware::hardware, hardware::eject, hardware::open_drive,
             radios::radios, radios::switch_radio, brightness::read_brightness, brightness::set_brightness, ping::ping_watch, power::power_switching, power::unlock_ultimate, restart::restart_pending, internet::internet, git_state::branch_of,
             ports::ports_watch, ports::open_port, ports::stop_port, sound_output::sound_outputs, sound_output::use_sound_output, updates::can_update, updates::look_for_update, updates::install_update, autostart, quit, shortcut::focusable, shortcut::shortcut, watching, shell::action,
             shell::open_path, shell::reveal_path, shell::drag_out, shell::copy_text, shell::open_link, shell::alarm, shell::chime,
@@ -250,15 +256,18 @@ fn main() {
             app.manage(shortcut::start(app.handle().clone(), window.hwnd()?.0 as isize));
             watch_pointer(window);
 
+            let show = MenuItem::with_id(app, "show", "Dynamic Island", true, None::<&str>)?;
             let exit = MenuItem::with_id(app, "exit", "Dynamic Island", true, None::<&str>)?;
-            app.manage(TrayExit(exit.clone()));
+            app.manage(TrayEntries { show: show.clone(), exit: exit.clone() });
             TrayIconBuilder::new()
                 .icon(app.default_window_icon().expect("icon").clone())
                 .tooltip(format!("Dynamic Island {}", app.package_info().version))
-                .menu(&Menu::with_items(app, &[&exit])?)
+                .menu(&Menu::with_items(app, &[&show, &exit])?)
                 .on_menu_event(|app, event| {
-                    if event.id() == "exit" {
-                        app.exit(0)
+                    match event.id().as_ref() {
+                        "show" => call_back(app),
+                        "exit" => app.exit(0),
+                        _ => {}
                     }
                 })
                 .build(app)?;

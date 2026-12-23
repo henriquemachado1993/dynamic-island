@@ -22,6 +22,6 @@ const weekdayLetters = () => Array.from({ length: 7 }, (_, day) => dateText(new 
 function applyLanguage() {
   document.documentElement.lang = locale();
   bub.setAttribute('aria-label', tr('island.switch'));
-  invoke('name_tray_exit', { text: tr('settings.quit') });
+  invoke('name_tray', { show: tr('tuck.show'), exit: tr('settings.quit') });
 }
 const languageRow = () => line(tr('settings.language'), seg('lang', [['auto', tr('settings.automatic')], ...Object.entries(LANGUAGES).map(([code, texts]) => [code, texts['language.name']])]));

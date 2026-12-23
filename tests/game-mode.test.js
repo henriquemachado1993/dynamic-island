@@ -11,7 +11,7 @@ function load() {
     cfg: { gamemode: true, playbreak: '0' }, S: { note: null }, A: { set() {} }, N: {}, SUB: {}, values: {}, tm: 0, Date: { now: () => clock.now }, allowed: () => true, draw() {}, store() {},
     tr: (key, blanks) => key + (blanks?.n ?? ''), esc: String, I: String, p2: n => String(n).padStart(2, '0'), appIcon: () => '', T: String, back: String, toggle: String, seg: String, line: String,
     listen: (event, hear) => { heard[event] = hear }, invoke: command => asked.push(command), clearTimeout() {}, clearInterval() {}, setTimeout: run => timers.push(run), setInterval: run => timers.push(run),
-    arm: ms => { known.armed = ms }
+    arm: ms => { known.armed = ms }, leftOutWhileTucked: () => false
   };
   known.suggestUltimate = () => { known.suggested = true };
   const { flash, queue } = require('node:vm').runInNewContext(QUEUE + readSource('game-mode.js') + '\n;({ flash, queue: () => [S.note, ...waiting].filter(Boolean) })', known);

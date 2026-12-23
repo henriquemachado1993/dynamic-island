@@ -60,7 +60,7 @@ function arrivals() {
 }
 let bubbleHtml = '';
 function bubble() {
-  const second = !S.note && !S.drop && !S.exp && besides(act());
+  const second = !isTucked() && !S.note && !S.drop && !S.exp && besides(act());
   const look = !second ? 'off' : second === 'music' ? 'music' : '';
   if (look !== bub.className) { bub.className = look; areaChanges() }
   const h = second ? summary[second]()[0] : '';
@@ -140,7 +140,7 @@ const H = {
 };
 
 /* rendering: a new view cross-fades in while the island springs to its size */
-const key = () => S.drop ? 'drop' : S.exp ? 'x-' + S.exp : S.note ? S.note.k : (act()[0] ? 'c-' + act()[0] : cfg.hide ? 'sliver' : 'idle');
+const key = () => S.drop ? 'drop' : S.exp ? 'x-' + S.exp : S.note ? S.note.k : isTucked() ? 'tucked' : (act()[0] ? 'c-' + act()[0] : cfg.hide ? 'sliver' : 'idle');
 let last, html, view, tm, away;
 const each = (q, f) => document.querySelectorAll(q).forEach(f);
 function paint() {
@@ -195,7 +195,7 @@ function draw() {
     view.innerHTML = h;
   } else { paint(); if (moved) { fit(); edges() } return }
   last = k; html = h;
-  isl.classList.toggle('drop', S.drop);
+  isl.classList.toggle('drop', S.drop); isl.classList.toggle('tucked', k === 'tucked');
   paint(); fit(); restoreScroll(view, places); edges();
   const pane = view.querySelector('.pane');
   if (pane && shownPage !== pageInView()) pane.classList.add('enter');
@@ -226,7 +226,7 @@ function wait(n, first) {
   waiting.splice(i < 0 ? waiting.length : i, 0, n);
 }
 function flash(k, ms = 2600, data = {}) {
-  if (!allowed(k) || (holdsNotices() && !RANK[k])) return;
+  if (!allowed(k) || leftOutWhileTucked(k) || (holdsNotices() && !RANK[k])) return;
   if (holdsNotices()) countMissed(k);
   const n = { k, ms, data }, cur = S.note, rank = RANK[k] ?? 0;
   if (rank) {

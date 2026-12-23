@@ -226,6 +226,11 @@ LANGUAGES.pt = {
   'clip.copy_failed': 'Não consegui copiar de novo.',
   'clip.pin_failed': 'Não consegui salvar a imagem.',
 
+  'tuck.title': 'Fora do caminho',
+  'tuck.back_keys': '{keys} traz a ilha de volta',
+  'tuck.back_tray': 'Traga de volta pelo ícone perto do relógio',
+  'tuck.show': 'Mostrar a ilha',
+
   'settings.language': 'Idioma',
   'settings.automatic': 'Automático',
   'settings.shape': 'Formato',

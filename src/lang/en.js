@@ -226,6 +226,11 @@ LANGUAGES.en = {
   'clip.copy_failed': 'Could not copy it again.',
   'clip.pin_failed': 'Could not save the image.',
 
+  'tuck.title': 'Out of the way',
+  'tuck.back_keys': '{keys} brings it back',
+  'tuck.back_tray': 'Bring it back from the tray, by the clock',
+  'tuck.show': 'Show the island',
+
   'settings.language': 'Language',
   'settings.automatic': 'Automatic',
   'settings.shape': 'Shape',

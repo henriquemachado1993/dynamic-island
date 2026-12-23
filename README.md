@@ -50,6 +50,7 @@ The island hides while a full screen app is running. An urgent reminder still ri
 | Closed | Click | Open the current activity |
 | Closed | Swipe sideways | Change or dismiss the activity |
 | Closed | Pull away from the screen edge | Open it |
+| Closed | Push towards the edge | Dismiss the notice, or put the island out of the way: a thin line stays and clicks go through it. The keyboard shortcut, **Show the island** in the tray or an important notice brings it back |
 | Closed | Press and hold | Go to the hub |
 | Closed | Drag with the right button | Move it to another side or corner of the screen |
 | Closed | Scroll | Change the volume |

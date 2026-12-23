@@ -118,6 +118,10 @@ svg.f{fill:currentColor}
 .c{display:flex;align-items:center;gap:8px;height:36px;padding:0 14px;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .c svg.i{width:18px;height:18px}.c .sp{width:28px}
 .c:has(>.art:first-child,>.ring:first-child){padding-left:6px}.c>.ring{margin-left:1px}
+.tuck-line{width:72px;height:5px;background:var(--acc)}.tuck-line.cam{background:#32d74b}.tuck-line.mic{background:#ffb02e}
+/* the dock stands 8 pixels off the edge, before the size chosen */
+.top:not(.notch) #isl.tucked{translate:0 calc(-8px / var(--s,1))}.bottom:not(.notch) #isl.tucked{translate:0 calc(8px / var(--s,1))}
+#isl.tucked{box-shadow:none}#isl.tucked::before,#isl.tucked::after{display:none}
 .sliver{width:110px;height:10px;display:block}
 .x{padding:18px;width:var(--w,400px)}
 .r{display:flex;align-items:center;gap:12px}.r>.g,.g{flex:1}

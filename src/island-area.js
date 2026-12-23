@@ -20,7 +20,7 @@ function tellWhatIsShown() {
   invoke('watching', { bars, stats, mixer }).then(() => stats && control('hello'));
 }
 function tellArea() {
-  const rects = [isl, bub].filter(e => !e.classList.contains('off')).map(e => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } });
+  const rects = [isl, bub].filter(e => !e.classList.contains('off') && !e.classList.contains('tucked')).map(e => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } });
   const area = JSON.stringify(rects);
   if (area === sentArea) return;
   sentArea = area; movedAt = Date.now();

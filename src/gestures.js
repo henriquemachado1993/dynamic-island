@@ -1,4 +1,5 @@
-/* Gestures. Closed: swipe sideways to change activity or dismiss, pull away from the edge to open, hold for the hub.
+/* Gestures. Closed: swipe sideways to change activity or dismiss, pull away from the edge to open, push to it to
+   put the island out of the way, hold for the hub.
    Open: push back to the edge to close, two fingers sideways to change tab. */
 
 let g = null, swallow = false;
@@ -52,7 +53,7 @@ document.addEventListener('pointerup', e => {
   release();
   if (axis === 'x' && !open && Math.abs(dx) > 36) swipe(dx < 0 ? 1 : -1);
   else if (axis === 'y' && open && dy < -30) S.exp = null;
-  else if (axis === 'y' && !open && dy < -14 && S.note) dismiss();
+  else if (axis === 'y' && !open && pushedToEdge(dy, e.clientY)) S.note ? dismiss() : tuck();
   else if (axis === 'y' && !open && dy > 24 && !S.note) A.open();
   else return;
   draw();
