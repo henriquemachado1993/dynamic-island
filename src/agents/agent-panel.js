@@ -15,11 +15,19 @@ Object.assign(P, {
 });
 const oneLine = text => text.replace(/\s+/g, ' ').trim();
 const stepKind = step => STEP_KINDS[step.tool.toLowerCase()] ?? 'other';
+/* a tool this page does not know: its name in words, and what it was given only when that is not code */
+const IS_CODE = /^[{[]/;
+function unknownTool({ tool, detail }) {
+  const name = tool.replace(/_/g, ' ').trim(), what = oneLine(detail);
+  return `${name.charAt(0).toUpperCase()}${name.slice(1)} ${IS_CODE.test(what) ? '' : what}`.trim();
+}
 /* `tense`: 'tool' for what a step is, 'doing' and 'did' for how it goes */
 function stepTitle(step, tense = 'tool') {
   if (step.title) return step.title;
-  const kind = stepKind(step), what = ['read', 'edit', 'create'].includes(kind) ? step.detail.split(', ').map(base).join(', ') : oneLine(step.detail);
-  return kind === 'other' ? `${step.tool} ${what}`.trim() : tr(tense + '.' + kind, { what });
+  const kind = stepKind(step);
+  if (kind === 'other') return unknownTool(step);
+  const what = ['read', 'edit', 'create'].includes(kind) ? step.detail.split(', ').map(base).join(', ') : oneLine(step.detail);
+  return tr(tense + '.' + kind, { what });
 }
 const localPath = (session, path) => { const clean = path.replaceAll('/', '\\'), folder = session.folder.replaceAll('/', '\\') + '\\'; return clean.toLowerCase().startsWith(folder.toLowerCase()) ? clean.slice(folder.length) : clean };
 const changeCount = ({ added, removed }) => `<span class="count-lines">${added ? `<i class="plus">+${added}</i>` : ''}${removed ? `<i class="minus">−${removed}</i>` : ''}</span>`;

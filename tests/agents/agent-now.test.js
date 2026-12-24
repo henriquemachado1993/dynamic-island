@@ -208,3 +208,9 @@ test('a long step never makes the closed island wide', () => {
   assert.match(readSource('agent-signs.css'), /\.words \.step\{display:block;max-width:\d+px\}/);
   assert.match(readSource('style.css'), /\.step\{[^}]*overflow:hidden;text-overflow:ellipsis/);
 });
+
+test('a step of an unknown tool shows its name in words, and not the code it was given', () => {
+  const { doingNow } = load(), going = (tool, detail) => doingNow({ log: [{ kind: 'step', call: '1', tool, title: '', detail, state: 'run' }] });
+  assert.equal(going('wrap_up', '{"ask":"Which one?","actions":[{"label":"This"}]}'), 'Wrap up');
+  assert.equal(going('search_docs', 'streaming'), 'Search docs streaming');
+});
