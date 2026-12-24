@@ -22,6 +22,7 @@ mod files;
 mod games;
 mod git_state;
 mod github;
+mod footprint;
 mod gpu;
 mod hardware;
 mod installed;
@@ -252,7 +253,7 @@ fn main() {
             rick::rick_ask, rick::rick_wake, rick::connections::commands::rick_connection_look, rick::connections::commands::rick_connection_try, rick::connections::commands::rick_connection_key, rick::connections::commands::rick_connection_sign_in, rick::connections::commands::rick_connection_stop, rick::rick_goes_on, rick::rick_join, rick::rick_reply, rick::rick_stop, rick::rick_undo, rick::voice::rick_voice, rick::voice::rick_voice_get, rick::voice::rick_voice_stop_getting, rick::voice::rick_voice_remove, rick::voice::rick_voice_try, rick::voice::rick_listen, rick::voice::rick_deaf, rick::voice::speech::commands::rick_say, rick::voice::speech::commands::rick_speech, rick::voice::speech::commands::rick_speech_get, rick::voice::speech::commands::rick_speech_remove, rick::voice::speech::commands::rick_speech_try, rick::voice::rick_quiet, rick::voice::rick_pause, rick::voice::rick_cue, rick::voice::open_voices, rick::rick_free, rick::rick_minds, rick::rick_test, rick::rick_key, rick::rick_ollama_plan, rick::rick_ollama_prepare, rick::rick_ollama_stop,
             hit, control, name_tray, claude_limits, checkup::checkup, checkup::install_helper, checkup::sign_in_helper, checkup::helper_page, github::github_watch, github::github_open, github::github_rerun, github::github_mark_read, place::place, place::carry, hardware::hardware, hardware::eject, hardware::open_drive,
             radios::radios, radios::switch_radio, brightness::read_brightness, brightness::set_brightness, ping::ping_watch, power::power_switching, power::power_plans, power::use_plan, power::remove_ultimate, power::unlock_ultimate, restart::restart_pending, internet::internet, git_state::branch_of,
-            ports::ports_watch, ports::open_port, ports::stop_port, sound_output::sound_outputs, sound_output::use_sound_output, problem_log::switch_problem_log, problem_log::note_problem, problem_log::problem_log_size, problem_log::copy_problem_log, problem_log::open_problem_log, problem_log::delete_problem_log, updates::can_update, updates::look_for_update, updates::install_update, autostart, quit, shortcut::focusable, shortcut::shortcut, watching, shell::action,
+            footprint::footprint_watch, footprint::footprint_disk, footprint::footprint_free_model, ports::ports_watch, ports::open_port, ports::stop_port, sound_output::sound_outputs, sound_output::use_sound_output, problem_log::switch_problem_log, problem_log::note_problem, problem_log::problem_log_size, problem_log::copy_problem_log, problem_log::open_problem_log, problem_log::delete_problem_log, updates::can_update, updates::look_for_update, updates::install_update, autostart, quit, shortcut::focusable, shortcut::shortcut, watching, shell::action,
             shell::open_path, shell::reveal_path, shell::drag_out, shell::copy_text, shell::open_link, shell::alarm, shell::chime,
             agents::agent_answer, agent_log::follow::follow_agents, agent_log::limits::agent_limits, agent_hooks::agent_hooks, location::where_am_i, location::location_privacy, messages::read_messages, messages::open_message, messages::notification_privacy, clips::copy_image, clips::pin_image, files::thumb, files::zip_files, files::share_files,
             capture::commands::choose_area, capture::commands::leave_choosing, capture::commands::choose_this_screen, capture::commands::take_photo, capture::commands::start_recording, capture::commands::pause_recording, capture::commands::recording_microphone,
@@ -279,6 +280,7 @@ fn main() {
             app.manage(brightness::start(app.handle().clone()));
             app.manage(ping::start(app.handle().clone()));
             app.manage(ports::start(app.handle().clone()));
+            app.manage(footprint::start(app.handle().clone()));
             internet::start(app.handle().clone());
             app.manage(shortcut::start(app.handle().clone(), window.hwnd()?.0 as isize));
             watch_pointer(window);

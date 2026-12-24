@@ -1,5 +1,6 @@
 //! A program that ends together with the island, even if the island breaks.
 
+use crate::footprint::roles::{self, Role};
 use std::os::windows::io::AsRawHandle;
 use std::process::{Child, Command};
 use windows::core::{Owned, Result};
@@ -13,11 +14,13 @@ unsafe impl Send for Tie {}
 impl Tie {
     pub fn to(child: &Child) -> Result<Self> { tie(child).map(Tie) }
 }
+/// The program of a voice.
 pub struct TiedProgram { pub child: Child, _tie: Tie }
 
 impl TiedProgram {
     pub fn start(command: &mut Command) -> std::result::Result<Self, String> {
         let mut child = command.spawn().map_err(|error| error.to_string())?;
+        roles::note(child.id(), Role::Voice, "");
         match Tie::to(&child) {
             Ok(tie) => Ok(TiedProgram { child, _tie: tie }),
             Err(error) => { let _ = child.kill(); Err(error.message()) }

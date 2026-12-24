@@ -12,7 +12,7 @@ function load({ coder = true, drives = [], pads = [], bluetooth = [] } = {}) {
     esc: text => String(text).replace(/</g, '&lt;'), I: String, T: String, bt: () => '', rng: () => '', sizeText: String,
     controllersWithCharge: () => pads, isLow: ({ battery }) => battery <= 20,
     graphicsRows: () => '', networkCard: () => '[net]', outputRows: () => '[outputs]', drivesCard: () => '', devicesCard: () => '', portsCard: () => '[ports]',
-    askPing: shown => read.push(['ping', shown]), askPorts: shown => read.push(['ports', shown])
+    askPing: shown => read.push(['ping', shown]), askPorts: shown => read.push(['ports', shown]), footprintCard: () => '[footprint]', askFootprint: shown => read.push(['footprint', shown])
   };
   loadScripts(['system-pages.js'], known, []);
   return { ...known, read };
@@ -22,8 +22,8 @@ test('each reading happens only while its page is on screen', () => {
   const { A, TAB_SHOWN, read, H } = load();
   TAB_SHOWN.sys(true);
   assert.deepEqual(read, []);
-  A.syspage('net'); A.syspage('ports'); TAB_SHOWN.sys(false);
-  assert.deepEqual(read, [['ping', true], ['ping', false], ['ports', true], ['ports', false]]);
+  A.syspage('net'); A.syspage('ports'); A.syspage('island'); TAB_SHOWN.sys(false);
+  assert.deepEqual(read, [['ping', true], ['ping', false], ['ports', true], ['ports', false], ['footprint', true], ['footprint', false]]);
   TAB_SHOWN.sys(true);
   assert.match(H.sys(), /data-do="syspage:summary" aria-pressed="true"/);
 });
@@ -31,6 +31,7 @@ test('each reading happens only while its page is on screen', () => {
 test('the ports page is only for who writes code', () => {
   assert.match(load().H.sys(), /syspage:ports/);
   assert.doesNotMatch(load({ coder: false }).H.sys(), /syspage:ports/);
+  assert.match(load({ coder: false }).H.sys(), /syspage:island/);
 });
 
 test('the summary shows first what needs attention, and nothing when all is well', () => {

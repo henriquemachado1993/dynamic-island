@@ -35,7 +35,7 @@ const LONGEST_NOTES: usize = 2000;
 const UNKNOWN_END: &str = "there was no answer, so it may or may not have been done. Do not try it again: tell the user, and offer to look it up";
 
 fn carrier(connection: &Connection, access: &vault::Access) -> Result<Box<dyn Carrier>, Trouble> {
-    Ok(match connection.way { Way::Address => Box::new(ByAddress::new(&connection.place, access.all_headers())?), Way::Program => Box::new(ByProgram::start(&connection.place, access.variables.clone())?) })
+    Ok(match connection.way { Way::Address => Box::new(ByAddress::new(&connection.place, access.all_headers())?), Way::Program => Box::new(ByProgram::start(&connection.name, &connection.place, access.variables.clone())?) })
 }
 pub struct Opened { pub session: Session, pub greeting: Greeting, pub tools: Vec<Value> }
 fn open_with(connection: &Connection, access: &vault::Access, stop: &Stop) -> Result<Opened, Trouble> {

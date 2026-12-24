@@ -4,6 +4,7 @@ use super::{json_in, Fail, Maker, Mind, Rules, Stop};
 use serde_json::{json, Value};
 use std::io::{ErrorKind, Read, Write};
 use std::net::{SocketAddr, TcpStream};
+use std::sync::Mutex;
 use std::time::Duration;
 
 pub const MAKER: Maker = Maker { id: "ollama", is_local: true, open, is_proven: true, needs_key: false, program: || crate::installed::find_program(&["ollama.exe"]), models };
@@ -14,6 +15,8 @@ const LOOKS_EVERY: Duration = Duration::from_millis(100);
 const STAYS_LOADED: &str = "5m";
 /// How long to wait before each new try. Loading the model again takes some seconds.
 const COMES_BACK_IN: [Duration; 2] = [Duration::from_secs(1), Duration::from_secs(4)];
+/// Showing what it takes must not wait for one that is stuck.
+const ANSWERS_WITHIN: Duration = Duration::from_secs(1);
 const FITS_IN: u64 = 6_000_000_000;
 
 pub fn connect() -> Option<TcpStream> {
@@ -66,7 +69,27 @@ pub fn models() -> Vec<String> {
 
 /// Loading takes most of the first answer, so it starts as soon as the conversation opens.
 fn load(model: String) {
+    *IN_USE.lock().unwrap() = Some(model.clone());
     std::thread::spawn(move || call("POST", "/api/chat", &json!({ "model": model, "messages": [], "keep_alive": STAYS_LOADED, "options": { "num_ctx": ROOM } }).to_string(), &Stop::default()));
+}
+
+/// The last model Rick opened. Others in the memory belong to other programs of the user.
+static IN_USE: Mutex<Option<String>> = Mutex::new(None);
+pub struct Loaded { pub name: String, pub card_memory: u64 }
+
+fn find_loaded(running: &Value, model: &str) -> Option<Loaded> {
+    let found = running["models"].as_array()?.iter().find(|one| one["name"] == model)?;
+    Some(Loaded { name: model.into(), card_memory: found["size_vram"].as_u64().unwrap_or_default() })
+}
+/// His model, while it is in the memory. Nothing is asked before he opens one.
+pub fn loaded() -> Option<Loaded> {
+    let model = IN_USE.lock().unwrap().clone()?;
+    find_loaded(&call("GET", "/api/ps", "", &Stop::lasting(ANSWERS_WITHIN)).ok()?, &model)
+}
+/// Loading it again takes some seconds, in the next request.
+pub fn unload() -> bool {
+    let Some(model) = IN_USE.lock().unwrap().clone() else { return false };
+    call("POST", "/api/generate", &json!({ "model": model, "keep_alive": 0 }).to_string(), &Stop::lasting(COMES_BACK_IN[1])).is_ok()
 }
 
 /// Changing how much text fits loads the model again, so it is the same everywhere.
@@ -111,6 +134,13 @@ mod tests {
         let tags = json!({ "models": [{ "name": "huge", "size": 17_000_000_000u64 }, { "name": "small", "size": 2_000_000_000u64 }, { "name": "qwen3:8b", "size": 5_200_000_000u64 }, { "name": "embeddinggemma:latest" }, { "name": "gpt-oss:120b-cloud" }, { "name": "big", "remote_host": "https://ollama.com" }] });
         assert_eq!(usable(&tags), ["qwen3:8b", "small", "huge"]);
         assert!(usable(&json!({})).is_empty());
+    }
+
+    #[test]
+    fn only_the_model_of_rick_is_his() {
+        let running = json!({ "models": [{ "name": "other", "size_vram": 9 }, { "name": "qwen3:8b", "size_vram": 5 }] });
+        assert_eq!(find_loaded(&running, "qwen3:8b").map(|model| model.card_memory), Some(5));
+        assert!(find_loaded(&running, "gone").is_none() && find_loaded(&json!({}), "qwen3:8b").is_none());
     }
 
     #[test]

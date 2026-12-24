@@ -1,6 +1,7 @@
 //! A program that stays open and talks in lines of JSON. It ends when this is dropped.
 
 use super::{trouble, Fail, Stop};
+use crate::footprint::roles::{self, Role};
 use crate::rick::voice::speech::tied_program::Tie;
 use serde_json::Value;
 use std::io::{BufRead, BufReader, Write};
@@ -17,9 +18,12 @@ const ENDS_WITHIN: Duration = Duration::from_secs(2);
 pub struct LineProgram { child: Child, input: Option<ChildStdin>, lines: Receiver<Value>, complaints: Arc<Mutex<String>>, _tie: Option<Tie> }
 
 impl LineProgram {
-    pub fn start(mut command: Command) -> Result<Self, Fail> {
+    /// The program of an AI.
+    pub fn start(command: Command) -> Result<Self, Fail> { let name = roles::name_of(&command); LineProgram::start_as(Role::Mind, &name, command) }
+    fn start_as(role: Role, name: &str, mut command: Command) -> Result<Self, Fail> {
         command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).creation_flags(CREATE_NO_WINDOW.0);
         let mut child = command.spawn().map_err(|_| Fail::Missing)?;
+        roles::note(child.id(), role, name);
         let (input, output) = (child.stdin.take().ok_or(Fail::Offline)?, child.stdout.take().ok_or(Fail::Offline)?);
         let complaints = Arc::new(Mutex::new(String::new()));
         // Read all the time: a full pipe would stop it.
@@ -35,9 +39,9 @@ impl LineProgram {
         });
         Ok(LineProgram { child, input: Some(input), lines, complaints, _tie: None })
     }
-    /// Ends with the island, and so does everything it started, even if either of them breaks.
-    pub fn tied(command: Command) -> Result<Self, Fail> {
-        let mut program = LineProgram::start(command)?;
+    /// The program of a connection. It ends with the island, and so does everything it started, even if either of them breaks.
+    pub fn tied(command: Command, name: &str) -> Result<Self, Fail> {
+        let mut program = LineProgram::start_as(Role::Connection, name, command)?;
         program._tie = Some(Tie::to(&program.child).map_err(|_| Fail::Offline)?);
         Ok(program)
     }

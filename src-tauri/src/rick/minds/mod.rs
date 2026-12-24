@@ -11,7 +11,7 @@ mod gemini;
 mod grok;
 pub mod key_vault;
 pub mod line_program;
-mod ollama;
+pub mod ollama;
 pub mod ollama_setup;
 mod openai;
 mod rpc;

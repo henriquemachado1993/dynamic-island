@@ -86,6 +86,8 @@ Para uma IA com chave (`RICK_MIND=gemini`), o dono guarda a chave na ilha instal
 
 `RICK_PHRASES` aponta para outro arquivo no mesmo formato, como o de frases ouvidas de uma gravação.
 
+**Novo programa aberto para o Rick:** quem abre avisa o papel dele com `roles::note` (`src-tauri/src/footprint/roles.rs`). Assim ele aparece na parte certa da aba Ilha, em Sistema, que mostra quanto a ilha e o Rick ocupam. Os programas das IAs, das conexões, das vozes e o de ouvir já avisam sozinhos. O modelo do Ollama só aparece depois que o Rick abre um, e sai da memória pelo botão "Liberar agora" (`ollama::unload`).
+
 ## A4. Regras que não podem quebrar
 
 - A IA nunca escolhe o nível de permissão, e o que não está no catálogo não existe.

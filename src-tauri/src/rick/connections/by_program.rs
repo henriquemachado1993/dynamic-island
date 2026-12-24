@@ -34,12 +34,13 @@ fn found(name: &str) -> Option<PathBuf> {
 
 pub struct ByProgram(LineProgram);
 impl ByProgram {
-    pub fn start(line: &str, variables: impl IntoIterator<Item = (String, String)>) -> Result<Self, Trouble> {
+    /// `known_as` is the name the user gave to the connection.
+    pub fn start(known_as: &str, line: &str, variables: impl IntoIterator<Item = (String, String)>) -> Result<Self, Trouble> {
         let pieces = pieces(line);
         let (name, given) = pieces.split_first().ok_or(Trouble::Wrong("there is no command".into()))?;
         let mut command = Command::new(found(name).ok_or_else(|| Trouble::Wrong(format!("{name}: this program was not found")))?);
         command.args(given).envs(variables).current_dir(std::env::var_os("USERPROFILE").map_or_else(std::env::temp_dir, PathBuf::from));
-        LineProgram::tied(command).map(ByProgram).map_err(|_| Trouble::Wrong(format!("{name}: it did not start")))
+        LineProgram::tied(command, known_as).map(ByProgram).map_err(|_| Trouble::Wrong(format!("{name}: it did not start")))
     }
 }
 
@@ -77,6 +78,6 @@ mod tests {
 
     #[test]
     fn a_program_that_is_not_here_says_so() {
-        for line in ["", "no-such-program-here", r"C:\no\such.exe", r"..\sneaky.exe"] { assert!(matches!(ByProgram::start(line, []), Err(Trouble::Wrong(_))), "{line}") }
+        for line in ["", "no-such-program-here", r"C:\no\such.exe", r"..\sneaky.exe"] { assert!(matches!(ByProgram::start("", line, []), Err(Trouble::Wrong(_))), "{line}") }
     }
 }

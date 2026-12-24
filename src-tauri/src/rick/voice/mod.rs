@@ -13,6 +13,7 @@ pub mod speech;
 mod utterance;
 mod windows_model;
 
+use crate::footprint::roles::{self, Role};
 use ears::{EARS_FLAG, GO_ON, HOLD, OVER};
 use serde_json::{json, Value};
 use speech::{Chosen, Speaker};
@@ -60,6 +61,7 @@ fn open_ears(app: &AppHandle, seconds: u64, pace: &str) -> Option<Ears> {
     let mut command = Command::new(std::env::current_exe().ok()?);
     command.arg(EARS_FLAG).arg(folder).arg(seconds.to_string()).arg(pace).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).creation_flags(CREATE_NO_WINDOW.0);
     let mut program = command.spawn().ok()?;
+    roles::note(program.id(), Role::Hearing, "");
     let (orders, told) = (program.stdin.take(), program.stdout.take()?);
     let (app, id) = (app.clone(), program.id());
     std::thread::spawn(move || {

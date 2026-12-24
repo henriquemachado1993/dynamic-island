@@ -7,7 +7,7 @@ mod catalog;
 pub mod connections;
 mod gate;
 mod joining;
-mod minds;
+pub mod minds;
 mod page;
 pub mod request;
 mod trial;

@@ -77,6 +77,7 @@ Decisions and findings that the code does not explain. Keep it short: one line e
 - With the monitor at 180 a second, one working agent on the closed island takes: Claude 15% of a core (5% at 30 a second), the same as the turning logo before; Codex 10%, Antigravity 3%. Copilot took 20% with its arc at the monitor's rate, so that one stays at 30 (2026-12-23).
 - Each `gh` reading takes about 300 ms of CPU, more than the closed island in the same minute. That is why it is read every 3 minutes.
 - Measure with animations forced on: a remote session turns them off and draws about 30 times a second, which hides the cost (2026-12-22).
+- Programs share memory, so adding up their working sets counts it again: 417 MB for an island that takes 107. The page of the island uses the private working set, as the Task Manager does. One reading takes about 5 ms, every 2 seconds, only with that page open (2026-12-24).
 - Most of the memory, about 100 MB, is WebView2 itself; the Rust side takes about 6 MB.
 - Recording the whole screen at 30 pictures a second takes about 2.4% of a core, because the graphics card compresses it, and about 0.5 MB a second.
 

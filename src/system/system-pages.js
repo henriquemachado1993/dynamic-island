@@ -1,10 +1,10 @@
 /* The system tab, one short page at a time: a summary with what needs attention, the internet, what is connected and,
-   for who writes code, the ports in use. */
+   for who writes code, the ports in use, and what the island itself takes. */
 
 let sysPage = 'summary';
 /* what is read only while its page is on screen */
-const SYS_PAGE_SHOWN = { net: shown => askPing(shown), ports: shown => askPorts(shown) };
-const sysPages = () => [['summary', 'sys.summary'], ['net', 'net.title'], ['devices', 'sys.devices'], ...(codes() ? [['ports', 'sys.ports']] : [])];
+const SYS_PAGE_SHOWN = { net: shown => askPing(shown), ports: shown => askPorts(shown), island: shown => askFootprint(shown) };
+const sysPages = () => [['summary', 'sys.summary'], ['net', 'net.title'], ['devices', 'sys.devices'], ...(codes() ? [['ports', 'sys.ports']] : []), ['island', 'sys.island']];
 /* the ports page goes away for who stops writing code */
 const sysPageInView = () => sysPages().some(([page]) => page === sysPage) ? sysPage : 'summary';
 
@@ -31,7 +31,8 @@ const SYS_VIEWS = {
   summary: () => alertsCard() + metersCard() + soundCard(),
   net: () => networkCard(),
   devices: () => drivesCard() + devicesCard() || nothing('sys.no_devices'),
-  ports: () => portsCard() || nothing('sys.no_ports')
+  ports: () => portsCard() || nothing('sys.no_ports'),
+  island: () => footprintCard()
 };
 const sysPicker = page => `<div class="seg sys-pages">${sysPages().map(([name, text]) => `<button data-do="syspage:${name}" aria-pressed="${name === page}">${tr(text)}</button>`).join('')}</div>`;
 H.sys = () => sysPicker(sysPageInView()) + SYS_VIEWS[sysPageInView()]();
