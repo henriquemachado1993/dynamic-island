@@ -6,6 +6,7 @@ const tick = () => new Promise(setImmediate);
 function load({ exp = 'hub', takes = true, isVoiceHere = true } = {}) {
   const sent = [], notices = [], heard = {}, later = [], folds = [], undos = [], aloud = [], clock = { now: 1e12 }; let finish;
   const known = {
+    RICK_PARTS: {},
     WHEN_CLOSED: [], isl: { matches: () => false }, typing: () => !!known.isTyping, typeIn() {}, close() { known.S.exp = null }, clearTimeout() {}, rickEars: null, rickVoice: { is_here: isVoiceHere }, ballPlace: () => '[ball]', askLine: () => '[ask]', closeEars() {},
     A: {}, N: {}, V: {}, RANK: {}, SENT_AWAY: {}, waiting: [], S: { exp, note: null }, cfg: { rick: { on: true, mode: 'auto', minds: [{ id: 'claude', on: true, model: '' }], leaves: false } }, BRAND_NAMES: { claude: 'Claude' }, view: null, question: '', document: { addEventListener() {} },
     listen: (event, act) => { heard[event] = act }, draw() {}, readRadios: async () => {}, next() { known.S.note = null }, nowForRick: () => '2026-12-23T15:00', memoriesToTell: () => [], takesAnswer: () => takes, isFree: () => false, hub: () => '', bt: String, I: String,

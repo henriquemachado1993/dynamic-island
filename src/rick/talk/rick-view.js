@@ -44,4 +44,4 @@ V['x-rick'] = () => {
 N.rickdone = () => [I(rickTalk.told.fail ? 'alert' : 'ok'), 'Rick', rickSays(rickTalk.told), `<button class="p fix" data-do="seerick">${tr('common.view')}</button>`, 440];
 N.rickask = () => [I('hand'), tr('rick.waits'), rickTalk.ask ? tr(rickTalk.ask.isDeleting ? 'rick.may_delete' : 'rick.may_do') : '', `<button class="p a fix" data-do="seerick">${tr('common.view')}</button>`, 400];
 A.seerick = () => { isRickTyped = false; S.exp = 'rick'; foldLater(); next() };
-A.ricksettings = () => { S.exp = 'hub'; A.tab('set'); S.sub = 'rick'; TAB_SHOWN.set?.(true) };
+A.ricksettings = () => openRickPart('rickai');

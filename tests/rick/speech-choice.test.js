@@ -6,7 +6,7 @@ const tick = () => new Promise(setImmediate);
 function load({ here = ['windows'], works = true, why = null, ears = null, language = 'pt' } = {}) {
   const sent = [], closed = [];
   const known = {
-    A: { sub() {} }, SUB: {}, S: { confirming: '' }, HEARD_FROM_EARS: { fetching: told => sent.push(['hearing', told.percent]) }, cfg: { rick: { voice: {} } }, rickEars: ears, voicePercent: null,
+    P: {}, SUB: {}, TAB_WIDTHS: {}, voiceTook: null, voiceBroken: '', rickVoice: { can_speak: true }, WHEN_HELPED: [], A: { sub() {} }, S: { confirming: '' }, HEARD_FROM_EARS: { fetching: told => sent.push(['hearing', told.percent]) }, cfg: { rick: { on: true, voice: { speaks: true } } }, rickEars: ears, voicePercent: null,
     saveRickVoice: change => Object.assign(known.cfg.rick.voice, change), closeEars: () => { closed.push(1); known.S.ears = null }, readRickVoice() {}, draw() {}, locale: () => 'pt-BR', languageInUse: () => language, console: { error() {} },
     tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join(' ') : ''), esc: String, back: String, line: (name, control) => name + control, I: name => `<i ${name}>`, bt: (act, icon) => `<button ${act} ${icon}>`, fix: (act, name) => ({ act, name }), fixButton: ({ act }) => `<button ${act}>`,
     asksFor: helper => `<ask ${helper}>`, confirmsFor: ({ helper, act }) => known.S.confirming === 'install-' + helper ? `<confirm ${act}>` : '',
@@ -19,8 +19,8 @@ function load({ here = ['windows'], works = true, why = null, ears = null, langu
       if (command === 'rick_speech_try') return works;
     }
   };
-  const loaded = loadScripts(['speech-samples.js', 'speech-choice.js'], known, ['readSpeeches', 'speechSummary', 'speechChosen', 'speechSpeed']);
-  return { ...known, ...loaded, known, sent, closed, chosen: () => ({ maker: known.cfg.rick.voice.maker, voice: known.cfg.rick.voice.voice }), page: () => known.SUB.rickspeech(), names: () => sent.map(([name]) => name) };
+  const loaded = loadScripts(['rick-page.js', 'speech-samples.js', 'speech-choice.js'], known, ['readSpeeches', 'speechSummary', 'speechChosen', 'speechSpeed', 'speakingSummary', 'RICK_PARTS']);
+  return { ...known, ...loaded, known, sent, closed, chosen: () => ({ maker: known.cfg.rick.voice.maker, voice: known.cfg.rick.voice.voice }), page: () => loaded.RICK_PARTS.rickspeak.draw(), names: () => sent.map(([name]) => name) };
 }
 
 test('until another is chosen he speaks with Windows, and only voices of the language are offered', async () => {
@@ -83,4 +83,31 @@ test('an unknown speed is the usual one', () => {
   assert.equal(page.speechSpeed(), 1);
   page.A.speechspeed('slow');
   assert.ok(page.speechSpeed() < 1);
+});
+
+test('looking at another maker changes nothing until a voice is picked', async () => {
+  const page = load({ here: ['windows', 'pocket'] }); await page.readSpeeches();
+  page.A.speechlook('pocket');
+  assert.match(page.page(), /speechuse:pocket,alba/);
+  assert.doesNotMatch(page.page(), /speechuse:windows/);
+  assert.equal(page.chosen().maker, 'windows');
+});
+
+test('a voice is deleted only after a question', async () => {
+  const page = load({ here: ['windows', 'pocket'] }); await page.readSpeeches();
+  page.A.speechlook('pocket');
+  assert.doesNotMatch(page.page(), /speechremove/);
+  page.S.confirming = 'delete-speech-pocket';
+  assert.match(page.page(), /speechremove:pocket/);
+});
+
+test('one download at a time, and answering in writing hides the voices', async () => {
+  const page = load(); await page.readSpeeches();
+  page.A.speechlook('pocket');
+  assert.match(page.page(), /confirm:install-speech-pocket/);
+  page.known.voicePercent = 10;
+  assert.equal(page.speakingSummary(), 'speech.windows_name, Microsoft Maria');
+  page.A.voicespeaks();
+  assert.doesNotMatch(page.page(), /speechlook/);
+  assert.equal(page.speakingSummary(), 'rick.only_written');
 });

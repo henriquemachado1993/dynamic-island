@@ -42,7 +42,7 @@ async function registerAll() {
 
 /* only while its page is on screen, or keys typed somewhere else would be lost */
 function isRecording() {
-  if (S.exp !== 'hub' || S.tab !== 'set' || !['keys', 'rickvoice'].includes(S.sub)) S.rec = false;
+  if (S.exp !== 'hub' || S.tab !== 'set' || !['keys', 'rick'].includes(S.sub)) S.rec = false;
   return !!S.rec;
 }
 

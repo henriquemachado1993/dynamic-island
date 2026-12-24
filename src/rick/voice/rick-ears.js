@@ -125,7 +125,7 @@ const mayBeSaid = () => tr(rickTalk?.ask ? needsClick(rickTalk.ask) ? 'rick.voic
 const earsText = () => rickEars.stage !== 'listening' ? tr('rick.voice_' + rickEars.stage) : rickEars.hint || (rickEars.closesAt ? tr('rick.voice_closing', { n: earsSecondsLeft() }) : mayBeSaid());
 const earsLine = () => rickEars ? `<small class="ears" role="status">${esc(earsText())}</small>` : '';
 
-function showVoicePage() { S.exp = 'hub'; A.tab('set'); S.sub = 'rickvoice'; TAB_SHOWN.set?.(true) }
+const showVoicePage = () => openRickPart('rickhear');
 const talkByKeys = () => A.rickears(true);
 A.rickears = async byKeys => {
   if (rickEars) return closeEars();

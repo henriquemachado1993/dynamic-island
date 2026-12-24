@@ -35,7 +35,7 @@ function nextStep(id) {
 }
 /* one step ends and the next is already seen: the test says whether it is signed in */
 WHEN_HELPED.push(async (helper, doing, done) => {
-  if (S.sub !== 'rick') return;
+  if (S.sub !== 'rickai') return;
   await findMinds();
   const id = Object.keys(NEEDS_PROGRAMS).find(id => NEEDS_PROGRAMS[id].includes(helper));
   if (id && done && mindUsable(id) && !missingProgram(id)) { A.mindtest(id); draw() }

@@ -8,14 +8,14 @@ const found = [
 ];
 const PLAN = { model: 'qwen3:4b', megabytes: 2500, is_slow_here: true };
 async function load(trial) {
-  const cfg = { rick: { on: true, minds: [{ id: 'claude', on: true, model: 'haiku' }] } }, known = {
-    findings: { installer: true, github: true }, S: {}, WHEN_HELPED: [], listen() {}, HELPERS: Object.fromEntries(['claude', 'codex', 'copilot', 'github', 'grok', 'antigravity', 'ollama'].map(name => [name, { program: name + ' program', maker: name }])), fix: (act, name) => ({ act, name }), fixButton: ({ act, name }) => `<button data-do="${act}">${name}</button>`, 
-    A: {}, P: {}, cfg, BRAND_NAMES: { claude: 'Claude', copilot: 'Copilot', codex: 'Codex' }, saveRick: change => Object.assign(cfg.rick, change), store() {}, draw() {}, copied: [], flash() {}, invoke: async (command, given) => command === 'rick_test' ? trial : command === 'copy_text' ? known.copied.push(given.text) : command === 'rick_ollama_plan' ? PLAN : found, I: String, brandLogo: String, oneDecimal: String,
-    bt: act => `<button data-do="${act}">`, esc: text => text.replace(/</g, '&lt;'), tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join(' ') : '')
+  const cfg = { rick: { leaves: false, on: true, minds: [{ id: 'claude', on: true, model: 'haiku' }] } }, known = {
+    SUB: {}, TAB_WIDTHS: {}, findings: { installer: true, github: true }, S: {}, WHEN_HELPED: [], listen() {}, HELPERS: Object.fromEntries(['claude', 'codex', 'copilot', 'github', 'grok', 'antigravity', 'ollama'].map(name => [name, { program: name + ' program', maker: name }])), fix: (act, name) => ({ act, name }), fixButton: ({ act, name }) => `<button data-do="${act}">${name}</button>`, 
+    A: { sub() {} }, P: {}, cfg, BRAND_NAMES: { claude: 'Claude', copilot: 'Copilot', codex: 'Codex' }, saveRick: change => Object.assign(cfg.rick, change), store() {}, draw() {}, copied: [], flash() {}, invoke: async (command, given) => command === 'rick_test' ? trial : command === 'copy_text' ? known.copied.push(given.text) : command === 'rick_ollama_plan' ? PLAN : found, I: String, brandLogo: String, oneDecimal: String,
+    document: { addEventListener() {} }, clips: [], toggle: (name, on, act) => `[${act}]`, bt: act => `<button data-do="${act}">`, esc: text => text.replace(/</g, '&lt;'), tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join(' ') : '')
   };
-  const loaded = loadScripts(['rick-minds.js', 'mind-setup.js'], known, ['findMinds', 'mindCard', 'mindsInUse']);
+  const loaded = loadScripts(['rick-page.js', 'rick-minds.js', 'mind-setup.js', 'rick-keys.js'], known, ['findMinds', 'mindRows', 'mindsInUse', 'RICK_PARTS']);
   await loaded.findMinds();
-  return { ...known, ...loaded, card: id => loaded.mindCard(cfg.rick.minds.find(mind => mind.id === id)) };
+  return { ...known, ...loaded, card: id => loaded.mindRows(cfg.rick.minds.find(mind => mind.id === id)) };
 }
 
 test('an AI found later goes last and turned off, and what was chosen stays', async () => {
@@ -93,9 +93,35 @@ test('without the installer of Windows, or when it failed, there is the official
 
 test('one that is signed out offers to sign in, and is tried again after it', async () => {
   const { A, S, card, WHEN_HELPED } = await load({ fail: 'signed_out', report: '' });
-  S.sub = 'rick';
+  S.sub = 'rickai';
   await A.mindtest('claude');
   assert.match(card('claude'), /signin:claude/);
   await WHEN_HELPED[0]('claude', 'signing_in', true); await new Promise(setImmediate);
   assert.match(card('claude'), /signin:claude/);
+});
+
+test('the ones turned off wait folded, and are all in sight while none is chosen', async () => {
+  const { A, RICK_PARTS } = await load(), page = () => RICK_PARTS.rickai.draw();
+  assert.match(page(), /mind:claude/);
+  assert.doesNotMatch(page(), /mind:copilot/);
+  A.rickfold('others');
+  assert.match(page(), /mind:copilot/);
+  A.rickfold('others'); A.mind('claude');
+  assert.match(page(), /mind:copilot/);
+  assert.equal(RICK_PARTS.rickai.isMissing(), true);
+});
+
+test('one turned on that left the computer is not ready', async () => {
+  const { A, RICK_PARTS } = await load();
+  assert.equal(RICK_PARTS.rickai.isMissing(), false);
+  A.mind('codex'); A.mind('claude');
+  assert.equal(RICK_PARTS.rickai.isMissing(), true);
+});
+
+test('the internet is offered as a way out only when the main one is local', async () => {
+  const { A, RICK_PARTS } = await load(), page = () => RICK_PARTS.rickai.draw();
+  A.mind('ollama');
+  assert.doesNotMatch(page(), /\[rickleaves\]/);
+  A.mindfirst('ollama');
+  assert.match(page(), /\[rickleaves\]/);
 });

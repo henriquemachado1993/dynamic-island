@@ -1,0 +1,33 @@
+/* the page of Rick in the settings: his parts at the side, and the open one beside them */
+#isl .pane:has(>.rick-settings){--tall:440px;height:var(--tall);max-height:var(--tall)}
+/* the strip of a notice takes its room from here too */
+#isl.noted .pane:has(>.rick-settings){--tall:396px}
+.rick-settings{display:grid;grid-template-columns:154px minmax(0,1fr);gap:16px;align-items:start}
+/* only the open part fades at its foot: the side stays whole */
+.pane.more:has(>.rick-settings){mask:linear-gradient(#000,#000) no-repeat 0 0/162px 100%,linear-gradient(#000 calc(100% - 36px),transparent)}
+.pane.enter>.rick-settings{animation:none}.pane.enter .rick-part>*{animation:enter .28s cubic-bezier(.25,1,.5,1)}
+.rick-menu{position:sticky;top:0;height:var(--tall);display:flex;flex-direction:column;gap:2px;text-align:left;font-size:14px}
+.menu-back{display:flex;align-items:center;gap:8px;min-height:34px;padding:0 10px;margin-bottom:6px;border-radius:12px;color:#ffffffa8}.menu-back:hover{background:#ffffff1a;color:#fff}.menu-back svg.i{width:16px;height:16px}
+.part-link{display:flex;align-items:center;gap:10px;min-height:38px;padding:0 10px;border-radius:12px;text-align:left;color:#ffffffc4}.part-link:not(:disabled):hover{background:#ffffff14;color:#fff}.part-link[aria-current=page]{background:#ffffff26!important;color:#fff;font-weight:600}.part-link:disabled{opacity:.4;cursor:default}
+.part-link svg.i{width:18px;height:18px}.part-link .warned svg.i{width:16px;height:16px}.rick-settings .warned{color:#ffb02e;display:grid}.rick-settings .fine{color:#4ade80;display:grid}
+.rick-power{margin-top:auto;display:flex;align-items:center;gap:8px;padding:10px;border-radius:12px;background:#ffffff14}
+.rick-part{display:flex;flex-direction:column;gap:8px;min-height:var(--tall);text-align:left}.rick-part>.hint{padding-inline:12px}
+.part-title{padding:4px 2px 6px}.part-title b{display:block;font-size:17px;font-weight:600;line-height:1.3}.part-title small{display:block;font-size:13px;line-height:1.35;color:#ffffffc4;white-space:normal;text-wrap:pretty}
+.rick-part .card>.row{min-height:42px;padding-block:6px}.rick-part .card>*+.row{box-shadow:inset 0 1px #ffffff12}.rick-part .row small{display:block}.rick-part .row .g{line-height:1.35}.rick-part .seg{flex:none}.rick-part .seg button{white-space:nowrap}
+.rick-is-off{margin:auto;display:grid;justify-items:center;gap:10px;text-align:center}.rick-is-off b{font-size:17px}.rick-is-off small{max-width:38ch;font-size:14px;line-height:1.4;color:#ffffffc4;white-space:normal}
+/* the first part */
+.rick-start{display:flex;align-items:center;gap:14px;padding:2px 2px 6px}.rick-start b{display:block;font-size:17px;line-height:1.3}.rick-start small{display:block;font-size:14px;line-height:1.4;color:#ffffffc4;white-space:normal}
+/* what opens under its row */
+.folded{padding:2px 12px 10px;font-size:13px;line-height:1.45;color:#ffffffc4}.folded ul{margin:0;padding-left:18px}.folded p{margin:8px 0 0}
+.text-link{text-decoration:underline;text-underline-offset:3px;color:#ffffffc4}.text-link:hover{color:#fff}
+.rick-part .models{justify-content:space-between}.rick-part .models .seg{flex:0 1 auto;flex-wrap:wrap;border-radius:18px}.tog:disabled{opacity:.35;cursor:default}
+.radio{width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 2px #ffffff73;flex:none}[aria-checked=true]>.radio{box-shadow:inset 0 0 0 5.500px var(--acc)}.free-warning b{display:block;white-space:normal}
+.reach{flex:none;min-height:28px;padding:0 10px;border-radius:14px;background:#ffffff1a;font-size:13px;color:#ffffffc4;white-space:nowrap}.reach:hover{background:#ffffff2e;color:#fff}.reach.is-here{background:#ffffff33;color:#fff}
+/* where the time of the last answer went */
+.spent{display:flex;gap:3px;height:8px;margin:2px 0 8px}.spent i{border-radius:4px}.spent-key{display:flex;gap:16px}.spent-key span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+.spent .heard,.spent-key .heard::before{background:#7cc4ff}.spent .ai,.spent-key .ai::before{background:var(--acc)}.spent .voice,.spent-key .voice::before{background:#4ade80}
+/* the voices he may speak with */
+.speech-tiles{display:flex;gap:8px}.speech-tiles button{flex:1;min-width:0;padding:10px 12px;border-radius:14px;background:#ffffff14;text-align:left;font-size:14px;line-height:1.35}.speech-tiles button:hover{background:#ffffff26}.speech-tiles [aria-pressed=true]{background:#ffffff26;box-shadow:inset 0 0 0 2px #fff}
+.speech-tiles b{display:block;font-weight:600}.speech-tiles small{display:block;font-size:13px;color:#ffffffa8}
+.for-and-against{list-style:none;margin:0;padding:0 12px 6px;font-size:13px;line-height:1.4;color:#ffffffc4;text-align:left}.for-and-against li{display:flex;gap:8px}.for-and-against li::before{width:10px;flex:none;text-align:center;font-weight:700}.for-and-against .pro::before{content:"+";color:#4ade80}.for-and-against .con::before{content:"−";color:#ffb02e}
+.voice-options{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;padding:0 8px 6px}.voice-option{display:flex;align-items:center;gap:4px;min-width:0;border-radius:10px}.voice-option>.g{display:flex;align-items:center;gap:6px;min-height:34px;padding:0 8px;border-radius:10px;font-size:14px;text-align:left;color:#ffffffc4}.voice-option>.g:hover{background:#ffffff1a;color:#fff}.voice-option small{color:#ffffff8c;font-size:13px}.voice-option [aria-pressed=true]{color:#fff}.voice-option [aria-pressed=true] svg.i{width:16px;height:16px;margin-left:auto;color:var(--acc)}

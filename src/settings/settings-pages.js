@@ -29,13 +29,13 @@ function checkupAlert() {
   return missing ? `<button class="row into alert" data-do="checkup"><span class="warned">${I('alert')}</span><span class="g">${tr('check.title')}<small class="warned">${checkSummary()}</small></span>${I('more')}</button>` : '';
 }
 const settingsHome = () => checkupAlert() + updateAlert()
+  + intoRow('rick', 'rick', 'Rick', rickSummary())
   + intoRow('look', 'eye', tr('settings.look'), lookSummary())
   + intoRow('notices', 'bell', tr('settings.notices'), noticeSummary())
   + intoRow('tabs', 'grid', tr('settings.tabs'), tabsSummary())
   + intoRow('games', 'gamepad', tr('game.title'), gamesSummary())
   + intoRow('capture', 'shot', tr('capture.title'), captureSummary())
   + intoRow('keys', 'keyboard', tr('keys.title'), shortcutsSummary())
-  + intoRow('rick', 'rick', 'Rick', rickSummary())
   + intoRow('general', 'gear', tr('settings.general'), generalSummary());
 H.set = () => SUB[S.sub]?.() ?? settingsHome();
 

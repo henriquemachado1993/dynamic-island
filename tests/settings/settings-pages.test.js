@@ -47,7 +47,7 @@ function loadHome({ problems = 0, ...S } = {}) {
 
 test('the first page is eight categories, and a problem rises above them', () => {
   const calm = loadHome().H.set();
-  assert.deepEqual(calm.match(/sub:[a-z]+/g), ['sub:look', 'sub:notices', 'sub:tabs', 'sub:games', 'sub:capture', 'sub:keys', 'sub:rick', 'sub:general']);
+  assert.deepEqual(calm.match(/sub:[a-z]+/g), ['sub:rick', 'sub:look', 'sub:notices', 'sub:tabs', 'sub:games', 'sub:capture', 'sub:keys', 'sub:general']);
   assert.doesNotMatch(calm, /data-do="checkup"/);
   const page = loadHome({ problems: 1 }).H.set();
   assert.ok(page.indexOf('data-do="checkup"') < page.indexOf('sub:look'));

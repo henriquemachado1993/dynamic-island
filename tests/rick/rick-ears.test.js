@@ -7,7 +7,7 @@ function load({ ready = true, isHere = true, mic = null, orders = {} } = {}) {
   const woken = [], sent = [], asked = [], answers = [], heard = {};
   const known = {
     WHEN_CLOSED: [], isl: { matches: () => false }, typing: () => false, typeIn() {}, close() { known.S.exp = null }, clearTimeout() {}, question: '', hearLoudness() {}, speechChosen: () => ({ maker: 'pocket', voice: 'alba' }), speechSpeed: () => 1, woken, wakeRick: () => woken.push(1), rickWords: ({ say }) => say,
-    A: { rickanswer: choice => answers.push(choice), rickstop: () => answers.push('stop'), tab() {} }, V: {}, SUB: {}, HEARD: {}, summary: {}, TAB_SHOWN: {}, S: { exp: null, covered: false }, sys: { mic_app: mic }, cfg: { rick: { on: true } }, rickTalk: null, RICK_LOOKS: {},
+    A: { rickanswer: choice => answers.push(choice), rickstop: () => answers.push('stop'), tab() {} }, V: {}, SUB: {}, HEARD: {}, summary: {}, TAB_SHOWN: {}, opened: [], openRickPart: page => known.opened.push(page), S: { exp: null, covered: false }, sys: { mic_app: mic }, cfg: { rick: { on: true } }, rickTalk: null, RICK_LOOKS: {},
     ISLAND_ACTIONS: { 'volume.set': { icon: 'vol', says: ({ percent }) => ['Volume', percent + '%'], run: () => () => {} }, 'radio.switch': {}, 'reminder.create': { icon: 'bell', says: () => ['Reminder', ''], run: () => () => {} } }, saveRick: change => Object.assign(known.cfg.rick, change), load: (name, usual) => usual, store() {}, draw() {}, C: String, I: String, bt: String, esc: String, locale: () => 'pt-BR', console: { error() {} }, later: [], setTimeout: act => known.later.push(act),
     plainWord: word => word.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join(' ') : ''), lookOf: ({ name }) => ({ what: name, detail: '', rows: [['a.pdf']] }), listen: (event, act) => { heard[event] = act }, readCommand: text => orders[text] ?? null, whyNot: () => '', rickReady: () => ready, askRick: (text, isSpoken) => asked.push([text, isSpoken]),
     rickBusy: () => !!known.busy, invoke: async (command, given) => { sent.push([command, given]); if (command === 'rick_say' && known.saying) await known.saying; return command === 'rick_voice' ? { is_here: isHere, can_speak: true, megabytes: 425 } : command === 'rick_listen' ? true : command === 'rick_say' ? 200 : command === 'rick_join' ? !known.isLate : undefined }
@@ -20,9 +20,9 @@ function load({ ready = true, isHere = true, mic = null, orders = {} } = {}) {
 const asking = more => ({ ask: { ticket: 7, items: [{ name: 'radio.switch' }], isDeleting: false, hasReadOutside: false, startsAt: 0, ...more } });
 
 test('without the voice on this computer the microphone does not open', async () => {
-  const { A, S, names, getEars } = load({ isHere: false });
+  const { A, opened, names, getEars } = load({ isHere: false });
   await A.rickears();
-  assert.deepEqual([names().includes('rick_listen'), getEars(), S.sub], [false, null, 'rickvoice']);
+  assert.deepEqual([names().includes('rick_listen'), getEars(), ...opened], [false, null, 'rickhear']);
 });
 
 test('what was said is asked as if it had been typed', async () => {
