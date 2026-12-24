@@ -1,6 +1,6 @@
 # Rick, o assistente da ilha
 
-Este é o documento oficial do Rick. A **parte A** diz como ele funciona hoje, para quem for dar manutenção. A **parte B** traz as decisões e o que ainda falta. Ao mudar o Rick, mude aqui também.
+Este é o documento oficial do Rick. A **parte A** diz como ele funciona hoje, para quem for dar manutenção. A **parte B** traz as decisões e o que ainda falta. Ao mudar o Rick, mude aqui também. Para uma visão rápida, veja os [desenhos da arquitetura](rick-arquitetura.md).
 
 Marcas: ✅ pronto ou verificado · ❓ ainda por verificar · sem marca, ainda é plano.
 

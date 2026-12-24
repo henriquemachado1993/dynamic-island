@@ -104,6 +104,8 @@ One request can have several of these. Simple orders, such as `timer 10 min`, ar
 - He never opens scripts or installers, never writes over a file, and stays out of the folders of Windows, of programs and of passwords.
 - What goes to the AI is in [Privacy](#privacy). Your voice is written down on this computer and never leaves it.
 
+How he works inside, from the microphone to the permissions, is drawn in [Rick's architecture](docs/rick-arquitetura.md) (in Portuguese).
+
 The voice is made with [whisper.cpp](https://github.com/ggml-org/whisper.cpp), [Parakeet](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) by NVIDIA (CC BY 4.0), [Silero VAD](https://github.com/snakers4/silero-vad) and [Smart Turn](https://huggingface.co/pipecat-ai/smart-turn-v3) by Daily (BSD 2-Clause).
 
 The voices Rick can speak with are [Pocket TTS](https://huggingface.co/kyutai/pocket-tts) by Kyutai (CC BY 4.0; the voices come from [VCTK](https://datashare.ed.ac.uk/handle/10283/3443) and Alba MacKenna, CC BY 4.0, and from a donation, CC0) and [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) by Supertone ([OpenRAIL-M](https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE), with rules of use), besides those of Windows. The samples in `src/voices` were made with them.

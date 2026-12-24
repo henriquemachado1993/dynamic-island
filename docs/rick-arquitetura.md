@@ -1,0 +1,188 @@
+# Arquitetura do Rick, em desenhos
+
+Um mapa para entender o Rick antes de abrir o código. As regras, as medidas e o que falta estão no documento oficial, [rick.md](rick.md): se os dois discordarem, vale aquele. Ao mudar uma parte desenhada aqui, mude o desenho também.
+
+Os desenhos são em Mermaid: o GitHub os mostra sozinho, e no VS Code basta uma extensão de Mermaid.
+
+## 1. As partes
+
+A tela conversa com a pessoa. O Rust decide o que é permitido. A IA só responde texto e nunca age sozinha.
+
+```mermaid
+flowchart TB
+    pessoa([Pessoa])
+
+    subgraph pc["Neste computador"]
+        subgraph ilha["Programa da ilha"]
+            tela["Tela<br/>src/rick"]
+            nucleo["Núcleo em Rust<br/>src-tauri/src/rick"]
+        end
+        ouvido["Ouvido<br/>processo à parte<br/>--rick-ears"]
+        voz["Voz escolhida<br/>Windows, Pocket TTS<br/>ou Supertonic"]
+        windows["Windows<br/>arquivos, programas,<br/>janelas, sites, energia"]
+        local["IA local<br/>Ollama"]
+    end
+
+    nuvem["IA da internet<br/>Claude, Codex, Copilot,<br/>Grok, Antigravity<br/>ou chave de API"]
+
+    pessoa -- "digita ou clica" --> tela
+    pessoa -- "fala" --> ouvido
+    ouvido -- "texto" --> nucleo
+    nucleo <-- "pedidos e bilhetes" --> tela
+    nucleo -- "ações permitidas" --> windows
+    nucleo -- "resposta" --> voz
+    voz -- "som" --> pessoa
+    nucleo <-- "só texto" --> nuvem
+    nucleo <-- "só texto" --> local
+```
+
+- **O áudio nunca sai do computador.** Para a IA vai só o texto.
+- **O ouvido é um processo separado.** Se quebrar, a ilha continua, e a memória dele é devolvida quando o microfone fecha.
+- **Pocket TTS e Supertonic** também rodam em processos à parte, e só enquanto o microfone está aberto.
+
+## 2. Um pedido por voz, do começo ao fim
+
+```mermaid
+sequenceDiagram
+    actor P as Pessoa
+    participant T as Tela
+    participant O as Ouvido
+    participant R as Núcleo em Rust
+    participant IA
+    participant V as Voz
+
+    P->>T: clica na esfera ou usa o atalho
+    T->>R: abre o ouvido, a voz e a IA
+    Note over R,IA: a IA abre sem receber nada
+    P->>O: fala
+    O->>T: texto do que foi dito
+    alt comando simples
+        T->>T: faz na hora, sem IA
+    else precisa da IA
+        T->>R: pedido
+        loop até terminar, no máximo 6 vezes
+            R->>IA: pedido ou resultado
+            IA-->>R: resposta e ações desejadas
+            R->>R: confere a lista e a permissão
+            opt precisa perguntar
+                R->>T: pergunta
+                P-->>T: sim ou não
+                T-->>R: resposta
+            end
+            R->>R: faz, ou manda a tela fazer
+        end
+        R-->>T: resposta e o que foi feito
+    end
+    T->>V: lê a resposta em voz alta
+    V-->>P: som
+```
+
+Digitando, o caminho é o mesmo, sem o ouvido e sem a voz.
+
+## 3. O que decide se uma ação é feita
+
+Toda ação passa por esta porta. A IA não escolhe o nível de permissão, e o que não está na lista não existe.
+
+```mermaid
+flowchart TD
+    ia["A IA pede uma ação"] --> lista{"Está na lista fechada?<br/>catalog.rs"}
+    lista -- não --> recusa["Recusada<br/>a IA tenta de novo"]
+    lista -- sim --> confere{"É possível e permitido?<br/>places.rs, secrets.rs, tela"}
+    confere -- não --> recusa
+    confere -- sim --> porta{"O que diz a porta?<br/>gate.rs"}
+    porta -- "nunca" --> recusa
+    porta -- "fazer" --> faz["Faz<br/>e guarda como desfazer"]
+    porta -- "perguntar" --> pergunta["Pergunta<br/>por clique ou, em<br/>alguns casos, por voz"]
+    porta -- "confirmar" --> clique["Apagar<br/>só com clique"]
+    porta -- "contagem" --> contagem["Desligar ou reiniciar<br/>10 s para dizer não"]
+    pergunta -- sim --> faz
+    clique -- sim --> faz
+    contagem -- "ninguém disse não" --> faz
+    pergunta -- não --> para["Nada é feito"]
+    clique -- não --> para
+    contagem -- não --> para
+```
+
+A porta olha três coisas:
+
+| O que olha | Exemplos |
+|---|---|
+| **O tipo da ação** | ver, fazer, mexer em arquivo, sensível, apagar, desligar |
+| **O modo escolhido** | automático, manual, arquivos, plano ou sem perguntas |
+| **Se a conversa leu algo de fora** | depois de ler um texto alheio, quase tudo passa a perguntar |
+
+A contagem só existe no modo Sem perguntas. Nos outros, desligar e reiniciar perguntam.
+
+## 4. De quem é a vez de falar
+
+```mermaid
+stateDiagram-v2
+    state "Microfone aberto" as aberto
+    state "Ouvindo" as ouvindo
+    state "Pausa: terminou?" as pausa
+    state "Pensando" as pensando
+    state "Falando" as falando
+    state "Falando, em pausa" as segurando
+
+    [*] --> aberto: esfera ou atalho
+    aberto --> ouvindo: alguém fala
+    ouvindo --> aberto: era só barulho
+    ouvindo --> pausa: 0,35 s de silêncio
+    pausa --> ouvindo: voltou a falar
+    pausa --> pensando: o tom e a última palavra dizem que acabou
+    pensando --> ouvindo: continuou logo depois, completa o pedido
+    pensando --> falando: resposta pronta
+    falando --> aberto: terminou
+    falando --> segurando: alguém fala por cima
+    segurando --> falando: barulho ou "aham"
+    segurando --> aberto: "para" ou "chega"
+    segurando --> pensando: novo pedido
+    aberto --> [*]: silêncio de 1, 2 ou 5 min
+```
+
+- **Quanto esperar na pausa** depende do ritmo escolhido (`pace.rs`).
+- **Falar por cima** só funciona com fone, ou se a pessoa escolher Sempre. Perguntas são lidas até o fim.
+
+## 5. Por dentro do ouvido
+
+Tudo em `src-tauri/src/rick/voice/`.
+
+```mermaid
+flowchart LR
+    mic["Microfone"] --> silero["Silero<br/>voz ou barulho?"]
+    silero --> fala["utterance.rs<br/>começo e fim<br/>da fala"]
+    fala --> parakeet["Parakeet<br/>escreve"]
+    fala --> turn["Smart Turn<br/>pelo tom,<br/>acabou?"]
+    parakeet --> ritmo["pace.rs<br/>quanto<br/>esperar"]
+    turn --> ritmo
+    ritmo --> texto["Texto<br/>pronto"]
+```
+
+## 6. Por dentro da voz
+
+Tudo em `src-tauri/src/rick/voice/speech/`. As três vozes cumprem o mesmo contrato, então o resto não precisa saber qual está falando.
+
+```mermaid
+flowchart LR
+    resposta["Resposta"] --> speaker["speaker.rs<br/>usa a voz<br/>escolhida"]
+    speaker --> contrato{{"Contrato<br/>Mouth"}}
+    contrato --> pocket["pocket_tts.rs"]
+    contrato --> supertonic["supertonic.rs"]
+    contrato --> win["windows_voice.rs<br/>é a reserva"]
+    pocket --> velocidade["stretch.rs<br/>velocidade"]
+    supertonic --> velocidade
+    win --> velocidade
+    velocidade --> player["player.rs<br/>toca, pausa<br/>e corta"]
+```
+
+## 7. Onde encaixar algo novo
+
+Três partes seguem a mesma ideia: um contrato, uma lista e um arquivo para cada opção. Para acrescentar, não é preciso mexer nas que já existem.
+
+| O que é novo | Contrato | Lista | O que criar |
+|---|---|---|---|
+| **IA** | `Mind` | `MAKERS`, em `minds/mod.rs` | Um arquivo em `minds/` |
+| **Voz** | `Mouth` | `MAKERS`, em `voice/speech/mod.rs` | Um arquivo em `voice/speech/`, os textos e um exemplo por voz |
+| **Ação do computador** | `Prepared` | `PREPARERS`, em `actions/mod.rs`, e `ACTIONS`, em `catalog.rs` | A função em `actions/` e o texto na tela |
+
+O passo a passo de cada uma está em [rick.md](rick.md), nas partes A3 (IA e ação) e 8 (voz).
