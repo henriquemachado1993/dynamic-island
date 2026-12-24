@@ -14,17 +14,24 @@ use crate::random::unique_id;
 use serde_json::{json, Value};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
+use std::time::{Duration, Instant};
 
 /// `called`: how the AI names it, before a dot and the use.
 /// `waiting`: how many things the user let him do there are not as they were.
 struct Live { connection: Connection, called: String, session: Session, greeting: Greeting, uses: Vec<(Use, Allowed)>, waiting: usize, seen: Seen }
-struct Down { connection: Connection, trouble: Trouble }
+struct Down { connection: Connection, trouble: Trouble, since: Instant }
+impl Down {
+    /// Waiting for it once more would hold every request, even those that do not need it.
+    fn is_resting(&self) -> bool { matches!(self.trouble, Trouble::Offline | Trouble::Slow) && self.since.elapsed() < RESTS_FOR }
+}
 #[derive(Default)]
 struct Open { live: Vec<Live>, down: Vec<Down> }
 
 #[derive(Default)]
 pub struct Hub { open: Arc<Mutex<Open>>, is_told_here: AtomicBool }
 
+/// One that did not answer is left alone for this long.
+const RESTS_FOR: Duration = Duration::from_secs(60);
 /// A model of this computer holds little text at a time.
 const FIELDS_TOLD: usize = 9000;
 const FIELDS_TOLD_HERE: usize = 1500;
@@ -148,16 +155,20 @@ impl Hub {
     pub fn ready(&self, wanted: &[Connection], stop: &Stop) {
         let mut open = self.open();
         open.live.retain(|live| wanted.contains(&live.connection));
-        open.down.clear();
-        let missing: Vec<_> = wanted.iter().filter(|one| !one.uses.is_empty() && !open.live.iter().any(|live| live.connection == **one)).cloned().collect();
+        open.down.retain(|down| down.is_resting() && wanted.contains(&down.connection));
+        let missing: Vec<_> = wanted.iter().filter(|one| !one.uses.is_empty() && !open.live.iter().any(|live| live.connection == **one) && !open.down.iter().any(|down| down.connection == **one)).cloned().collect();
         let opened: Vec<_> = std::thread::scope(|scope| missing.into_iter().map(|one| scope.spawn(|| { let opened = self::open(&one, stop); (one, opened) })).collect::<Vec<_>>().into_iter().filter_map(|opening| opening.join().ok()).collect());
         for (connection, opened) in opened {
             match opened {
                 Ok(opened) => { let called = called(&connection.name, &open.live.iter().map(|live| live.called.clone()).collect::<Vec<_>>()); open.live.push(Live::new(connection, called, opened)) }
-                Err(trouble) => { crate::problem_log::note("rick connection", || trouble.name().into()); open.down.push(Down { connection, trouble }) }
+                // The user gave up on the request, which says nothing about the system.
+                Err(Trouble::Stopped) => {}
+                Err(trouble) => { crate::problem_log::note("rick connection", || trouble.name().into()); open.down.push(Down { connection, trouble, since: Instant::now() }) }
             }
         }
     }
+    /// It answered again, somewhere else: the next request does not wait for its rest to end.
+    pub fn is_back(&self, id: &str) { self.open().down.retain(|down| down.connection.id != id) }
     /// The connections where something changed since the user chose, by id.
     pub fn changed(&self) -> Vec<String> { self.open().live.iter().filter(|live| live.waiting > 0).map(|live| live.connection.id.clone()).collect() }
     pub fn close(&self) { *self.open() = Open::default() }
@@ -300,6 +311,25 @@ mod tests {
         assert!(!clean(r#"[{"password":"hunter22"}]"#).contains("hunter22") && !clean("senha: gato1234\nok").contains("gato1234"));
         let amounts = r#"[{"id":"0f8a1c2e-1b3d-4e5f-8a7b-9c0d1e2f3a4b","value":120.55,"dueDate":"2027-01-08T12:00:00.000Z"}]"#;
         assert_eq!(clean(amounts), amounts);
+    }
+
+    #[test]
+    fn one_that_does_not_answer_rests_before_it_is_tried_again() {
+        let tries = Arc::new(Mutex::new(0));
+        let count = tries.clone();
+        let address = serve(move |_, _| { *count.lock().unwrap() += 1; (0, Value::Null) });
+        let uses = vec![Allowed { id: "echo".into(), mark: "m".into(), does: Does::See, is_direct: true }];
+        let connection = Connection { id: format!("mute-{}", std::process::id()), name: "Mute".into(), way: Way::Address, place: format!("{address}/mcp"), is_old: false, notes: String::new(), is_only_here: false, is_trusted: false, uses };
+        let (hub, given_up) = (Hub::default(), Stop::default());
+        let tries_after = |stop: &Stop| { hub.ready(&[connection.clone()], stop); *tries.lock().unwrap() };
+        given_up.ask();
+        tries_after(&given_up);
+        assert!(!hub.told(false).contains("did not answer"), "giving up is not its fault");
+        let first = tries_after(&Stop::default());
+        assert!(first > 0 && tries_after(&Stop::default()) == first);
+        assert!(hub.told(false).contains("did not answer"));
+        hub.is_back(&connection.id);
+        assert!(tries_after(&Stop::default()) > first);
     }
 
     #[test]

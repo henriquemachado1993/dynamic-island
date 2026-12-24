@@ -147,7 +147,7 @@ A ilha guarda uma marca (hash) da descrição e dos campos de cada ferramenta e 
 
 | Situação | O que o Rick faz |
 |---|---|
-| Fora do ar | Diz que não conseguiu consultar. Nunca inventa o número |
+| Fora do ar | Diz que não conseguiu consultar. Nunca inventa o número. Por 1 minuto a ilha não tenta de novo, para não atrasar os outros pedidos (`RESTS_FOR`, em `hub.rs`) |
 | Chave recusada | Avisa e leva à conexão |
 | Demorou, em uma consulta | Tenta mais uma vez |
 | **Demorou, ao criar, alterar ou excluir** | **Com chave contra repetição:** tenta mais uma vez com a mesma chave. **Sem ela, não repete:** poderia criar dois gastos. Diz que não sabe se foi feito e oferece consultar |

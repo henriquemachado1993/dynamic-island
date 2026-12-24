@@ -25,10 +25,10 @@ pub struct SigningIn(Mutex<Option<Stop>>);
 
 /// Connects and reads what it can do, without doing any of it.
 #[tauri::command(async)]
-pub fn rick_connection_look(connection: Connection) -> Looked {
+pub fn rick_connection_look(rick: State<Rick>, connection: Connection) -> Looked {
     let started = Instant::now();
     match hub::open(&connection, &Stop::default()) {
-        Ok(opened) => Looked { name: opened.greeting.name, is_old: opened.session.is_old, uses: opened.tools.iter().flat_map(uses_of).collect(), took: started.elapsed().as_millis() as u64, ..Looked::default() },
+        Ok(opened) => { rick.hub.is_back(&connection.id); Looked { name: opened.greeting.name, is_old: opened.session.is_old, uses: opened.tools.iter().flat_map(uses_of).collect(), took: started.elapsed().as_millis() as u64, ..Looked::default() } }
         Err(trouble) => trouble.into(),
     }
 }

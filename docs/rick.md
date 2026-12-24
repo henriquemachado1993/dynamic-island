@@ -120,6 +120,7 @@ Para uma IA com chave (`RICK_MIND=gemini`), o dono guarda a chave na ilha instal
 - **Faz direto** numa conexão vale mesmo depois de consultar aquele sistema, mas não depois de ler um texto de outro lugar. E levar para um sistema o que foi lido em outro sempre pergunta.
 - **Id inventado não passa:** para mudar ou excluir em um sistema, o id tem de ter vindo dele nesta conversa.
 - **Cancelar vale desde o clique**, mesmo com a IA ainda abrindo (`begin`, em `mod.rs`).
+- **Sistema que não respondeu** descansa 1 minuto antes de ser tentado de novo, para não segurar os pedidos que não precisam dele.
 - **Mudança sem resposta** só é repetida se o sistema reconhece o pedido repetido. Senão, ele diz que não sabe se foi feita.
 
 ## A5. Medidas

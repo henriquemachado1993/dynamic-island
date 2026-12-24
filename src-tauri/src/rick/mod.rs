@@ -45,6 +45,8 @@ pub struct Rick {
     /// Held for the whole request: one at a time.
     busy: Mutex<()>,
     stop: Mutex<Option<Stop>>,
+    /// Of the AI and the systems that open before any request. Only the end of the island gives up on them.
+    waking: Mutex<Option<Stop>>,
     tickets: Tickets,
     undos: Undos,
     joining: Joining,
@@ -129,7 +131,7 @@ fn answer(app: &AppHandle, rick: &Rick, request: &Request, stop: &Stop) -> Told 
 /// The island is closing: the program behind the conversation ends, and what it kept goes with it.
 pub fn leave(app: &AppHandle) {
     let rick = app.state::<Rick>();
-    if let Some(stop) = rick.stop.lock().unwrap().as_ref() { stop.ask() }
+    for stop in [&rick.stop, &rick.waking] { if let Some(stop) = stop.lock().unwrap().as_ref() { stop.ask() } }
     *rick.kept.lock().unwrap() = None;
     rick.hub.close();
     voice::leave(&app.state::<voice::Voice>());
@@ -150,8 +152,10 @@ pub fn rick_ask(app: AppHandle, rick: State<Rick>, request: Request) -> Option<T
 #[tauri::command(async)]
 pub fn rick_wake(app: AppHandle, rick: State<Rick>, choice: Choice, connections: Vec<Connection>) {
     let Ok(_one_at_a_time) = rick.busy.try_lock() else { return };
+    let stop = Stop::default();
+    *rick.waking.lock().unwrap() = Some(stop.clone());
     std::thread::scope(|scope| {
-        scope.spawn(|| rick.hub.ready(&connections, &Stop::default()));
+        scope.spawn(|| rick.hub.ready(&connections, &stop));
         if let Ok(talk) = talk_with(&rick, &choice) { keep(&app, talk, &choice) }
     });
 }
