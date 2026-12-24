@@ -22,6 +22,9 @@ O Rust fala com a tela pelo evento `rick`, com um **bilhete** por pergunta ou a�
 
 1. O clique na esfera abre a IA principal, sem enviar nada, e um **processo separado** (`--rick-ears`, o próprio programa da ilha), que escuta, separa as falas e escreve cada uma, tudo no computador. Ele fala com a ilha em linhas de JSON e termina quando a ilha fecha a entrada dele, ou após 1, 2 ou 5 minutos sem ninguém falar.
 2. `takeSpoken` (`rick-ears.js`) decide: é resposta a uma pergunta? é uma ordem que dispensa IA? (Lembrete ou nota com "e" no meio pode ser dois pedidos: vai para a IA.) Senão, vai para `askRick`, como se fosse digitado.
+   - **Quando a frase acaba:** depois de 0,35 s de silêncio, o tom (Smart Turn, `sentence_end.rs`) e a última palavra ("para", "às", "chamada") dizem quanto esperar, conforme o ritmo escolhido (`pace.rs`). No Normal: 0,6 s se acabou, 1,2 s se só o tom continua, 2,5 s se a palavra pede mais, 1 s sem o Smart Turn.
+   - **Quem continua logo depois** (até 4 s, `turn-taking.js`) completa o pedido: o Rust não faz nada enquanto a pessoa fala e entrega o que foi dito à mesma conversa (`joining.rs`). Se algo já foi feito ou perguntado, vira o pedido seguinte.
+   - **Se demorar mais de 3 s**, ele diz "Só um momento", uma vez.
 3. A resposta é lida pelas vozes do Windows, com a escuta parada para ele não ouvir a si mesmo.
 
 ### O que aparece na tela
@@ -38,6 +41,7 @@ O Rust fala com a tela pelo evento `rick`, com um **bilhete** por pergunta ou a�
 |---|---|
 | `src-tauri/src/rick/catalog.rs` | A **lista fechada** de ações, os campos de cada uma e o tipo (`See`, `Do`, `Sensitive`, `Delete`) |
 | `gate.rs` | A **única porta**: modo + tipo + "leu algo de fora?" → fazer, perguntar, confirmar ou nunca |
+| `joining.rs` | O que a pessoa diz depois do pedido, antes de algo ser feito |
 | `turn.rs` | O laço. Não conhece nem a IA nem a tela, só os contratos `Mind` e `Island` |
 | `minds/` | **Um arquivo por IA**. `mod.rs` tem o contrato, os motivos de falha e a lista `MAKERS`; `line_program.rs` serve a todo programa que fica aberto falando JSON por linha, `rpc.rs` aos que usam JSON-RPC e `acp.rs` aos que falam ACP (Copilot e Grok); `trouble.rs` guarda o que o programa disse ao falhar, só para o teste |
 | `actions/` (Rust) | **O que ele faz no computador.** `mod.rs` tem o contrato `Prepared` e a lista `PREPARERS`; `places.rs` diz onde ele pode mexer e `secrets.rs` reconhece senhas: todo caminho passa pelos dois. `file_orders.rs` move, copia, renomeia e apaga por `shell_move.rs` (o próprio Windows) e `recycle_bin.rs` traz de volta; `documents.rs` lê e cria textos; `file_search.rs`, `programs.rs`, `open_windows.rs`, `sites.rs` e `power.rs` fazem o que o nome diz; `undo.rs` guarda como desfazer |
@@ -47,8 +51,8 @@ O Rust fala com a tela pelo evento `rick`, com um **bilhete** por pergunta ou a�
 | `request.rs` | As regras que toda IA recebe e o que vai em cada pedido |
 | `trial.rs` | O botão Testar e o resultado para copiar |
 | `mod.rs` | O estado (conversa, prazo do Sem perguntas) e os comandos que a tela chama |
-| `voice/` (Rust) | `ears.rs` é o processo que ouve; `engine.rs` chama os dois modelos (Silero acha a fala, Parakeet escreve); `utterance.rs` decide onde cada fala começa e termina; `parts.rs` baixa, confere pelo código SHA-256 e apaga; `speaker.rs` fala |
-| `src/rick/voice/` | `rick-ears.js` é a conversa por voz; `spoken-words.js` limpa o que foi ouvido e reconhece "sim" e "não"; `voice-page.js` é a página Voz |
+| `voice/` (Rust) | `ears.rs` é o processo que ouve; `engine.rs` chama os dois modelos (Silero acha a fala, Parakeet escreve); `utterance.rs` decide onde cada fala começa e termina; `pace.rs`, quanto dura a pausa que encerra; `sentence_end.rs` julga pelo tom, com a imagem do som feita em `spectrum.rs`; `parts.rs` baixa, confere pelo código SHA-256 e apaga; `speaker.rs` fala |
+| `src/rick/voice/` | `rick-ears.js` é a conversa por voz; `turn-taking.js`, de quem é a vez de falar; `spoken-words.js` limpa o que foi ouvido e reconhece "sim" e "não"; `voice-page.js` é a página Voz |
 | `src/rick/actions/` | O que cada ação da ilha diz, faz e desfaz, e o que o Rick pode olhar. `computer-actions.js` só diz as do computador |
 | `src/rick/talk/` | A linha, a conversa, a esfera e o pedido de permissão |
 | `src/rick/memory/` | As lembranças e a página delas |
@@ -144,6 +148,8 @@ Quando um resultado "ok" chegar, rode as 86 frases com aquela pessoa, ou ao meno
 - **Rede dentro de um comando da ilha:** a tarefa criada ali fica na fila da própria linha que espera por ela, e trava. `web::wait` a entrega por outra linha. Só apareceu no app; agora há um teste.
 - **Atalho da voz:** `Alt + Win + A` é o sugerido. `F`, `R` e `T` já têm dono no Windows. Os sons são os do próprio Windows ("Speech On", "Speech Off").
 - **Do fim da fala à resposta** (24/12/2026, Claude Sonnet, primeiro pedido, 3 a 4 rodadas alternadas): de cerca de 4,5 s para 2,8 s. Abrir a IA junto com o microfone tirou uns 1,5 s; escrever durante a pausa, 0,2 s. Do que resta, 1 s é a espera do silêncio. Compare versões com a mesma pasta de usuário: sem o login da IA, a falha volta em 0,6 s e parece rapidez.
+- **Smart Turn no próprio Windows** (24/12/2026): o Windows 11 já traz o que roda o modelo (Windows ML), então só se baixam 8,7 MB. O arquivo se declara mais novo do que o Windows aceita, sem usar nada novo: `sentence_end.rs` baixa dois números na memória. Um Windows mais antigo não o abre, e a pausa volta a ser fixa. Ele acerta mais com 0,2 s de silêncio no fim. Com as vozes do Windows, todas as frases cortadas foram percebidas, pelo tom ou pela palavra; já pedidos curtos, como "Abre o Spotify", às vezes parecem incompletos, e por isso a espera na dúvida é curta. ❓ Falta medir com vozes de pessoas.
+- **Quem baixou a voz antes** recebe a parte nova sozinho, ao abrir o microfone, e ela vale a partir da próxima conversa (`complete`, em `voice/mod.rs`).
 - **Voz, no uso:** abre em 1 a 2 s, escreve um pedido em 0,1 a 0,3 s, ocupa cerca de 570 MB enquanto aberta e, em silêncio, 0,4% de um núcleo. O download de 425 MB levou 20 s aqui.
 - **Esfera:** segue a Fluidez (Hz) dos Ajustes, como os sinais dos agentes. Com o microfone aberto, em um monitor de 180 Hz: Nativo cerca de 22% de um núcleo, 60 cerca de 9%, 30 cerca de 3%. Com ele fechado, 0,3%, porque não se move. Meça só uns 10 s depois de abrir a ilha: antes disso, a própria abertura soma.
 - **Parakeet em letras russas:** com a voz do usuário, "Open YouTube" virou "Опен Ютуб". `spoken-words.js` troca as letras pelas nossas; outros alfabetos viram "não entendi".
@@ -465,8 +471,8 @@ Ryzen 7 7800X3D, limitado a 4 núcleos, com um jogo aberto. "Erro" é a parte da
 Combinado com o usuário. Uma fase por vez, com teste, e ele experimenta antes do commit.
 
 1. **Tirar a espera** ✅ no código: a IA principal, seja qual for, abre junto com o microfone; a fala é escrita durante a pausa; ele volta a ouvir logo depois de responder; a página Voz mostra os tempos.
-2. **Tempo para pensar:** Smart Turn (modelo aberto, 9 MB, BSD, com português) julga pelo tom se a frase acabou: responde rápido se sim, espera até uns 2,5 s se não. Quem continua logo depois completa o pedido. Ritmo nos ajustes: Rápido, Normal ou Com calma. Se demorar uns 3 s, ele diz algo curto, uma vez só.
-3. **Vozes à escolha:** Windows (já existe, e é a reserva), Pocket TTS ou Supertonic 3, grátis e baixadas só se a pessoa quiser. Lista com botão para ouvir, nesta ordem, cada uma com o tamanho e prós e contras em palavras simples (pedido do usuário, que gostou mais do Pocket TTS): "Pocket TTS (melhor qualidade)", sugerida; "Supertonic (boa qualidade)"; "Windows (qualidade OK)", sem download. Nada pago. A voz "Rafael" do Pocket TTS fica de fora enquanto a origem dela não for esclarecida (issue 470 do projeto).
+2. **Tempo para pensar** ✅ no código: Smart Turn (modelo aberto, 9 MB, BSD, com português) julga pelo tom se a frase acabou: responde rápido se sim, espera até uns 2,5 s se não. Quem continua logo depois completa o pedido. Ritmo nos ajustes: Rápido, Normal ou Com calma. Se demorar uns 3 s, ele diz algo curto, uma vez só.
+3. **Vozes à escolha** (com um contrato único e um arquivo por voz, como as IAs em `minds/`, para acrescentar outra sem mexer nas que existem): Windows (já existe, e é a reserva), Pocket TTS ou Supertonic 3, grátis e baixadas só se a pessoa quiser. Lista com botão para ouvir, nesta ordem, cada uma com o tamanho e prós e contras em palavras simples (pedido do usuário, que gostou mais do Pocket TTS): "Pocket TTS (melhor qualidade)", sugerida; "Supertonic (boa qualidade)"; "Windows (qualidade OK)", sem download. Nada pago. A voz "Rafael" do Pocket TTS fica de fora enquanto a origem dela não for esclarecida (issue 470 do projeto).
 4. **Interromper o Rick** falando por cima. Com caixa de som ele pode ouvir a si mesmo: começar por quem usa fone.
 
 **Só ideia, para o futuro: servidor em casa** (Ryzen 7 5700G, 32 GB, Proxmox), para ouvir e falar sem disputar com o jogo. Decidir só depois de medir com um jogo aberto. O áudio sairia do computador, então: desligado até configurar, só o endereço que o usuário escrever, senha e conexão cifrada.
