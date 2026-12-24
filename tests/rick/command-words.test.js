@@ -6,7 +6,7 @@ const NOW = new Date(2026, 11, 23, 15);
 const FakeDate = class extends Date { constructor(...given) { super(...(given.length ? given : [+NOW])) } static now() { return +NOW } };
 function load(language = 'pt-BR', rick = { on: true }) {
   const known = {
-    A: {}, V: {}, H: {}, N: {}, P: {}, S: {}, values: {}, rings: {}, summary: {}, localStorage: {}, cfg: { lang: 'auto', rick }, navigator: { languages: [language] }, Date: FakeDate, document: { addEventListener() {} }, setInterval() {}, load: (name, usual) => usual, store() {}, invoke() {}, I: String, T: String,
+    A: {}, V: {}, H: {}, N: {}, P: {}, S: {}, rickEars: null, values: {}, rings: {}, summary: {}, localStorage: {}, cfg: { lang: 'auto', rick }, navigator: { languages: [language] }, Date: FakeDate, document: { addEventListener() {} }, setInterval() {}, load: (name, usual) => usual, store() {}, invoke() {}, I: String, T: String,
     screens: [{ id: 'a', name: 'MSI G27', percent: 80 }, { id: 'b', name: 'LG', percent: 50 }], orderedTabs: () => [['now'], ['weather'], ['notes'], ['sys'], ['remind']]
   };
   return loadScripts(['i18n.js', 'pt.js', 'en.js', 'timers.js', 'reminder-words.js', 'quick-math.js', 'command-words.js'], known, ['readCommand', 'isNearly']);
@@ -65,4 +65,14 @@ test('a fact without a time is kept by Rick, and only when he is on', () => {
   assert.deepEqual(read('lembra que eu moro em Recife'), { name: 'memory.keep', input: { text: 'eu moro em Recife' } });
   assert.equal(read('lembra que amanhã 10h tem reunião').name, 'reminder.create');
   assert.equal(load('pt-BR', { on: false }).readCommand('lembra que eu moro em Recife').name, 'reminder.create');
+});
+
+test('an order said as a sentence is read like the short one', () => {
+  for (const text of ['Cria um timer de 10 minutos', 'criar um timer de 10 minutos', 'set a timer for 10 minutes', 'Começa um timer de 10 min']) assert.deepEqual(read(text), { name: 'timer.create', input: { seconds: 600, name: '' } }, text);
+  assert.equal(read('cria um timer de 10 minutos para o café').input.name, 'café');
+  for (const text of ['Abaixe o volume para 15', 'abaixa o volume pra 15', 'aumenta o som para 15', 'Turn the volume down to 15', 'set the volume to 15']) assert.deepEqual(read(text), { name: 'volume.set', input: { percent: 15 } }, text);
+  // How much to change is not how much to have.
+  for (const text of ['aumenta o volume em 15', 'abaixa 15 o volume', 'turn the volume down by 15']) assert.equal(read(text), null, text);
+  assert.equal(read('Pula essa música').name, 'music.next');
+  for (const text of ['Anota aí, comprar pão, leite e café', 'anote aí: comprar pão, leite e café']) assert.equal(read(text).input.text, 'comprar pão, leite e café', text);
 });

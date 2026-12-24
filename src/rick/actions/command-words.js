@@ -4,13 +4,13 @@
 
 const ORDER_WORDS = {
   timer: 'timer temporizador', pomodoro: 'pomodoro', stopwatch: 'cronometro stopwatch', reminder: 'lembrar lembra lembre lembrete lembre-me lembra-me remind reminder',
-  volume: 'volume som sound', brightness: 'brilho brightness', mute: 'mudo mutar silenciar mute', unmute: 'desmutar unmute', pause: 'pausar pausa pause', play: 'tocar toca play', next: 'proxima proximo pular next skip', previous: 'anterior previous',
+  volume: 'volume som sound', brightness: 'brilho brightness', mute: 'mudo mutar silenciar mute', unmute: 'desmutar unmute', pause: 'pausar pausa pause', play: 'tocar toca play', next: 'proxima proximo pular pula pule next skip', previous: 'anterior previous',
   microphone: 'microfone microphone mic', awake: 'acordado awake', lock: 'bloquear trancar lock', photo: 'capturar capture print screenshot'
 };
 const orderNamed = new Map(Object.entries(ORDER_WORDS).flatMap(([order, words]) => words.split(' ').map(word => [word, order])));
 /* these keep the words of the user, so they win over an order named inside those words */
 const KEEP_WORDS = ['timer', 'reminder'];
-const EMPTY_WORDS = new Set('a o as os um uma de do da em no na para pra por cento percent the to at of my me meu minha please favor musica music song faixa track som sound tela screen computador computer pc'.split(' '));
+const EMPTY_WORDS = new Set('a o as os um uma de do da em no na para pra por cento percent the to at of my me meu minha please favor musica music song faixa track som sound tela screen essa esta this computador computer pc'.split(' '));
 const SHORTEST_FIXED = 5;
 const wordsIn = text => [...text.matchAll(/[\p{L}\p{N}]+(?:-\p{L}+)*/gu)].map(found => ({ word: plainWord(found[0]), at: found.index, end: found.index + found[0].length }));
 const without = (text, { at, end }) => text.slice(0, at) + ' ' + text.slice(end);
@@ -31,10 +31,12 @@ function nearestOrder(typed) {
 /* ---------- what each order needs: { name, input }, { needs } while it is incomplete, or null when it is something else ---------- */
 const leftovers = rest => wordsIn(rest).filter(({ word }) => !EMPTY_WORDS.has(word));
 const orderAlone = (name, input = {}) => rest => leftovers(rest).length ? null : { name, input };
+/* "cria um timer", "set a timer": the verb is not the name of it */
+const MAKES_IT = /^(?:cri[ae]r?|coloc[ae]r?|coloque|bot[ae]r?|inici[ae]r?|comec[ae]r?|começ[ae]r?|faz|faca|faça|set|start|create|make)(?:\s+(?:um|uma|o|a|an|the))?(?:\s+|$)/i;
 function readTimer(rest) {
   const found = parseTimer(rest);
   if (!found) return leftovers(rest).length ? null : { needs: 'timer' };
-  const name = found.name.replace(/^(?:(?:d[eoa]|para|pra|pro|for|of)(?:\s+(?:o|a|the))?(?:\s+|$))+/i, '').replace(/\s+(?:de|of|for)$/i, '');
+  const name = found.name.replace(MAKES_IT, '').replace(/^(?:(?:d[eoa]|para|pra|pro|for|of)(?:\s+(?:o|a|the))?(?:\s+|$))+/i, '').replace(/\s+(?:de|of|for)$/i, '');
   return { name: 'timer.create', input: { seconds: found.seconds, name } };
 }
 function readPomodoro(rest) {
@@ -52,8 +54,10 @@ function readReminderOrder(rest) {
   const { title, at, level, repeat } = readReminder(text);
   return { name: 'reminder.create', input: { title, at, level, repeat } };
 }
+/* "abaixa o volume para 15", "turn the volume down to 15". Without the "to" it could be how much to change. */
+const CHANGES_IT = /^(?:(?:abaix|aument|diminu|coloc|coloqu|deix|mud|sob|set|turn|put|chang|rais|lower)[a-z]*|down|up)$/, GOES_TO = /(?:^|\s)(?:para|pra|to)\s+(?:o\s+|os\s+)?\d/i;
 function readPercent(rest, name, needs) {
-  const left = leftovers(rest), numbers = left.filter(({ word }) => /^\d+$/.test(word)), others = left.filter(found => !numbers.includes(found));
+  const isTo = GOES_TO.test(rest), left = leftovers(rest).filter(({ word }) => !isTo || !CHANGES_IT.test(word)), numbers = left.filter(({ word }) => /^\d+$/.test(word)), others = left.filter(found => !numbers.includes(found));
   if (!left.length) return { needs };
   if (numbers.length !== 1 || +numbers[0].word > 100) return null;
   return { name, input: { percent: +numbers[0].word }, others: others.map(({ word }) => word) };
@@ -75,7 +79,7 @@ const ORDER_READERS = {
   microphone: orderAlone('microphone.switch'), awake: orderAlone('awake.switch'), lock: orderAlone('screen.lock'), photo: orderAlone('photo.take')
 };
 
-const NOTE_ORDER = /^\s*(?:nota|anotar|anota|note)(?:\s*:\s*|\s+|$)/i;
+const NOTE_ORDER = /^\s*(?:nota|anotar|anota|anote|note)(?:\s+a[ií](?=[\s,:]|$))?(?:\s*[:,]\s*|\s+|$)/i;
 function readNote(text) {
   const start = text.match(NOTE_ORDER);
   if (!start) return null;
