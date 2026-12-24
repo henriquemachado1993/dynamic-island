@@ -42,7 +42,8 @@ test('let go, it glides from where it was to its new place', async () => {
 
 test('on each side the island is against its edge, not in the middle of its window', () => {
   const rule = side => readSource('style.css').match(new RegExp(`#dock\\.${side}\\{([^}]*)\\}`))[1];
-  // Reversed on the right, so the start is that side.
-  for (const side of ['left', 'right']) assert.match(rule(side), /justify-content:flex-start/);
-  assert.match(rule('right'), /row-reverse/);
+  // Never reversed: Rick is at the left of it and the second activity at its right, on any side.
+  assert.match(rule('left'), /justify-content:flex-start/);
+  assert.match(rule('right'), /justify-content:flex-end/);
+  assert.doesNotMatch(rule('right'), /reverse/);
 });

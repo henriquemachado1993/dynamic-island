@@ -10,20 +10,23 @@ svg.f{fill:currentColor}
 #dock{position:fixed;left:0;right:0;display:flex;justify-content:center;gap:8px;pointer-events:none;transform:scale(var(--s,1))}
 #dock.top{top:8px;transform-origin:50% 0;align-items:flex-start}
 #dock.bottom{bottom:8px;transform-origin:50% 100%;align-items:flex-end}
-#dock.left{justify-content:flex-start;padding-left:8px}#dock.right{flex-direction:row-reverse;justify-content:flex-start;padding-right:8px}
+#dock.left{justify-content:flex-start;padding-left:8px}#dock.right{justify-content:flex-end;padding-right:8px}
 #dock.top.left{transform-origin:0 0}#dock.top.right{transform-origin:100% 0}#dock.bottom.left{transform-origin:0 100%}#dock.bottom.right{transform-origin:100% 100%}
 #dock.notch.left{padding-left:22px}#dock.notch.right{padding-right:22px}
 #isl.carried{scale:1.06;cursor:grabbing}
-#isl,#bub{pointer-events:auto;background:var(--ground,#000);color:#fff;box-shadow:inset 0 0 0 1px #ffffff17,0 4px 14px #0007;overflow:hidden}
+#isl,#bub,#seat{pointer-events:auto;background:var(--ground,#000);color:#fff;box-shadow:inset 0 0 0 1px #ffffff17,0 4px 14px #0007;overflow:hidden}
 #isl{position:relative;width:150px;height:36px;border-radius:18px;transition:width .62s var(--spring),height .62s var(--spring),border-radius .4s,scale .35s var(--spring)}
 #isl.small:hover{scale:1.05}
 #isl{transition:width .62s var(--spring),height .62s var(--spring),border-radius .4s,scale .35s var(--spring),translate .45s var(--spring)}
 #isl.drag{transition:width .62s var(--spring),height .62s var(--spring),border-radius .4s,scale .35s var(--spring)}
 .music{--acc:var(--art)}
 #isl.drop{box-shadow:0 0 0 2px var(--acc),0 4px 20px #0008}
-#bub{width:36px;height:36px;border-radius:18px;display:grid;place-items:center;transition:width .5s var(--spring),margin .5s var(--spring),opacity .2s,scale .35s var(--spring);flex:none}
-#bub:hover{scale:1.1}
-#bub.off{width:0;margin-left:-8px;opacity:0;pointer-events:none;visibility:hidden}
+/* what is measured from the island goes here, and not in it, where it would be cut */
+#frame{position:relative;flex:none}
+/* Rick at its left and the second activity at its right */
+#bub,#seat{width:36px;height:36px;border-radius:18px;display:grid;place-items:center;transition:width .5s var(--spring),margin .5s var(--spring),opacity .2s,scale .35s var(--spring);flex:none}
+#bub:hover,#seat:hover{scale:1.1}
+#bub.off,#seat.off{width:0;opacity:0;pointer-events:none;visibility:hidden}#bub.off{margin-left:-8px}#seat.off{margin-right:-8px}
 /* a layer of its own while open: as the island changes width, nothing inside is placed again on whole pixels */
 .view{position:absolute;left:50%;translate:-50% 0;width:max-content;transition:opacity .28s .08s,filter .28s .08s,transform .45s var(--spring)}
 #isl:not(.small)>.view{will-change:transform}
@@ -41,8 +44,7 @@ svg.f{fill:currentColor}
 .notch.top #isl::before{top:0;background:radial-gradient(circle at 0 100%,#0000 13.500px,var(--ground,#000) 14px)}.notch.top #isl::after{top:0;background:radial-gradient(circle at 100% 100%,#0000 13.500px,var(--ground,#000) 14px)}
 .notch.bottom #isl::before{bottom:0;background:radial-gradient(circle at 0 0,#0000 13.500px,var(--ground,#000) 14px)}.notch.bottom #isl::after{bottom:0;background:radial-gradient(circle at 100% 0,#0000 13.500px,var(--ground,#000) 14px)}
 .notch.top #isl{transform-origin:50% 0}.notch.bottom #isl{transform-origin:50% 100%}
-.notch #bub{margin:6px 0 6px 14px}.notch #bub.off{margin-left:-8px}
-.right #bub.off{margin:0 -8px 0 0}.notch.right #bub:not(.off){margin:6px 14px 6px 0}
+.notch #bub{margin:6px 0 6px 14px}.notch #bub.off{margin-left:-8px}.notch #seat{margin:6px 14px 6px 0}.notch #seat.off{margin-right:-8px}
 .notch.top .strip{border-radius:0 0 30px 30px}.notch.bottom .strip{border-radius:30px 30px 0 0}
 .sourced{position:relative;flex:none;display:block}.brand{display:block;flex:none;width:24px;height:24px;-webkit-user-drag:none}.brand.square{object-fit:contain}.dot.light{position:absolute;right:-3px;bottom:-2px;box-shadow:0 0 0 2px #000}.c .sourced .brand{width:20px;height:20px}.b>.brand{width:30px;height:30px}.brand.inline{width:18px;height:18px}.source{position:absolute;right:-6px;bottom:-6px;border-radius:50%;background:#000;box-shadow:0 0 0 2.500px #000}
 .sourced:has(.art.s) .source{width:13px;height:13px;right:-4px;bottom:-3px;box-shadow:0 0 0 1.500px #000}.c:has(>.sourced:first-child){padding-left:6px}

@@ -35,22 +35,28 @@ function drawOrb(canvas, turned, loud = 0) {
 }
 const orbMood = () => (rickBusy() && !rickTalk.ask) || rickEars?.stage === 'writing' ? 'thinking' : rickEars?.stage === 'hearing' ? 'hearing' : rickEars ? 'drifting' : 'still';
 
-/* One ball goes from shape to shape of the island, over the place each view keeps for it, so it is never swapped. */
+/* One ball goes between its seat (rick-seat.js) and the views that keep a place for it, so it is never swapped. It lives
+   beside the island, and not in it, or its edge would cut the ball on the way. */
 const ball = document.createElement('div'), ballCanvas = document.createElement('canvas');
-ball.className = 'rick-ball off'; ball.setAttribute('aria-hidden', 'true'); ball.append(ballCanvas); isl.append(ball);
+ball.className = 'rick-ball off'; ball.setAttribute('aria-hidden', 'true'); ball.append(ballCanvas); frame.append(ball);
 const BALL_ROOM = 36;
 function placeBall() {
-  const place = view.querySelector('.ball-place'), wasOff = ball.classList.contains('off');
-  ball.classList.toggle('off', !place);
-  if (!place) return wakeOrb();
+  const place = view.querySelector('.ball-place'), isHome = !place && isBallHome(), wasOff = ball.classList.contains('off');
+  ball.classList.toggle('off', !place && !isHome);
+  if (!place && !isHome) return wakeOrb();
+  // It appears where it has to be, without a way to get there.
+  if (wasOff) ball.style.transition = 'none';
+  ball.classList.toggle('home', isHome);
+  if (isHome) ball.style.translate = ball.style.scale = ''; else putBallOver(place);
+  if (wasOff) { void ball.offsetWidth; ball.style.transition = '' }
+  wakeOrb();
+}
+function putBallOver(place) {
   let x = (place.offsetWidth - view.offsetWidth) / 2, y = place.offsetHeight / 2;
   for (let at = place; at && at !== view; at = at.offsetParent) { x += at.offsetLeft; y += at.offsetTop }
   // The view stands on the edge of the screen, so that is where it is measured from.
   if (cfg.pos === 'bottom') y -= view.offsetHeight;
-  if (wasOff) ball.style.transition = 'none';
   ball.style.translate = `${x}px ${y}px`; ball.style.scale = place.offsetWidth / BALL_ROOM;
-  if (wasOff) { void ball.offsetWidth; ball.style.transition = '' }
-  wakeOrb();
 }
 
 let orbFrame = 0, orbTimer = 0, orbTurned = 0.6, orbSpeed = 0, orbDrawnAt = 0, orbLoud = 0, voiceLoud = 0;
@@ -89,5 +95,3 @@ function orb() { wakeOrb(); return '<canvas class="orb" aria-hidden="true"></can
 /* where he is called: a click opens the microphone */
 const ballButton = inside => `<button class="ball-button" data-do="rickball" aria-label="${tr('rick.voice_open')}" title="${tr('rick.voice_open')}">${inside}</button>`;
 const ballPlace = () => ballButton(`<span class="ball-place${rickEars && lessMotion.matches ? ' is-open' : ''}"></span>`);
-/* the closed island, whatever it shows, starts with him */
-const withBall = closed => cfg.rick.on ? `<div class="with-ball">${ballPlace()}${closed}</div>` : closed;

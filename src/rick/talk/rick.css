@@ -1,11 +1,13 @@
-/* the ball, over the place each view keeps for it */
-.rick-ball{position:absolute;left:50%;top:0;width:0;height:0;z-index:1;pointer-events:none;transition:translate .62s var(--spring),scale .5s var(--spring),opacity .2s}.bottom .rick-ball{top:auto;bottom:0}.rick-ball.off{opacity:0}
+/* the ball, over the place a view keeps for it, or on its seat: there it is measured from the edge of the island, so it
+   goes along however that one moves */
+.rick-ball{position:absolute;left:50%;top:0;width:0;height:0;z-index:1;pointer-events:none;transition:left .62s var(--spring),translate .62s var(--spring),scale .5s var(--spring),opacity .2s}.bottom .rick-ball{top:auto;bottom:0}.rick-ball.off{opacity:0}
+.rick-ball.home{left:0;translate:-26px 18px;scale:.83}.bottom .rick-ball.home{translate:-26px -18px}.notch .rick-ball.home{translate:-40px 24px}.notch.bottom .rick-ball.home{translate:-40px -24px}
+.rick-ball canvas{transition:scale .35s var(--spring)}#seat:hover~#frame .rick-ball.home canvas{scale:1.1}
 .rick-ball canvas{position:absolute;width:54px;height:54px;margin:-27px}
 .ball-button{flex:none;display:grid;place-items:center;border-radius:50%}.ball-button:hover{background:#ffffff1f}
 .ball-place{display:block;width:36px;height:36px;border-radius:50%}
 /* for who asked Windows for less motion, a ring says that the microphone is open */
-.ball-place.is-open{box-shadow:0 0 0 2px #4ade80}
-.with-ball{display:flex;align-items:center}.with-ball .ball-button{width:28px;height:28px;margin-left:5px}.with-ball .ball-place{width:26px;height:26px}.with-ball .c{padding-left:6px}
+.ball-place.is-open,#seat.is-open{box-shadow:0 0 0 2px #4ade80}
 canvas.orb{display:block;width:62px;height:62px;margin:-10px}.now-head .ball-button{align-self:center;margin-left:-4px}
 /* the conversation with Rick: a line, that grows only with what there is to show */
 .x.rick{display:flex;flex-direction:column;gap:8px;padding:8px}.rick .pane.list{margin-top:0}

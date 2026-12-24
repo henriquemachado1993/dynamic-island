@@ -10,7 +10,7 @@ Situação em 23/12/2026, publicado na versão 0.8.0 (a esfera na ilha fechada, 
 
 ## A1. O caminho de um pedido
 
-1. O usuário clica na esfera, na ilha fechada ou na aba Agora, e fala; ou clica no teclado e digita. Sem a voz baixada, a esfera já abre o teclado. No que é digitado, `command-words.js` tenta entender **sem IA**; se entende, `command-line.js` mostra e faz.
+1. O usuário clica na esfera, ao lado da ilha fechada ou na aba Agora, e fala; ou clica no teclado e digita. Sem a voz baixada, a esfera já abre o teclado. No que é digitado, `command-words.js` tenta entender **sem IA**; se entende, `command-line.js` mostra e faz.
 2. Se não é comando nem conta, a linha oferece "Perguntar ao Rick". Nesse momento `rick_wake` já abre a IA, sem enviar nada, porque abrir é a parte mais demorada.
 3. `askRick` manda o pedido ao Rust (`rick_ask`) com a hora, o modo, as IAs em ordem e as lembranças.
 4. `Talk::answer` (`turn.rs`) repete, no máximo 6 vezes: a IA responde um JSON → `catalog.rs` confere → quem vai fazer confere (`check`): a tela para a ilha (o id existe? a hora já passou?), o Rust para o computador (o caminho é permitido? o que há nele?) → `gate.rs` decide → a tela pergunta, se preciso (e avisa quando algo de fora foi lido antes) → a tela ou o Rust faz → a IA fica sabendo do resultado.
@@ -32,7 +32,7 @@ O Rust fala com a tela pelo evento `rick`, com um **bilhete** por pergunta ou a�
 
 ### O que aparece na tela
 
-- **A esfera** (`rick-orb.js`) é uma só e viaja entre as formas da ilha, sobre o lugar que cada tela guarda para ela (`.ball-place`). O movimento diz o que ele faz: **parada**, microfone fechado; **flutuando devagar**, aberto; **pulsando com a voz**, ouvindo; **girando**, pensando. Com "menos movimento" no Windows, um anel verde diz que o microfone está aberto.
+- **A esfera** (`rick-orb.js`) é uma só. Com a ilha fechada, mora em uma forma só dela, à esquerda (`rick-seat.js`), qualquer que seja a atividade, até durante avisos e volume; a segunda atividade fica à direita. Quando ele conversa, ela entra na ilha, sobre o lugar que a tela guarda para ela (`.ball-place`), e depois volta. Some com a ilha aberta ou recolhida, e com o Rick desligado não sobra espaço vazio. Ela é medida a partir da borda da ilha, então acompanha qualquer mudança de largura. O movimento diz o que ele faz: **parada**, microfone fechado; **flutuando devagar**, aberto; **pulsando com a voz**, ouvindo; **girando**, pensando. Com "menos movimento" no Windows, um anel verde diz que o microfone está aberto.
 - **Recolher sozinho** (`rick-shown.js`): depois de responder, a ilha volta ao tamanho normal em alguns segundos. Não recolhe com o mouse em cima, com algo digitado, enquanto alguém fala, com uma pergunta aberta ou depois de uma falha. Por 5 minutos, um clique na esfera traz a última resposta, com o Desfazer.
 - **Palavras que não são para ele** não abrem a ilha fechada.
 - **O nome da IA** só aparece se ela falhou ou se outra respondeu no lugar da principal. Antes de ler um arquivo, a pergunta diz para onde o texto vai.

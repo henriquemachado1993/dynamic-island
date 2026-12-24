@@ -8,7 +8,7 @@ function load({ motion, less = false }) {
   let ask = null, wake = null, pictures = 0, now = 1000;
   const canvas = { clientWidth: 54, getContext: () => { pictures++; return ink } }, box = { className: '', style: {}, setAttribute() {}, append() {}, classList: { contains: () => false } };
   const known = {
-    cfg: { motion, rick: { on: true } }, rickEars: { stage: 'listening' }, rickTalk: null, rickBusy: () => false, isFree: () => false, view: null, isl: { append() {} }, tr: String, matchMedia: () => ({ matches: less }), lessMotion: { matches: less }, devicePixelRatio: 1,
+    cfg: { motion, rick: { on: true } }, rickEars: { stage: 'listening' }, rickTalk: null, rickBusy: () => false, isFree: () => false, view: null, frame: { append() {} }, isBallHome: () => true, tr: String, matchMedia: () => ({ matches: less }), lessMotion: { matches: less }, devicePixelRatio: 1,
     document: { createElement: kind => kind === 'canvas' ? canvas : box }, requestAnimationFrame: act => { ask = act; return 1 }, setTimeout: (act, wait) => { wake = { act, at: now + wait }; return 1 }, clearTimeout: () => { wake = null }
   };
   const island = loadScripts(['motion.js', 'rick-orb.js'], known, ['wakeOrb', 'hearLoudness', 'state: () => ({ orbLoud, orbSpeed })', 'closeMicrophone: () => { rickEars = null }']);

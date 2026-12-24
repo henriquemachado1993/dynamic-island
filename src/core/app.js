@@ -29,7 +29,7 @@ const tint = n => ({ PDF: '#c8402f', PNG: '#23867a', JPG: '#23867a', JPEG: '#238
 const load = (k, d) => { try { return JSON.parse(localStorage[k]) ?? d } catch { return d } };
 const store = (k, v) => { localStorage[k] = JSON.stringify(v) };
 
-const isl = $('#isl'), dock = $('#dock'), bub = $('#bub');
+const isl = $('#isl'), frame = $('#frame'), dock = $('#dock'), bub = $('#bub');
 /* the shortcut to open, as it comes */
 const OPEN_KEYS = { mods: 9, code: 73, label: 'Alt + Win + I' };
 const cfg = { pos: 'top', side: 'center', gamemode: true, playbreak: '0', power: false, poweraway: '10', ping: false, shape: 'pill', mon: 'main', size: '1', sound: true, acc: '#ff8a66', hide: false, cover: true, forecast: true, agents: [], keys: OPEN_KEYS, off: [], tabs: [], hidden: [], github: false, remindsound: true, motion: 'native', limitsas: 'left', updates: false, log: false, quiet: { on: false, from: 22, to: 7 }, chats: { on: false, muted: [] }, chatprivacy: 'sender', lang: 'auto', ...load('cfg', {}) };
@@ -86,7 +86,7 @@ const T = k => `<span class="num" data-t="${k}"></span>`;
 const bt = (d, i, l, c = '', f) => `<button class="b ${c}" data-do="${d}" aria-label="${l}" title="${l}">${I(i, f)}</button>`;
 const hub = () => bt('hub', 'grid', tr('island.hub'), 'n');
 const rng = (k, l, max = 100, style = '') => `<input type="range" min="0" max="${max}" data-in="${k}" aria-label="${l}" style="${style}">`;
-const C = h => withBall(`<button class="c" data-do="open" aria-label="${tr('island.open')}">${h}</button>`);
+const C = h => `<button class="c" data-do="open" aria-label="${tr('island.open')}">${h}</button>`;
 const note = (icon, title, sub, right = '', w = 340) => `<div class="x r note" style="--w:${w}px;padding:12px 16px 12px 12px"><span class="b" style="color:var(--acc)">${icon}</span><div class="g"><b>${title}</b><small>${sub}</small></div>${right}</div>`;
 
 const mb = bytes => oneDecimal(bytes / 1048576) + ' MB';
@@ -184,7 +184,7 @@ function draw() {
   document.body.classList.toggle('keys', !!S.keys);
   const held = S.keys ? holdFocus() : null, before = view;
   arrivals();
-  bubble();
+  bubble(); seatRick();
   const moved = drawStrip();
   let places = null, moves = null;
   const k = key(); isl.dataset.tone = toneOfIsland(k);
