@@ -34,6 +34,7 @@ Decisions and findings that the code does not explain. Keep it short: one line e
 - The app was called Ilha. Internal names keep it on purpose: changing the identifier `dev.ilha.app` would lose everyone's settings.
 
 - Rick's connections (MCP): the island is the one connected, never the AI, so that all of them use the same systems through the same door. What the user may choose was asked to be free: even deleting can go without a question, after a warning. The client is ours, without the official library, because only the tools are used (2026-12-24).
+- Rick's mode without questions became Unrestricted: it writes scripts, but running one and deleting always take a click, because a script that runs goes around every other rule (2026-12-24).
 
 ## Left for later
 

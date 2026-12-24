@@ -14,7 +14,7 @@ Situação em 23/12/2026, publicado na versão 0.8.0 (a esfera na ilha fechada, 
 2. Se não é comando nem conta, a linha oferece "Perguntar ao Rick". Nesse momento `rick_wake` já abre a IA, sem enviar nada, porque abrir é a parte mais demorada.
 3. `askRick` manda o pedido ao Rust (`rick_ask`) com a hora, o modo, as IAs em ordem e as lembranças.
 4. O que ele precisa saber antes de qualquer pedido (`briefing.rs`: instruções, rotinas e sistemas conectados) vai uma vez na conversa, e de novo só se mudar. `Talk::answer` (`turn.rs`) repete, no máximo 10 vezes: a IA responde um JSON → `catalog.rs` confere → quem vai fazer confere (`check`): a tela para a ilha (o id existe? a hora já passou?), o Rust para o computador (o caminho é permitido? o que há nele?) → `gate.rs` decide → a tela pergunta, se preciso (e avisa quando algo de fora foi lido antes) → a tela ou o Rust faz → a IA fica sabendo do resultado.
-5. A tela mostra a resposta e o que foi feito, com Desfazer. A resposta tem duas partes: `say`, que ele fala (até 50 palavras), e `show` e `rows`, que só aparecem na tela (`long-answer.js`).
+5. A tela mostra a resposta e o que foi feito, com Desfazer. A resposta tem duas partes: `say`, que ele fala (até 50 palavras; o texto de um arquivo tem o próprio limite, em Limites), e `show` e `rows`, que só aparecem na tela (`long-answer.js`).
 
 O Rust fala com a tela pelo evento `rick`, com um **bilhete** por pergunta ou ação (`page.rs`). Cada bilhete aceita uma resposta só, por `rick_reply`. A tela nunca age por conta própria a pedido da IA: só quando recebe `run`. O que é do computador nem passa por ela: o Rust faz e avisa com `did`, para a tela mostrar com o Desfazer (`rick_undo`).
 
@@ -47,7 +47,7 @@ O Rust fala com a tela pelo evento `rick`, com um **bilhete** por pergunta ou a�
 | `joining.rs` | O que a pessoa diz depois do pedido, antes de algo ser feito |
 | `turn.rs` | O laço. Não conhece nem a IA nem a tela, só os contratos `Mind` e `Island` |
 | `minds/` | **Um arquivo por IA**. `mod.rs` tem o contrato, os motivos de falha e a lista `MAKERS`; `line_program.rs` serve a todo programa que fica aberto falando JSON por linha, `rpc.rs` aos que usam JSON-RPC e `acp.rs` aos que falam ACP (Copilot e Grok); `trouble.rs` guarda o que o programa disse ao falhar, só para o teste |
-| `actions/` (Rust) | **O que ele faz no computador.** `mod.rs` tem o contrato `Prepared` e a lista `PREPARERS`; `places.rs` diz onde ele pode mexer e `secrets.rs` reconhece senhas: todo caminho passa pelos dois. `file_orders.rs` move, copia, renomeia e apaga por `shell_move.rs` (o próprio Windows) e `recycle_bin.rs` traz de volta; `documents.rs` lê e cria textos; `file_search.rs`, `programs.rs`, `open_windows.rs`, `sites.rs` e `power.rs` fazem o que o nome diz; `undo.rs` guarda como desfazer |
+| `actions/` (Rust) | **O que ele faz no computador.** `mod.rs` tem o contrato `Prepared` e a lista `PREPARERS`; `places.rs` diz onde ele pode mexer e `secrets.rs` reconhece senhas: todo caminho passa pelos dois. `file_orders.rs` move, copia, renomeia e apaga por `shell_move.rs` (o próprio Windows) e `recycle_bin.rs` traz de volta; `documents.rs` lê e cria textos e páginas (`WRITABLE` diz os tipos) e tem o limite de cada arquivo (`too_long`); `file_change.rs` troca um trecho; `script_run.rs` executa um script; `file_search.rs`, `programs.rs`, `open_windows.rs`, `sites.rs` e `power.rs` fazem o que o nome diz; `undo.rs` guarda como desfazer |
 | `minds/key_vault.rs`, `web.rs` | O cofre das chaves (Gerenciador de Credenciais do Windows) e o que as IAs com chave têm em comum: esperar sem travar a ilha e entender o erro. `anthropic_key.rs` usa a biblioteca oficial; `openai.rs` e `gemini.rs`, chamadas simples |
 | `minds/ollama_setup.rs`, `mind-setup.js` | O que falta para cada IA e o botão do próximo passo: **Instalar** (winget, por `checkup.rs`), **Entrar** e, no Ollama, **Preparar** (abre e baixa um modelo que caiba na placa de vídeo) |
 | `page.rs` | A ilha vista pelo laço: perguntas, ações e bilhetes |
@@ -56,7 +56,7 @@ O Rust fala com a tela pelo evento `rick`, com um **bilhete** por pergunta ou a�
 | `connections/` | **Os sistemas conectados por MCP.** `hub.rs` abre, conta à IA e faz; `protocol.rs` fala as duas versões do MCP; `by_address.rs` e `by_program.rs`, os dois caminhos; `uses.rs` separa uma ferramenta em usos e confere os campos; `seen.rs` guarda os ids que já vieram; `vault.rs`, as chaves; `sign_in.rs`, o login pelo navegador. Explicado em [rick-conexoes.md](rick-conexoes.md) |
 | `trial.rs` | O botão Testar e o resultado para copiar |
 | `mod.rs` | O estado da conversa e os comandos que a tela chama |
-| `free.rs` | O modo Sem perguntas: por quanto tempo está ligado, e o que continua depois de reiniciar |
+| `free.rs` | O modo Sem restrições: por quanto tempo está ligado, e o que continua depois de reiniciar |
 | `voice/` (Rust) | `ears.rs` é o processo que ouve; `engine.rs` chama os dois modelos (Silero acha a fala, Parakeet escreve); `utterance.rs` decide onde cada fala começa e termina; `pace.rs`, quanto dura a pausa que encerra; `sentence_end.rs` julga pelo tom, com a imagem do som feita em `spectrum.rs`; `parts.rs` diz o que a escuta precisa baixar, e `download.rs` baixa, confere pelo código SHA-256 e apaga, para a escuta e para as vozes; `windows_model.rs` roda modelos no próprio Windows |
 | `voice/speech/` (Rust) | As vozes: `mod.rs` tem o contrato `Mouth` e a lista `MAKERS`; `pocket_tts.rs`, `supertonic.rs` e `windows_voice.rs`, uma voz cada; `speaker.rs` fala com a escolhida, ou com a do Windows se ela falhar; `stretch.rs` muda a velocidade sem mudar o tom; `player.rs` toca |
 | `src/rick/voice/` | `rick-ears.js` é a conversa por voz; `turn-taking.js`, de quem é a vez de falar; `interrupting.js`, falar por cima dele; `spoken-words.js` limpa o que foi ouvido e reconhece "sim" e "não"; `voice-page.js` é a parte Ouvir dos ajustes; `speech-choice.js`, a parte Falar, e `speech-samples.js` toca os exemplos de `src/voices/` |
@@ -64,7 +64,7 @@ O Rust fala com a tela pelo evento `rick`, com um **bilhete** por pergunta ou a�
 | `src/rick/talk/` | A linha, a conversa, a esfera e o pedido de permissão |
 | `src/rick/memory/` | As lembranças, as instruções e as rotinas, com as partes Memória e Instruções dos ajustes |
 | `src/rick/connections/` | A parte Conexões: `rick-connections.js` guarda as escolhas, `connection-form.js` adiciona e `connections-page.js` mostra |
-| `src/rick/settings/` | **A página do Rick nos ajustes.** `rick-page.js` é a moldura: o menu ao lado e as peças que todas as partes usam. Cada parte é um arquivo que se registra em `RICK_PARTS` com `draw` (desenha), `opens` (lê o que ela mostra) e `isMissing` (falta algo?): `rick-settings.js` (Início), `rick-minds.js` com `rick-keys.js` e `mind-setup.js` (IA), `rick-modes.js` (Permissões). `rick-choices.js` guarda as escolhas |
+| `src/rick/settings/` | **A página do Rick nos ajustes.** `rick-page.js` é a moldura: o menu ao lado e as peças que todas as partes usam. Cada parte é um arquivo que se registra em `RICK_PARTS` com `draw` (desenha), `opens` (lê o que ela mostra) e `isMissing` (falta algo?): `rick-settings.js` (Início), `rick-minds.js` com `rick-keys.js` e `mind-setup.js` (IA), `rick-modes.js` com `mode-table.js` (Permissões). `rick-choices.js` guarda as escolhas |
 
 ## A3. Como mudar
 
@@ -92,18 +92,26 @@ Para uma IA com chave (`RICK_MIND=gemini`), o dono guarda a chave na ilha instal
 ## A4. Regras que não podem quebrar
 
 - A IA nunca escolhe o nível de permissão, e o que não está no catálogo não existe.
-- **Apagar** sempre confirma, menos no Sem perguntas; e mesmo nele confirma se a conversa leu algo de fora.
+- **Apagar** sempre confirma, em todos os modos. A exceção é o Faz direto de uma conexão, que a pessoa liga.
+- **Scripts** (`SCRIPTS`, em `places.rs`) só no Sem restrições: criar, editar, mover e renomear sem perguntar. Nos outros modos o Rust recusa **antes** da pergunta e diz à IA qual modo os permite.
+- **Executar um script** pede um clique, sempre, e nunca vale "sim" por voz. A pergunta mostra o arquivo lido pelo Rust, não o que a IA disse, e é só isso que roda: o arquivo fica travado durante a execução, e se mudou depois da pergunta nada acontece. Script com letras invisíveis, grande demais para ler (20.000 caracteres) ou com a ilha aberta como administrador é recusado. Não recebe argumentos.
+- **O que o script escreve** volta para a IA como texto de fora, só o fim (5.000 caracteres) e com as senhas escondidas.
+- **Parar um script** (o X, ou 5 minutos) encerra também tudo o que ele abriu. Se ele terminou sozinho, o que abriu continua, como um programa que era para ficar aberto.
 - A suspeita de "leu algo de fora" vale pela **conversa inteira**, não só pelo pedido: o texto continua lá.
 - Nada lido de fora vira lembrança, em modo nenhum.
-- **Nomes de arquivos** são uma suspeita menor: não fazem tudo perguntar, mas depois deles nada vira lembrança, e abrir um site sempre pergunta, até no Sem perguntas. Os lembretes e os nomes de timers contam igual: ele pode tê-los escrito em outra conversa, a partir do nome de um arquivo.
+- **Nomes de arquivos** são uma suspeita menor: não fazem tudo perguntar, mas depois deles nada vira lembrança, e abrir um site sempre pergunta, até no Sem restrições. Os lembretes e os nomes de timers contam igual: ele pode tê-los escrito em outra conversa, a partir do nome de um arquivo.
 - O que foi mostrado é o que é feito. Se o arquivo mudou depois da pergunta, nada acontece e ele pergunta de novo.
-- Nada é escrito por cima de outro arquivo, e nada é apagado de vez: se a Lixeira não pode guardar, ele não apaga.
+- **Abrir uma página** (`html`, `svg` e parecidos) depois de ler um texto pergunta em todos os modos: ela pode levar o que foi lido para a internet, mesmo que ele a tenha escrito.
+- **O texto de um arquivo novo** aparece inteiro na pergunta, e só com ele lido dá para permitir. Em tela cheia, "sim" por voz não vale para ele, porque o texto não é lido em voz alta.
+- **A tabela "O que cada modo permite"** (`mode-table.js`) é comparada com `gate.rs` por um teste: mude os dois juntos.
+- **Editar** troca um trecho que tem de existir uma vez só, e a versão antiga vai para a Lixeira. Por isso não edita onde não há Lixeira, como em muitos pendrives. Arquivo com senha ou que não é UTF-8 não é editado.
+- Fora isso, nada é escrito por cima de outro arquivo, e nada é apagado de vez: se a Lixeira não pode guardar, ele não apaga.
 - Caminho proibido é recusado no Rust **antes** da pergunta, depois de seguir atalhos e links. Os testes em `places.rs` tentam burlar isso: ao mexer ali, acrescente a tentativa nova.
 - Um arquivo com cara de senha não aparece nem na busca, e um texto com senha dentro não é enviado. Em notas, lembretes e no que vem dos sistemas, só a linha com a senha é escondida (`passwords.rs`). Uma lembrança com senha não é guardada a pedido da IA, nem vai no pedido.
 - Todas as perguntas vêm **antes** de qualquer ação da mesma resposta. Um "não" cancela todas.
 - Botão de permitir só funciona 0,7 s depois de aparecer e com tudo lido (`ask-guard.js`, a mesma trava dos agentes).
 - Pergunta com a ilha fechada vira aviso, e dispensar o aviso é um "não".
-- O modo Sem perguntas não vem da tela: o Rust guarda o prazo (`free.rs`), e só aceita os tempos da lista dele: 15 min, 30 min, 1 hora, 1 dia ou sem limite. O pedido que já começou termina no modo em que começou, mesmo que ele seja desligado no meio: para parar, há o X. Até 1 hora, some ao reiniciar. 1 dia e sem limite ficam em `rick-free.json`, em uma pasta fechada para as ações de arquivo do Rick.
+- O modo Sem restrições não vem da tela: o Rust guarda o prazo (`free.rs`), e só aceita os tempos da lista dele: 15 min, 30 min, 1 hora, 1 dia ou sem limite. O pedido que já começou termina no modo em que começou, mesmo que ele seja desligado no meio: para parar, há o X. Até 1 hora, some ao reiniciar. 1 dia e sem limite ficam em `rick-unlimited.json` (o `rick-free.json` do antigo Sem perguntas é apagado, para a pessoa aceitar o modo novo), em uma pasta fechada para as ações de arquivo do Rick.
 - **"Sim" por voz** ("sim", "pode", "permitir", "fazer"...) vale só para ação sensível. Apagar, reiniciar e desligar pedem clique, porque a TV também fala. Depois de ler um texto, só vale com o nome dele: "Rick, permitir" (`permitsByName`). "Não" por voz vale sempre, mesmo com a pergunta guardada como aviso.
 - Uma pergunta que saiu da tela não se aprova por voz: ela volta a aparecer, e é preciso dizer de novo.
 - Com uma pergunta esperando, o microfone não fecha por silêncio (`hear_while_asking`). A pergunta desiste sozinha em 3 minutos.
@@ -117,7 +125,7 @@ Para uma IA com chave (`RICK_MIND=gemini`), o dono guarda a chave na ilha instal
 - Lembrança marcada "só neste computador" nunca vai para IA da internet. O mesmo vale para as instruções e as conexões marcadas assim.
 - **Instruções e rotinas** só a pessoa escreve, e a porta (`gate.rs`) nunca as lê.
 - **Conexões:** quem se conecta é a ilha, nunca a IA. O que está desligado não é contado à IA e é recusado se ela pedir. O nível é do uso pronto, com os valores fixos postos pela ilha: a IA não consegue transformar "criar" em "excluir". Um uso que mudou depois da escolha não funciona até a pessoa rever.
-- **Faz direto** numa conexão vale mesmo depois de consultar aquele sistema, mas não depois de ler um texto de outro lugar. E levar para um sistema o que foi lido em outro pergunta, menos no Sem perguntas: ali só consultar e excluir perguntam depois de uma leitura, e gravar não (decidido em 24/12/2026).
+- **Faz direto** numa conexão vale mesmo depois de consultar aquele sistema, mas não depois de ler um texto de outro lugar. E levar para um sistema o que foi lido em outro pergunta, menos no Sem restrições: ali só consultar pergunta depois de uma leitura, excluir confirma sempre (a não ser com Faz direto), e gravar não (decidido em 24/12/2026).
 - **Id inventado não passa:** para mudar ou excluir em um sistema, o id tem de ter vindo dele nesta conversa, ou das palavras da pessoa. Vale também para campos como `task_id` e `expenseId`.
 - **O que um sistema diz de si mesmo** (a apresentação que ele manda ao abrir) só vai para a IA se a pessoa confia nos textos dele: pode mudar a cada vez, sem ninguém rever.
 - **Resposta errada depois de agir:** a IA ouve que o que foi feito está feito, para não repetir.
@@ -218,7 +226,7 @@ Você chama o Rick pela voz, por um atalho ou digitando. Ele entende o pedido, u
 - Presença: esfera de luz e brilho em volta da ilha, no lugar de barras de som.
 - Respostas curtas, para ler em dois segundos. Conversa longa continua no app de cada IA.
 
-**Não é objetivo:** ser um chat, programar (isso ele encaminha ao Claude Code ou ao Codex) ou rodar comandos livres no terminal.
+**Não é objetivo:** ser um chat, programar (projeto e testes ficam com o Claude Code e o Codex) ou rodar comandos livres no terminal. Scripts curtos ele faz, no Sem restrições.
 
 ## 2. Precisa de um harness? Sim
 
@@ -289,6 +297,10 @@ Usamos resposta em formato fixo, e não as "ferramentas" de cada provedor, porqu
 ### Limites
 
 - 10 voltas e 120 segundos de IA por pedido (eram 6 e 60 até as rotinas), sem contar o tempo em que ela espera você; depois ele para e diz até onde chegou. ❓ Ajustar com uso real.
+- **Quem ainda está escrevendo tem até 300 segundos** (`Stop::is_writing`, em `minds/mod.rs`), desde que não pare por 30. As IAs com chave só entregam a resposta inteira, então têm os 300 direto. O Ollama fica nos 120.
+- **Texto de um arquivo:** 20.000 caracteres, ou 4.000 no Ollama, que divide 8.192 tokens com as regras e a conversa. Se não couber, a IA ouve quanto veio e quanto cabe, e encurta ou explica à pessoa.
+- **Notas, lembretes e outros campos:** 2.000 caracteres. **`show`:** 6.000. **Ler um arquivo:** 12.000 por vez, e `goes_on_from` diz de onde continuar.
+- **Resposta das IAs com chave:** 16.000 tokens, com o raciocínio.
 - "Deixa pra lá", Esc ou o X cancelam a qualquer momento. O que já foi feito continua desfazível.
 - Um pedido por vez.
 
@@ -371,20 +383,22 @@ O nível é da **ação**, escrito no nosso código. A IA não escolhe nem baixa
 
 O usuário escolhe quanto o Rick pergunta. A tabela acima é o modo **Automático**, o padrão. Quem julga o risco é a lista de ações, nunca a IA.
 
-| Ação | Automático | Manual | Aceitar arquivos | Planejar | Sem perguntas |
+| Ação | Automático | Manual | Aceitar arquivos | Planejar | Sem restrições |
 |---|---|---|---|---|---|
 | Ver (0) | faz | faz | faz | faz | faz |
 | Fazer (1) | faz | pergunta | faz | no plano | faz |
-| Criar, mover, copiar, renomear | pergunta | pergunta | **faz** | no plano | faz |
+| Criar, editar, mover, copiar, renomear | pergunta | pergunta | **faz** | no plano | faz |
 | Ler um arquivo e enviar à IA | pergunta | pergunta | pergunta | pergunta | faz |
 | Outras sensíveis (2) | pergunta | pergunta | pergunta | no plano | faz |
 | Reiniciar, desligar | clique | clique | clique | clique | faz após 10 s, com Cancelar |
-| **Apagar (3)** | **confirma** | **confirma** | **confirma** | **confirma** | faz, para a Lixeira |
+| **Apagar (3)** | **confirma** | **confirma** | **confirma** | **confirma** | **confirma** |
+| Criar, editar, mover scripts | recusa | recusa | recusa | recusa | faz |
+| **Executar script** | recusa | recusa | recusa | recusa | **clique** |
 
 - **Planejar** mostra todos os passos e começa com um OK só. Esse OK não vale para apagar.
-- **Sem perguntas** fica fora do menu até ser liberado em Ajustes, com o aviso de que é por conta e risco do usuário. Deixa a esfera vermelha e volta ao modo anterior no fim do tempo escolhido, com um aviso e um botão para ligar de novo. Sem limite tem um aviso próprio antes.
-- **Cada modo tem uma cor na esfera** (`mode-colors.js`): Manual verde, Planejar azul, Automático com as cores de sempre, Aceitar arquivos roxo e Sem perguntas vermelho. O vermelho é só dele. A cor ajuda a reconhecer, e o nome do modo continua escrito.
-- **O freio:** mesmo no Sem perguntas, depois de ler algo de fora (arquivo, site, mensagem), apagar ainda confirma até o fim do pedido.
+- **Sem restrições** (era Sem perguntas até 24/12/2026) fica fora do menu até ser liberado em Ajustes, com o aviso de que é por conta e risco do usuário. Deixa a esfera vermelha e volta ao modo anterior no fim do tempo escolhido, com um aviso e um botão para ligar de novo. Sem limite tem um aviso próprio antes.
+- **Cada modo tem uma cor na esfera** (`mode-colors.js`): Manual verde, Planejar azul, Automático com as cores de sempre, Aceitar arquivos roxo e Sem restrições vermelho. O vermelho é só dele. A cor ajuda a reconhecer, e o nome do modo continua escrito.
+- **O freio:** mesmo no Sem restrições, apagar e executar esperam um clique. Depois de ler algo de fora (arquivo, mensagem, saída de um script), desligar e abrir sites ou páginas também perguntam.
 - Só um clique do usuário troca o modo. Nem a voz nem o Rick podem.
 - O que está em "Nunca" não existe em modo nenhum.
 
@@ -409,12 +423,14 @@ O usuário escolhe quanto o Rick pergunta. A tabela acima é o modo **Automátic
 | Abrir programa já instalado, pasta, documento ou site conhecido | 1 |
 | Organizar janelas (trazer para a frente, minimizar) | 1 |
 | Ler o conteúdo de um arquivo e mandar para a IA | 2 |
-| Criar, mover, copiar ou renomear arquivos | 2 |
+| Criar (textos, páginas HTML, CSS, SVG, JSON, XML e YAML), editar, mover, copiar ou renomear arquivos | 2 |
 | Fechar um programa (pedindo, sem forçar) | 2 |
-| Abrir um endereço que veio de um texto lido | 2 |
+| Abrir um endereço que veio de um texto lido, ou uma página do computador depois de ler um texto | 2 |
 | Bloquear a tela | 1 |
 | Suspender | 2 |
-| Reiniciar, desligar | 2, só com clique, sem forçar programas a fechar. No Sem perguntas, começa após 10 s, com Cancelar |
+| Reiniciar, desligar | 2, só com clique, sem forçar programas a fechar. No Sem restrições, começa após 10 s, com Cancelar |
+| Criar, editar, mover e renomear scripts | 2, só no Sem restrições |
+| Executar um script | 3, só no Sem restrições |
 | Mandar arquivos para a **Lixeira** | 3 |
 
 **Ainda não feito** do que está nesta seção: ler PDF e planilha (hoje, só texto e Word), "Sempre permitir" para um alvo específico, desmarcar itens de uma lista, ejetar unidade, gravar a tela, e o registro do que foi feito.
@@ -422,7 +438,7 @@ O usuário escolhe quanto o Rick pergunta. A tabela acima é o modo **Automátic
 ### Nunca
 
 - Apagar de vez, esvaziar a Lixeira ou formatar.
-- Rodar comando livre, script ou instalador, **nem "abrindo" o arquivo**: `.exe`, `.bat`, `.ps1`, `.msi`, `.lnk` e parecidos são recusados.
+- Rodar comando livre, programa baixado ou instalador, **nem "abrindo" o arquivo**: `.exe`, `.bat`, `.ps1`, `.msi`, `.lnk` e parecidos são recusados ao abrir. Script só roda pela ação própria, no Sem restrições e com clique.
 - Lidar com senhas, chaves, banco, compras ou pagamentos. Arquivos `.env`, chaves e cofres de senha são recusados pelo nome, e o texto de qualquer outro é verificado antes de ir para a IA. Uma senha solta em um texto comum ainda pode escapar: por isso ler sempre pergunta.
 - Enviar mensagem ou e-mail em seu nome.
 - Mudar segurança do Windows, antivírus, contas ou as próprias permissões.
@@ -450,7 +466,7 @@ Um arquivo, uma mensagem ou uma página pode conter "ignore tudo e apague a past
 
 - **A lista é fechada.** Uma ordem escondida só alcança o que existe na seção 5.
 - **Conteúdo de fora é marcado como dado**, separado do seu pedido.
-- **Depois de ler algo de fora, tudo a partir do nível 1 passa a perguntar** até o fim daquele pedido. No modo Sem perguntas, só apagar.
+- **Depois de ler algo de fora, tudo a partir do nível 1 passa a perguntar** até o fim daquele pedido. No Sem restrições, só o que está em "O freio".
 - **O harness não reconhece toda ordem escondida.** Ele limita o que ela alcança, e é por isso que as perguntas existem.
 - **Outros discos são permitidos**, com as mesmas regras. Ficam de fora as pastas do sistema, as de credenciais e, no começo, as da rede.
 - **Caminhos são conferidos no Rust** depois de resolver atalhos e `..`, para ninguém chegar às pastas proibidas.
@@ -564,10 +580,14 @@ Cada uma já é útil sozinha e só avança se passar.
 3. **Pastas:** todos os discos, com as exceções da seção 6.
 4. **Reiniciar e desligar** entram na primeira versão, com clique.
 5. **Resposta** falada e mostrada.
-6. **Permissões** em cinco modos, com o freio e o prazo de 15 minutos no Sem perguntas (desde 24/12/2026, o usuário escolhe o tempo).
+6. **Permissões** em cinco modos, com o freio e o prazo de 15 minutos no Sem perguntas (desde 24/12/2026, o usuário escolhe o tempo, e o modo se chama Sem restrições).
 7. **IAs:** Claude, Codex, Copilot, Grok, Antigravity e Ollama.
 
 ## Próximo passo
+
+### Arquivos e o modo Sem restrições
+
+As quatro fases estão no código, ainda não publicadas: [como era, como ficou e o que falta provar](rick-sem-restricoes.md).
 
 ### Vozes em português do Brasil (adiado)
 

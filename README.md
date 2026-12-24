@@ -112,16 +112,21 @@ If a system changes something you had allowed, it is paused until you look at it
 | Mode | What it does |
 |---|---|
 | **Automatic** | Does what is easy to undo, and asks for the rest |
-| **Accept files** | Also makes, moves and renames files without asking |
+| **Accept files** | Also makes, edits, moves and renames files without asking |
 | **Manual** | Asks before any change |
 | **Plan** | Shows every step, and starts only with your OK |
-| **No questions** | Does everything, even deleting, at your own risk. It has to be unlocked, and lasts as long as you choose: 15 or 30 minutes, an hour, a day or until you turn it off |
+| **Unrestricted** | Does the rest without asking, and also writes scripts, at your own risk. Deleting and running a script still wait for a click. It has to be unlocked, and lasts as long as you choose: 15 or 30 minutes, an hour, a day or until you turn it off |
 
-The ball of Rick has a colour for each mode: green for Manual, blue for Plan, his usual colours for Automatic, purple for Accept files, and red only for No questions.
+In **Settings, Rick, Permissions**, *What each mode allows* opens the whole table.
+
+The ball of Rick has a colour for each mode: green for Manual, blue for Plan, his usual colours for Automatic, purple for Accept files, and red only for Unrestricted.
 
 - **Answering by voice** works with the microphone open: "yes", "allow", "no". After he read a text, such as what comes from a connection, a yes needs his name: "Rick, allow".
-- **Deleting** goes to the Recycle Bin, shows each file and always asks, except with No questions. It takes a click: a voice could come from the television. So do restarting and shutting down.
-- He never opens scripts or installers, never writes over a file, and stays out of the folders of Windows, of programs and of passwords.
+- **Deleting** goes to the Recycle Bin, shows each file and always asks, in every mode. It takes a click: a voice could come from the television. So do restarting and shutting down.
+- **Files he writes** are texts and pages (HTML, CSS, SVG, JSON, XML and YAML), up to 20,000 letters, or 4,000 with Ollama. When he asks, the whole text is there to read. After he read a text, opening a page of this computer asks too, because a page can use the internet.
+- **Editing** changes one piece of a file, after showing the before and after. The old version goes to the Recycle Bin.
+- **Running a script** (PowerShell, .bat, Python or JavaScript) exists only in Unrestricted. The whole script is shown first, it takes a click every time, and it cannot be undone.
+- He never opens downloaded programs or installers, never writes a new file over another, and stays out of the folders of Windows, of programs and of passwords.
 - What goes to the AI is in [Privacy](#privacy). Your voice is written down on this computer and never leaves it.
 
 How he works inside, from the microphone to the permissions, is drawn in [Rick's architecture](docs/rick-arquitetura.md) (in Portuguese).

@@ -96,7 +96,7 @@ flowchart TD
     porta -- "nunca" --> recusa
     porta -- "fazer" --> faz["Faz<br/>e guarda como desfazer"]
     porta -- "perguntar" --> pergunta["Pergunta<br/>por clique ou, em<br/>alguns casos, por voz"]
-    porta -- "confirmar" --> clique["Apagar<br/>só com clique"]
+    porta -- "clique" --> clique["Apagar ou executar script<br/>só com clique"]
     porta -- "contagem" --> contagem["Desligar ou reiniciar<br/>10 s para dizer não"]
     pergunta -- sim --> faz
     clique -- sim --> faz
@@ -106,7 +106,9 @@ flowchart TD
     contagem -- não --> para
 ```
 
-Apagar tem duas exceções, escolhidas pela pessoa: o modo Sem perguntas, enquanto nada de fora foi lido, e o Faz direto de uma conexão.
+Apagar tem uma exceção, escolhida pela pessoa: o Faz direto de uma conexão.
+
+Executar um script só existe no Sem restrições, sempre com clique. Nos outros modos, é recusado.
 
 Nos sistemas conectados, o tipo é o que a pessoa escolheu para aquele uso (`connections/uses.rs`).
 
@@ -114,11 +116,13 @@ A porta olha três coisas:
 
 | O que olha | Exemplos |
 |---|---|
-| **O tipo da ação** | ver, fazer, mexer em arquivo, sensível, apagar, desligar |
-| **O modo escolhido** | automático, manual, arquivos, plano ou sem perguntas |
+| **O tipo da ação** | ver, fazer, mexer em arquivo, sensível, apagar, executar, desligar |
+| **O modo escolhido** | automático, manual, arquivos, plano ou sem restrições |
 | **Se a conversa leu algo de fora** | depois de ler um texto alheio, quase tudo passa a perguntar |
 
-A contagem só existe no modo Sem perguntas. Nos outros, desligar e reiniciar perguntam.
+Abrir uma página do computador (`html`, `svg`) depois de ler um texto pergunta em todos os modos.
+
+A contagem só existe no modo Sem restrições. Nos outros, desligar e reiniciar perguntam.
 
 ## 4. De quem é a vez de falar
 
