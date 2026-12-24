@@ -180,12 +180,13 @@ mod tests {
 
     /// Asks a real AI the phrases of phrases.json, so it takes part of the user's plan. RICK_MIND is "claude" or
     /// "ollama:qwen3:4b": `cargo test real_phrases -- --ignored --nocapture`.
+    /// RICK_PHRASES is another file of phrases, such as those heard in a recording.
     #[test]
     #[ignore]
     fn real_phrases() {
         let named = std::env::var("RICK_MIND").unwrap_or("claude".into());
         let (id, model) = named.split_once(':').unwrap_or((&named, ""));
-        let phrases: Vec<Phrase> = serde_json::from_str(include_str!("phrases.json")).unwrap();
+        let phrases: Vec<Phrase> = serde_json::from_str(&std::env::var("RICK_PHRASES").map_or_else(|_| include_str!("phrases.json").into(), |file| std::fs::read_to_string(file).unwrap())).unwrap();
         let started = Instant::now();
         let ask_all = |group: &[Phrase]| {
             let mut mind = (minds::maker(id).unwrap().open)(model, &rules()).unwrap();

@@ -51,6 +51,8 @@ RICK_MIND=claude cargo test real_phrases -- --ignored --nocapture
 RICK_MIND=ollama:qwen3:8b cargo test real_phrases -- --ignored --nocapture
 ```
 
+`RICK_PHRASES` aponta para outro arquivo no mesmo formato, como o de frases ouvidas de uma gravação.
+
 ## A4. Regras que não podem quebrar
 
 - A IA nunca escolhe o nível de permissão, e o que não está no catálogo não existe.
@@ -395,8 +397,30 @@ A conversa recente é outra coisa: serve para emendar pedidos e some depois de u
    - Enquanto o Rick fala, ele não escuta, para não ouvir a si mesmo.
    - "Sim" por voz vale para o nível 2 e só logo depois da pergunta. Reiniciar, desligar e apagar pedem clique, porque a TV também fala.
    - **Resposta:** falada e mostrada quando você chama por voz; só mostrada quando digita. Fica muda em reunião e tela cheia.
-2. **Transcrição local** com o Whisper (`whisper.cpp`). ❓ Medir modelo, memória e acerto em português na RTX 4070 SUPER, e o que fazer em computador sem placa de vídeo. O modelo é baixado só quando a voz é ligada.
+2. **Transcrição local** com o **Parakeet** (`parakeet-tdt-0.6b-v3`, da NVIDIA, aberto), pelo `whisper.cpp`, só no processador. O modelo é baixado só quando a voz é ligada. Medidas logo abaixo.
 3. **"E aí, Rick", opcional.** Precisa de um detector treinado. Riscos: português é ponto fraco conhecido, o microfone fica aberto o dia todo e o consumo é contínuo. Cala-se sozinho em reunião e tela cheia. Só entra se passar no teste da fase 5.
+
+### Medidas da transcrição (23/12/2026)
+
+Ryzen 7 7800X3D, limitado a 4 núcleos, com um jogo aberto. "Erro" é a parte das palavras erradas em falas humanas do conjunto público FLEURS (40 por idioma; de 12 a 14 nos Whisper sem placa).
+
+| Modelo | Onde | Frase curta | Erro em português | Erro em inglês | Memória | Download |
+|---|---|---|---|---|---|---|
+| **Parakeet q4** | processador | **0,13 s** | **4,8%** | não medido | 440 MB | 416 MB |
+| Parakeet q8 | processador | 0,21 s | 4,9% | 1,4% | não medido | 669 MB |
+| Whisper base | processador | 0,6 s | 17,6% | 4,5% | 197 MB | 60 MB |
+| Whisper small | processador | 2,2 s | 8,2% | 3,6% | 373 MB | 190 MB |
+| Whisper large-v3-turbo | processador | lento demais: passou do limite do teste | | | | 574 MB |
+| Whisper large-v3-turbo | RTX 4070 SUPER | 0,07 s | 4,5% | 1,5% | 497 MB, mais a da placa | 574 MB + 735 MB da versão para NVIDIA |
+
+**Com a voz do usuário** (21 pedidos, português e inglês em uma gravação só), o que cada modelo ouviu foi passado à IA. Com o Parakeet, q4 ou q8, **21 de 21** viraram a ação certa no Claude, e com o q4 também no Codex. Com o Whisper, 20 de 21. Quase nenhuma frase sai igual ("Abaixe o volume para 15"), e não importa: a IA entende o pedido.
+
+- **Decisão:** Parakeet q4 para todos. Dispensa a placa de vídeo, então não tira FPS, e descobre sozinho o idioma.
+- **Sugerir pelo computador:** ao ligar a voz, um teste de poucos segundos mede o tempo ali mesmo e avisa se for lento. ❓ Falta medir em um computador fraco: o 7800X3D é rápido mesmo com 4 núcleos.
+- **Cuidado:** o idioma do Parakeet não se fixa. Uma voz sintética ruim virou russo uma vez; com voz humana não aconteceu. Texto em outro alfabeto deve ser tratado como "não entendi".
+- **Falta fazer:** o `whisper.cpp` traz servidor pronto para o Whisper, mas para o Parakeet só um programa que abre e fecha a cada frase (0,8 s). Para manter aberto será preciso um programa auxiliar pequeno, nosso. Os comandos sem IA também terão de aceitar as formas que ele ouve ("abaixe", "desligue").
+- **Voz do Rick:** o Piper antigo pronuncia mal as vozes brasileiras novas (`faber`, `cadu` e `jeff`, de uso livre): falta-lhe "ai", "ei" e "ou". O Windows deste computador só tem vozes em inglês. ❓ Ainda por escolher.
+- **Para o futuro, servidor em casa:** transcrever em um computador da rede do usuário, para poupar os mais fracos. O áudio sairia do computador, então fica desligado até o usuário configurar, aceita só o endereço que ele escrever e precisa de senha e conexão cifrada.
 
 ## 9. O que pode dar errado
 
