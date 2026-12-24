@@ -23,6 +23,7 @@ const RUNNABLE: &[&str] = &[
     "exe", "com", "scr", "pif", "bat", "cmd", "ps1", "psm1", "psd1", "ps1xml", "vbs", "vbe", "vb", "js", "jse", "wsf", "wsh", "hta", "msi", "msp", "mst", "msix", "msixbundle", "appx", "appxbundle", "appinstaller",
     "lnk", "url", "website", "reg", "inf", "cpl", "msc", "dll", "ocx", "sys", "drv", "jar", "py", "pyw", "pyz", "rb", "pl", "sh", "ahk", "au3", "chm", "hlp", "gadget", "application", "appref-ms", "settingcontent-ms",
     "library-ms", "search-ms", "searchconnector-ms", "theme", "themepack", "iso", "img", "vhd", "vhdx", "rdp", "diagcab", "xll", "scf", "job",
+    "pyc", "pyo", "pyzw", "jnlp", "wsb", "deskthemepack",
 ];
 
 pub const NOT_ALLOWED: &str = "this place is closed to you: it belongs to Windows, to a program or to passwords. Tell the user";
@@ -280,7 +281,7 @@ pub mod tests {
 
     #[test]
     fn what_runs_is_told_apart_from_what_opens() {
-        for name in ["a.exe", "a.PDF.exe", "a.bat", "a.ps1", "a.msi", "a.lnk", "a.url", "a.reg", "a.js", "a.py", "a.hta", "a.iso", "a.msix", "a", "a.jar", "a.vbs", "a.scr", "a.appref-ms", "a.chm", "a.gadget"] { assert!(is_runnable(Path::new(name)), "{name}") }
+        for name in ["a.exe", "a.PDF.exe", "a.bat", "a.ps1", "a.msi", "a.lnk", "a.url", "a.reg", "a.js", "a.py", "a.hta", "a.iso", "a.msix", "a", "a.jar", "a.vbs", "a.scr", "a.appref-ms", "a.chm", "a.gadget", "a.pyc", "a.pyo", "a.pyzw", "a.jnlp", "a.WSB", "a.deskthemepack"] { assert!(is_runnable(Path::new(name)), "{name}") }
         for name in ["a.pdf", "a.docx", "a.xlsx", "a.png", "a.mp4", "a.txt", "a.zip", "a.csv", "a.pptx", "a.mp3"] { assert!(!is_runnable(Path::new(name)), "{name}") }
     }
 }
