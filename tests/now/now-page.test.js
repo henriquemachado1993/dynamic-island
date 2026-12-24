@@ -6,6 +6,7 @@ const NOON = +new Date(2026, 11, 22, 12), hour = 3600000;
 function load(happens = {}) {
   const finished = [];
   const known = {
+    cfg: { rick: { on: false } }, ballButton: () => '[ball]', orb: () => '',
     A: { finish: id => finished.push(id) }, H: {}, S: {}, TAB_SHOWN: { now() {} }, Date: class extends Date { static now() { return NOON } },
     tape: null, sys: null, timers: [], watch: null, playing: null, busyAgents: () => [], pullInFront: () => undefined, dueReminders: () => [], remindersOn: () => true, reminders: { all: () => [] },
     tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join(' ') : ''), esc: text => String(text).replace(/</g, '&lt;'), I: String, T: String, bt: act => `<button data-do="${act}">`, agentSign: agent => `<sign ${agent}>`, brandLogo: String, BRAND_NAMES: { claude: 'Claude' },
@@ -24,6 +25,13 @@ test('what needs the user comes first, and before the controls', () => {
   assert.deepEqual([...happening()].map(({ kind }) => kind), ['remind', 'agent', 'timer', 'music', 'agent', 'down', 'game', 'mic']);
   const page = H.now();
   assert.ok(page.indexOf('&lt;pay>') < page.indexOf('coupons') && page.indexOf('coupons') < page.indexOf('[ask]') && page.indexOf('[ask]') < page.indexOf('[switches]'));
+});
+
+test('with Rick on, his ball takes the place of the line that is typed', () => {
+  const page = load({ cfg: { rick: { on: true } } }).H.now();
+  assert.match(page, /\[ball]/);
+  assert.doesNotMatch(page, /\[ask]/);
+  assert.doesNotMatch(load().H.now(), /\[ball]/);
 });
 
 test('three rows are shown, the rest behind one line, folded again when the tab is left', () => {

@@ -19,20 +19,29 @@ function rickAskCard({ ticket, items, isDeleting, hasReadOutside, startsAt }) {
 const rickAct = ({ icon, what, detail, undo, isUndone, isStuck }, at) => `<div class="row rick-act${isUndone ? ' undone' : ''}" data-step="act${at}">${I(icon)}<span class="g"><b>${esc(what)}</b><small>${esc(isUndone ? tr('rick.undone') : isStuck ? tr('rick.stuck') : detail)}</small></span>${undo ? `<button class="p fix" data-do="rickundo:${at}">${tr('common.undo')}</button>` : isUndone ? '' : `<span class="did">${I('ok')}</span>`}</div>`;
 const rickWords = ({ say, refused, fail }) => refused ? tr('rick.refused') : fail ? tr('rick.fail_' + fail) : say || tr('rick.done');
 const rickSays = told => esc(rickWords(told));
-const rickField = () => `<div class="rick-line">${rickReady() ? rickInput() : `<button class="p" data-do="ricksettings">${tr('rick.choose_ai')}</button>`}${earsButton()}</div>${earsLine()}`;
-const rickInput = () => `<input class="field" data-text="rick" placeholder="${tr('rick.placeholder')}" autocomplete="off" aria-label="${tr('rick.placeholder')}">`;
 const freeMark = () => isFree() ? `<span class="mood is-asking">${tr('rick.mode_free')}</span>` : '';
+/* his ball, what he hears or heard, and what can be done now */
+const rickHead = (text, look, tools) => `<div class="rick-line">${ballPlace()}<span class="g ${look}" role="status">${text}</span>${freeMark()}${tools}</div>`;
+const typeButton = () => bt('ricktype', 'keyboard', tr('rick.type'), 'n sm');
+const voiceTools = () => typeButton() + (rickEars ? bt('rickears', 'x', tr('rick.voice_close'), 'n sm') : '');
+/* the AI was chosen in the settings: it is named only when it failed, or when another one answered in its place */
+const byAnother = ({ by, fail }) => by && (fail || by !== mindsInUse()[0]?.id) ? `<small class="by">${tr('rick.by', { ai: mindName(by) })}</small>` : '';
+const toSignIn = ({ fail, by }) => fail === 'signed_out' && SIGNS_IN_WITH[by] ? `<button class="p a" data-do="signin:${SIGNS_IN_WITH[by]}">${tr('check.sign_in')}</button>` : '';
+const rickView = (width, inside) => `<div class="x rick" style="--w:${width}px">${inside}</div>`;
+/* what was done already says it */
+const isToldByActs = ({ say, refused, fail }, acts) => !say && !refused && !fail && acts.length > 0;
 
 V['x-rick'] = () => {
-  if (!rickTalk) return `<div class="x rick" style="--w:460px"><div class="r">${orb(isHearing())}<div class="g"><b>Rick</b></div>${freeMark()}${hub()}</div>${rickField()}</div>`;
-  const { text, stage, by, acts, ask, told } = rickTalk;
-  if (ask) return `<div class="x rick" style="--w:520px">${rickAskCard(ask)}${earsLine()}</div>`;
-  const head = `<div class="r">${orb(stage === 'thinking' || isHearing())}<div class="g asked">${esc(text)}</div>${freeMark()}${stage === 'thinking' ? bt('rickstop', 'x', tr('rick.stop'), 'n') : hub()}</div>`;
+  const { text, stage, acts, ask, told } = rickTalk ?? {};
+  if (ask) return rickView(480, rickHead(esc(text), 'before', '') + rickAskCard(ask) + earsLine());
+  if (isRickTyped) return rickView(400, askLine(ballPlace(), bt('rickears', 'mic', tr('rick.voice_open'), 'n sm') + bt('rickshut', 'x', tr('rick.close'), 'n sm')));
+  if (!rickTalk) return rickView(360, rickHead(rickEars ? esc(earsText()) : tr('rick.voice_open'), 'waits', voiceTools()));
   const done = acts.length ? `<div class="pane list">${acts.map(rickAct).join('')}</div>` : '';
-  if (stage === 'thinking') return `<div class="x rick" style="--w:460px">${head}${done}<small role="status">${tr('rick.thinking', { ai: mindName(by) })}</small>${earsLine()}</div>`;
-  return `<div class="x rick" style="--w:460px">${head}<div class="said${told.fail ? ' warned' : ''}" role="status">${rickSays(told)}</div>${told.fail === 'signed_out' && SIGNS_IN_WITH[told.by] ? `<button class="p a" data-do="signin:${SIGNS_IN_WITH[told.by]}">${tr('check.sign_in')}</button>` : ''}${done}${rickField()}${told.fail || !told.by ? '' : `<small>${tr('rick.by', { ai: mindName(told.by) })}</small>`}</div>`;
+  if (stage === 'thinking') return rickView(400, rickHead(esc(text), 'heard', bt('rickstop', 'x', tr('rick.stop'), 'n sm')) + done + (rickEars?.hint ? earsLine() : ''));
+  const says = isToldByActs(told, acts) ? '' : `<div class="said${told.fail ? ' warned' : ''}${acts.length ? ' brief' : ''}" role="status">${rickSays(told)}</div>`;
+  return rickView(400, rickHead(esc(text), 'before', voiceTools()) + says + toSignIn(told) + done + (rickEars ? earsLine() : '') + byAnother(told));
 };
 N.rickdone = () => [I(rickTalk.told.fail ? 'alert' : 'ok'), 'Rick', rickSays(rickTalk.told), `<button class="p fix" data-do="seerick">${tr('common.view')}</button>`, 440];
 N.rickask = () => [I('hand'), tr('rick.waits'), rickTalk.ask ? tr(rickTalk.ask.isDeleting ? 'rick.may_delete' : 'rick.may_do') : '', `<button class="p a fix" data-do="seerick">${tr('common.view')}</button>`, 400];
-A.seerick = () => { S.exp = 'rick'; next() };
+A.seerick = () => { isRickTyped = false; S.exp = 'rick'; foldLater(); next() };
 A.ricksettings = () => { S.exp = 'hub'; A.tab('set'); S.sub = 'rick'; TAB_SHOWN.set?.(true) };

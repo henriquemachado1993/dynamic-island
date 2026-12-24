@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rick: só falar</title>
+<style>
+/* A study, apart from the app. It moves even where Windows asks for less motion, because the motion is what is being chosen. */
+:root{--acc:#ff8a66;--soft:cubic-bezier(.25,.8,.25,1);--spring:linear(0,.009,.035 2.1%,.141,.281 6.7%,.723 12.9%,.938 16.7%,1.017,1.061 21.4%,1.077 24.4%,1.074 27.2%,1.035 35.1%,1.008 42.2%,.996 50%,1)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#1d2229;color:#fff;font:15px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+button,input{font:inherit;color:inherit;border:0;background:none;padding:0}button{cursor:pointer}
+button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+main{max-width:1080px;margin:0 auto;padding:28px 28px 56px}
+h1{font-size:24px;line-height:1.25;font-weight:600;margin:0 0 18px}
+.controls{display:grid;gap:12px;margin:18px 0 0}
+.choice{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:14px;color:#ffffffc4}.choice>span{width:112px}
+.seg{display:flex;flex-wrap:wrap;padding:3px;border-radius:19px;background:#ffffff14}
+.seg button{min-height:32px;padding:0 14px;border-radius:16px;font-size:14px;color:#fff;white-space:nowrap}.seg button:hover{background:#ffffff1a}.seg button[aria-pressed=true]{background:#fff;color:#000}
+.about{margin:18px 0 0;max-width:72ch;min-height:44px;color:#ffffffd9}
+
+/* the screen behind: a document that runs off the edges */
+.screen{position:relative;height:500px;border-radius:18px;overflow:hidden;background:#56657a}
+.paper{position:absolute;left:9%;right:-6%;top:170px;bottom:-40px;border-radius:12px 0 0 0;background:#f4f5f7;padding:34px 44px;display:grid;align-content:start;gap:15px;box-shadow:0 18px 50px #0004}
+.paper i{height:10px;border-radius:5px;background:#dcdfe5}.paper i:first-child{height:18px;width:34%;background:#c3c8d1;margin-bottom:8px}
+.spoken{position:absolute;left:50%;bottom:26px;translate:-50% 0;display:flex;align-items:center;gap:12px;padding:10px 20px;border-radius:24px;background:#10141ae6;font-size:16px;white-space:nowrap;transition:opacity .25s,translate .3s}.spoken.off{opacity:0;translate:-50% 8px}
+.spoken small{font-size:13px;color:#ffffffa8}
+#cursor{position:absolute;left:0;top:0;width:22px;height:22px;z-index:5;pointer-events:none;filter:drop-shadow(0 1px 2px #0008);transition:translate .75s cubic-bezier(.3,.1,.2,1),scale .12s,opacity .2s;translate:700px 360px}#cursor.press{scale:.82}#cursor.off{opacity:0}
+
+/* the island, as in src/style.css, a quarter larger to be seen in a study */
+#dock{position:absolute;left:50%;top:10px;scale:1.25;transform-origin:0 0}
+#isl{position:absolute;left:0;top:0;translate:-50% 0;width:200px;height:36px;border-radius:18px;background:#000;box-shadow:inset 0 0 0 1px #ffffff17,0 6px 20px #0007;overflow:hidden;transition:width .62s var(--spring),height .62s var(--spring),border-radius .4s}
+#bub{position:absolute;left:0;top:0;width:36px;height:36px;border-radius:50%;background:#000;box-shadow:inset 0 0 0 1px #ffffff17,0 6px 20px #0007;transition:translate .5s var(--spring),opacity .2s}#bub.off{opacity:0}
+.view{position:absolute;left:50%;top:0;translate:-50% 0;width:max-content;transform-origin:50% 0;transition:opacity .28s .08s,filter .28s .08s,transform .45s var(--spring)}
+.view.in,.view.out{opacity:0;filter:blur(8px);transform:scale(.88)}.view.out{transition-delay:0s;transition-duration:.16s;pointer-events:none}
+/* the ball is one object that travels between the shapes, so it is never seen being swapped */
+#orb{position:absolute;left:0;top:0;width:36px;height:36px;margin:-18px;border-radius:50%;transition:translate .62s var(--spring);cursor:pointer}
+#orb canvas{position:absolute;left:50%;top:50%;width:72px;height:72px;margin:-36px;pointer-events:none;transition:scale .5s var(--spring);filter:saturate(1.45) brightness(1.12)}
+#orb:hover canvas{filter:saturate(1.6) brightness(1.3)}
+#orb::after{content:"";position:absolute;right:5px;bottom:5px;width:8px;height:8px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 2px #000;scale:0;transition:scale .25s var(--soft)}#orb.is-open::after{scale:1}
+.slot{flex:none;display:block}
+
+.c{display:flex;align-items:center;gap:8px;height:36px;padding:0 14px 0 6px;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}.c.alone{padding-left:14px}
+.c .sp{width:22px}.c img{width:18px;height:18px}.c .slot{width:26px;height:26px;margin-right:2px}
+.bars{display:flex;align-items:center;gap:3px;height:16px}.bars i{width:3px;height:100%;border-radius:2px;background:#4ade80;animation:bars 1s steps(8) infinite alternate}.bars i:nth-child(2){animation-delay:-.4s}.bars i:nth-child(3){animation-delay:-.75s}@keyframes bars{from{scale:1 .3}to{scale:1 1}}
+.cover{width:24px;height:24px;border-radius:7px;background:linear-gradient(140deg,#3b6fb5,#d9a35c);margin-left:-2px}
+.line{display:flex;align-items:center;gap:10px;width:360px;min-height:52px;padding:8px 10px 8px 8px}
+.line .slot,.head .slot{width:36px;height:36px}
+.line .g{flex:1;font-size:15px;font-weight:600;line-height:1.35}.line .g.dim{color:#ffffffa8;font-weight:400}
+.b{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#ffffffc4}.b:hover{background:#ffffff21;color:#fff}.b svg{width:18px;height:18px}
+.line input{flex:1;height:36px;font-size:15px;outline:0;caret-color:var(--acc)}.line input::placeholder{color:#ffffff80}
+.enter{flex:none;font-size:13px;color:#ffffffa8;padding-right:6px}
+.x{width:380px;padding:8px 12px 12px 8px}.x>:not(.head){margin-left:4px}
+.head{display:flex;align-items:center;gap:10px;min-height:36px;font-size:14px;line-height:1.35;color:#ffffffc4;margin-bottom:8px}.head .g{flex:1}
+.act{display:flex;align-items:center;gap:12px;min-height:54px;padding:8px 12px;border-radius:14px;background:#ffffff14}.act+.act{margin-top:8px}
+.act.new{animation:act .42s var(--soft) both}@keyframes act{from{opacity:0;translate:0 12px}}
+.act .g{flex:1}b{display:block;font-size:15px;font-weight:600;line-height:1.3}.x small,.tab small{display:block;font-size:13px;line-height:1.35;color:#ffffffa8}
+svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.ok{color:#4ade80}.warn{color:#ffb02e}
+.p{min-height:36px;padding:0 16px;border-radius:18px;font-size:14px;font-weight:600;background:#ffffff21;white-space:nowrap}.p:hover{background:#ffffff33}.p.a{background:var(--acc);color:#1a0f0a}.p.a:hover{background:#ffa284}.p.sm{min-height:30px;padding:0 12px;font-size:13px}
+.answers{display:flex;gap:8px;margin-top:10px}.answers .p{flex:1}
+.says{font-size:16px;font-weight:600;line-height:1.4;padding:0 4px 4px}.tip{padding:8px 4px 0;transition:color .2s}.tip.warned{color:#ffb02e!important}
+
+/* the first tab, without the line */
+.tab{width:400px;padding:14px 16px 0;height:344px}
+.tabs{display:flex;justify-content:space-between;margin-bottom:14px;color:#ffffffa8}.tabs svg{width:18px;height:18px}.tabs span{display:grid;padding:7px;border-radius:50%}.tabs span:first-child{background:#ffffff24;color:#fff}
+.clock{display:flex;align-items:center;gap:12px;margin-bottom:12px}.clock .g{flex:1}.clock strong{display:block;font-size:30px;line-height:1.1;font-weight:600;font-variant-numeric:tabular-nums}.clock .w{text-align:right}.clock .slot{width:44px;height:44px;border-radius:50%}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pane{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:16px;background:#ffffff14}.pane i{width:32px;height:32px;border-radius:50%;background:#ffffff21;display:grid;place-items:center}.pane i.on{background:#fff;color:#000}.pane svg{width:18px;height:18px}
+.sliders{display:grid;gap:14px;margin-top:8px;padding:14px;border-radius:16px;background:#ffffff14}.sliders div{display:flex;align-items:center;gap:12px;font-size:14px}.sliders span{width:112px}.sliders u{flex:1;height:6px;border-radius:3px;background:linear-gradient(90deg,#fff var(--at),#ffffff2e 0)}
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}.quick div{display:grid;justify-items:center;gap:4px;padding:10px 0;border-radius:16px;background:#ffffff14;font-size:13px;color:#ffffffc4}
+@media(max-width:760px){main{padding:20px 14px 40px}#dock{scale:.9}.spoken{white-space:normal;width:calc(100% - 28px);font-size:15px;justify-content:center;text-align:center}.paper{left:5%;padding:26px}.choice>span{width:100%}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Rick: só falar</h1>
+  <div class="screen">
+    <div class="paper"><i></i><i style="width:88%"></i><i style="width:93%"></i><i style="width:71%"></i><i style="width:90%"></i><i style="width:84%"></i><i style="width:46%"></i></div>
+    <div id="dock"><div id="isl"></div><div id="bub" class="off"></div><button id="orb" aria-label="Falar com o Rick"><canvas></canvas></button></div>
+    <div class="spoken off" aria-live="polite"></div>
+    <svg id="cursor" class="off" viewBox="0 0 22 22" style="stroke:#fff;stroke-width:1.4;fill:#111"><path d="M4 2.500v15l4-3.700 2.600 5.900 2.700-1.200-2.600-5.800h5.500z"/></svg>
+  </div>
+  <p class="about" role="status"></p>
+  <div class="controls">
+    <div class="choice"><span>Situação</span><div class="seg" data-choice="talk"></div></div>
+    <div class="choice"><span>Lugar da esfera</span><div class="seg" data-choice="place"><button value="inside">Dentro da ilha</button><button value="beside">Ao lado</button></div></div>
+    <div class="choice"><span>A ilha mostra</span><div class="seg" data-choice="shows"><button value="agent">Clima e limite</button><button value="music">Música</button></div></div>
+  </div>
+</main>
+<script>
+const ICONS = {
+  bell: 'M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 20.5h4', vol: 'M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6', ok: 'M5 12.5l4.5 4.5L19 7.5', x: 'M6.5 6.5l11 11M17.5 6.5l-11 11',
+  keyboard: 'M4.500 6.500h15a1.500 1.500 0 0 1 1.500 1.500v8a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 16V8a1.500 1.500 0 0 1 1.500-1.500zM7 10h.01M10.300 10h.01M13.700 10h.01M17 10h.01M8.500 14h7',
+  trash: 'M5 7h14M9.500 7V4.500h5V7M7 7l.8 12.500h8.400L17 7M10.500 11v5M13.500 11v5', power: 'M12 4v8M7.500 6.800a7 7 0 1 0 9 0', calc: 'M6.500 3.500h11v17h-11zM9.500 7.500h5M9.500 12h.01M14.500 12h.01M9.500 16h.01M14.500 16h.01',
+  cloud: 'M7 18a4 4 0 0 1 .5-8 5.5 5.5 0 0 1 10.5 1.5A3.3 3.3 0 0 1 17.5 18z', home: 'M4.500 11L12 4.500l7.500 6.500v8.500h-5v-5h-5v5h-5z', timer: 'M12 7.500a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM12 11v3.500M10 3.500h4', chat: 'M4.500 5h15v11h-9l-4 3.500V16h-2z', note: 'M6 4h12v11l-5 5H6zM13 20v-5h5', chart: 'M5 19V9M12 19V5M19 19v-7', gear: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 3.500v2.500M12 18v2.500M3.500 12H6M18 12h2.500M6 6l1.800 1.800M16.200 16.200L18 18M18 6l-1.800 1.800M7.800 16.200L6 18',
+  wifi: 'M3.5 9.5a12.5 12.5 0 0 1 17 0M6.5 13a8 8 0 0 1 11 0M9.5 16.3a3.7 3.7 0 0 1 5 0M12 19.5h.01', blue: 'M8 8l8 8-4 4V4l4 4-8 8', sun: 'M12 8.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zM12 3.500v1.500M12 19v1.500M3.500 12H5M19 12h1.500M6 6l1 1M17 17l1 1M18 6l-1 1M7 17l-1 1', crop: 'M4.500 8.500v-4h4M15.500 4.500h4v4M19.500 15.500v4h-4M8.500 19.500h-4v-4', video: 'M4 7.500h10.500v9H4zM14.500 11l5.500-3v8l-5.500-3', lock: 'M6.500 11h11v8.500h-11zM8.500 11V8a3.500 3.500 0 0 1 7 0v3', eye: 'M3 12s3.500-6 9-6 9 6 9 6-3.500 6-9 6-9-6-9-6zM12 9.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z'
+};
+const icon = (name, look = '') => `<svg viewBox="0 0 24 24" class="${look}" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
+const $ = query => document.querySelector(query), wait = ms => new Promise(done => setTimeout(done, ms));
+const isl = $('#isl'), bub = $('#bub'), orb = $('#orb'), canvas = $('#orb canvas'), spoken = $('.spoken'), about = $('.about'), cursor = $('#cursor'), dock = $('#dock');
+
+/* ---------- the situations ---------- */
+const TALKS = {
+  simple: { name: 'Pedido simples', about: 'Um clique na esfera e já pode falar. A ilha cresce só o suficiente, faz, mostra o que fez e volta ao tamanho normal sozinha.',
+    turns: [{ said: 'me lembra da luz amanhã cedo e abaixa o som', acts: [['bell', 'Luz', 'Lembrete para amanhã, 09:00', true], ['vol', 'Volume em 20%', 'Estava em 55%', true]] }] },
+  more: { name: 'Continuar falando', about: 'Depois da resposta, o ponto verde mostra que o microfone segue aberto. É só falar de novo, sem clicar. Um clique na esfera, ou o silêncio, fecha.',
+    turns: [{ said: 'vou precisar de guarda-chuva hoje?', says: 'Sim, a partir das 16h. A chance de chuva é de 70%.' }, { said: 'então me lembra às três e meia', acts: [['bell', 'Guarda-chuva', 'Lembrete para hoje, 15:30', true]] }] },
+  sure: { name: 'Pede confirmação', about: 'O que é sensível pergunta antes, e dá para responder falando ou clicando.',
+    turns: [{ said: 'fecha o navegador', ask: { icon: 'x', title: 'Fechar o Chrome?', what: '3 janelas', detail: 'Se houver algo sem salvar, o programa pergunta', yes: 'Fechar', tip: 'Diga sim ou não', answer: 'sim' }, acts: [['x', 'Chrome fechado', '3 janelas', false]] }] },
+  trash: { name: 'Apagar', about: 'Apagar continua com o freio de hoje: a voz pede, mas só o clique apaga. Assim uma televisão ou outra pessoa não apaga nada.',
+    turns: [{ said: 'apaga o instalador antigo que tá nos downloads', ask: { icon: 'trash', title: 'Apagar isto?', what: 'instalador-antigo.exe', detail: 'Downloads, 84 MB. Vai para a Lixeira', yes: 'Apagar 1 item', tip: 'Para apagar, use o botão', answer: 'sim', needsClick: true }, acts: [['trash', 'Mandado para a Lixeira', 'instalador-antigo.exe', true]] }] },
+  type: { name: 'Digitar', about: 'O teclado fica à mão na mesma linha, para quando não der para falar. As contas que hoje ficam na aba Agora também vêm para cá, com o resultado enquanto você digita.',
+    turns: [{ typed: '15% de 340', acts: [['calc', '51', '15% de 340, copiado', false]] }] },
+  tab: { name: 'Ilha aberta', about: 'Na aba Agora, a linha de texto e o microfone saem. A esfera fica ao lado do relógio, e o resto sobe.' }
+};
+const SHOWN = { agent: `${icon('cloud')}23°<span class="sp"></span><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB2aWV3Qm94PSIwIDAgMjQgMjQiPjxzdmcgeD0iMCIgeT0iMCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiB2aWV3Qm94PSIwIDAgMjU2IDI1NyI+PHBhdGggZmlsbD0iI2Q5Nzc1NyIgZD0ibTUwLjIyOCAxNzAuMzIxbDUwLjM1Ny0yOC4yNTdsLjg0My0yLjQ2M2wtLjg0My0xLjM2MWgtMi40NjJsLTguNDI2LS41MThsLTI4Ljc3NS0uNzc4bC0yNC45NTItMS4wMzdsLTI0LjE3NS0xLjI5NmwtNi4wOTItMS4yOTdMMCAxMjUuNzk2bC41ODMtMy43NTlsNS4xMi0zLjQzNGw3LjMyNC42NDhsMTYuMjAyIDEuMTAxbDI0LjMwNCAxLjY4NWwxNy42MjkgMS4wMzdsMjYuMTE4IDIuNzIyaDQuMTQ4bC41ODMtMS42ODVsLTEuNDI2LTEuMDM3bC0xLjEwMS0xLjAzN2wtMjUuMTQ3LTE3LjA0NWwtMjcuMjItMTguMDE3bC0xNC4yNTgtMTAuMzdsLTcuNzEzLTUuMjVsLTMuODg4LTQuOTI1bC0xLjY4NS0xMC43NThsNy03LjcxM2w5LjM5Ny42NDlsMi4zOTguNjQ4bDkuNTI3IDcuMzIzbDIwLjM1IDE1Ljc1TDk0LjgxNyA5MS45bDMuODg5IDMuMjRsMS41NTUtMS4xMDJsLjE5NS0uNzc3bC0xLjc1LTIuOTE3bC0xNC40NTMtMjYuMTE4bC0xNS40MjUtMjYuNTcybC02Ljg3LTExLjAxOGwtMS44MTQtNi42MWMtLjY0OC0yLjcyMy0xLjEwMi00Ljk5MS0xLjEwMi03Ljc3OGw3Ljk3Mi0xMC44MjNMNzEuNDIgMGwxMC42MyAxLjQyNmw0LjQ3MiAzLjg4OGw2LjYxIDE1LjEwMWwxMC42OTQgMjMuNzg2bDE2LjU5MSAzMi4zNGw0Ljg2MSA5LjU5MmwyLjU5MiA4Ljg3OWwuOTczIDIuNzIyaDEuNjg1di0xLjU1NmwxLjM2LTE4LjIxMWwyLjUyOC0yMi4zNmwyLjQ2My0yOC43NzZsLjg0My04LjFsNC4wMTgtOS43MjJsNy45NzEtNS4yNWw2LjIyMiAyLjk4MWw1LjEyIDcuMzI0bC0uNzEzIDQuNzNsLTMuMDQ2IDE5Ljc2OGwtNS45NjIgMzAuOThsLTMuODg5IDIwLjczOWgyLjI2OGwyLjU5My0yLjU5M2wxMC40OTktMTMuOTM0bDE3LjYyOC0yMi4wMzZsNy43NzgtOC43NDlsOS4wNzMtOS42NTdsNS44MzMtNC42MDFoMTEuMDE4bDguMSAxMi4wNTVsLTMuNjI4IDEyLjQ0M2wtMTEuMzQyIDE0LjM4OGwtOS4zOTggMTIuMTg0bC0xMy40OCAxOC4xNDdsLTguNDI2IDE0LjUxOGwuNzc4IDEuMTY2bDIuMDEtLjE5NGwzMC40Ni02LjQ4MWwxNi40NjItMi45ODJsMTkuNjM3LTMuMzdsOC44OCA0LjE0OGwuOTcxIDQuMjEzbC0zLjUgOC42MmwtMjAuOTk4IDUuMTg0bC0yNC42MjggNC45MjZsLTM2LjY4MiA4LjY4NWwtLjQ1NC4zMjRsLjUxOS42NDhsMTYuNTI2IDEuNTU1bDcuMDY1LjM4OWgxNy4zMDRsMzIuMjEgMi4zOThsOC40MjYgNS41NzRsNS4wNTUgNi44MDVsLS44NDMgNS4xODRsLTEyLjk2MiA2LjYxMWwtMTcuNDk4LTQuMTQ4bC00MC44My05LjcyMWwtMTQtMy41aC0xLjk0NHYxLjE2N2wxMS42NjYgMTEuNDA2bDIxLjM4NyAxOS4zMTRsMjYuNzY3IDI0Ljg4N2wxLjM2IDYuMTU3bC0zLjQzNCA0Ljg2bC0zLjYzLS41MThsLTIzLjUyNi0xNy42OTNsLTkuMDczLTcuOTcybC0yMC41NDUtMTcuMzA0aC0xLjM2djEuODE0bDQuNzMgNi45MzVsMjUuMDE3IDM3LjU5bDEuMjk2IDExLjUzNmwtMS44MTQgMy43NmwtNi40ODEgMi4yNjhsLTcuMTMtMS4yOTdsLTE0LjY0Ny0yMC41NDRsLTE1LjEtMjMuMTM4bC0xMi4xODUtMjAuNzM5bC0xLjQ5Ljg0M2wtNy4xOTQgNzcuNDQ4bC0zLjM3IDMuOTUzbC03Ljc3OCAyLjk4MWwtNi40OC00LjkyNWwtMy40MzYtNy45NzJsMy40MzUtMTUuNzQ5bDQuMTQ4LTIwLjU0NGwzLjM3LTE2LjMzM2wzLjA0Ni0yMC4yODVsMS44MTUtNi43NGwtLjEzLS40NTRsLTEuNDkuMTk0bC0xNS4yOTUgMjAuOTk5bC0yMy4yNjcgMzEuNDMzbC0xOC40MDYgMTkuNzAybC00LjQwNyAxLjc1bC03LjY0OC0zLjk1NGwuNzEzLTcuMDY0bDQuMjc3LTYuMjg2bDI1LjQ3LTMyLjQwNWwxNS4zNi0yMC4wOTJsOS45MTctMTEuNmwtLjA2NS0xLjY4NmgtLjU4M0w0NC4wNyAxOTguMTI1bC0xMi4wNTUgMS41NTVsLTUuMTg1LTQuODZsLjY0OC03Ljk3MmwyLjQ2My0yLjU5M2wyMC4zNS0xMy45OTl6Ii8+PC9zdmc+PC9zdmc+Cg==" alt=""><span style="color:#4ade80">72%</span><span class="sp"></span>23:19`, music: `<span class="cover"></span><span class="sp" style="width:110px"></span><span class="bars"><i></i><i></i><i></i></span>` };
+
+/* ---------- the island ---------- */
+let view = null, isMicOpen = false, orbSize = 0;
+/* where the ball goes: the empty place kept for it in what is shown, or the bubble beside */
+function placeOrb() {
+  const slot = view.querySelector('.slot'), width = view.offsetWidth;
+  let x = -width / 2 - 8 - 18, y = 18, size = 27;
+  if (slot) {
+    x = slot.offsetWidth / 2 - width / 2; y = slot.offsetHeight / 2; size = slot.offsetWidth;
+    for (let at = slot; at !== view; at = at.offsetParent) { x += at.offsetLeft; y += at.offsetTop }
+  }
+  orb.style.translate = `${x}px ${y}px`; orbSize = size;
+  bub.classList.toggle('off', !!slot); bub.style.translate = slot ? `${4 - width / 2}px 0` : `${-width / 2 - 44}px 0`;
+}
+function fit() {
+  const w = view.offsetWidth, h = view.offsetHeight;
+  isl.style.width = w + 'px'; isl.style.height = h + 'px'; isl.style.borderRadius = (h <= 36 ? 18 : 26) + 'px';
+  placeOrb();
+}
+function show(html) {
+  if (view) { const old = view; old.classList.add('out'); setTimeout(() => old.remove(), 200) }
+  view = document.createElement('div'); view.className = 'view in'; view.innerHTML = html; isl.append(view);
+  void view.offsetWidth; view.classList.remove('in'); fit();
+}
+const slot = '<span class="slot"></span>';
+const rest = () => show(`<div class="c${chosen.place === 'inside' ? '' : ' alone'}">${chosen.place === 'inside' ? slot : ''}${SHOWN[chosen.shows]}</div>`);
+const round = (name, does, label) => `<button class="b" data-do="${does}" aria-label="${label}" title="${label}">${icon(name)}</button>`;
+const line = (text, isDim = true) => show(`<div class="line">${slot}<span class="g${isDim ? ' dim' : ''}">${text}</span>${round('keyboard', 'type', 'Digitar')}${round('x', 'close', 'Fechar o microfone')}</div>`);
+const heard = (text, isWorking) => show(`<div class="line">${slot}<span class="g">${text}</span>${isWorking ? round('x', 'close', 'Parar') : ''}</div>`);
+const actRow = ([symbol, what, detail, undoes]) => `<div class="act new">${icon(symbol)}<span class="g"><b>${what}</b><small>${detail}</small></span>${undoes ? '<button class="p sm" data-undo>Desfazer</button>' : icon('ok', 'ok')}</div>`;
+const card = (text, inside) => show(`<div class="x"><div class="head">${slot}<span class="g">${text}</span></div>${inside}</div>`);
+function openTab() {
+  show(`<div class="tab"><div class="tabs">${['home', 'cloud', 'timer', 'chat', 'bell', 'note', 'chart', 'gear'].map(name => `<span>${icon(name)}</span>`).join('')}</div>
+    <div class="clock">${slot}<div class="g"><strong>23:17</strong><small>quarta-feira, 23 de dezembro</small></div><div class="w"><b>23°</b><small>Nublado</small></div></div>
+    <div class="two"><div class="pane"><i class="on">${icon('wifi')}</i><span><b>Wi-Fi</b><small>Casa 5G</small></span></div><div class="pane"><i>${icon('blue')}</i><span><b>Bluetooth</b><small>Desligado</small></span></div></div>
+    <div class="sliders"><div>${icon('sun')}<span>Monitor 1</span><u style="--at:85%"></u>85%</div><div>${icon('sun')}<span>Monitor 2</span><u style="--at:82%"></u>82%</div></div>
+    <div class="quick">${[['crop', 'Capturar'], ['video', 'Gravar'], ['lock', 'Bloquear'], ['eye', 'Acordado']].map(([name, says]) => `<div>${icon(name)}${says}</div>`).join('')}</div></div>`);
+}
+const voice = text => { spoken.innerHTML = `<small>Você fala</small>“${text}”`; spoken.classList.remove('off') }, hush = () => spoken.classList.add('off');
+const micIs = isOpen => { isMicOpen = isOpen; orb.classList.toggle('is-open', isOpen) };
+
+/* ---------- the ball: it swells with the voice, turns while he thinks, and stays still the rest of the time ---------- */
+let level = 0, levelShown = 0, isThinking = false, turned = 0.6, before = performance.now(), sizeShown = 27;
+const LIGHTS = [['255,138,102', 0], ['255,196,107', 1.7], ['255,93,143', 3.3], ['95,212,230', 4.8]];
+function drawOrb(now) {
+  const passed = Math.min(0.05, (now - before) / 1000); before = now;
+  levelShown += ((level ? level * (0.55 + 0.45 * Math.abs(Math.sin(now / 97) * Math.sin(now / 231))) : 0) - levelShown) * 0.22;
+  sizeShown += (orbSize - sizeShown) * Math.min(1, passed * 11);
+  turned += passed * (isThinking ? 5 : level ? 1.6 : 0);
+  const size = 72, ratio = devicePixelRatio * 1.5, ink = canvas.getContext('2d'), middle = size / 2, reach = sizeShown * 0.36 * (1 + levelShown * 0.32);
+  if (canvas.width !== Math.round(size * ratio)) canvas.width = canvas.height = Math.round(size * ratio);
+  ink.setTransform(ratio, 0, 0, ratio, 0, 0); ink.clearRect(0, 0, size, size); ink.save(); ink.beginPath();
+  for (let i = 0; i <= 60; i++) {
+    const at = i / 60 * Math.PI * 2, far = reach * (1 + (0.018 + levelShown * 0.05) * Math.sin(at * 3 + turned) + 0.016 * Math.sin(at * 2 - turned * 1.4));
+    ink.lineTo(middle + Math.cos(at) * far, middle + Math.sin(at) * far);
+  }
+  ink.closePath();
+  ink.shadowColor = `rgba(${LIGHTS[2][0]},.95)`; ink.shadowBlur = reach * 0.45 * ratio; ink.fillStyle = `rgba(${LIGHTS[2][0]},.9)`; ink.fill(); ink.shadowBlur = 0; ink.clip();
+  ink.fillStyle = '#4a1030'; ink.fillRect(0, 0, size, size); ink.globalCompositeOperation = 'lighter';
+  LIGHTS.forEach(([color, start], i) => {
+    const at = turned * (i % 2 ? -0.8 : 1) + start, away = reach * 0.66, x = middle + Math.cos(at) * away, y = middle + Math.sin(at) * away * (i % 2 ? 1 : 0.75), light = ink.createRadialGradient(x, y, 0, x, y, reach * 1.05);
+    light.addColorStop(0, `rgba(${color},.74)`); light.addColorStop(0.5, `rgba(${color},.24)`); light.addColorStop(1, `rgba(${color},0)`);
+    ink.fillStyle = light; ink.fillRect(0, 0, size, size);
+  });
+  ink.restore(); requestAnimationFrame(drawOrb);
+}
+
+/* ---------- playing ---------- */
+class Stopped extends Error {}
+let turn = 0;
+const player = mine => { const check = () => { if (mine !== turn) throw new Stopped() }; return { check, async wait(ms) { check(); await wait(ms); check() } } };
+async function point(play, target, presses = true) {
+  const box = target.getBoundingClientRect(), ground = $('.screen').getBoundingClientRect();
+  cursor.classList.remove('off'); await play.wait(60);
+  cursor.style.translate = `${box.x + box.width / 2 - ground.x - 3}px ${box.y + box.height / 2 - ground.y - 2}px`;
+  await play.wait(900);
+  if (presses) { cursor.classList.add('press'); await play.wait(130); cursor.classList.remove('press') }
+}
+function leave() { cursor.style.translate = '760px 390px'; setTimeout(() => cursor.classList.add('off'), 700) }
+
+async function listenTo(play, text, wasOpen) {
+  if (!wasOpen) { line('Pode falar'); await play.wait(900) }
+  voice(text); level = 1;
+  if (wasOpen) { await play.wait(250); line('Ouvindo') } else { const says = view.querySelector('.g'); says.textContent = 'Ouvindo' }
+  await play.wait(700 + text.length * 42);
+  level = 0; hush(); isThinking = true;
+  heard(text, true); await play.wait(1500); isThinking = false;
+}
+async function typeIn(play, text, byHand) {
+  if (!byHand) { line('Pode falar'); await play.wait(700); await point(play, view.querySelector('[data-do=type]')); leave() }
+  micIs(false);
+  show(`<div class="line">${slot}<input placeholder="Peça ao Rick" aria-label="Peça ao Rick"><span class="enter"></span></div>`);
+  const field = view.querySelector('input'), enter = view.querySelector('.enter');
+  await play.wait(700);
+  for (const letter of text) { field.value += letter; await play.wait(75) }
+  enter.innerHTML = '<b style="display:inline;color:#fff;margin-right:12px">= 51</b>Enter'; await play.wait(1300);
+}
+async function confirmed(play, text, { icon: symbol, title, what, detail, yes, tip, answer, needsClick }) {
+  card(text, `<div class="says">${title}</div><div class="act">${icon(symbol, 'warn')}<span class="g"><b>${what}</b><small>${detail}</small></span></div><div class="answers"><button class="p a" data-yes>${yes}</button><button class="p" data-no>Cancelar</button></div><small class="tip">${tip}</small>`);
+  const mine = view, clicked = new Promise(done => mine.addEventListener('click', e => { if (e.target.closest('[data-yes]')) done(true); if (e.target.closest('[data-no]')) done(false) }));
+  /* left alone, the demo answers by itself */
+  const byItself = (async () => {
+    await play.wait(2200); if (mine !== view) return;
+    voice(answer); level = 1; await play.wait(700); level = 0;
+    if (needsClick && mine === view) { mine.querySelector('.tip').classList.add('warned'); await play.wait(1100); hush(); await point(play, mine.querySelector('[data-yes]')); leave() }
+    return true;
+  })();
+  byItself.catch(() => {});
+  const isYes = await Promise.race([clicked, byItself]);
+  play.check(); hush(); level = 0;
+  return isYes;
+}
+async function converse(byHand = false) {
+  const play = player(++turn), talk = TALKS[chosen.talk];
+  isThinking = false; level = 0; hush(); cursor.classList.add('off'); about.textContent = talk.about;
+  try {
+    if (chosen.talk === 'tab') { micIs(false); return openTab() }
+    if (!byHand) { micIs(false); rest(); await play.wait(1100); await point(play, orb); leave() }
+    micIs(true);
+    for (const [at, { said, typed, says, ask, acts }] of talk.turns.entries()) {
+      if (typed) await typeIn(play, typed, false); else await listenTo(play, said, at > 0);
+      const text = said ?? typed;
+      if (ask && !await confirmed(play, text, ask)) { card(text, '<div class="says">Certo, não fiz.</div>'); await play.wait(1600) }
+      else if (says) { card(text, `<div class="says">${says}</div>`); await play.wait(3600) }
+      else {
+        card(text, `<div class="acts">${actRow(acts[0])}</div>`);
+        for (const act of acts.slice(1)) { await play.wait(520); view.querySelector('.acts').insertAdjacentHTML('beforeend', actRow(act)); fit() }
+        await play.wait(3200);
+      }
+      rest(); await play.wait(1700);
+    }
+    micIs(false); await play.wait(1800); converse();
+  } catch (reason) { if (!(reason instanceof Stopped)) throw reason }
+}
+orb.addEventListener('click', () => {
+  if (isMicOpen) { turn++; micIs(false); level = 0; isThinking = false; hush(); leave(); return rest() }
+  if (chosen.talk === 'tab') { chosen.talk = 'simple'; press() }
+  converse(true);
+});
+isl.addEventListener('click', e => {
+  const undone = e.target.closest('[data-undo]');
+  if (undone) { const row = undone.closest('.act'); row.querySelector('small').textContent = 'Desfeito'; row.style.opacity = 0.55; undone.remove() }
+  const does = e.target.closest('[data-do]')?.dataset.do;
+  if (does === 'close') { turn++; micIs(false); level = 0; isThinking = false; hush(); rest() }
+  if (does === 'type') { turn++; micIs(false); level = 0; hush(); show(`<div class="line">${slot}<input placeholder="Peça ao Rick" aria-label="Peça ao Rick"><span class="enter">Enter</span></div>`); view.querySelector('input').focus() }
+});
+
+/* ---------- choosing ---------- */
+const chosen = { talk: 'simple', place: 'inside', shows: 'agent' };
+$('[data-choice=talk]').innerHTML = Object.entries(TALKS).map(([id, { name }]) => `<button value="${id}">${name}</button>`).join('');
+const press = () => { for (const [group, value] of Object.entries(chosen)) document.querySelectorAll(`[data-choice=${group}] button`).forEach(button => button.setAttribute('aria-pressed', button.value === value)) };
+$('.controls').addEventListener('click', e => {
+  const button = e.target.closest('button');
+  if (!button) return;
+  const group = button.closest('[data-choice]').dataset.choice;
+  chosen[group] = button.value;
+  if (group !== 'talk' && chosen.talk === 'tab') chosen.talk = 'simple';
+  press(); converse();
+});
+press(); requestAnimationFrame(drawOrb); converse();
+</script>
+</body>
+</html>

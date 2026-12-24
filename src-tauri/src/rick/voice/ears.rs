@@ -80,6 +80,15 @@ fn sounds() -> Receiver<Vec<f32>> {
     take
 }
 
+/// How loud the voice is, from 0 to 1, for the page to move with it. Said about ten times a second, only while someone speaks.
+const TELLS_LOUDNESS_EVERY: usize = 3;
+/// An ordinary voice close to a microphone reaches the top.
+const LOUD_VOICE: f32 = 0.12;
+fn loudness(piece: &[f32]) -> f32 {
+    let strength = (piece.iter().map(|sample| sample * sample).sum::<f32>() / piece.len().max(1) as f32).sqrt();
+    (strength / LOUD_VOICE).clamp(0.0, 1.0)
+}
+
 struct Patience { limit: Duration, since: Instant, is_warning: bool }
 impl Patience {
     fn start_over(&mut self) {
@@ -98,7 +107,7 @@ impl Patience {
 }
 
 fn listen(mut engine: Engine, limit: Duration) {
-    let (sounds, mut left, mut utterance) = (sounds(), Vec::new(), Utterance::default());
+    let (sounds, mut left, mut utterance, mut spoken) = (sounds(), Vec::new(), Utterance::default(), 0);
     let mut patience = Patience { limit, since: Instant::now(), is_warning: false };
     loop {
         match sounds.recv_timeout(Duration::from_millis(500)) { Ok(sound) => left.extend(sound), Err(RecvTimeoutError::Timeout) => {} Err(RecvTimeoutError::Disconnected) => return }
@@ -121,7 +130,11 @@ fn listen(mut engine: Engine, limit: Duration) {
                     tell(json!({ "kind": "said", "text": text, "took": started.elapsed().as_millis() as u64 }));
                 }
             }
-            if utterance.is_going() { patience.start_over() }
+            if utterance.is_going() {
+                patience.start_over();
+                spoken += 1;
+                if spoken % TELLS_LOUDNESS_EVERY == 0 { tell(json!({ "kind": "loudness", "loud": loudness(piece) })) }
+            }
         }
         if patience.has_ended() { return }
     }
@@ -152,6 +165,14 @@ pub fn run(args: &[String]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn loudness_goes_from_silence_to_a_loud_voice() {
+        assert_eq!(loudness(&[0.0; PIECE]), 0.0);
+        assert!((0.3..0.7).contains(&loudness(&[0.06; PIECE])));
+        assert_eq!(loudness(&[-0.9; PIECE]), 1.0);
+        assert_eq!(loudness(&[]), 0.0);
+    }
 
     /// Only counts what comes, and keeps nothing: `cargo test the_real_microphone -- --ignored --nocapture`.
     #[test]

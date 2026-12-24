@@ -1,12 +1,24 @@
-/* the conversation with Rick */
-.rick{display:flex;flex-direction:column;gap:12px}.rick .pane.list{margin-top:0}
-canvas.orb{display:block;width:54px;height:54px;margin:-10px -4px -10px -8px;flex:none;filter:saturate(1.45) brightness(1.12)}.command canvas.orb{width:38px;height:38px;margin:-6px -4px -6px -8px}
-.rick .asked{font-size:15px;line-height:1.4;color:#ffffffc4;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.rick .said{font-size:17px;font-weight:600;line-height:1.4;overflow-wrap:anywhere;user-select:text}.rick .said:empty{display:none}.rick .said.warned{color:#ffb02e;font-size:15px}
+/* the ball, over the place each view keeps for it */
+.rick-ball{position:absolute;left:50%;top:0;width:0;height:0;z-index:1;pointer-events:none;transition:translate .62s var(--spring),scale .5s var(--spring),opacity .2s}.bottom .rick-ball{top:auto;bottom:0}.rick-ball.off{opacity:0}
+.rick-ball canvas{position:absolute;width:54px;height:54px;margin:-27px}
+.ball-button{flex:none;display:grid;place-items:center;border-radius:50%}.ball-button:hover{background:#ffffff1f}
+.ball-place{display:block;width:36px;height:36px;border-radius:50%}
+/* for who asked Windows for less motion, a ring says that the microphone is open */
+.ball-place.is-open{box-shadow:0 0 0 2px #4ade80}
+.with-ball{display:flex;align-items:center}.with-ball .ball-button{width:28px;height:28px;margin-left:5px}.with-ball .ball-place{width:26px;height:26px}.with-ball .c{padding-left:6px}
+canvas.orb{display:block;width:62px;height:62px;margin:-10px}.now-head .ball-button{align-self:center;margin-left:-4px}
+/* the conversation with Rick: a line, that grows only with what there is to show */
+.x.rick{display:flex;flex-direction:column;gap:8px;padding:8px}.rick .pane.list{margin-top:0}
+.rick>:not(.rick-line,.pane,.ask-line,[data-asking]){margin-inline:8px}
+.rick-line{display:flex;gap:10px;align-items:center;min-height:36px}.rick-line .field{flex:1;min-width:0}.rick-line .b{flex:none}.rick-line .b+.b{margin-left:-8px}
+.rick-line .g{font-size:15px;line-height:1.35;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.rick-line .waits{color:#ffffffa8}.rick-line .heard{font-weight:600}.rick-line .before{font-size:14px;color:#ffffffc4}
+.rick [data-asking]>.r:first-child{padding:0 8px}.rick .answer-place{margin-top:8px}
+.rick .said{font-size:16px;font-weight:600;line-height:1.4;overflow-wrap:anywhere;user-select:text}.rick .said.brief{font-size:14px;font-weight:400}.rick .said.warned{color:#ffb02e;font-size:15px}
+.rick .by{color:#ffffff70;font-size:12px}
 .rick-act{flex:none}.rick-act b{font-size:15px}.rick-act.undone{opacity:.55}.did{color:#4ade80;display:grid}
 .rick-item{display:flex;gap:12px;padding:10px 12px}.rick-item+.rick-item{box-shadow:inset 0 1px #ffffff12}.rick .rick-item b,.rick .rick-item small{white-space:pre-wrap;overflow:visible;overflow-wrap:anywhere;font-family:"Segoe UI Variable Text","Segoe UI",sans-serif}.rick .rick-item b{font-size:15px;color:#fff}
 .mode-row{padding-block:9px}.mode-row+.mode-row{box-shadow:inset 0 1px #ffffff12}.mode-row small{display:block}.models .seg{flex-wrap:wrap;border-radius:18px}.models .seg button{white-space:nowrap}.tog:disabled{opacity:.35;cursor:default}.free-warning b{display:block;white-space:normal}
 /* the microphone open */
-.rick-line{display:flex;gap:8px;align-items:center}.rick-line .field{flex:1;min-width:0}.rick-line .b{flex:none}
-.ears{display:flex;align-items:center;gap:9px;padding:0 4px}.ears-dot{flex:none;width:9px;height:9px;border-radius:50%;background:#4ade80}.ears-dot.is-opening,.ears-dot.is-writing{background:#ffb02e}.ears-dot.is-hearing{background:var(--acc);box-shadow:0 0 0 4px #ffffff24}.ears-dot.is-speaking{background:#5fd4e6}
+.x.rick .ears{white-space:normal}
 .card .bar{display:block;height:5px;margin-top:8px;border-radius:3px;background:#ffffff1f;overflow:hidden}.card .bar i{display:block;height:100%;border-radius:3px;background:var(--acc)}

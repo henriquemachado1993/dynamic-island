@@ -6,11 +6,11 @@ Marcas: ✅ pronto ou verificado · ❓ ainda por verificar · sem marca, ainda 
 
 # Parte A · Como funciona hoje
 
-Situação em 23/12/2026, no branch `feat/rick`: funciona por **texto e por voz**, com **Claude Code**, **Codex**, **Copilot** e **Ollama**, nas ações da ilha e **do computador** (arquivos, programas, janelas, sites e energia). **Grok** e **Antigravity** estão prontos, mas só foram testados com programas de mentira. Também aceita **chave de API** da Anthropic, OpenAI e Google, provada só com servidor falso e com chave inventada: falta uma de verdade. O "E aí, Rick" foi **adiado** em 23/12/2026.
+Situação em 23/12/2026, publicado na versão 0.8.0 (a esfera na ilha fechada, a linha de fala e o recolher sozinho vieram depois): funciona por **texto e por voz**, com **Claude Code**, **Codex**, **Copilot** e **Ollama**, nas ações da ilha e **do computador** (arquivos, programas, janelas, sites e energia). **Grok** e **Antigravity** estão prontos, mas só foram testados com programas de mentira. Também aceita **chave de API** da Anthropic, OpenAI e Google, provada só com servidor falso e com chave inventada: falta uma de verdade. O "E aí, Rick" foi **adiado** em 23/12/2026.
 
 ## A1. O caminho de um pedido
 
-1. O usuário escreve na linha da aba Agora. `command-words.js` tenta entender **sem IA**; se entende, `command-line.js` mostra e faz.
+1. O usuário clica na esfera, na ilha fechada ou na aba Agora, e fala; ou clica no teclado e digita. Sem a voz baixada, a esfera já abre o teclado. No que é digitado, `command-words.js` tenta entender **sem IA**; se entende, `command-line.js` mostra e faz.
 2. Se não é comando nem conta, a linha oferece "Perguntar ao Rick". Nesse momento `rick_wake` já abre a IA, sem enviar nada, porque abrir é a parte mais demorada.
 3. `askRick` manda o pedido ao Rust (`rick_ask`) com a hora, o modo, as IAs em ordem e as lembranças.
 4. `Talk::answer` (`turn.rs`) repete, no máximo 6 vezes: a IA responde um JSON → `catalog.rs` confere → quem vai fazer confere (`check`): a tela para a ilha (o id existe? a hora já passou?), o Rust para o computador (o caminho é permitido? o que há nele?) → `gate.rs` decide → a tela pergunta, se preciso (e avisa quando algo de fora foi lido antes) → a tela ou o Rust faz → a IA fica sabendo do resultado.
@@ -20,9 +20,17 @@ O Rust fala com a tela pelo evento `rick`, com um **bilhete** por pergunta ou a�
 
 **Por voz**, o caminho muda só no começo e no fim:
 
-1. O clique no microfone abre um **processo separado** (`--rick-ears`, o próprio programa da ilha), que escuta, separa as falas e escreve cada uma, tudo no computador. Ele fala com a ilha em linhas de JSON e termina quando a ilha fecha a entrada dele, ou após 1, 2 ou 5 minutos sem ninguém falar.
+1. O clique na esfera abre um **processo separado** (`--rick-ears`, o próprio programa da ilha), que escuta, separa as falas e escreve cada uma, tudo no computador. Ele fala com a ilha em linhas de JSON e termina quando a ilha fecha a entrada dele, ou após 1, 2 ou 5 minutos sem ninguém falar.
 2. `takeSpoken` (`rick-ears.js`) decide: é resposta a uma pergunta? é uma ordem que dispensa IA? Senão, vai para `askRick`, como se fosse digitado.
 3. A resposta é lida pelas vozes do Windows, com a escuta parada para ele não ouvir a si mesmo.
+
+### O que aparece na tela
+
+- **A esfera** (`rick-orb.js`) é uma só e viaja entre as formas da ilha, sobre o lugar que cada tela guarda para ela (`.ball-place`). O movimento diz o que ele faz: **parada**, microfone fechado; **flutuando devagar**, aberto; **pulsando com a voz**, ouvindo; **girando**, pensando. Com "menos movimento" no Windows, um anel verde diz que o microfone está aberto.
+- **Recolher sozinho** (`rick-shown.js`): depois de responder, a ilha volta ao tamanho normal em alguns segundos. Não recolhe com o mouse em cima, com algo digitado, enquanto alguém fala, com uma pergunta aberta ou depois de uma falha. Por 5 minutos, um clique na esfera traz a última resposta, com o Desfazer.
+- **Palavras que não são para ele** não abrem a ilha fechada.
+- **O nome da IA** só aparece se ela falhou ou se outra respondeu no lugar da principal. Antes de ler um arquivo, a pergunta diz para onde o texto vai.
+- Com o Rick desligado, a linha de contas e comandos continua na aba Agora.
 
 ## A2. Onde está cada coisa
 
@@ -84,7 +92,7 @@ Para uma IA com chave (`RICK_MIND=gemini`), o dono guarda a chave na ilha instal
 - "Sim" e "não" só contam se forem a fala inteira. Com uma pergunta aberta, outras palavras não viram pedido.
 - **Chave de API** fica só no cofre do Windows. A tela a envia uma vez e nunca a recebe de volta; não vai para o registro, para o resultado do teste nem para o histórico da área de transferência. Desinstalar a apaga.
 - **Em tela cheia**, "sim" por voz só vale se a pergunta foi dita em voz alta. Pergunta que ninguém viu nem ouviu não se aprova.
-- O microfone nunca abre sozinho, e aberto aparece sempre na ilha, mesmo fechada.
+- O microfone nunca abre sozinho, e aberto aparece sempre na ilha, mesmo fechada: é o movimento da esfera.
 - O áudio não é gravado em disco nem sai do computador.
 - Os arquivos da voz têm endereço e código fixos: para trocar a versão, mude os dois em `parts.rs` e confira as estruturas de `engine.rs` com o `parakeet.h` da mesma versão.
 - Troca para a reserva só antes de a primeira ação ser feita. De local para internet, só com a permissão do usuário.
@@ -136,6 +144,7 @@ Quando um resultado "ok" chegar, rode as 86 frases com aquela pessoa, ou ao meno
 - **Rede dentro de um comando da ilha:** a tarefa criada ali fica na fila da própria linha que espera por ela, e trava. `web::wait` a entrega por outra linha. Só apareceu no app; agora há um teste.
 - **Atalho da voz:** `Alt + Win + A` é o sugerido. `F`, `R` e `T` já têm dono no Windows. Os sons são os do próprio Windows ("Speech On", "Speech Off").
 - **Voz, no uso:** abre em 1 a 2 s, escreve um pedido em 0,1 a 0,3 s, ocupa cerca de 570 MB enquanto aberta e, em silêncio, 0,4% de um núcleo. O download de 425 MB levou 20 s aqui.
+- **Esfera:** com a ilha fechada, de 2,5 a 3,9% de um núcleo com o microfone aberto e 0,8% com ele fechado. Meça só uns 10 s depois de abrir a ilha: antes disso, a própria abertura soma uns 6%.
 - **Parakeet em letras russas:** com a voz do usuário, "Open YouTube" virou "Опен Ютуб". `spoken-words.js` troca as letras pelas nossas; outros alfabetos viram "não entendi".
 - **As bibliotecas da voz** precisam do Visual C++ da Microsoft (`MSVCP140`, `VCOMP140`). Se faltar, a página Voz avisa e leva à página dele.
 - **`MediaPlayer`** se anuncia ao Windows como música, e a ilha mostraria o Rick como uma canção: `CommandManager` fica desligado.
@@ -153,7 +162,7 @@ Quando um resultado "ok" chegar, rode as 86 frases com aquela pessoa, ou ao meno
 
 # Parte B · Decisões e o que falta
 
-- Mockup: [`mockup/rick.html`](../mockup/rick.html) (o visual ainda será refinado com o `/stageshow`).
+- Mockups: [`mockup/rick.html`](../mockup/rick.html) e, para só falar, [`mockup/rick-voice.html`](../mockup/rick-voice.html).
 
 ## 1. O que é
 
@@ -508,5 +517,6 @@ Cada uma já é útil sozinha e só avança se passar.
 
 - Chaves de API: uma conversa de verdade com cada serviço.
 - O atalho durante um jogo, com os sons.
+- A esfera pulsando com a voz do usuário: só foi vista com uma voz gerada.
 
 Depois, a leitura de PDF. A fase 5 ("E aí, Rick") está **adiada**: primeiro vamos ver como fica clicar ou usar o atalho, com o microfone aberto por um tempo.

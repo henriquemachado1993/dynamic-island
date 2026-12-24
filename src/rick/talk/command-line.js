@@ -1,4 +1,4 @@
-/* Orders typed in the line of the first tab: it shows what was understood, and only Enter or the button does it. */
+/* Orders that are typed: the line shows what was understood, and only Enter or the button does it. */
 
 const UNDO_FOR_MS = 8000;
 /* a sum always wins over a word that had to be fixed */

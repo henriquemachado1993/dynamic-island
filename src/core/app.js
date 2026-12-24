@@ -10,6 +10,7 @@ const P = {
   out: '<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="13.500" width="4.500" height="7" rx="2"/><rect x="16.500" y="13.500" width="4.500" height="7" rx="2"/>',
   bolt: '<path d="M13 2.500 5 13.500h6l-1 8 8-11h-6z"/>', down: '<path d="M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 20h14"/>',
   x: '<path d="M6 6l12 12M18 6 6 18"/>', grid: '<rect x="4" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.500"/>',
+  keyboard: '<rect x="3" y="6.500" width="18" height="11" rx="2"/><path d="M7 10h.01M10.300 10h.01M13.700 10h.01M17 10h.01M8.500 14h7"/>',
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/>', micx: '<path d="M9 6a3 3 0 0 1 6 0v5M9 10v1a3 3 0 0 0 4 2.800M5.500 11.500A6.500 6.500 0 0 0 15 17.300M12 18v3M4 4l16 16"/>',
   cam: '<rect x="3" y="7" width="12" height="10" rx="2.500"/><path d="M15 11l6-3v8l-6-3z"/>', batt: '<rect x="3" y="8" width="16" height="9" rx="2.500"/><path d="M21.500 11v3M6.500 11v3"/>',
   ok: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/>', fold: '<path d="M3 6h6l2 2.500h10V19H3z"/>',
@@ -37,7 +38,7 @@ const S = { exp: null, note: null, drop: false, tab: 'now', first: null };
 
 /* activities: whatever started last is in front, a second one becomes the bubble */
 const running = () => ({ rec: !!tape, rick: !!rickEars, remind: insistentReminders().length > 0, timer: timers.length > 0, watch: !!watch?.start, agent: !!frontAgent(), music: !!sys?.media?.playing, down: !!sys?.downloading?.length, pull: !!pullInFront(), cam: !!sys?.cam_app, mic: !!sys?.mic_app && !sys.cam_app });
-const ORDER = ['rec', 'rick', 'remind', 'timer', 'watch', 'agent', 'music', 'down', 'pull', 'cam', 'mic'], AMBIENT = ['cam', 'mic'];
+const ORDER = ['rec', 'remind', 'timer', 'watch', 'agent', 'music', 'down', 'pull', 'cam', 'mic'], AMBIENT = ['cam', 'mic'];
 /* starts by itself, so it never takes the front from what the user started */
 const MODEST = ['pull'];
 /* waits for an answer, or has the microphone open, so it never leaves the island by itself */
@@ -85,7 +86,7 @@ const T = k => `<span class="num" data-t="${k}"></span>`;
 const bt = (d, i, l, c = '', f) => `<button class="b ${c}" data-do="${d}" aria-label="${l}" title="${l}">${I(i, f)}</button>`;
 const hub = () => bt('hub', 'grid', tr('island.hub'), 'n');
 const rng = (k, l, max = 100, style = '') => `<input type="range" min="0" max="${max}" data-in="${k}" aria-label="${l}" style="${style}">`;
-const C = h => `<button class="c" data-do="open" aria-label="${tr('island.open')}">${h}</button>`;
+const C = h => withBall(`<button class="c" data-do="open" aria-label="${tr('island.open')}">${h}</button>`);
 const note = (icon, title, sub, right = '', w = 340) => `<div class="x r note" style="--w:${w}px;padding:12px 16px 12px 12px"><span class="b" style="color:var(--acc)">${icon}</span><div class="g"><b>${title}</b><small>${sub}</small></div>${right}</div>`;
 
 const mb = bytes => oneDecimal(bytes / 1048576) + ' MB';
@@ -159,6 +160,7 @@ function fit() {
   isl.style.width = w + 'px'; isl.style.height = h + 'px';
   isl.style.borderRadius = cornerRadius(h);
   isl.classList.toggle('small', h <= 40);
+  placeBall();
   areaChanges();
 }
 /* with the island open a notice gets its own strip, so nothing being used or typed is replaced */

@@ -1,4 +1,4 @@
-/* The line on the first tab: it answers sums and conversions while they are typed, and Enter copies the answer. An order
+/* The line that is typed, on the first tab or, with Rick on, in his own view: it answers sums and conversions while they are typed, and Enter copies the answer. An order
    typed there, such as a timer, belongs to command-line.js. */
 
 const RATES_SITE = 'https://api.frankfurter.dev/v1/latest?base=EUR', RATES_KEPT_MS = 12 * 3600000, TRIES_AGAIN_MS = 60000;
@@ -49,7 +49,8 @@ const answerBox = () => {
   if (!answer?.text && !wantsAnswer && !answer?.hint) return rickOffer(question);
   return `<div class="row answer"><span class="g">${answer.text ? `<b>${esc(answer.text)}</b>` : ''}${answer.hint ? `<small>${esc(answer.hint)}</small>` : ''}</span>${answer.text ? bt('copyanswer', 'copy', tr('answer.copy'), 'sm') : ''}</div>`;
 };
-const askLine = () => `<div class="ask-line"><div class="rick-line"><input class="field" data-text="question" value="${esc(question)}" placeholder="${tr('answer.placeholder')}" autocomplete="off" spellcheck="false" aria-label="${tr('answer.name')}">${earsButton()}</div><div class="answer-place" aria-live="polite">${answerBox()}</div></div>`;
+/* `before` and `after` are what stands beside the field */
+const askLine = (before = '', after = '') => `<div class="ask-line"><div class="rick-line">${before}<input class="field" data-text="question" value="${esc(question)}" placeholder="${tr(rickReady() ? 'rick.placeholder' : 'answer.placeholder')}" autocomplete="off" spellcheck="false" aria-label="${tr('answer.name')}">${after}</div><div class="answer-place" aria-live="polite">${answerBox()}</div></div>`;
 /* while typing the page is not redrawn, so only the answer is */
 function showAnswer() {
   const place = view?.querySelector('.answer-place');

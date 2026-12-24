@@ -1,7 +1,7 @@
 /* A request to Rick, from what was typed to the answer. Rust talks to the AI and decides what has to be asked
    (src-tauri/src/rick); this says what was asked for, does each action when told to, and shows how it goes. */
 
-/* { text, stage: 'thinking' | 'asking' | 'done', by, acts, ask, told } */
+/* { text, stage: 'thinking' | 'asking' | 'done', by, acts, ask, told, doneAt } */
 let rickTalk = null;
 const RICK_TOLD_MS = 9000, WAKES_AGAIN_MS = 240000;
 RANK.rickdone = 2; RANK.rickask = 4;
@@ -11,16 +11,16 @@ const rickBusy = () => !!rickTalk && rickTalk.stage !== 'done';
 async function askRick(text, isSpoken = false) {
   if (!text.trim() || rickBusy()) return;
   const talk = rickTalk = { text: text.trim(), stage: 'thinking', by: mindsInUse()[0]?.id ?? '', acts: [], ask: null, told: null, isSpoken };
-  S.exp = 'rick'; draw();
+  isRickTyped = false; S.exp = 'rick'; draw();
   await readRadios();
   const told = await invoke('rick_ask', { request: {
     text: talk.text, now: nowForRick(), language: tr('language.name'),
     mode: cfg.rick.mode, choices: mindsInUse(), may_leave: cfg.rick.leaves, memories: memoriesToTell()
   } });
   talk.told = told ?? { say: '', by: talk.by, refused: false, fail: 'offline' };
-  talk.stage = 'done'; talk.ask = null;
+  talk.stage = 'done'; talk.ask = null; talk.doneAt = Date.now();
   // Closed meanwhile, he tells it as a notice.
-  if (S.exp !== 'rick') flash('rickdone', RICK_TOLD_MS); else draw();
+  if (S.exp !== 'rick') flash('rickdone', RICK_TOLD_MS); else { foldLater(); draw() }
   if (isSpoken) sayAloud(rickWords(talk.told));
 }
 const HEARD_FROM_RICK = {
@@ -70,11 +70,12 @@ function wakeRick() {
   wokenAt = Date.now();
   invoke('rick_wake', { choice: mindsInUse()[0] });
 }
-/* under the line of the first tab, for what is neither a sum nor an order */
+/* under what is typed, for what is neither a sum nor an order */
 function rickOffer(text) {
-  if (!rickReady() || text.trim().length < 3) return '';
+  if (!cfg.rick.on || text.trim().length < 3) return '';
+  if (!rickReady()) return `<div class="row command"><span class="g"><b>${tr('rick.ask')}</b></span><button class="p a fix" data-do="ricksettings">${tr('rick.choose_ai')}</button></div>`;
   wakeRick();
-  return `<div class="row command">${orb(false)}<span class="g"><b>${tr('rick.ask')}</b><small>${tr('rick.sent_to', { ai: mindName(mindsInUse()[0].id) })}</small></span><button class="p a fix" data-do="askrick">${tr('rick.send')}</button></div>`;
+  return `<div class="row command"><span class="g"><b>${tr('rick.ask')}</b></span><button class="p a fix" data-do="askrick">${tr('rick.send')}</button></div>`;
 }
 /* returns whether he took what is typed in the line */
 function giveToRick() {
@@ -86,13 +87,6 @@ function giveToRick() {
   askRick(text);
   return true;
 }
-document.addEventListener('keydown', e => {
-  if (e.key !== 'Enter' || e.target.dataset.text !== 'rick' || !e.target.value.trim()) return;
-  const text = e.target.value;
-  e.target.value = ''; e.target.blur();
-  askRick(text);
-});
-document.addEventListener('focusin', e => { if (e.target.dataset?.text === 'rick' && rickReady()) wakeRick() });
 Object.assign(A, {
   askrick() { giveToRick() },
   // The same lock of the agents' permissions: a double click, or an unread list, answers nothing.
@@ -103,7 +97,6 @@ Object.assign(A, {
     act.undo = null;
     // Only what is done in Rust says that it did not work, such as a file that changed since.
     if (await undo() === false) act.isStuck = true; else act.isUndone = true;
-    draw();
-  },
-  rick() { S.exp = 'rick' }
+    foldLater(); draw();
+  }
 });

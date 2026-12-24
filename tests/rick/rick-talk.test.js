@@ -3,16 +3,17 @@ const assert = require('node:assert/strict');
 const { loadScripts } = require('../load-scripts.js');
 
 const tick = () => new Promise(setImmediate);
-function load({ exp = 'hub', takes = true } = {}) {
-  const sent = [], notices = [], heard = {}, later = [], undos = [], aloud = [], clock = { now: 1e12 }; let finish;
+function load({ exp = 'hub', takes = true, isVoiceHere = true } = {}) {
+  const sent = [], notices = [], heard = {}, later = [], folds = [], undos = [], aloud = [], clock = { now: 1e12 }; let finish;
   const known = {
-    A: {}, N: {}, V: {}, RANK: {}, SENT_AWAY: {}, WHEN_CLOSED: [], waiting: [], S: { exp, note: null }, cfg: { rick: { on: true, mode: 'auto', minds: [{ id: 'claude', on: true, model: '' }], leaves: false } }, BRAND_NAMES: { claude: 'Claude' }, view: null, question: '', document: { addEventListener() {} },
-    listen: (event, act) => { heard[event] = act }, draw() {}, readRadios: async () => {}, next() { known.S.note = null }, nowForRick: () => '2026-12-23T15:00', memoriesToTell: () => [], takesAnswer: () => takes, isFree: () => false, orb: () => '', hub: () => '', bt: String, I: String,
+    WHEN_CLOSED: [], isl: { matches: () => false }, typing: () => !!known.isTyping, typeIn() {}, close() { known.S.exp = null }, clearTimeout() {}, rickEars: null, rickVoice: { is_here: isVoiceHere }, ballPlace: () => '[ball]', askLine: () => '[ask]', closeEars() {},
+    A: {}, N: {}, V: {}, RANK: {}, SENT_AWAY: {}, waiting: [], S: { exp, note: null }, cfg: { rick: { on: true, mode: 'auto', minds: [{ id: 'claude', on: true, model: '' }], leaves: false } }, BRAND_NAMES: { claude: 'Claude' }, view: null, question: '', document: { addEventListener() {} },
+    listen: (event, act) => { heard[event] = act }, draw() {}, readRadios: async () => {}, next() { known.S.note = null }, nowForRick: () => '2026-12-23T15:00', memoriesToTell: () => [], takesAnswer: () => takes, isFree: () => false, hub: () => '', bt: String, I: String,
     tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join(' ') : ''), esc: text => String(text).replace(/</g, '&lt;'), flash: (kind, ms) => notices.push(kind), lookOf: ({ input: { text } }) => ({ icon: 'note', what: 'Note', detail: text, rows: [] }), computerAct: ({ undo }) => ({ icon: 'file', what: 'Moved', detail: '', undo: undo && (() => undos.shift()) }), checkForRick: () => '', doForRick: async () => ({ result: 'done' }),
-    earsLine: () => '', earsButton: () => '', isHearing: () => false, sayAloud: text => aloud.push(text), askAloud() {}, setTimeout: act => { later.push(act); return 0 }, Date: class extends Date { static now() { return clock.now } }, invoke: (command, given) => { sent.push([command, given]); return command === 'rick_ask' ? new Promise(done => { finish = done }) : Promise.resolve() }, mindTests: {}, P: {}, oneDecimal: String, brandLogo: String
+    earsLine: () => '', earsText: () => 'listening', sayAloud: text => aloud.push(text), askAloud() {}, setTimeout: (act, wait) => { (/foldTimer|isRickUsed/.test(act) ? folds : later).push(act); return 0 }, Date: class extends Date { static now() { return clock.now } }, invoke: (command, given) => { sent.push([command, given]); return command === 'rick_ask' ? new Promise(done => { finish = done }) : Promise.resolve() }, mindTests: {}, P: {}, oneDecimal: String, brandLogo: String
   };
-  const loaded = loadScripts(['rick-minds.js', 'rick-talk.js', 'rick-view.js'], known, ['askRick', 'rickBusy']);
-  return { ...known, ...loaded, sent, notices, later, undos, clock, aloud, hear: told => heard.rick(told), finish: told => finish({ say: '', by: 'claude', refused: false, fail: null, ...told }), replies: () => sent.filter(([command]) => command === 'rick_reply').map(([, given]) => ({ ...given })) };
+  const loaded = loadScripts(['rick-minds.js', 'rick-talk.js', 'rick-view.js', 'rick-shown.js'], known, ['askRick', 'rickBusy']);
+  return { ...known, ...loaded, sent, notices, later, fold: () => folds.pop()?.(), folds, known, undos, clock, aloud, hear: told => heard.rick(told), finish: told => finish({ say: '', by: 'claude', refused: false, fail: null, ...told }), replies: () => sent.filter(([command]) => command === 'rick_reply').map(([, given]) => ({ ...given })) };
 }
 const question = { kind: 'ask', ticket: 5, details: { items: [{ name: 'note.create', input: { text: '<all of it>' } }], is_deleting: false, has_read_outside: false } };
 
@@ -122,4 +123,45 @@ test('he answers aloud only when he was spoken to', async () => {
   assert.deepEqual(aloud, []);
   askRick('spoken', true); await tick(); finish({ say: '2 < 3' }); await tick();
   assert.deepEqual(aloud, ['2 < 3']);
+});
+
+test('once answered he leaves the screen by himself, and the last answer comes back with its undo', async () => {
+  const { askRick, hear, finish, fold, S, A, V, clock, known } = load();
+  askRick('x'); await tick(); await hear({ kind: 'did', details: { undo: 1 } });
+  finish({ say: 'Moved' }); await tick();
+  assert.equal(S.exp, 'rick');
+  known.isl.matches = () => true; fold();
+  assert.equal(S.exp, 'rick', 'the mouse is over it');
+  known.isl.matches = () => false; fold();
+  assert.equal(S.exp, null);
+  A.rickears = () => { A.seerick() };
+  await A.rickball();
+  assert.match(V['x-rick'](), /rickundo:0/);
+});
+
+test('a question, a request going on and a failure never leave by themselves', async () => {
+  const { askRick, hear, finish, folds, S, A } = load();
+  askRick('x'); await tick(); await hear(question);
+  A.seerick(); folds.pop()();
+  assert.equal(S.exp, 'rick');
+  A.rickanswer('5,deny'); finish({ fail: 'signed_out' }); await tick();
+  folds.pop()();
+  assert.equal(S.exp, 'rick');
+});
+
+test('without the voice on this computer, his ball opens the line to type', async () => {
+  const { A, V, S, WHEN_CLOSED } = load({ exp: null, isVoiceHere: false });
+  await A.rickball();
+  assert.equal(S.exp, 'rick');
+  assert.match(V['x-rick'](), /\[ask]/);
+  WHEN_CLOSED.forEach(tell => tell());
+  assert.doesNotMatch(V['x-rick'](), /\[ask]/);
+});
+
+test('the AI is named only when it failed or another one took its place', async () => {
+  const { askRick, finish, V } = load();
+  for (const [told, isNamed] of [[{ say: 'a' }, false], [{ say: 'a', by: 'codex' }, true], [{ fail: 'limit' }, true]]) {
+    askRick('x'); await tick(); finish(told); await tick();
+    assert.equal(/rick\.by /.test(V['x-rick']()), isNamed, JSON.stringify(told));
+  }
 });
