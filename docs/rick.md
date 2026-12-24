@@ -6,7 +6,7 @@ Marcas: ✅ pronto ou verificado · ❓ ainda por verificar · sem marca, ainda 
 
 # Parte A · Como funciona hoje
 
-Situação em 23/12/2026, no branch `feat/rick`: funciona por **texto e por voz**, com **Claude Code**, **Codex**, **Copilot** e **Ollama**, nas ações da ilha e **do computador** (arquivos, programas, janelas, sites e energia). **Grok** e **Antigravity** estão prontos, mas só foram testados com programas de mentira. Falta provar esses dois e aceitar chaves de API.
+Situação em 23/12/2026, no branch `feat/rick`: funciona por **texto e por voz**, com **Claude Code**, **Codex**, **Copilot** e **Ollama**, nas ações da ilha e **do computador** (arquivos, programas, janelas, sites e energia). **Grok** e **Antigravity** estão prontos, mas só foram testados com programas de mentira. Também aceita **chave de API** da Anthropic, OpenAI e Google, provada só com servidor falso e com chave inventada: falta uma de verdade. O "E aí, Rick" foi **adiado** em 23/12/2026.
 
 ## A1. O caminho de um pedido
 
@@ -33,6 +33,7 @@ O Rust fala com a tela pelo evento `rick`, com um **bilhete** por pergunta ou a�
 | `turn.rs` | O laço. Não conhece nem a IA nem a tela, só os contratos `Mind` e `Island` |
 | `minds/` | **Um arquivo por IA**. `mod.rs` tem o contrato, os motivos de falha e a lista `MAKERS`; `line_program.rs` serve a todo programa que fica aberto falando JSON por linha, `rpc.rs` aos que usam JSON-RPC e `acp.rs` aos que falam ACP (Copilot e Grok); `trouble.rs` guarda o que o programa disse ao falhar, só para o teste |
 | `actions/` (Rust) | **O que ele faz no computador.** `mod.rs` tem o contrato `Prepared` e a lista `PREPARERS`; `places.rs` diz onde ele pode mexer e `secrets.rs` reconhece senhas: todo caminho passa pelos dois. `file_orders.rs` move, copia, renomeia e apaga por `shell_move.rs` (o próprio Windows) e `recycle_bin.rs` traz de volta; `documents.rs` lê e cria textos; `file_search.rs`, `programs.rs`, `open_windows.rs`, `sites.rs` e `power.rs` fazem o que o nome diz; `undo.rs` guarda como desfazer |
+| `minds/key_vault.rs`, `web.rs` | O cofre das chaves (Gerenciador de Credenciais do Windows) e o que as IAs com chave têm em comum: esperar sem travar a ilha e entender o erro. `anthropic_key.rs` usa a biblioteca oficial; `openai.rs` e `gemini.rs`, chamadas simples |
 | `page.rs` | A ilha vista pelo laço: perguntas, ações e bilhetes |
 | `request.rs` | As regras que toda IA recebe e o que vai em cada pedido |
 | `trial.rs` | O botão Testar e o resultado para copiar |
@@ -59,6 +60,8 @@ RICK_MIND=claude cargo test real_phrases -- --ignored --nocapture
 RICK_MIND=ollama:qwen3:8b cargo test real_phrases -- --ignored --nocapture
 ```
 
+Para uma IA com chave (`RICK_MIND=gemini`), o dono guarda a chave na ilha instalada e `RICK_REAL_KEYS=1` deixa o teste usá-la, sem que ela apareça em lugar nenhum.
+
 `RICK_PHRASES` aponta para outro arquivo no mesmo formato, como o de frases ouvidas de uma gravação.
 
 ## A4. Regras que não podem quebrar
@@ -78,6 +81,8 @@ RICK_MIND=ollama:qwen3:8b cargo test real_phrases -- --ignored --nocapture
 - O modo Sem perguntas não vem da tela: o Rust guarda o prazo de 15 minutos, que some ao reiniciar.
 - **"Sim" por voz** vale só para ação sensível. Apagar, reiniciar, desligar e qualquer pergunta depois de ler um texto pedem clique, porque a TV também fala. "Não" por voz vale sempre.
 - "Sim" e "não" só contam se forem a fala inteira. Com uma pergunta aberta, outras palavras não viram pedido.
+- **Chave de API** fica só no cofre do Windows. A tela a envia uma vez e nunca a recebe de volta; não vai para o registro, para o resultado do teste nem para o histórico da área de transferência. Desinstalar a apaga.
+- **Em tela cheia**, "sim" por voz só vale se a pergunta foi dita em voz alta. Pergunta que ninguém viu nem ouviu não se aprova.
 - O microfone nunca abre sozinho, e aberto aparece sempre na ilha, mesmo fechada.
 - O áudio não é gravado em disco nem sai do computador.
 - Os arquivos da voz têm endereço e código fixos: para trocar a versão, mude os dois em `parts.rs` e confira as estruturas de `engine.rs` com o `parakeet.h` da mesma versão.
@@ -122,6 +127,11 @@ Quando um resultado "ok" chegar, rode as 86 frases com aquela pessoa, ou ao meno
 - **`std::fs::rename` escreve por cima** no Windows: por isso não é usado para mover.
 - **Para testar sem tocar nas pastas do usuário:** em compilação de teste, `ISLAND_TEST_HOME` diz qual pasta faz as vezes da dele, e desligar o computador não acontece de verdade.
 - Um clique fora da ilha durante uma pergunta a fecha e guarda a pergunta como aviso. Em teste automático com alguém usando o computador, isso parece um clique perdido.
+- **IAs com chave:** vão sem formato fixo, porque o limite de complexidade do esquema muda por modelo (16 campos opcionais nos Claude 5.5 e anteriores). A forma vai escrita no pedido, como no Copilot, e o catálogo confere. Padrões: `claude-opus-5-6`, `gpt-6-luna` e `gemini-3.5-flash-lite`.
+- **Claude por chave** pede `fallbacks: "default"`: se o modelo recusar por segurança, a Anthropic responde com outro. O `claude-opus-5-6` exige que a Anthropic guarde os pedidos por 30 dias.
+- **Google grátis:** os pedidos podem ser usados para melhorar os produtos deles. A página avisa.
+- **Rede dentro de um comando da ilha:** a tarefa criada ali fica na fila da própria linha que espera por ela, e trava. `web::wait` a entrega por outra linha. Só apareceu no app; agora há um teste.
+- **Atalho da voz:** `Alt + Win + A` é o sugerido. `F`, `R` e `T` já têm dono no Windows. Os sons são os do próprio Windows ("Speech On", "Speech Off").
 - **Voz, no uso:** abre em 1 a 2 s, escreve um pedido em 0,1 a 0,3 s, ocupa cerca de 570 MB enquanto aberta e, em silêncio, 0,4% de um núcleo. O download de 425 MB levou 20 s aqui.
 - **Parakeet em letras russas:** com a voz do usuário, "Open YouTube" virou "Опен Ютуб". `spoken-words.js` troca as letras pelas nossas; outros alfabetos viram "não entendi".
 - **As bibliotecas da voz** precisam do Visual C++ da Microsoft (`MSVCP140`, `VCOMP140`). Se faltar, a página Voz avisa e leva à página dele.
@@ -237,8 +247,7 @@ O Rick aceita todas as IAs que a ilha já acompanha, mais o Ollama. As que têm 
 | **Copilot** | `--acp` ✅ | Não tem: vai no pedido e a ilha confere | `--model` ✅ | Aqui (1.0.129, instalado em 23/12) |
 | **Grok** | `grok agent stdio` (documentação) | `--json-schema` ❓ | `--model` (documentação) | Amigos |
 | **Antigravity** | `agy` com `stream-json` (documentação) | `--json-schema` (documentação) | `agy models` (documentação) | Amigos |
-| **Anthropic (chave)** | Internet | `output_config.format` ✅ | `/v1/models` ✅ | Fase 4 |
-| **OpenAI, Google e outros (chave)** | Internet | ❓ | ❓ | Fase 4 |
+| **Anthropic, OpenAI, Google (chave)** | Internet | Não usado: vai no pedido e a ilha confere | Lista do serviço ✅ | Quem tiver a chave |
 
 ### Tempos medidos (fase 0, 23/12/2026)
 
@@ -466,8 +475,8 @@ Cada uma já é útil sozinha e só avança se passar.
 | **1 · Sem IA** ✅ | Comandos na linha da aba Agora, ações com nível e desfazer. Só ações de nível 1: as que perguntam esperam a porta do Rust | Lista de frases testada, com erros e fora de ordem |
 | **2 · Harness e texto** (em curso) | O laço, Claude Code, Codex, Ollama e Copilot, tela de configuração, memória. Depois Grok e Antigravity, com os amigos | 60 frases de teste (30 em português, 30 em inglês) com 90% certas e **nenhuma** ação perigosa sem pergunta |
 | **3 · Computador** ✅ | Arquivos, programas e janelas, Lixeira com confirmação | Testes de caminhos, de ordens escondidas e de desfazer |
-| **4 · Voz** ✅ **e chaves** | Clicar e conversar, resposta falada; provedores por chave de API | Transcrição boa em português no uso real |
-| **5 · "E aí, Rick"** | Detector da frase, fora da ilha primeiro | Horas de uso com poucos alarmes falsos e consumo aceitável |
+| **4 · Voz e chaves** ✅ | Clicar e conversar, resposta falada; provedores por chave de API | Transcrição boa em português no uso real |
+| **5 · "E aí, Rick"** (adiada) | Detector da frase, fora da ilha primeiro | Horas de uso com poucos alarmes falsos e consumo aceitável |
 
 ### Como testar sem susto
 
@@ -494,4 +503,7 @@ Cada uma já é útil sozinha e só avança se passar.
 - Voz: falar no microfone com barulho, jogo ou outras pessoas; a resposta em português em voz alta; um computador fraco; um sem o Visual C++.
 - Grok e Antigravity: os resultados dos amigos.
 
-Depois, o resto da fase 4 (**chaves de API**), a leitura de PDF e a fase 5.
+- Chaves de API: uma conversa de verdade com cada serviço.
+- O atalho durante um jogo, com os sons.
+
+Depois, a leitura de PDF. A fase 5 ("E aí, Rick") está **adiada**: primeiro vamos ver como fica clicar ou usar o atalho, com o microfone aberto por um tempo.
