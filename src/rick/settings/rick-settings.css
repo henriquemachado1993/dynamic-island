@@ -22,6 +22,13 @@
 .form-line{display:grid;grid-template-columns:104px minmax(0,1fr);align-items:center;gap:10px;font-size:14px}.form-line .field{min-height:36px;font-size:14px}.form-line .seg{justify-self:start}
 /* the first part */
 .rick-start{display:flex;align-items:center;gap:14px;padding:2px 2px 6px}.rick-start b{display:block;font-size:17px;line-height:1.3}.rick-start small{display:block;font-size:14px;line-height:1.4;color:#ffffffc4;white-space:normal}
+/* what each mode lets him do */
+.mode-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px;line-height:1.3}.mode-table th,.mode-table td{padding:8px 1px 0;text-align:center;vertical-align:top;font-weight:400}.mode-table tr>:first-child{width:23%;padding-left:0;text-align:left}
+/* the names of the modes stay in sight, or a line further down would not say whose answers it has */
+.mode-table thead td,.mode-table thead th{position:sticky;top:0;z-index:1;padding:6px 0;background:#141414;vertical-align:middle}.mode-table thead th{color:var(--tint);font-weight:600}.mode-table .in-use{box-shadow:inset 0 -2px var(--tint)}
+.mode-table tbody tr:not(.about){box-shadow:inset 0 1px #ffffff12}.mode-table tbody th{color:#fff;font-size:13px}.mode-table .about td{padding:2px 0 8px;color:#ffffffa8}
+/* what he just does is the quiet one, so the questions stand out */
+.mode-table .does{color:#ffffffc4}.mode-table .asks,.mode-table .waits{color:#ffb02e}.mode-table .confirms{color:#ff8d7d}
 /* what opens under its row */
 .folded{padding:2px 12px 10px;font-size:13px;line-height:1.45;color:#ffffffc4}.folded ul{margin:0;padding-left:18px}.folded p{margin:8px 0 0}
 .text-link{text-decoration:underline;text-underline-offset:3px;color:#ffffffc4}.text-link:hover{color:#fff}

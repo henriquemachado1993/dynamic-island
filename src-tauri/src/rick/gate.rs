@@ -140,6 +140,19 @@ mod tests {
         assert!(!opens_a_page("file.create", &serde_json::json!({ "path": "Desktop/a.html" })));
     }
 
+    /// What the user reads in the settings is what this door does. The columns are in the order of `RICK_MODES`,
+    /// and then without questions.
+    #[test]
+    fn the_table_of_the_settings_is_true() {
+        let page = include_str!("../../../src/rick/settings/mode-table.js");
+        let kinds = [("see", Kind::See), ("act", Kind::Do), ("file", Kind::File), ("read", Kind::Sensitive), ("sensitive", Kind::Sensitive), ("power", Kind::Power), ("delete", Kind::Delete)];
+        for (name, kind) in kinds {
+            let told = page.lines().find_map(|line| line.trim().strip_prefix(&format!("{name}: '"))?.split('\'').next()).unwrap_or_else(|| panic!("no line for {name}"));
+            let done = [Mode::Manual, Mode::Plan, Mode::Auto, Mode::Files, Mode::Free].map(|mode| match verdict(mode, kind, Source::Own) { Verdict::Do => "does", Verdict::Ask => "asks", Verdict::Confirm => "confirms", Verdict::Countdown => "waits", Verdict::Never => "never" });
+            assert_eq!(told, done.join(" "), "{name}");
+        }
+    }
+
     #[test]
     fn the_page_cannot_ask_for_the_mode_without_questions() {
         assert!(serde_json::from_str::<Mode>("\"free\"").is_err());

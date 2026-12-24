@@ -6,13 +6,15 @@ const VERSION_NEWS = [
   { version: 'next', date: '',
     pt: {
       news: [
-        ['O Rick cria páginas HTML e arquivos maiores', 'Peça “cria uma página com a minha lista de compras”. Também CSS, SVG, JSON, XML e YAML']
+        ['O Rick cria páginas HTML e arquivos maiores', 'Peça “cria uma página com a minha lista de compras”. Também CSS, SVG, JSON, XML e YAML'],
+        ['Veja o que cada modo do Rick permite', 'Em Ajustes › Rick › Permissões, no fim da página']
       ],
       fixed: []
     },
     en: {
       news: [
-        ['Rick makes HTML pages and bigger files', 'Ask “make a page with my shopping list”. CSS, SVG, JSON, XML and YAML too']
+        ['Rick makes HTML pages and bigger files', 'Ask “make a page with my shopping list”. CSS, SVG, JSON, XML and YAML too'],
+        ['See what each mode of Rick allows', 'In Settings › Rick › Permissions, at the end of the page']
       ],
       fixed: []
     } },

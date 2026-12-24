@@ -9,7 +9,7 @@ async function load({ rick = { mode: 'auto', mayFree: true }, left = { is_on: fa
   const known = {
     A: {}, N: {}, S: { note: null }, RICK_PARTS: {}, cfg: { rick }, saveRick: change => Object.assign(rick, change), draw() {}, next() { known.S.note = null }, clearTimeout() {},
     setTimeout: (act, ms) => waits.push([act, ms]), flash: kind => flashed.push(kind), tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join(' ') : ''), I: String,
-    orb: mode => `(${mode})`, choiceOf: (act, options, chosen) => options.map(([value]) => `[${act}:${value}${value === chosen ? ' chosen' : ''}]`).join(''), rowSaying: (...texts) => texts.join(' '), fix: act => act, fixButton: act => `[${act}]`, partTitle: () => '',
+    orb: mode => `(${mode})`, choiceOf: (act, options, chosen) => options.map(([value]) => `[${act}:${value}${value === chosen ? ' chosen' : ''}]`).join(''), rowSaying: (...texts) => texts.join(' '), fix: act => act, fixButton: act => `[${act}]`, partTitle: () => '', inCard: String, foldRow: (name, title) => `[${name}] ${title}`,
     async invoke(command, given) {
       sent.push(given ? `${command} ${given.lasts}` : command);
       if (command === 'rick_free_on') left = { is_on: true, seconds: SECONDS[given.lasts] };
@@ -17,7 +17,7 @@ async function load({ rick = { mode: 'auto', mayFree: true }, left = { is_on: fa
       return left;
     }
   };
-  const loaded = loadScripts(['mode-colors.js', 'rick-modes.js'], known, ['isFree']);
+  const loaded = loadScripts(['mode-colors.js', 'rick-modes.js', 'mode-table.js'], known, ['isFree', 'modeTable', 'MODE_ANSWERS']);
   await tick(); sent.length = 0;
   return { ...known, ...loaded, rick, sent, flashed, waits, page: () => known.RICK_PARTS.rickask.draw(), ends() { left = { is_on: false, seconds: null } } };
 }
@@ -74,4 +74,13 @@ test('left on before the island closed, it shows that it is on', async () => {
   const { isFree, page } = await load({ left: { is_on: true, seconds: null } });
   assert.ok(isFree());
   assert.match(page(), /rick\.free_no_end/);
+});
+
+test('what each mode allows is folded under the modes, with an answer for each of them', async () => {
+  const { page, modeTable, MODE_ANSWERS } = await load();
+  assert.match(page(), /\[modetable\] rick\.table/);
+  for (const [kind, answers] of Object.entries(MODE_ANSWERS)) assert.equal(answers.split(' ').length, 5, kind);
+  assert.match(modeTable(), /class="in-use">rick\.mode_auto/);
+  const { LANGUAGES } = loadScripts(['i18n.js', 'pt.js', 'en.js'], { cfg: {}, navigator: { languages: [] } }, ['LANGUAGES']);
+  for (const [, key] of modeTable().matchAll(/(rick\.\w+)/g)) for (const texts of Object.values(LANGUAGES)) assert.ok(texts[key], key);
 });

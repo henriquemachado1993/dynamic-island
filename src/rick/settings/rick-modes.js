@@ -45,7 +45,7 @@ const freeTimeRow = () => `<div class="row models free-time"><span class="g">${t
 const modeRows = () => `<div class="card" role="radiogroup" aria-label="${tr('rick.part_ask')}">${RICK_MODES.map(mode => modeRow(mode, !isFree() && cfg.rick.mode === mode)).join('')}${cfg.rick.mayFree ? modeRow('free', isFree()) + (isFree() ? freeTimeRow() : '') : ''}</div>`;
 /* it is unlocked here, once, and never offered anywhere else */
 const freeOffer = () => freeWarningShown ? freeWarning() : cfg.rick.mayFree ? '' : `<div class="card">${rowSaying(tr('rick.mode_free'), tr('rick.mode_free_hint'), fixButton(fix('freewarn', tr('rick.free_unlock'))), I('alert'))}</div>`;
-RICK_PARTS.rickask = { opens() { freeWarningShown = '' }, draw: () => partTitle(tr('rick.part_ask'), tr('rick.ask_hint')) + modeRows() + freeOffer() };
+RICK_PARTS.rickask = { opens() { freeWarningShown = '' }, draw: () => partTitle(tr('rick.part_ask'), tr('rick.ask_hint')) + modeRows() + freeOffer() + modeTableFold() };
 
 /* on already, the new time counts from now */
 function chooseFreeTime(time) { saveRick({ freeFor: time }); if (isFree()) turnFreeOn() }
