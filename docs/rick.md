@@ -20,7 +20,7 @@ O Rust fala com a tela pelo evento `rick`, com um **bilhete** por pergunta ou a�
 
 **Por voz**, o caminho muda só no começo e no fim:
 
-1. O clique na esfera abre um **processo separado** (`--rick-ears`, o próprio programa da ilha), que escuta, separa as falas e escreve cada uma, tudo no computador. Ele fala com a ilha em linhas de JSON e termina quando a ilha fecha a entrada dele, ou após 1, 2 ou 5 minutos sem ninguém falar.
+1. O clique na esfera abre a IA principal, sem enviar nada, e um **processo separado** (`--rick-ears`, o próprio programa da ilha), que escuta, separa as falas e escreve cada uma, tudo no computador. Ele fala com a ilha em linhas de JSON e termina quando a ilha fecha a entrada dele, ou após 1, 2 ou 5 minutos sem ninguém falar.
 2. `takeSpoken` (`rick-ears.js`) decide: é resposta a uma pergunta? é uma ordem que dispensa IA? (Lembrete ou nota com "e" no meio pode ser dois pedidos: vai para a IA.) Senão, vai para `askRick`, como se fosse digitado.
 3. A resposta é lida pelas vozes do Windows, com a escuta parada para ele não ouvir a si mesmo.
 
@@ -143,6 +143,7 @@ Quando um resultado "ok" chegar, rode as 86 frases com aquela pessoa, ou ao meno
 - **Google grátis:** os pedidos podem ser usados para melhorar os produtos deles. A página avisa.
 - **Rede dentro de um comando da ilha:** a tarefa criada ali fica na fila da própria linha que espera por ela, e trava. `web::wait` a entrega por outra linha. Só apareceu no app; agora há um teste.
 - **Atalho da voz:** `Alt + Win + A` é o sugerido. `F`, `R` e `T` já têm dono no Windows. Os sons são os do próprio Windows ("Speech On", "Speech Off").
+- **Do fim da fala à resposta** (24/12/2026, Claude Sonnet, primeiro pedido, 3 a 4 rodadas alternadas): de cerca de 4,5 s para 2,8 s. Abrir a IA junto com o microfone tirou uns 1,5 s; escrever durante a pausa, 0,2 s. Do que resta, 1 s é a espera do silêncio. Compare versões com a mesma pasta de usuário: sem o login da IA, a falha volta em 0,6 s e parece rapidez.
 - **Voz, no uso:** abre em 1 a 2 s, escreve um pedido em 0,1 a 0,3 s, ocupa cerca de 570 MB enquanto aberta e, em silêncio, 0,4% de um núcleo. O download de 425 MB levou 20 s aqui.
 - **Esfera:** segue a Fluidez (Hz) dos Ajustes, como os sinais dos agentes. Com o microfone aberto, em um monitor de 180 Hz: Nativo cerca de 22% de um núcleo, 60 cerca de 9%, 30 cerca de 3%. Com ele fechado, 0,3%, porque não se move. Meça só uns 10 s depois de abrir a ilha: antes disso, a própria abertura soma.
 - **Parakeet em letras russas:** com a voz do usuário, "Open YouTube" virou "Опен Ютуб". `spoken-words.js` troca as letras pelas nossas; outros alfabetos viram "não entendi".
@@ -457,8 +458,18 @@ Ryzen 7 7800X3D, limitado a 4 núcleos, com um jogo aberto. "Erro" é a parte da
 - **Decisão:** Parakeet q4 para todos. Dispensa a placa de vídeo, então não tira FPS, e descobre sozinho o idioma.
 - **Sugerir pelo computador:** ao ligar a voz, um teste de poucos segundos mede o tempo ali mesmo e avisa se for lento. ❓ Falta medir em um computador fraco: o 7800X3D é rápido mesmo com 4 núcleos.
 - **Cuidado:** o idioma do Parakeet não se fixa, e às vezes ele escreve inglês em letras russas (A7).
-- **Voz do Rick:** a do Windows, no idioma da ilha. Se não houver, a página Voz leva a Fala, nas configurações do Windows, onde se adiciona uma sem custo. O Piper antigo pronuncia mal as vozes brasileiras novas (`faber`, `cadu` e `jeff`, de uso livre), porque lhe falta "ai", "ei" e "ou". ❓ Uma voz mais natural fica para depois.
-- **Para o futuro, servidor em casa:** transcrever em um computador da rede do usuário, para poupar os mais fracos. O áudio sairia do computador, então fica desligado até o usuário configurar, aceita só o endereço que ele escrever e precisa de senha e conexão cifrada.
+- **Voz do Rick:** a do Windows, no idioma da ilha. Se não houver, a página Voz leva a Fala, nas configurações do Windows, onde se adiciona uma sem custo. O Piper antigo pronuncia mal as vozes brasileiras novas (`faber`, `cadu` e `jeff`, de uso livre), porque lhe falta "ai", "ei" e "ou". As vozes naturais estão no plano abaixo.
+
+### Plano: conversa fluida e vozes à escolha (24/12/2026)
+
+Combinado com o usuário. Uma fase por vez, com teste, e ele experimenta antes do commit.
+
+1. **Tirar a espera** ✅ no código: a IA principal, seja qual for, abre junto com o microfone; a fala é escrita durante a pausa; ele volta a ouvir logo depois de responder; a página Voz mostra os tempos.
+2. **Tempo para pensar:** Smart Turn (modelo aberto, 9 MB, BSD, com português) julga pelo tom se a frase acabou: responde rápido se sim, espera até uns 2,5 s se não. Quem continua logo depois completa o pedido. Ritmo nos ajustes: Rápido, Normal ou Com calma. Se demorar uns 3 s, ele diz algo curto, uma vez só.
+3. **Vozes à escolha:** Windows (já existe, e é a reserva), Pocket TTS ou Supertonic 3, grátis e baixadas só se a pessoa quiser. Lista com botão para ouvir, nesta ordem, cada uma com o tamanho e prós e contras em palavras simples (pedido do usuário, que gostou mais do Pocket TTS): "Pocket TTS (melhor qualidade)", sugerida; "Supertonic (boa qualidade)"; "Windows (qualidade OK)", sem download. Nada pago. A voz "Rafael" do Pocket TTS fica de fora enquanto a origem dela não for esclarecida (issue 470 do projeto).
+4. **Interromper o Rick** falando por cima. Com caixa de som ele pode ouvir a si mesmo: começar por quem usa fone.
+
+**Só ideia, para o futuro: servidor em casa** (Ryzen 7 5700G, 32 GB, Proxmox), para ouvir e falar sem disputar com o jogo. Decidir só depois de medir com um jogo aberto. O áudio sairia do computador, então: desligado até configurar, só o endereço que o usuário escrever, senha e conexão cifrada.
 
 ## 9. O que pode dar errado
 
