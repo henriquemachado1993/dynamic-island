@@ -13,8 +13,8 @@ Situação em 23/12/2026, publicado na versão 0.8.0 (a esfera na ilha fechada, 
 1. O usuário clica na esfera, ao lado da ilha fechada ou na aba Agora, e fala; ou clica no teclado e digita. Sem a voz baixada, a esfera já abre o teclado. No que é digitado, `command-words.js` tenta entender **sem IA**; se entende, `command-line.js` mostra e faz.
 2. Se não é comando nem conta, a linha oferece "Perguntar ao Rick". Nesse momento `rick_wake` já abre a IA, sem enviar nada, porque abrir é a parte mais demorada.
 3. `askRick` manda o pedido ao Rust (`rick_ask`) com a hora, o modo, as IAs em ordem e as lembranças.
-4. `Talk::answer` (`turn.rs`) repete, no máximo 6 vezes: a IA responde um JSON → `catalog.rs` confere → quem vai fazer confere (`check`): a tela para a ilha (o id existe? a hora já passou?), o Rust para o computador (o caminho é permitido? o que há nele?) → `gate.rs` decide → a tela pergunta, se preciso (e avisa quando algo de fora foi lido antes) → a tela ou o Rust faz → a IA fica sabendo do resultado.
-5. A tela mostra a resposta e o que foi feito, com Desfazer.
+4. O que ele precisa saber antes de qualquer pedido (`briefing.rs`: instruções, rotinas e sistemas conectados) vai uma vez na conversa, e de novo só se mudar. `Talk::answer` (`turn.rs`) repete, no máximo 10 vezes: a IA responde um JSON → `catalog.rs` confere → quem vai fazer confere (`check`): a tela para a ilha (o id existe? a hora já passou?), o Rust para o computador (o caminho é permitido? o que há nele?) → `gate.rs` decide → a tela pergunta, se preciso (e avisa quando algo de fora foi lido antes) → a tela ou o Rust faz → a IA fica sabendo do resultado.
+5. A tela mostra a resposta e o que foi feito, com Desfazer. A resposta tem duas partes: `say`, que ele fala (até 50 palavras), e `show` e `rows`, que só aparecem na tela (`long-answer.js`).
 
 O Rust fala com a tela pelo evento `rick`, com um **bilhete** por pergunta ou ação (`page.rs`). Cada bilhete aceita uma resposta só, por `rick_reply`. A tela nunca age por conta própria a pedido da IA: só quando recebe `run`. O que é do computador nem passa por ela: o Rust faz e avisa com `did`, para a tela mostrar com o Desfazer (`rick_undo`).
 
@@ -52,6 +52,8 @@ O Rust fala com a tela pelo evento `rick`, com um **bilhete** por pergunta ou a�
 | `minds/ollama_setup.rs`, `mind-setup.js` | O que falta para cada IA e o botão do próximo passo: **Instalar** (winget, por `checkup.rs`), **Entrar** e, no Ollama, **Preparar** (abre e baixa um modelo que caiba na placa de vídeo) |
 | `page.rs` | A ilha vista pelo laço: perguntas, ações e bilhetes |
 | `request.rs` | As regras que toda IA recebe e o que vai em cada pedido |
+| `briefing.rs` | O que vai uma vez por conversa: instruções, rotinas e os sistemas conectados |
+| `connections/` | **Os sistemas conectados por MCP.** `hub.rs` abre, conta à IA e faz; `protocol.rs` fala as duas versões do MCP; `by_address.rs` e `by_program.rs`, os dois caminhos; `uses.rs` separa uma ferramenta em usos e confere os campos; `seen.rs` guarda os ids que já vieram; `vault.rs`, as chaves; `sign_in.rs`, o login pelo navegador. Explicado em [rick-conexoes.md](rick-conexoes.md) |
 | `trial.rs` | O botão Testar e o resultado para copiar |
 | `mod.rs` | O estado (conversa, prazo do Sem perguntas) e os comandos que a tela chama |
 | `voice/` (Rust) | `ears.rs` é o processo que ouve; `engine.rs` chama os dois modelos (Silero acha a fala, Parakeet escreve); `utterance.rs` decide onde cada fala começa e termina; `pace.rs`, quanto dura a pausa que encerra; `sentence_end.rs` julga pelo tom, com a imagem do som feita em `spectrum.rs`; `parts.rs` diz o que a escuta precisa baixar, e `download.rs` baixa, confere pelo código SHA-256 e apaga, para a escuta e para as vozes; `windows_model.rs` roda modelos no próprio Windows |
@@ -59,7 +61,8 @@ O Rust fala com a tela pelo evento `rick`, com um **bilhete** por pergunta ou a�
 | `src/rick/voice/` | `rick-ears.js` é a conversa por voz; `turn-taking.js`, de quem é a vez de falar; `interrupting.js`, falar por cima dele; `spoken-words.js` limpa o que foi ouvido e reconhece "sim" e "não"; `voice-page.js` é a parte Ouvir dos ajustes; `speech-choice.js`, a parte Falar, e `speech-samples.js` toca os exemplos de `src/voices/` |
 | `src/rick/actions/` | O que cada ação da ilha diz, faz e desfaz, e o que o Rick pode olhar. `computer-actions.js` só diz as do computador |
 | `src/rick/talk/` | A linha, a conversa, a esfera e o pedido de permissão |
-| `src/rick/memory/` | As lembranças e a parte Memória dos ajustes |
+| `src/rick/memory/` | As lembranças, as instruções e as rotinas, com as partes Memória e Instruções dos ajustes |
+| `src/rick/connections/` | A parte Conexões: `rick-connections.js` guarda as escolhas, `connection-form.js` adiciona e `connections-page.js` mostra |
 | `src/rick/settings/` | **A página do Rick nos ajustes.** `rick-page.js` é a moldura: o menu ao lado e as peças que todas as partes usam. Cada parte é um arquivo que se registra em `RICK_PARTS` com `draw` (desenha), `opens` (lê o que ela mostra) e `isMissing` (falta algo?): `rick-settings.js` (Início), `rick-minds.js` com `rick-keys.js` e `mind-setup.js` (IA), `rick-modes.js` (Permissões). `rick-choices.js` guarda as escolhas |
 
 ## A3. Como mudar
@@ -106,7 +109,12 @@ Para uma IA com chave (`RICK_MIND=gemini`), o dono guarda a chave na ilha instal
 - O áudio não é gravado em disco nem sai do computador.
 - Os arquivos da voz têm endereço e código fixos: para trocar a versão, mude os dois em `parts.rs` e confira as estruturas de `engine.rs` com o `parakeet.h` da mesma versão. Um download sem resposta por 60 s é desfeito, para não travar os seguintes.
 - Troca para a reserva só antes de a primeira ação ser feita. De local para internet, só com a permissão do usuário.
-- Lembrança marcada "só neste computador" nunca vai para IA da internet.
+- Lembrança marcada "só neste computador" nunca vai para IA da internet. O mesmo vale para as instruções e as conexões marcadas assim.
+- **Instruções e rotinas** só a pessoa escreve, e a porta (`gate.rs`) nunca as lê.
+- **Conexões:** quem se conecta é a ilha, nunca a IA. O que está desligado não é contado à IA e é recusado se ela pedir. O nível é do uso pronto, com os valores fixos postos pela ilha: a IA não consegue transformar "criar" em "excluir". Um uso que mudou depois da escolha não funciona até a pessoa rever.
+- **Faz direto** numa conexão vale mesmo depois de consultar aquele sistema, mas não depois de ler um texto de outro lugar. E levar para um sistema o que foi lido em outro sempre pergunta.
+- **Id inventado não passa:** para mudar ou excluir em um sistema, o id tem de ter vindo dele nesta conversa.
+- **Mudança sem resposta** só é repetida se o sistema reconhece o pedido repetido. Senão, ele diz que não sabe se foi feita.
 
 ## A5. Medidas
 
@@ -119,6 +127,8 @@ As 86 frases (43 em português, 43 em inglês), em 23/12/2026, já com as açõe
 | Copilot, automático | **86 de 86** | 2 a 3 s por pedido; ele escolheu `mai-code-2-flash` |
 | Ollama, `qwen3:8b` | 75 de 86 | Repetido em 24/12/2026, com o idioma na resposta. Abaixo da meta de 90%: erra contas de tempo e inventa ids |
 | Ollama, `qwen3:4b` | 48 de 60 | 4 das falhas foram quedas do próprio Ollama |
+
+**Com a resposta em duas partes** (24/12/2026, `show` e `rows`): o `qwen3:8b` acertou 72 e 71 de 86, em duas rodadas. A diferença para as 75 de antes está nas quedas do próprio Ollama, um erro de memória na placa de vídeo: 5 dos 15 erros da última foram elas. O formato novo não as causa: em 27 pedidos lado a lado, caiu 0 vez, contra 17 com o anterior. Desde então ele tenta uma terceira vez, depois de 4 s. ❓ Falta repetir as 86 com essa tentativa a mais e, com as instruções novas, no Claude, no Codex e no Copilot.
 
 Isso conta só a **primeira resposta**. No uso real, id inventado e formato errado voltam para a IA corrigir antes de qualquer pergunta. Por enquanto, o Ollama serve melhor como reserva ou para quem não quer enviar nada.
 
@@ -170,6 +180,8 @@ Quando um resultado "ok" chegar, rode as 86 frases com aquela pessoa, ou ao meno
 - **`MediaPlayer`** se anuncia ao Windows como música, e a ilha mostraria o Rick como uma canção: `CommandManager` fica desligado.
 - **Para testar a voz sem falar:** em compilação de teste, `ISLAND_TEST_VOICE` aponta para uma gravação (32 bits, 16 kHz, um canal) que toca no lugar do microfone.
 - `claude.cmd` do npm não aceita linha de comando com mais de 8191 caracteres, e as regras do Rick passam disso: a ilha chama o `claude.exe` que está por trás dele.
+- **IA que promete e não faz:** às vezes ela diz "vou consultar", sem nenhuma ação. A ilha cobra uma vez. Visto no Claude Haiku, no primeiro teste com um sistema de verdade.
+- **O cofre do Windows perde uma gravação** quando duas acontecem ao mesmo tempo, mesmo com nomes diferentes: `key_vault.rs` faz uma por vez.
 - **IA que tenta agir sozinha:** qualquer uso de ferramenta própria, ou pedido de permissão dela, encerra a conversa (`Fail::Meddled`). É a segunda trava, porque as ferramentas já são desligadas ao abrir.
 - **Codex:** com as ferramentas, plugins e MCPs desligados, caiu de 5 a 14 s para 1 a 2 s. Os MCPs só desligam pelo nome de cada um, lido em `config/read`. `features.hooks=false` cala os ganchos do usuário. A conversa é `ephemeral`, sem arquivo.
 - **Copilot:** `COPILOT_HOME` próprio (em `%TEMP%\dynamic-island-rick`) deixa de fora ganchos, MCPs e histórico do usuário, e cada conversa do Rick é apagada ao fechar; as que sobram de uma queda são varridas depois de 1 hora. Nessa pasta ele só encontra o login do `gh`; quem entrou por `copilot login` ❓ não foi testado. O modelo automático não aceita esforço, e a lista de modelos não diz quais o plano do usuário tem.
@@ -183,6 +195,7 @@ Quando um resultado "ok" chegar, rode as 86 frases com aquela pessoa, ou ao meno
 # Parte B · Decisões e o que falta
 
 - Mockups: [`mockup/rick.html`](../mockup/rick.html) e, para só falar, [`mockup/rick-voice.html`](../mockup/rick-voice.html).
+- Instruções e conexões por MCP: [como funcionam](rick-conexoes.md), com o [mockup](../mockup/rick-connections.html).
 
 ## 1. O que é
 
@@ -237,7 +250,7 @@ Ele é nosso, e não o de um provedor, por três motivos:
                                          │
                               conta o resultado à IA
                                          │
-                         falta algo? volta à IA (no máximo 6 voltas)
+                         falta algo? volta à IA (no máximo 10 voltas)
                                          │
                                   mostra e oferece Desfazer
 ```
@@ -252,6 +265,8 @@ Todas respondem neste formato, e nada fora dele é aceito:
 {
   "language": "pt",
   "say": "Lembrete criado e volume em 20%.",
+  "show": "",
+  "rows": [],
   "actions": [
     { "name": "reminder.create", "input": { "title": "Luz", "when": "2026-12-24T09:00" } },
     { "name": "volume.set", "input": { "percent": 20 } }
@@ -264,7 +279,7 @@ Usamos resposta em formato fixo, e não as "ferramentas" de cada provedor, porqu
 
 ### Limites
 
-- 6 voltas e 60 segundos de IA por pedido, sem contar o tempo em que ela espera você; depois ele para e diz até onde chegou. ❓ Ajustar com uso real.
+- 10 voltas e 120 segundos de IA por pedido (eram 6 e 60 até as rotinas), sem contar o tempo em que ela espera você; depois ele para e diz até onde chegou. ❓ Ajustar com uso real.
 - "Deixa pra lá", Esc ou o X cancelam a qualquer momento. O que já foi feito continua desfazível.
 - Um pedido por vez.
 

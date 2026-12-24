@@ -87,8 +87,25 @@ He understands Portuguese, English and other European languages. The keyboard bu
 | **Read a file** | "What does the contract in Documents say about the deadline?", for text and Word files. PDF is not read yet |
 | **Programs and sites** | Open, show, minimize and close: "open Spotify and close the browser" |
 | **Memory** | "Remember that I prefer short answers". Only what you ask him to |
+| **Your other systems** | "How much did I spend on groceries this month?", in what you [connect](#connecting-your-systems) to him |
 
 One request can have several of these. Simple orders, such as `timer 10 min`, are done without any AI.
+
+He speaks up to about 50 words. When there is more to tell, such as a summary or a list, he says the conclusion and shows the rest on the screen, with bars when the amounts can be compared. **Read it all**, or asking for it, reads the rest aloud.
+
+### Your instructions and routines
+
+In **Settings, Rick, Instructions** you write how he should act, such as "amounts in dollars, the number first", and every AI follows it. A routine is one request that stands for several steps: "good morning" can tell the weather and today's reminders and open your music. Instructions allow nothing: what he may do by himself is still in Permissions.
+
+### Connecting your systems
+
+In **Settings, Rick, Connections** you connect systems that offer [MCP](https://modelcontextprotocol.io), once for every AI. Give the address or the program, or paste the settings you use in another app, with a key or by signing in with the browser. The island then lists what the system can do, and you choose:
+
+- **What he may use.** Only what the system says that just reads comes turned on. What is off does not exist for the AI.
+- **How each one goes:** just does it, or asks. Deleting confirms with a click until you change it, because there is no Recycle Bin on the other side. A tool that creates, changes and deletes is split, so each has a permission of its own.
+- **Where the data goes:** any AI, or only one that runs on this computer.
+
+If a system changes something you had allowed, it is paused until you look at it again.
 
 ### How much he asks
 
@@ -298,6 +315,7 @@ These are the only cases where something leaves your computer:
 | Exchange rates | [Frankfurter](https://frankfurter.dev) | Nothing about you: the same table of rates everyone gets, at most twice a day. Only when you type a conversion of money |
 | New versions | GitHub, where the releases are | The request for the newest version, once a day, and the download when you press Update. Off until you turn it on, except when you press Look now |
 | Rick, the assistant | The AI you turn on: Claude, Codex, Copilot, Grok or Antigravity, through the program of each that you already use; Anthropic, OpenAI or Google directly, with an API key kept in the Windows Credential Manager; or Ollama, which stays on this computer | Your request, the time, what you asked Rick to remember, and what the request needs, such as your reminders, the notes with the words you said, the names of the files he looks for, the names of your open programs, or the text of a file you let him read (never one that seems to have a password). Off until you turn it on, for each AI |
+| Rick's connections | The systems you connect, at the address you type, and the page where you sign in to them. A program you connect runs on this computer and may use the internet by itself | What a request needs, with the key or the sign-in of that system, kept in the Windows Credential Manager and never given to an AI. What comes back goes to the AI in use, unless you choose only AI on this computer. Your instructions and routines go to it too. None until you add one |
 | Rick's voice | GitHub and Hugging Face, once, when you download it, and once more if a new version of the island adds a part to it. The same for each voice of Rick you choose to download | Nothing but the request for the files. The sound of your voice never leaves the computer and is not kept: only the text goes to the AI you chose |
 | Installing Claude Code, GitHub CLI or Grok Build from the checkup | winget, from Microsoft | The name of the program to install; only when you confirm |
 

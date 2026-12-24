@@ -23,6 +23,7 @@ flowchart TB
         local["IA local<br/>Ollama"]
     end
 
+    sistemas["Sistemas conectados<br/>por MCP"]
     nuvem["IA da internet<br/>Claude, Codex, Copilot,<br/>Grok, Antigravity<br/>ou chave de API"]
 
     pessoa -- "digita ou clica" --> tela
@@ -34,8 +35,10 @@ flowchart TB
     voz -- "som" --> pessoa
     nucleo <-- "só texto" --> nuvem
     nucleo <-- "só texto" --> local
+    nucleo <-- "usos permitidos,<br/>com a chave do cofre" --> sistemas
 ```
 
+- **Quem se conecta aos outros sistemas é a ilha**, e não a IA: assim todas usam os mesmos, pela mesma porta, e nenhuma vê uma chave ([rick-conexoes.md](rick-conexoes.md)).
 - **O áudio nunca sai do computador.** Para a IA vai só o texto.
 - **O ouvido é um processo separado.** Se quebrar, a ilha continua, e a memória dele é devolvida quando o microfone fecha.
 - **Pocket TTS e Supertonic** também rodam em processos à parte, e só enquanto o microfone está aberto.
@@ -60,7 +63,7 @@ sequenceDiagram
         T->>T: faz na hora, sem IA
     else precisa da IA
         T->>R: pedido
-        loop até terminar, no máximo 6 vezes
+        loop até terminar, no máximo 10 vezes
             R->>IA: pedido ou resultado
             IA-->>R: resposta e ações desejadas
             R->>R: confere a lista e a permissão
@@ -102,6 +105,8 @@ flowchart TD
     clique -- não --> para
     contagem -- não --> para
 ```
+
+Nos sistemas conectados, o tipo é o que a pessoa escolheu para aquele uso (`connections/uses.rs`).
 
 A porta olha três coisas:
 

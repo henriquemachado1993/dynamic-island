@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rick: instruções e conexões</title>
+<style>
+/* A study, apart from the app. Sizes, colours and icons are those of src/style.css and src/core/app.js. */
+:root{--acc:#ff8a66;--spring:linear(0,.009,.035 2.1%,.141,.281 6.7%,.723 12.9%,.938 16.7%,1.017,1.061 21.4%,1.077 24.4%,1.074 27.2%,1.035 35.1%,1.008 42.2%,.996 50%,1)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#1d2229;color:#fff;font:15px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+button,input{font:inherit;color:inherit;border:0;background:none;padding:0}button{cursor:pointer}button:disabled{cursor:default}
+button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+main{max-width:1000px;margin:0 auto;padding:28px 24px 64px}
+h1{font-size:24px;line-height:1.25;font-weight:600;margin:0 0 6px}h2{font-size:18px;font-weight:600;margin:36px 0 10px}
+.lead{margin:0 0 18px;color:#ffffffc4;max-width:70ch}
+.choices{display:flex;flex-wrap:wrap;gap:10px 28px;margin:0 0 14px}.choices>div{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:14px;color:#ffffffc4}
+.desk{position:relative;height:584px;border-radius:18px;background:#56657a;overflow:hidden}
+
+/* the island */
+#isl{position:absolute;left:50%;top:8px;translate:-50% 0;width:640px;border-radius:26px;background:#000;box-shadow:inset 0 0 0 1px #ffffff17,0 4px 14px #0007;overflow:hidden;transition:width .62s var(--spring),height .62s var(--spring)}
+.x{padding:18px}
+.tabs{display:flex;gap:4px;width:432px;margin:-4px auto 14px}.tabs button{flex:1;min-height:36px;border-radius:18px;color:#ffffffa8;display:grid;place-items:center}.tabs svg.i{width:18px;height:18px}.tabs [aria-selected=true]{background:#ffffff26;color:#fff}.tabs button:hover{background:#ffffff1a}
+.rows{display:flex;flex-direction:column;gap:8px}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:6px 10px 6px 12px;border-radius:14px;background:#ffffff14;text-align:left;font-size:14px}
+button.row:hover{background:#ffffff26}.g{flex:1}.row small,.t small{display:block;font-size:13px;line-height:1.35;color:#ffffffa8;text-wrap:pretty}
+.row.first{background:#ffffff1f}
+.card{display:flex;flex-direction:column;border-radius:14px;background:#ffffff14;padding:4px 0}.card .row{background:none;border-radius:0;min-height:40px}.card>.row+.row,.card>.fold+.row,.card>.row+.fold{box-shadow:inset 0 1px #ffffff12}.card button.row:hover{background:#ffffff12}
+.p{min-height:34px;padding:0 14px;border-radius:17px;background:#ffffff26;font-weight:600;font-size:14px;flex:none;white-space:nowrap}.p:hover{background:#ffffff38}.p.a{background:var(--acc);color:#000}.p.a:hover{filter:brightness(1.1)}
+.b{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;color:#ffffffc4}.b:hover{background:#ffffff26;color:#fff}.b svg.i{width:16px;height:16px}.b.full{background:#ffffff1f}
+.tog{width:36px;height:20px;border-radius:10px;background:#ffffff3d;position:relative;flex:none;transition:background .2s}.tog::after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:translate .2s}.tog[aria-checked=true]{background:var(--acc)}.tog[aria-checked=true]::after{translate:16px 0}
+.seg{display:flex;gap:2px;padding:2px;border-radius:19px;background:#ffffff17;flex:none}.seg button{min-height:30px;padding:0 11px;border-radius:15px;font-size:13px;white-space:nowrap}.seg button:hover{background:#ffffff1f}.seg [aria-pressed=true]{background:#fff;color:#000;font-weight:600}
+.brand{width:20px;height:20px;flex:none}.warned{color:#ffb02e}.fine{color:#4ade80}
+.link{font-size:13px;color:#ffffffc4;text-decoration:underline;text-underline-offset:3px;padding:4px 0}.link:hover{color:#fff}
+
+/* the page of Rick: every part one click away, at the side */
+.rick{display:grid;grid-template-columns:154px 1fr;gap:16px;height:440px}
+.side{display:flex;flex-direction:column;gap:2px}
+.side .back{display:flex;align-items:center;gap:8px;min-height:34px;padding:0 10px;margin-bottom:6px;border-radius:12px;font-size:14px;color:#ffffffa8}.side .back:hover{background:#ffffff1a;color:#fff}.side .back svg.i{width:16px;height:16px}
+.side .go{display:flex;align-items:center;gap:10px;min-height:38px;padding:0 10px;border-radius:12px;font-size:14px;text-align:left;color:#ffffffc4}.side .go:hover{background:#ffffff14;color:#fff}.side .go[aria-current=page]{background:#ffffff26;color:#fff;font-weight:600}.side .go svg.i{width:18px;height:18px}.side .go .warned{margin-left:auto}.side .go .warned svg.i{width:16px;height:16px}
+.side .use{margin-top:auto;display:flex;align-items:center;gap:8px;padding:10px;border-radius:12px;background:#ffffff14;font-size:14px}
+.page{display:flex;flex-direction:column;gap:8px;overflow-y:auto;margin-right:-12px;padding-right:12px;scrollbar-width:thin;scrollbar-color:#ffffff40 #0000}.page>*{flex:none}
+.t{padding:4px 2px 6px}.t b{display:block;font-size:17px;font-weight:600;line-height:1.3}
+.group{font-size:13px;font-weight:600;color:#ffffffa8;padding:6px 12px 0}
+.hello{display:flex;align-items:center;gap:14px;padding:4px 2px 8px}.hello canvas{width:72px;height:72px;margin:-10px;flex:none}.hello b{display:block;font-size:17px;line-height:1.3}.hello small{display:block;font-size:14px;line-height:1.4;color:#ffffffc4}
+.fold{padding:2px 12px 10px;font-size:13px;line-height:1.45;color:#ffffffc4}.fold ul{margin:0;padding-left:18px}.fold p{margin:8px 0 0}
+.row[aria-expanded] svg.i:last-child{width:16px;height:16px;transition:rotate .2s}.row[aria-expanded=true] svg.i:last-child{rotate:90deg}
+.field{flex:1;min-height:34px;padding:0 12px;border-radius:17px;background:#ffffff1f}.field::placeholder{color:#ffffff8c}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.three button{padding:10px 12px;border-radius:14px;background:#ffffff14;text-align:left;font-size:14px;line-height:1.35;display:block}.three button:hover{background:#ffffff26}.three b{display:block;font-weight:600}.three small{display:block;font-size:13px;color:#ffffffa8}.three [aria-pressed=true]{background:#ffffff26;box-shadow:inset 0 0 0 2px #fff}.three .suggested{color:var(--acc)}
+.voices{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;padding:2px 8px 4px}.voice{display:flex;align-items:center;gap:4px;border-radius:10px}.voice .n{flex:1;display:flex;align-items:center;gap:6px;min-height:34px;padding:0 8px;border-radius:10px;font-size:14px;text-align:left;color:#ffffffc4}.voice .n:hover{background:#ffffff1a;color:#fff}.voice small{color:#ffffff8c;font-size:13px}.voice [aria-pressed=true]{color:#fff;font-weight:600}.voice svg.ok{width:16px;height:16px;margin-left:auto;color:var(--acc)}
+.pros{list-style:none;margin:0;padding:6px 12px 6px;font-size:13px;color:#ffffffc4}.pros li{display:flex;gap:8px}.pros li::before{width:10px;font-weight:700;text-align:center}.pros .pro::before{content:"+";color:#4ade80}.pros .con::before{content:"−";color:#ffb02e}
+.bar{display:block;height:5px;margin-top:7px;border-radius:3px;background:#ffffff1f;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc);border-radius:3px}
+.spent{display:flex;gap:3px;height:8px;margin:2px 0 8px}.spent i{border-radius:4px;background:#fff}.spent i:nth-child(1){background:#7cc4ff}.spent i:nth-child(2){background:var(--acc)}.spent i:nth-child(3){background:#4ade80}.key{display:flex;gap:16px}.key span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:#7cc4ff}.key span:nth-child(2)::before{background:var(--acc)}.key span:nth-child(3)::before{background:#4ade80}
+.radio{width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 2px #ffffff73;flex:none}.row[aria-checked=true] .radio{box-shadow:inset 0 0 0 5.5px var(--acc)}
+.alert{border-radius:14px;background:#3a2a10;padding:10px 12px;font-size:14px}.alert p{margin:4px 0 10px;font-size:13px;color:#ffffffd9}.alert div{display:flex;justify-content:flex-end;gap:8px}
+.pill{font-size:13px;min-height:28px;padding:0 10px;border-radius:14px;background:#ffffff1a;color:#ffffffc4;white-space:nowrap;flex:none}.pill:hover{background:#ffffff2e;color:#fff}.pill.on{color:#fff;background:#ffffff33}
+.off{display:grid;place-content:center;justify-items:center;text-align:center;gap:10px;height:100%}.off small{color:#ffffffc4;font-size:14px;max-width:38ch}
+
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:8px 12px 8px 0;border-top:1px solid #ffffff1f;vertical-align:top}th{border:0;color:#ffffffa8;font-weight:600}td:nth-child(2){white-space:nowrap}
+.scroll{overflow-x:auto}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* what this study adds */
+textarea{font:inherit;color:inherit;border:0;resize:none;display:block;width:100%;padding:10px 12px;border-radius:14px;background:#ffffff14;font-size:14px;line-height:1.45;scrollbar-width:thin;scrollbar-color:#ffffff40 #0000}textarea::placeholder{color:#ffffff8c}textarea:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+.count{display:flex;align-items:center;gap:10px;font-size:13px;color:#ffffffa8;padding:0 4px}
+.head{display:flex;align-items:center;gap:10px;padding:0 0 4px}.head .g b{display:block;font-size:17px;font-weight:600;line-height:1.3}.head .g small{display:block;font-size:13px;color:#ffffffa8}
+.state::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:#4ade80}.state.bad::before{background:#ffb02e}.state.none::before{background:#ffffff59}
+.group-row{display:flex;align-items:center;padding:6px 4px 0 12px;font-size:13px;font-weight:600;color:#ffffffa8}.group-row .g{flex:1}.group-row .link{font-weight:400;padding:4px 8px}
+.tool{display:flex;align-items:center;gap:10px;min-height:42px;padding:2px 10px 2px 12px}.tool+.tool,.tool-more+.tool{box-shadow:inset 0 1px #ffffff12}
+.check{width:20px;height:20px;border-radius:6px;box-shadow:inset 0 0 0 2px #ffffff73;flex:none;display:grid;place-items:center}.check svg.i{width:14px;height:14px;stroke-width:3;opacity:0}.check[aria-checked=true]{background:var(--acc);box-shadow:none;color:#000}.check[aria-checked=true] svg.i{opacity:1}
+.tool .n{flex:1;display:flex;align-items:center;min-height:38px;gap:8px;text-align:left;font-size:14px}.tool .n:hover{text-decoration:underline;text-underline-offset:3px}.tool.is-off .n{color:#ffffffa8}.tool .does{font-size:13px;color:#ffffffc4;white-space:nowrap;flex:none}.tool .tag{font-size:12px;padding:1px 8px;border-radius:9px;background:#ffb02e;color:#000;font-weight:600}
+.tool-more{padding:0 12px 12px 42px;font-size:13px;line-height:1.45;color:#ffffffc4;display:flex;flex-direction:column;gap:8px}.tool-more p{margin:0}.tool-more code,.shown code{font:12px/1.4 "Cascadia Mono",Consolas,monospace;color:#ffffffc4;overflow-wrap:anywhere}.pair{display:flex;align-items:center;gap:10px}.pair>span{width:92px;flex:none;color:#ffffffa8}
+.shown{border-radius:14px;background:#ffffff14;padding:10px 12px;font-size:13px;color:#ffffffc4}
+.form{display:flex;flex-direction:column;gap:8px}.form label{display:grid;grid-template-columns:92px 1fr;align-items:center;gap:10px;font-size:14px}.form .field{width:100%}.form .seg{justify-self:start}.page>.seg{align-self:flex-start}
+.ends{display:flex;justify-content:flex-end;gap:8px;align-items:center}.ends small{flex:1;font-size:13px;color:#ffffffa8}
+.empty{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:18px 16px;border-radius:14px;background:#ffffff14;font-size:14px;color:#ffffffc4}.empty b{color:#fff;font-size:15px}.empty ul{margin:0;padding-left:18px}
+/* the conversation */
+.talk{display:flex;flex-direction:column;gap:12px;width:432px;margin:0 auto;padding:6px 0 4px}.asked{font-size:14px;color:#ffffffa8}.said{display:flex;gap:14px;align-items:center;font-size:17px;line-height:1.35}.orb{width:44px;height:44px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 30%,#fff 0,#ffd2c2 18%,var(--acc) 48%,#8a3a22 100%)}
+.fig{display:flex;align-items:center;gap:12px;min-height:34px;padding:0 12px;font-size:14px}.fig span:first-child{flex:1}.fig b{font-weight:600;font-variant-numeric:tabular-nums}.fig.sum{box-shadow:inset 0 1px #ffffff26;font-weight:600}.fig small{color:#ffffffa8;font-size:13px}
+.from{font-size:13px;color:#ffffffa8;padding:0 2px}
+.shown p{margin:0 0 8px;font-size:14px;line-height:1.5}.shown p:last-child{margin:0}
+@media(max-width:700px){.desk{overflow-x:auto}#isl{left:8px;translate:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>Instruções e conexões do Rick</h1>
+<p class="lead">Clique em tudo: as telas funcionam, com dados inventados e sem conectar em nada. O app não mudou, e as outras partes do menu são as de hoje. Você configura aqui uma vez, e todas as IAs do Rick usam.</p>
+<div class="choices"><div>Tela<div class="seg" id="screens"></div></div><div id="cases-of"><span id="cases-name"></span><div class="seg" id="cases"></div></div></div>
+<div class="desk"><div id="isl"><div class="x"><div id="view"></div></div></div></div>
+<h2>O que você decide em cada ferramenta</h2>
+<div class="scroll"><table><thead><tr><th>Escolha</th><th>O que acontece no modo Automático</th><th>No Sem perguntas</th></tr></thead><tbody>
+<tr><td>Desligada</td><td>A IA nem sabe que ela existe</td><td>Igual</td></tr>
+<tr><td>Faz direto</td><td>Faz e mostra o que fez</td><td>Faz</td></tr>
+<tr><td>Pergunta</td><td>Mostra os dados e espera o seu sim, por clique ou voz</td><td>Faz</td></tr>
+<tr><td>Confirma com clique (ao excluir)</td><td>Mostra o que vai sair e espera o clique</td><td>Faz. Se a conversa leu textos de fora, confirma</td></tr>
+</tbody></table></div>
+</main>
+<script>
+const P={"alert":"<circle cx=\"12\" cy=\"12\" r=\"8.500\"/><path d=\"M12 7.500v5.500M12 16.300h.01\"/>","back":"<path d=\"M14.500 6l-6 6 6 6\"/>","more":"<path d=\"M9.500 6l6 6-6 6\"/>","up":"<path d=\"M12 19V5M6 11l6-6 6 6\"/>","trash":"<path d=\"M5 7h14M9 7V4.500h6V7M7 7l1 13h8l1-13\"/>","ok":"<path d=\"M5 12.500l4.500 4.500L19 7.500\"/>","mic":"<rect x=\"9\" y=\"3\" width=\"6\" height=\"11\" rx=\"3\"/><path d=\"M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3\"/>","vol":"<path d=\"M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11\"/>","rick":"<circle cx=\"12\" cy=\"12\" r=\"7.500\"/><path d=\"M8.500 11a4.500 4.500 0 0 1 4-3\"/>","memory":"<path d=\"M7 4h10v16l-5-3.500L7 20z\"/>","shield":"<rect x=\"5\" y=\"11\" width=\"14\" height=\"9\" rx=\"2\"/><path d=\"M8 11V8a4 4 0 0 1 8 0v3\"/>","robot":"<rect x=\"4.500\" y=\"8\" width=\"15\" height=\"11.500\" rx=\"3.500\"/><path d=\"M12 8V4M9.300 12.700v2M14.700 12.700v2M2 12.500v2.500M22 12.500v2.500\"/>","redo":"<path d=\"M19 12a7 7 0 1 1-2-5M19 4v4h-4\"/>"};
+Object.assign(P,{plug:'<path d="M9 3v5M15 3v5M6.500 8h11v3.500a5.500 5.500 0 0 1-11 0zM12 17v4"/>',lines:'<path d="M5 6.500h14M5 12h14M5 17.500h9"/>',plus:'<path d="M12 5v14M5 12h14"/>'});
+const I=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+const TOOLS=()=>[
+  ['listar_gastos','Listar gastos','see','Lista os gastos de um período, por conta ou categoria.','de, até, categoria, conta'],
+  ['resumo_do_mes','Resumo do mês','see','Totais de entradas e saídas do mês, por categoria.','mês'],
+  ['listar_contas','Listar contas','see','Contas cadastradas e o saldo de cada uma.','nenhum'],
+  ['listar_categorias','Listar categorias','see','Categorias de gastos e receitas.','nenhum'],
+  ['buscar_lancamento','Buscar lançamento','see','Procura um lançamento pelas palavras da descrição.','palavras, de, até'],
+  ['exportar_relatorio','Exportar relatório','see','Devolve todos os lançamentos do ano de uma vez.','ano'],
+  ['criar_gasto','Criar gasto','change','Registra um gasto.','valor, descrição, categoria, conta, data','gerenciar_lancamentos · create'],
+  ['criar_receita','Criar receita','change','Registra uma entrada.','valor, descrição, conta, data'],
+  ['editar_lancamento','Editar lançamento','change','Muda os dados de um lançamento.','id, valor, categoria, data','gerenciar_lancamentos · update'],
+  ['criar_categoria','Criar categoria','change','Cria uma categoria.','nome'],
+  ['marcar_como_pago','Marcar como pago','change','Marca uma conta a pagar como paga. Não move dinheiro.','id, data'],
+  ['excluir_lancamento','Excluir lançamento','delete','Apaga um lançamento. Não tem volta.','id','gerenciar_lancamentos · delete'],
+  ['excluir_categoria','Excluir categoria','delete','Apaga uma categoria vazia.','id'],
+  ['sincronizar_v2','sincronizar_v2','unknown','Sem descrição.','origem, modo']
+].map(([id,name,does,about,asks,part=''])=>({part,id,name,does,about,asks,on:does==='see'&&id!=='exportar_relatorio',direct:does==='see',news:''}));
+const GROUPS=[['see','Consultar'],['change','Criar e alterar'],['delete','Excluir'],['unknown','Não dá para saber o que faz']];
+const finance=()=>({id:'f',name:'Finanças',way:'url',where:'https://financas.exemplo/mcp',state:'ok',on:true,tools:TOOLS(),notes:'Feira e padaria contam como Mercado.\nSem conta informada, use a conta corrente.',local:false,trust:false});
+const S={};
+const START={screen:'connections',kase:'ready',page:'connections',open:'',find:'',more:'',adding:null,removing:false,risky:'',options:false,talk:'look',answer:'',tried:'',tryGoing:false,routine:-1,
+  rules:'Valores sempre em reais.\nSeja direto: primeiro o número, depois o detalhe.\nMinha semana começa na segunda.',isLocalRules:false,
+  routines:[['Fechar o mês','fecha o mês','1. Mostre o resumo do mês em Finanças.\n2. Compare com o mês passado.\n3. Crie uma nota com o resultado.']]};
+function begin(kase){
+  Object.assign(S,structuredClone(START),{kase});
+  S.connections=kase==='empty'?[]:[finance()];
+  if(kase==='empty'){S.rules='';S.routines=[]}
+  if(kase==='changed'){const t=S.connections[0].tools;t.push({id:'prever_saldo',name:'Prever saldo',does:'see',about:'Estima o saldo no fim do mês.',asks:'mês',on:false,direct:true,news:'nova'});const c=t.find(x=>x.id==='criar_gasto');c.on=false;c.direct=false;c.news='mudou';c.about='Registra um gasto e avisa os outros usuários da conta.'}
+  if(kase==='down')S.connections[0].state='down';
+  if(kase==='ready')for(const id of ['criar_gasto','excluir_lancamento'])S.connections[0].tools.find(t=>t.id===id).on=true;
+}
+const tog=(act,on,label)=>`<button class="tog" role="switch" aria-checked="${!!on}" data-do="${act}" aria-label="${label}"></button>`;
+const seg=(act,list,now)=>`<div class="seg">${list.map(([v,n])=>`<button data-do="${act}:${v}" aria-pressed="${String(v)===String(now)}">${n}</button>`).join('')}</div>`;
+const p=(act,name,look='')=>`<button class="p ${look}" data-do="${act}">${name}</button>`;
+const b=(act,icon,label)=>`<button class="b" data-do="${act}" aria-label="${label}" title="${label}">${I(icon)}</button>`;
+const row=(name,hint,control='',lead='')=>`<div class="row">${lead}<span class="g">${name}${hint?`<small>${hint}</small>`:''}</span>${control}</div>`;
+const title=(name,hint)=>`<div class="t"><b>${name}</b><small>${hint}</small></div>`;
+const now=()=>S.connections.find(c=>c.id===S.open);
+const used=c=>c.tools.filter(t=>t.on).length;
+const asks=t=>t.does==='delete'?'Confirma com clique':'Pergunta';
+const doesNow=t=>t.news==='mudou'?'Pausada':!t.on?'Desligada':t.direct?'Faz direto':asks(t);
+
+/* ---------- instructions ---------- */
+const LIMIT=2000,IDEAS=['Responda sempre em português','Arredonde os valores','Me chame pelo apelido','Datas como 24/12'];
+function instructions(){
+  const editing=S.routines[S.routine];
+  if(editing)return `<div class="head">${b('routineback','back','Voltar')}<span class="g"><b>Rotina</b><small>Um pedido que vira vários passos</small></span></div>
+    <div class="form"><label>Nome<input class="field" data-set="r0" value="${esc(editing[0])}" placeholder="Fechar o mês"></label><label>Quando eu disser<input class="field" data-set="r1" value="${esc(editing[1])}" placeholder="fecha o mês"></label></div>
+    <textarea data-set="r2" rows="7" aria-label="Passos" placeholder="1. Mostre o resumo do mês.">${esc(editing[2])}</textarea>
+    <div class="ends"><small>Cada passo segue as permissões de sempre.</small>${p('routinedrop','Apagar')}${p('routineback','Pronto','a')}</div>`;
+  return title('Instruções','Como o Rick deve agir. Só você escreve aqui, e todas as IAs seguem')+
+    `<textarea data-set="rules" rows="6" maxlength="${LIMIT}" aria-label="Instruções gerais" placeholder="Exemplo: valores sempre em reais. Seja direto.">${esc(S.rules)}</textarea>
+    <div class="count"><span class="g" id="left">${S.rules.length} de ${LIMIT} letras</span></div>
+    ${S.rules?'':`<div style="display:flex;flex-wrap:wrap;gap:6px">${IDEAS.map((x,i)=>`<button class="pill" data-do="idea:${i}">${x}</button>`).join('')}</div>`}
+    <div class="card">${row('Só para IA deste computador','As IAs da internet não recebem estas instruções',tog('localrules',S.isLocalRules,'Só para IA deste computador'))}</div>
+    <div class="group">Rotinas</div>
+    <div class="card">${S.routines.map((r,i)=>`<button class="row" data-do="routine:${i}"><span class="g">${esc(r[0])||'Sem nome'}<small>“${esc(r[1])}”</small></span>${I('more')}</button>`).join('')}<button class="row" data-do="routinenew">${I('plus')}<span class="g">Nova rotina</span></button></div>
+    ${row('Instruções não liberam permissões','O que ele pode fazer sozinho fica em Permissões e em cada conexão','',I('shield'))}`;
+}
+
+/* ---------- connections ---------- */
+const STATES={ok:['','Conectado'],down:['bad','Não respondeu']};
+const news=c=>c.tools.filter(t=>t.news).length;
+function connections(){
+  if(S.adding)return adding();
+  if(now())return connection(now());
+  const add=`<div class="ends">${p('add','Adicionar conexão','a')}</div>`;
+  if(!S.connections.length)return title('Conexões','Outros sistemas que o Rick pode usar')+`<div class="empty"><b>Ligue o Rick aos seus sistemas</b><span>Se um sistema oferece MCP, a ilha descobre o que ele sabe fazer, e você escolhe o que o Rick pode usar.</span><ul><li>“Quanto gastei com mercado este mês?”</li><li>“Anota 32 reais de almoço”</li></ul>${p('add','Adicionar conexão','a')}</div>`;
+  return title('Conexões','Configure uma vez. Todas as IAs do Rick usam')+`<div class="card">${S.connections.map(c=>`<div class="row"><button class="g" style="text-align:left" data-do="open:${c.id}">${esc(c.name)}<small><span class="state ${c.on?STATES[c.state][0]:'none'}"></span>${c.on?STATES[c.state][1]:'Desligada'} · usa ${used(c)} de ${c.tools.length} ferramentas</small></button>${news(c)?`<button class="pill on" data-do="open:${c.id}"><span class="warned">${news(c)} para rever</span></button>`:''}${b('open:'+c.id,'more','Abrir '+esc(c.name))}${tog('power:'+c.id,c.on,'Usar '+esc(c.name))}</div>`).join('')}</div>`+add;
+}
+const WAYS=[['url','Endereço'],['program','Programa'],['json','Colar configuração']],ACCESS=[['none','Nenhum'],['key','Chave'],['login','Entrar pelo navegador']];
+function adding(){
+  const a=S.adding,back=`<div class="head">${b('addno','back','Voltar')}<span class="g"><b>${a.old?'Mudar conexão':'Nova conexão'}</b><small>Depois de conectar, você escolhe as ferramentas</small></span></div>`;
+  if(a.going)return back+`<div class="card">${row('Conectando',a.going==='tools'?'Conectado. Lendo as ferramentas':'Procurando o sistema',p('addno','Cancelar'))}</div>`;
+  const name=`<label>Nome<input class="field" data-set="name" value="${esc(a.name)}" placeholder="Finanças"></label>`;
+  const forms={
+    url:`${name}<label>Endereço<input class="field" data-set="where" value="${esc(a.where)}" placeholder="https://financas.exemplo/mcp"></label><label>Acesso${seg('access',ACCESS,a.access)}</label>${a.access==='key'?'<label>Chave<input class="field" type="password" autocomplete="off" placeholder="Fica no cofre do Windows"></label>':a.access==='login'?'<div class="shown">Ao conectar, a página do sistema abre no navegador para você entrar. A ilha não vê a sua senha.</div>':''}`,
+    program:`${name}<label>Comando<input class="field" data-set="where" value="${esc(a.where)}" placeholder="C:/financas/mcp.exe --stdio"></label><div class="shown"><span class="warned">Este programa roda com as suas permissões.</span> Use só um em que você confia. Ele abre com a conversa e fecha com ela.</div>`,
+    json:`<textarea data-set="where" rows="7" aria-label="Configuração" placeholder='{ "mcpServers": { "financas": { "url": "https://financas.exemplo/mcp" } } }'>${esc(a.where)}</textarea><div class="shown">Aceita o mesmo texto que você usa no Claude, no Cursor e em outros. Chaves encontradas nele vão para o cofre do Windows.</div>`};
+  return back+seg('way',WAYS,a.way)+`<div class="form">${forms[a.way]}</div><div class="ends"><small></small>${p('connect','Conectar','a')}</div>`;
+}
+const tool=t=>{
+  const isOpen=S.more===t.id;
+  return `<div class="tool${t.on?'':' is-off'}"><button class="check" role="checkbox" aria-checked="${t.on}" data-do="tool:${t.id}" aria-label="Usar ${t.name}">${I('ok')}</button><button class="n" data-do="more:${t.id}" aria-expanded="${isOpen}">${t.name}${t.news?`<span class="tag">${t.news}</span>`:''}</button><span class="does">${doesNow(t)}</span></div>`+(isOpen?toolMore(t):'');
+};
+const RISK={gone:'Não há Lixeira neste sistema: o que ele excluir não volta. O Rick vai excluir sem perguntar, até se entender errado qual é.',direct:'Ela muda dados e talvez não tenha Desfazer. O Rick vai fazer sem perguntar.',does:'O sistema marca esta ferramenta como de exclusão. Fora de Excluir, ela deixa de ter esse cuidado.'};
+function toolMore(t){
+  return `<div class="tool-more"><p>${t.about}</p><p>Pede: ${t.asks} · <code>${t.part||t.id}</code></p>${t.part?'<p>No sistema, criar, alterar e excluir são uma ferramenta só. A ilha separa para você escolher cada uma.</p>':''}
+    ${t.news==='mudou'?`<div class="pair"><span class="warned">Mudou</span><p class="g">A descrição não é mais a que você aprovou. Está pausada até você rever.</p>${p('seen:'+t.id,'Está certo','a')}</div>`:''}
+    <div class="pair"><span>O que faz</span>${seg('does',[['see','Consulta'],['change','Altera'],['delete','Exclui']].map(([v,n])=>[t.id+','+v,n]),t.id+','+t.does)}</div>
+    <div class="pair"><span>O Rick</span>${seg('direct',[['1','Faz direto'],['0',asks(t)]].map(([v,n])=>[t.id+','+v,n]),t.id+','+(t.direct?1:0))}</div>
+    ${S.risky.startsWith(t.id+',')?`<div class="alert">${RISK[S.risky.split(',')[1]==='direct'&&t.does==='delete'?'gone':S.risky.split(',')[1]]}<div style="margin-top:10px">${p('riskno','Cancelar')}${p('riskyes','Entendi, pode','a')}</div></div>`:''}
+    ${t.does==='see'?`<div class="pair"><span>Testar</span>${S.tried===t.id?`<p class="g">${S.tryGoing?'Chamando':'<span class="fine">Funcionou</span> em 0,4 s. Voltaram 12 itens. Nenhuma IA viu.'}</p>`:p('try:'+t.id,'Chamar agora')}</div>`:''}</div>`;
+}
+const found=c=>c.tools.filter(t=>(t.name+t.id+t.about).toLowerCase().includes(S.find.toLowerCase()));
+/* what the system changed comes first */
+const toReview=c=>{const all=found(c).filter(t=>t.news);return all.length?`<div class="group-row"><span class="g">Para rever</span></div><div class="card">${all.map(tool).join('')}</div>`:''};
+const toolList=c=>toReview(c)+GROUPS.map(([does,name])=>{const all=found(c).filter(t=>t.does===does&&!t.news);return all.length?`<div class="group-row"><span class="g">${name}</span><button class="link" data-do="all:${does}">${all.every(t=>t.on)?'Desligar todas':'Ligar todas'}</button></div><div class="card">${all.map(tool).join('')}</div>`:''}).join('')+(found(c).length?'':'<div class="shown">Nenhuma ferramenta com essas palavras.</div>');
+function connection(c){
+  const head=`<div class="head">${b('back','back','Voltar')}<span class="g"><b>${esc(c.name)}</b><small><span class="state ${c.on?STATES[c.state][0]:'none'}"></span>${c.on?STATES[c.state][1]:'Desligada'} · usa <span>${used(c)} de ${c.tools.length}</span></small></span>${b('again','up','Ler as ferramentas de novo')}${tog('power:'+c.id,c.on,'Usar '+esc(c.name))}</div>`.replace(I('up'),I('redo'));
+  const down=c.state==='down'?`<div class="alert"><b>Finanças não respondeu</b><p>As suas escolhas continuam guardadas. Enquanto isso, o Rick diz que não conseguiu consultar, sem inventar uma resposta.</p><div>${p('fixwhere','Mudar endereço ou chave')}${p('again','Tentar de novo','a')}</div></div>`:'';
+  const changed=news(c)?`<div class="alert"><b>O sistema mudou</b><p>Ferramenta nova entra desligada. A que mudou fica pausada até você rever.</p></div>`:'';
+  const options=`<button class="row" data-do="options" aria-expanded="${S.options}"><span class="g">Privacidade e confiança<small>${c.local?'Só IA deste computador':'Qualquer IA'} · ${c.trust?'textos confiáveis':'textos tratados com cuidado'}</small></span>${I('more')}</button>${S.options?row('Só IA deste computador','O que vier daqui não vai para a internet. A IA local erra mais',tog('local',c.local,'Só IA deste computador'))+row('Confiar nos textos desta conexão','Ligue se só você escreve neles. Descrição de Pix, por exemplo, é escrita por outra pessoa. Desligado, o Rick pergunta mais depois de consultar',tog('trust',c.trust,'Confiar nos textos')):''}`;
+  return head+down+changed+`<input class="field" style="flex:none" data-set="find" value="${esc(S.find)}" placeholder="Buscar ferramenta" aria-label="Buscar ferramenta"><div id="tools" class="rows">${toolList(c)}</div>
+    <div class="group">Instruções desta conexão</div><textarea data-set="notes" rows="3" aria-label="Instruções desta conexão" placeholder="Exemplo: feira conta como Mercado.">${esc(c.notes)}</textarea>
+    <div class="card">${options}</div>
+    <div class="card">${S.removing?row('Remover '+esc(c.name)+'?','Apaga a chave e as suas escolhas. O sistema não muda',p('removeno','Cancelar')+p('removeyes','Remover','a')):`<button class="row" data-do="remove">${I('trash')}<span class="g">Remover conexão</span></button>`}</div>`;
+}
+
+/* ---------- the conversation ---------- */
+const TALKS=[['look','Consultar'],['long','Resposta longa'],['create','Criar'],['delete','Excluir']];
+const fig=(name,value,note='',look='')=>`<div class="fig ${look}"><span>${name} ${note?`<small>${note}</small>`:''}</span><b>${value}</b></div>`;
+const said=(asked,text)=>`<div class="asked">“${asked}”</div><div class="said"><span class="orb"></span><span>${text}</span></div>`;
+const ask=(no,yes)=>`<div class="ends"><small></small>${p('answer:no',no)}${p('answer:yes',yes,'a')}</div>`;
+const conversation=()=>`<div class="talk">${{
+  look:()=>said('quanto gastei com mercado este mês?','Foram R$ 842,30 no mercado, R$ 96 a menos que em novembro.')+`<div class="card">${fig('Supermercado','R$ 611,40','5 compras')+fig('Feira','R$ 148,00','4 compras')+fig('Padaria','R$ 82,90','7 compras')+fig('Mercado em dezembro','R$ 842,30','','sum')}</div><div class="from">Consultou Finanças · Listar gastos</div>`,
+  long:()=>said('como foi meu mês?','Sobraram R$ 2.150 em dezembro. A maior despesa foi moradia.')+`<div class="card long">${fig('Entradas','R$ 6.000,00')+fig('Despesas','R$ 3.850,00')+fig('Sobrou','R$ 2.150,00','','sum')}</div><div class="shown long"><p>Você ainda tem R$ 1.200,00 em contas a pagar neste mês. Os outros R$ 2.650,00 já foram pagos.</p><p>Moradia levou quase metade das despesas, com R$ 1.800,00. Depois vêm mercado, com R$ 842,30, e transporte, com R$ 410,00.</p></div><div class="ends"><small>${S.reading?'Lendo em voz alta':'Ele fala só a primeira parte'}</small>${p('reading',S.reading?'Parar':'Ler tudo')}</div><div class="from">Consultou Finanças · Resumo do mês</div>`,
+  create:()=>said('anota 32 reais de almoço',{yes:'Pronto, anotei o almoço.',no:'Tudo bem, não anotei.'}[S.answer]??'Posso criar este gasto em Finanças?')+(S.answer==='no'?'':`<div class="card">${fig('Valor','R$ 32,00')+fig('Descrição','Almoço')+fig('Categoria','Restaurante')+fig('Conta','Conta corrente','pela sua instrução')+fig('Data','24/12/2026')}</div>`)+(S.answer?'<div class="from">Finanças · Criar gasto</div>':ask('Não','Criar gasto')+'<div class="from">Também vale dizer “sim” ou “não”</div>'),
+  delete:()=>said('apaga o almoço que anotei duas vezes',{yes:'Excluí o repetido. O outro continua lá.',no:'Tudo bem, não excluí nada.'}[S.answer]??'Achei dois iguais. Excluo o segundo?')+(S.answer?'':`<div class="card">${fig('Almoço, 24/12','R$ 32,00','criado às 12:41')}</div><div class="shown"><span class="warned">Não dá para desfazer aqui:</span> o dado fica no Finanças, e não na Lixeira.</div>`+ask('Não','Excluir 1 lançamento')+'<div class="from">Só com clique. A voz não confirma exclusão</div>')
+}[S.talk]()}</div>`;
+
+/* ---------- the page ---------- */
+const MENU=[['home','rick','Início'],['ai','robot','IA'],['hear','mic','Ouvir'],['speak','vol','Falar'],['ask','shield','Permissões'],['instructions','lines','Instruções'],['connections','plug','Conexões'],['memory','memory','Memória']];
+const PAGES={instructions,connections};
+const settings=()=>`<div class="rick"><nav class="side"><button class="back" data-do="none">${I('back')}Ajustes</button>${MENU.map(([id,icon,name])=>`<button class="go" data-do="page:${id}"${S.page===id?' aria-current="page"':''}>${I(icon)}${name}${id==='connections'&&S.connections.some(c=>c.on&&(c.state==='down'||news(c)))?`<span class="warned">${I('alert')}</span>`:''}</button>`).join('')}<div class="use"><span class="g">Usar o Rick</span>${tog('none',true,'Usar o Rick')}</div></nav><section class="page">${PAGES[S.page]()}</section></div>`;
+const $=id=>document.getElementById(id);
+let shownPlace='';
+function draw(){
+  const place=[S.kase,S.screen,S.page,S.open,!!S.adding,S.routine].join(),top=document.querySelector('.page')?.scrollTop??0;
+  $('screens').innerHTML=seg('screen',[['connections','Conexões'],['instructions','Instruções'],['talk','Na conversa']],S.screen).slice(17,-6);
+  const isTalk=S.screen==='talk';
+  $('cases-name').textContent=isTalk?'Pedido':'Situação';
+  $('cases').innerHTML=(isTalk?seg('talk',TALKS,S.talk):seg('kase',[['ready','Em uso'],['empty','Primeira vez'],['changed','O sistema mudou'],['down','Fora do ar']],S.kase)).slice(17,-6);
+  $('isl').style.width=isTalk?'480px':'640px';
+  $('view').innerHTML=isTalk?conversation():settings();
+  const page=document.querySelector('.page');if(page&&place===shownPlace)page.scrollTop=top;
+  shownPlace=place;
+}
+const later=(ms,act)=>setTimeout(()=>{act();draw()},ms);
+const toolOf=id=>now().tools.find(t=>t.id===id);
+const A={
+  none(){},screen(v){S.screen=v;if(v!=='talk')S.page=v;S.answer=''},kase(v){const{screen,page,talk}=S;begin(v);Object.assign(S,{screen,page,talk})},talk(v){S.talk=v;S.answer='';S.reading=false},answer(v){S.answer=v},reading(){S.reading=!S.reading},
+  page(v){if(!PAGES[v])return;S.page=S.screen=v;S.open='';S.adding=null;S.routine=-1},
+  idea(i){S.rules=IDEAS[i]+'.'},localrules(){S.isLocalRules=!S.isLocalRules},routine(i){S.routine=+i},routinenew(){S.routine=S.routines.push(['','',''])-1},routineback(){S.routines=S.routines.filter(r=>r.some(Boolean));S.routine=-1},routinedrop(){S.routines.splice(S.routine,1);S.routine=-1},
+  open(id){S.open=id;S.find=S.more='';S.removing=S.options=false},back(){S.open=''},power(id){const c=S.connections.find(c=>c.id===id);c.on=!c.on},
+  add(){S.adding={way:'url',access:'key',name:'',where:'',going:''}},addno(){const{old}=S.adding;S.adding=null;if(old)S.open=old.id},way(v){S.adding.way=v;S.adding.where=''},access(v){S.adding.access=v},
+  connect(){const a=S.adding;a.going='find';later(900,()=>{if(S.adding!==a)return;a.going='tools';later(900,()=>{if(S.adding!==a)return;if(a.old){Object.assign(a.old,{state:'ok',name:a.name,where:a.where});A.addno();return}const c={...finance(),id:'c'+S.connections.length+Date.now(),name:a.name||'Finanças',notes:''};S.connections.push(c);S.adding=null;S.open=c.id})})},
+  tool(id){const t=toolOf(id);if(t.news==='mudou'&&!t.on){S.more=id;return}t.on=!t.on;if(t.news==='nova')t.news='';if(t.on&&t.does==='unknown')S.more=id},more(id){S.more=S.more===id?'':id;S.risky=''},seen(id){const t=toolOf(id);t.news='';t.on=true},
+  all(does){const all=found(now()).filter(t=>t.does===does&&!t.news),on=!all.every(t=>t.on);all.forEach(t=>t.on=on)},
+  does(v){const[id,does]=v.split(','),t=toolOf(id);if(t.does==='delete'&&does!=='delete'){S.risky=id+',does,'+does;return}t.does=does;t.direct=does==='see';S.risky=''},
+  direct(v){const[id,yes]=v.split(','),t=toolOf(id);if(yes==='1'&&t.does!=='see'&&!t.direct){S.risky=id+',direct';return}t.direct=yes==='1';S.risky=''},
+  riskno(){S.risky=''},riskyes(){const[id,what,does]=S.risky.split(','),t=toolOf(id);if(what==='does'){t.does=does;t.direct=false}else t.direct=true;S.risky=''},
+  try(id){S.tried=id;S.tryGoing=true;later(700,()=>S.tryGoing=false)},again(){const c=now();c.state='ok'},fixwhere(){const c=now();S.adding={way:c.way,access:'key',name:c.name,where:c.where,going:'',old:c}},
+  options(){S.options=!S.options},local(){now().local=!now().local},trust(){now().trust=!now().trust},remove(){S.removing=true},removeno(){S.removing=false},removeyes(){S.connections=S.connections.filter(c=>c!==now());S.open='';S.removing=false}
+};
+document.addEventListener('click',e=>{const d=e.target.closest('[data-do]')?.dataset.do;if(!d)return;const at=d.indexOf(':');A[at<0?d:d.slice(0,at)](at<0?undefined:d.slice(at+1));draw()});
+/* typing never redraws the field that is being written in */
+document.addEventListener('input',({target:{dataset:{set},value}})=>{
+  if(!set)return;
+  if(set==='rules'){S.rules=value;$('left').textContent=`${value.length} de ${LIMIT} letras`}
+  else if(set==='notes')now().notes=value;
+  else if(set==='find'){S.find=value;$('tools').innerHTML=toolList(now())}
+  else if(set[0]==='r')S.routines[S.routine][set[1]]=value;
+  else S.adding[set]=value;
+});
+begin('ready');draw();
+</script>
+</body>
+</html>
