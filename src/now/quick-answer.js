@@ -1,4 +1,5 @@
-/* The line on the first tab that answers sums and conversions while they are typed. Enter copies the answer. */
+/* The line on the first tab: it answers sums and conversions while they are typed, and Enter copies the answer. An order
+   typed there, such as a timer, belongs to command-line.js. */
 
 const RATES_SITE = 'https://api.frankfurter.dev/v1/latest?base=EUR', RATES_KEPT_MS = 12 * 3600000, TRIES_AGAIN_MS = 60000;
 /* what is still being typed is not wrong yet: only Enter asks why there is no answer */
@@ -42,11 +43,13 @@ function answerTo(text) {
   return { text: money(amount * rate, to), hint: tr('answer.rate', { from, rate: money(rate, to), day }) };
 }
 const answerBox = () => {
+  const order = commandBox(question);
+  if (order) return order;
   const answer = answerTo(question);
-  if (!answer) return '';
+  if (!answer?.text && !wantsAnswer && !answer?.hint) return rickOffer(question);
   return `<div class="row answer"><span class="g">${answer.text ? `<b>${esc(answer.text)}</b>` : ''}${answer.hint ? `<small>${esc(answer.hint)}</small>` : ''}</span>${answer.text ? bt('copyanswer', 'copy', tr('answer.copy'), 'sm') : ''}</div>`;
 };
-const askLine = () => `<div class="ask-line"><input class="field" data-text="question" value="${esc(question)}" placeholder="${tr('answer.placeholder')}" autocomplete="off" spellcheck="false" aria-label="${tr('answer.name')}"><div class="answer-place" aria-live="polite">${answerBox()}</div></div>`;
+const askLine = () => `<div class="ask-line"><div class="rick-line"><input class="field" data-text="question" value="${esc(question)}" placeholder="${tr('answer.placeholder')}" autocomplete="off" spellcheck="false" aria-label="${tr('answer.name')}">${earsButton()}</div><div class="answer-place" aria-live="polite">${answerBox()}</div></div>`;
 /* while typing the page is not redrawn, so only the answer is */
 function showAnswer() {
   const place = view?.querySelector('.answer-place');
@@ -55,7 +58,9 @@ function showAnswer() {
   fit(); edges();
 }
 async function copyAnswer() {
+  if (doTyped()) return;
   const answer = answerTo(question);
+  if (!answer && giveToRick()) return;
   if (!answer?.text) { wantsAnswer = true; return showAnswer() }
   await invoke('copy_text', { text: answer.text });
   flash('copied', 1600, { text: answer.text });

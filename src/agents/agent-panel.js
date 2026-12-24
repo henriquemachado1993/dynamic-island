@@ -24,7 +24,8 @@ function stepTitle(step, tense = 'tool') {
 const localPath = (session, path) => { const clean = path.replaceAll('/', '\\'), folder = session.folder.replaceAll('/', '\\') + '\\'; return clean.toLowerCase().startsWith(folder.toLowerCase()) ? clean.slice(folder.length) : clean };
 const changeCount = ({ added, removed }) => `<span class="count-lines">${added ? `<i class="plus">+${added}</i>` : ''}${removed ? `<i class="minus">−${removed}</i>` : ''}</span>`;
 const DIFF_LOOKS = { '+': 'plus', '-': 'minus' };
-const diffLines = lines => `<pre class="cmd diff">${lines.map(line => `<span class="${DIFF_LOOKS[line[0]] ?? ''}">${esc(line) || ' '}</span>`).join('')}</pre>`;
+const diffSpans = lines => lines.map(line => `<span class="${DIFF_LOOKS[line[0]] ?? ''}">${esc(line) || ' '}</span>`).join('');
+const diffLines = lines => `<pre class="cmd diff">${diffSpans(lines)}</pre>`;
 
 /* ---------- steps, gathered like "ran 3 commands, edited 2 files" ---------- */
 const openSteps = new Set();
@@ -36,7 +37,7 @@ function stepsSummary(steps) {
 }
 function stepRow(session, step) {
   const open = openSteps.has(step.call), detail = [step.detail, step.output].filter(Boolean).join('\n\n');
-  return `<button class="step-row ${step.state}" data-do="step:${esc(step.call)}" aria-expanded="${open}">${I(STEP_SYMBOLS[stepKind(step)])}<span>${esc(stepTitle(step))}</span>${step.files.map(changeCount).join('')}</button>
+  return `<button class="step-row ${step.state}" data-do="step:${esc(step.call)}" aria-expanded="${open}">${I(STEP_SYMBOLS[stepKind(step)])}<span>${esc(stepTitle(step, step.state === 'run' ? 'doing' : 'tool'))}</span>${step.files.map(changeCount).join('')}</button>
     ${open ? `${detail ? `<pre class="cmd">${esc(detail)}</pre>` : ''}${step.files.map(file => `<div class="file-name">${esc(localPath(session, file.path))}</div>${diffLines(file.lines)}`).join('')}` : ''}`;
 }
 function stepsBlock(session, steps) {
@@ -63,7 +64,7 @@ function conversation(session) {
     blocks.push(entry.kind === 'user' ? `<div class="asked">${esc(entry.text)}</div>` : said(entry));
   }
   closeSteps();
-  if (isWorking(session) && !session.asks.length && session.log.at(-1)?.state !== 'run') blocks.push(`<div class="thinking"><span class="spin">${brandLogo(session.agent, 'inline')}</span>${tr('agent.thinking')}</div>`);
+  if (isWorking(session) && !session.asks.length && session.log.at(-1)?.state !== 'run') blocks.push(`<div class="thinking">${brandLogo(session.agent, 'inline')}${tr('agent.thinking')}${agentSign(session.agent)}</div>`);
   return blocks.join('') || `<div class="hint">${tr('agent.nothing_yet')}</div>`;
 }
 function openFile(session, file) {
@@ -71,12 +72,13 @@ function openFile(session, file) {
 }
 
 /* ---------- plan and files ---------- */
-const PLAN_SYMBOLS = { completed: 'ok', in_progress: 'play', pending: 'circle' };
+const PLAN_SYMBOLS = { completed: 'ok', pending: 'circle' };
+const planMark = (status, agent) => status === 'in_progress' ? busyDot(agent) : I(PLAN_SYMBOLS[status] ?? 'circle');
 P.circle = '<circle cx="12" cy="12" r="6"/>';
-function planCard({ plan }) {
+function planCard({ agent, plan }) {
   if (!plan.length) return '';
   const done = plan.filter(item => item.status === 'completed').length;
-  return `<div class="side-title"><b>${tr('agent.plan')}</b><small>${tr('settings.some_notices', { n: done, total: plan.length })}</small></div>${plan.map(({ content, status }) => `<div class="plan-item ${status}">${I(PLAN_SYMBOLS[status] ?? 'circle')}<span>${esc(content)}</span></div>`).join('')}`;
+  return `<div class="side-title"><b>${tr('agent.plan')}</b><small>${tr('settings.some_notices', { n: done, total: plan.length })}</small></div>${plan.map(({ content, status }) => `<div class="plan-item ${status}">${planMark(status, agent)}<span>${esc(content)}</span></div>`).join('')}`;
 }
 function filesCard(session, files) {
   if (!files.length) return '';
@@ -85,7 +87,7 @@ function filesCard(session, files) {
 
 /* ---------- the panel ---------- */
 const shownAgent = () => agentSessions.get(S.agentId) ?? frontAgent() ?? [...agentSessions.values()].sort((a, b) => b.seenAt - a.seenAt)[0];
-const sessionTabs = shown => agentSessions.size < 2 ? '' : `<div class="session-tabs">${[...agentSessions.values()].map(session => `<button data-do="agentpick:${esc(session.id)}" aria-pressed="${session === shown}">${brandLogo(session.agent, 'inline')}<span>${esc(agentName(session))}</span>${session.asks.length ? `<i class="hand">${I('hand')}</i>` : isWorking(session) ? '<i class="busy"></i>' : ''}</button>`).join('')}</div>`;
+const sessionTabs = shown => agentSessions.size < 2 ? '' : `<div class="session-tabs">${[...agentSessions.values()].map(session => `<button data-do="agentpick:${esc(session.id)}" aria-pressed="${session === shown}">${brandLogo(session.agent, 'inline')}<span>${esc(agentName(session))}</span>${session.asks.length ? `<i class="hand">${I('hand')}</i>` : isWorking(session) ? busyDot(session.agent) : ''}</button>`).join('')}</div>`;
 function agentPanel(corner = '') {
   const session = shownAgent();
   if (!session) return '';

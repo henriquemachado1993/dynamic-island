@@ -4,7 +4,7 @@ use super::click_marks::ClickMarks;
 use super::convert::video_size;
 use super::encoder::{start_media, Encoder, SECOND, SOUND_RATE};
 use super::graphics::Graphics;
-use super::listener::{Ear, Listener};
+use super::listener::{Ear, Listener, Shape};
 use super::mixdown::Mixdown;
 use super::source::{Source, Target};
 use super::timeline::Timeline;
@@ -63,7 +63,7 @@ impl Hearing {
                 self.open[i] = None;
             }
             if self.wanted[i] && self.open[i].is_none() {
-                self.open[i] = Listener::open(ear).ok();
+                self.open[i] = Listener::open(ear, Shape { rate: super::encoder::SOUND_RATE, channels: 2 }).ok();
             }
         }
     }

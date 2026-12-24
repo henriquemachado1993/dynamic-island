@@ -64,19 +64,20 @@ fn conversations_of(agent: Agent, home: &Path, seen: &mut HashSet<PathBuf>) -> V
         let named = match agent {
             Agent::Antigravity => antigravity::name_of(&path)?,
             Agent::Copilot | Agent::Grok => path.parent()?.file_name()?.to_string_lossy().into_owned(),
-            Agent::Claude | Agent::Codex => path.file_stem()?.to_string_lossy().into_owned(),
+            Agent::Claude => path.file_stem()?.to_string_lossy().into_owned(),
+            Agent::Codex => codex::name_of(&path.file_stem()?.to_string_lossy()).to_string(),
         };
         Some((path, named))
     })
     .collect()
 }
 
-/// Conversations an agent has with itself, which the user did not open.
+/// Conversations an agent has with itself, or with Rick, which the user did not open.
 fn is_helper(agent: Agent, path: &Path) -> bool {
     match agent {
         Agent::Codex => first_row(path).is_some_and(|row| codex::is_helper(&row)),
         Agent::Grok => grok::is_helper(path),
-        Agent::Antigravity => first_row(path).is_some_and(|row| antigravity::is_helper(&row)),
+        Agent::Antigravity => first_row(path).is_some_and(|row| antigravity::is_helper(&row) || row.to_string().contains(crate::rick::request::OPENING)),
         Agent::Claude | Agent::Copilot => false,
     }
 }

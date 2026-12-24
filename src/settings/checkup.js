@@ -25,7 +25,10 @@ function checkMessages() {
   return cfg.chats.on ? { name, state: 'ok', text: tr('check.on') } : { name, state: 'optional', text: tr('check.messages_off'), fix: fix('tab:msgs', tr('common.view')) };
 }
 /* the programs the island can install and sign in to; the names are the ones checkup.rs knows */
-const HELPERS = { claude: { name: 'Claude Code', program: 'Claude Code', maker: 'Anthropic' }, github: { name: 'GitHub', program: 'GitHub CLI', maker: 'GitHub' }, grok: { name: 'Grok', program: 'Grok Build', maker: 'xAI' } };
+const HELPERS = { claude: { name: 'Claude Code', program: 'Claude Code', maker: 'Anthropic' }, github: { name: 'GitHub', program: 'GitHub CLI', maker: 'GitHub' }, grok: { name: 'Grok', program: 'Grok Build', maker: 'xAI' },
+  codex: { name: 'Codex', program: 'Codex CLI', maker: 'OpenAI' }, copilot: { name: 'Copilot', program: 'Copilot CLI', maker: 'GitHub' }, antigravity: { name: 'Antigravity', program: 'Antigravity CLI', maker: 'Google' }, ollama: { name: 'Ollama', program: 'Ollama', maker: 'Ollama' }, visual_c: { name: 'Visual C++', program: 'Visual C++', maker: 'Microsoft' } };
+/* told when a step ends, whichever page asked for it: (helper, doing, done) */
+const WHEN_HELPED = [];
 /* the row while the program is missing or being set up, and nothing once it is there */
 function checkInstalled(helper) {
   const { name, program, maker } = HELPERS[helper];
@@ -95,6 +98,7 @@ async function runHelper(helper, doing, command) {
   if (doing === 'installing' && !done) S.installFailed = helper;
   askAgain();
   await lookAround();
+  WHEN_HELPED.forEach(tell => tell(helper, doing, done));
 }
 Object.assign(A, {
   checkup() { S.exp = 'hub'; S.tab = 'set'; if (S.sub !== 'check') checkFrom = S.sub === 'general' ? 'general' : ''; A.sub('check'); S.confirming = ''; lookAround(); if (agentsOn() && !usage) askUsage() },

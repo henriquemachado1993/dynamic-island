@@ -12,11 +12,12 @@ const SHORTCUTS = {
   shot: { run() { if (S.choosing) leaveChoosing(); else startCapture('photo') } },
   screen: { run() { captureThisScreen('photo') } },
   video: { run() { if (tape) endRecording(); else if (S.choosing) leaveChoosing(); else startCapture('video') } },
-  pause: { run() { pauseRecording() } }
+  pause: { run() { pauseRecording() } },
+  talk: { run() { talkByKeys() } }
 };
 const SHORTCUT_NAMES = Object.keys(SHORTCUTS);
 /* free in a Windows as it comes, and offered with a button */
-const SUGGESTED_KEYS = { shot: { mods: 9, code: 67, label: 'Alt + Win + C' }, screen: { mods: 9, code: 80, label: 'Alt + Win + P' }, video: { mods: 9, code: 86, label: 'Alt + Win + V' } };
+const SUGGESTED_KEYS = { shot: { mods: 9, code: 67, label: 'Alt + Win + C' }, screen: { mods: 9, code: 80, label: 'Alt + Win + P' }, video: { mods: 9, code: 86, label: 'Alt + Win + V' }, talk: { mods: 9, code: 65, label: 'Alt + Win + A' } };
 /* the first one is older than the others, and keeps its place in the settings already saved */
 const keysOf = name => name === 'open' ? cfg.keys : cfg.shortcuts?.[name] ?? null;
 function keepKeys(name, keys) {
@@ -41,7 +42,7 @@ async function registerAll() {
 
 /* only while its page is on screen, or keys typed somewhere else would be lost */
 function isRecording() {
-  if (S.exp !== 'hub' || S.tab !== 'set' || S.sub !== 'keys') S.rec = false;
+  if (S.exp !== 'hub' || S.tab !== 'set' || !['keys', 'rickvoice'].includes(S.sub)) S.rec = false;
   return !!S.rec;
 }
 

@@ -36,12 +36,12 @@ let weather = null, usage = null, warned = 0, sys = null, art = null, shelf = lo
 const S = { exp: null, note: null, drop: false, tab: 'now', first: null };
 
 /* activities: whatever started last is in front, a second one becomes the bubble */
-const running = () => ({ rec: !!tape, remind: insistentReminders().length > 0, timer: timers.length > 0, watch: !!watch?.start, agent: !!frontAgent(), music: !!sys?.media?.playing, down: !!sys?.downloading?.length, pull: !!pullInFront(), cam: !!sys?.cam_app, mic: !!sys?.mic_app && !sys.cam_app });
-const ORDER = ['rec', 'remind', 'timer', 'watch', 'agent', 'music', 'down', 'pull', 'cam', 'mic'], AMBIENT = ['cam', 'mic'];
+const running = () => ({ rec: !!tape, rick: !!rickEars, remind: insistentReminders().length > 0, timer: timers.length > 0, watch: !!watch?.start, agent: !!frontAgent(), music: !!sys?.media?.playing, down: !!sys?.downloading?.length, pull: !!pullInFront(), cam: !!sys?.cam_app, mic: !!sys?.mic_app && !sys.cam_app });
+const ORDER = ['rec', 'rick', 'remind', 'timer', 'watch', 'agent', 'music', 'down', 'pull', 'cam', 'mic'], AMBIENT = ['cam', 'mic'];
 /* starts by itself, so it never takes the front from what the user started */
 const MODEST = ['pull'];
-/* waits for an answer, so it never leaves the island by itself */
-const INSISTENT = ['remind', 'rec'];
+/* waits for an answer, or has the microphone open, so it never leaves the island by itself */
+const INSISTENT = ['remind', 'rec', 'rick'];
 /* swiped away by the user: out of the front until they start again */
 const gone = new Set();
 const act = all => {
@@ -68,7 +68,7 @@ function bubble() {
   const look = !second ? 'off' : second === 'music' ? 'music' : '';
   if (look !== bub.className) { bub.className = look; areaChanges() }
   const h = second ? summary[second]()[0] : '';
-  if (second && h !== bubbleHtml) bub.innerHTML = bubbleHtml = h;
+  if (second && h !== bubbleHtml) { bub.innerHTML = bubbleHtml = h; keepPace(bub) }
 }
 
 const lead = () => usage?.limits[0];
@@ -184,7 +184,7 @@ function draw() {
   arrivals();
   bubble();
   const moved = drawStrip();
-  let places = null;
+  let places = null, moves = null;
   const k = key(); isl.dataset.tone = toneOfIsland(k);
   const h = V[k] ? V[k]() : note(...N[k](S.note.data));
   if (k !== last) {
@@ -193,11 +193,13 @@ function draw() {
     void view.offsetWidth; view.classList.remove('in');
   } else if (h !== html && !view.querySelector('input:active, [data-text]:focus, .lifted')) {
     places = shownPage === pageInView() ? holdScroll(view) : null;
-    view.innerHTML = h;
+    moves = holdMoves(view); view.innerHTML = h; keepRoom(view, moves);
   } else { paint(); if (moved) { fit(); edges() } return }
+  // The words of a working agent change all the time: without the spring, or the island would never rest.
+  isl.classList.toggle('calm', k === last && k === 'c-agent');
   last = k; html = h;
   isl.classList.toggle('drop', S.drop); isl.classList.toggle('tucked', k === 'tucked');
-  paint(); fit(); restoreScroll(view, places); edges();
+  paint(); fit(); restoreScroll(view, places); edges(); moveOn(view, moves); keepPace(view); guardAsks();
   const pane = view.querySelector('.pane');
   if (pane && shownPage !== pageInView()) pane.classList.add('enter');
   shownPage = pageInView();
@@ -248,7 +250,9 @@ function flash(k, ms = 2600, data = {}) {
 /* what else happens when the user sends a notice away */
 const SENT_AWAY = { tdone: () => invoke('alarm', { on: false }) };
 function dismiss() { SENT_AWAY[S.note?.k]?.(S.note); next() }
-const close = () => { S.exp = null; draw() };
+/* what a part still has to tell once the user closes the island */
+const WHEN_CLOSED = [];
+const close = () => { S.exp = null; WHEN_CLOSED.forEach(tell => tell()); draw() };
 const keep = p => { shelf = [p, ...shelf.filter(x => x !== p)].slice(0, 20); store('shelf', shelf) };
 
 function apply() {

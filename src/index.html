@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <title>Dynamic Island</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="agents/agent-signs.css">
+<link rel="stylesheet" href="agents/agent-ask.css">
+<link rel="stylesheet" href="rick/talk/rick.css">
 </head>
 <body>
 <div id="dock" class="top"><div id="isl"></div><button id="bub" class="off" data-do="next"></button></div>
@@ -14,6 +17,7 @@
 <script src="core/records.js"></script>
 <script src="island/island-area.js"></script>
 <script src="island/motion.js"></script>
+<script src="island/redraw-moves.js"></script>
 <script src="island/shape.js"></script>
 <script src="island/place.js"></script>
 <script src="core/brands.js"></script>
@@ -52,6 +56,7 @@
 <script src="notes/notes.js"></script>
 <script src="notes/note-editor.js"></script>
 <script src="agents/agent-log.js"></script>
+<script src="agents/agent-signs.js"></script>
 <script src="agents/agent-state.js"></script>
 <script src="agents/agent-panel.js"></script>
 <script src="agents/agent-branch.js"></script>
@@ -59,6 +64,8 @@
 <script src="agents/agent-usage.js"></script>
 <script src="agents/agent-follow.js"></script>
 <script src="agents/agents.js"></script>
+<script src="agents/agent-ask.js"></script>
+<script src="agents/ask-guard.js"></script>
 <script src="agents/agent-pages.js"></script>
 <script src="everyday/messages.js"></script>
 <script src="reminders/reminder-words.js"></script>
@@ -81,6 +88,27 @@
 <script src="settings/version.js"></script>
 <script src="settings/updates.js"></script>
 <script src="settings/settings-pages.js"></script>
+<script src="rick/settings/rick-choices.js"></script>
+<script src="rick/actions/command-words.js"></script>
+<script src="rick/actions/island-actions.js"></script>
+<script src="rick/actions/rick-actions.js"></script>
+<script src="rick/actions/computer-actions.js"></script>
+<script src="rick/actions/rick-looks.js"></script>
+<script src="rick/actions/do-for-rick.js"></script>
+<script src="rick/memory/rick-memory.js"></script>
+<script src="rick/memory/memory-page.js"></script>
+<script src="rick/settings/rick-modes.js"></script>
+<script src="rick/settings/rick-minds.js"></script>
+<script src="rick/settings/mind-setup.js"></script>
+<script src="rick/settings/rick-keys.js"></script>
+<script src="rick/settings/rick-settings.js"></script>
+<script src="rick/voice/spoken-words.js"></script>
+<script src="rick/voice/rick-ears.js"></script>
+<script src="rick/voice/voice-page.js"></script>
+<script src="rick/talk/rick-orb.js"></script>
+<script src="rick/talk/rick-talk.js"></script>
+<script src="rick/talk/rick-view.js"></script>
+<script src="rick/talk/command-line.js"></script>
 <script src="now/now-rows.js"></script>
 <script src="now/now-page.js"></script>
 <script src="core/boot.js"></script>

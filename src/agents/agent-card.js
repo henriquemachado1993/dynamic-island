@@ -7,21 +7,21 @@ Object.assign(P, {
 });
 
 const whereLine = session => `<span class="where"><span>${esc([BRAND_NAMES[session.agent], session.project].filter(Boolean).join(' · '))}</span>${branchLine(session)}</span>`;
-const agentHead = (session, corner) => `<div class="r agent-head"><span class="${isWorking(session) && !session.asks.length ? 'spin' : ''}">${brandLogo(session.agent)}</span><div class="g"><b>${esc(agentName(session))}</b>${whereLine(session)}</div>${moodBadge(session)}${corner}</div>`;
+const agentHead = (session, corner) => `<div class="r agent-head">${brandLogo(session.agent)}<div class="g"><b>${esc(agentName(session))}</b>${whereLine(session)}</div>${moodBadge(session)}${corner}</div>`;
 
 /* ---------- what it did and does ---------- */
-const STEP_MARKS = { ok: 'ok', fail: 'x', run: 'play' };
-const stepLine = step => `<div class="stepline ${step.state}">${I(STEP_MARKS[step.state])}<span>${esc(stepTitle(step, step.state === 'run' ? 'doing' : 'did'))}</span></div>`;
+const STEP_MARKS = { ok: 'ok', fail: 'x' };
+const stepLine = step => `<div class="stepline ${step.state}" data-step="${esc(step.call)}">${step.state === 'run' ? busyDot() : I(STEP_MARKS[step.state])}<span>${esc(stepTitle(step, step.state === 'run' ? 'doing' : 'did'))}</span></div>`;
 function stepLines(session) {
   const steps = session.log.filter(({ kind }) => kind === 'step'), running = steps.findLast(({ state }) => state === 'run');
   const before = steps.filter(step => step !== running).slice(-STEPS_BEFORE).map(stepLine).join('');
   if (!isWorking(session)) return before || `<div class="stepline">${tr('agent.nothing_yet')}</div>`;
-  return before + (running ? stepLine(running) : `<div class="stepline run">${I('play')}<span>${tr('agent.thinking')}</span></div>`);
+  return before + (running ? stepLine(running) : `<div class="stepline run" data-step="thinking">${busyDot()}<span>${tr('agent.thinking')}</span></div>`);
 }
-function planTile({ plan }) {
+function planTile({ id, plan }) {
   if (!plan.length) return '';
   const done = plan.filter(({ status }) => status === 'completed').length, current = plan.find(({ status }) => status === 'in_progress');
-  return `<div class="glance"><div class="r"><b class="g">${tr('agent.plan')}</b><small>${tr('settings.some_notices', { n: done, total: plan.length })}</small></div><div class="track"><i style="width:${done / plan.length * 100}%"></i></div>${current ? `<small>${esc(current.content)}</small>` : ''}</div>`;
+  return `<div class="glance"><div class="r"><b class="g">${tr('agent.plan')}</b><small>${tr('settings.some_notices', { n: done, total: plan.length })}</small></div><div class="track"><i data-bar="${esc(id)}" style="width:${done / plan.length * 100}%"></i></div>${current ? `<small>${esc(current.content)}</small>` : ''}</div>`;
 }
 const totalChange = files => files.reduce((sum, file) => ({ added: sum.added + file.added, removed: sum.removed + file.removed }), { added: 0, removed: 0 });
 function resultTiles(session) {
@@ -57,6 +57,6 @@ function otherSessions(shown) {
 function agentsNow() {
   const session = shownAgent();
   if (!session) return `<div class="zone">${tr(followedAgents().length ? 'agent.connected' : 'agent.none_followed')}</div>`;
-  return `<div class="agent-now">${agentHead(session, bt('agentfull', 'expand', tr('agent.expand'), 'sm'))}${MOMENTS[agentMood(session)](session)}</div>${otherSessions(session)}`;
+  return `<div class="agent-now of-${session.agent}">${agentHead(session, bt('agentfull', 'expand', tr('agent.expand'), 'sm'))}${MOMENTS[agentMood(session)](session)}</div>${otherSessions(session)}`;
 }
 Object.assign(A, { agentfull() { S.exp = 'agentfull' }, agentcard() { S.exp = 'agent' } });

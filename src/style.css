@@ -50,12 +50,12 @@ svg.f{fill:currentColor}
 .hand{color:#ffb02e}.step{max-width:330px;overflow:hidden;text-overflow:ellipsis}
 .cmd{margin:10px 0;padding:10px 12px;max-height:130px;overflow:auto;border-radius:12px;background:#ffffff14;font:13px/1.45 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:#ffc9a8}
 .asks-mark{display:inline-block;width:8px;height:8px;margin-left:7px;border-radius:50%;background:#ffb02e}
-.card.agent{padding:12px;gap:6px}.stepline{display:flex;align-items:center;gap:10px;font-size:14px;color:#ffffffc4}.stepline svg.i{width:15px;height:15px;color:#e0825f}.stepline span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stepline.run{color:#fff;font-weight:600}.stepline.fail svg.i{color:#ff5a4d}
+.card.agent{padding:12px;gap:6px}.stepline{display:flex;align-items:center;gap:10px;font-size:14px;color:#ffffffc4}.stepline svg.i{width:15px;height:15px;color:#4ade80}.stepline span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stepline.run{color:#fff;font-weight:600}.stepline.fail svg.i{color:#ff5a4d}
 .seg.wide{width:432px;margin-inline:auto}.seg.wide button{flex:1}
 /* agents at a glance */
 .card-head{display:flex;align-items:center;gap:8px;color:#ffffffa8;font-size:14px;font-weight:600;padding-left:4px}.card-head>svg.i{width:17px;height:17px}
 .card-body{padding:0}.card-body.two{display:grid;grid-template-columns:minmax(0,1fr) 262px;gap:20px}
-.card-steps{display:flex;flex-direction:column;gap:7px}.card-steps .stepline{font-size:14px;line-height:20px}.card-steps .run svg.i{color:#e0825f}
+.card-steps{display:flex;flex-direction:column;gap:7px}.card-steps .stepline{font-size:14px;line-height:20px}
 .card-side{display:flex;flex-direction:column;gap:8px}.glance{background:#ffffff14;border-radius:14px;padding:11px 13px;font-size:14px;text-align:left}.glance b{font-weight:600;font-size:14px}.glance small{color:#ffffffa8;font-size:13px;line-height:1.35;display:block}.glance .track{margin:8px 0;flex:none}button.glance:hover{background:#ffffff26}
 .agent-pages{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:8px;background:var(--ground,#000);box-shadow:0 0 0 8px var(--ground,#000)}.agent-pages .seg{flex:1}.agent-pages .seg button{flex:1}
 .agent-now{display:flex;flex-direction:column;gap:8px;padding:0 4px}.agent-now>.agent-head{padding:2px 0 0}
@@ -92,10 +92,10 @@ svg.f{fill:currentColor}
 .count-lines{display:inline-flex;gap:6px;flex:none;font:600 12px Consolas,monospace;margin-left:auto}.steps-block .count-lines{margin-left:4px}.plus,.minus{font-style:normal}i.plus,.count-lines .plus{color:#4ade80}i.minus,.count-lines .minus{color:#ff7a70}
 .diff{color:#ffffffb8;white-space:pre;padding:8px 0}.diff span{display:block;padding:0 12px;width:max-content;min-width:100%}.diff .plus{background:#2ea04333;color:#b6f0c3}.diff .minus{background:#f8514933;color:#ffc9c4}.agent-main>.talk>.diff{margin:0;max-height:none}
 .side-title{display:flex;justify-content:space-between;align-items:center;padding:2px 4px 4px}.side-title:not(:first-child){margin-top:12px}.side-title b{font-weight:600;font-size:14px}.side-title small{color:#ffffffa8}
-.plan-item{display:flex;gap:8px;padding:3px 4px;color:#ffffffa8;line-height:1.4}.plan-item svg.i{width:15px;height:15px;margin-top:2px}.plan-item.completed svg.i{color:#4ade80}.plan-item.in_progress{color:#fff;font-weight:600}.plan-item.in_progress svg.i{color:#e0825f}
+.plan-item{display:flex;gap:8px;padding:3px 4px;color:#ffffffa8;line-height:1.4}.plan-item svg.i{width:15px;height:15px;margin-top:2px}.plan-item.completed svg.i{color:#4ade80}.plan-item.in_progress{color:#fff;font-weight:600}
 .changed-file{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:8px;text-align:left}.changed-file:hover,.changed-file[aria-pressed=true]{background:#ffffff1c}.changed-file svg.i{width:15px;height:15px;color:#ffffffa8}.changed-file span:not([class]){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .thinking{display:flex;align-items:center;gap:10px;color:#ffffffa8}
-.session-tabs{display:flex;gap:6px;overflow:hidden}.session-tabs button{display:flex;align-items:center;gap:8px;min-width:0;max-width:240px;padding:5px 12px;border-radius:16px;background:#ffffff14;font-size:13px}.session-tabs span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.session-tabs [aria-pressed=true]{background:#ffffff38}.busy{width:7px;height:7px;border-radius:50%;background:#e0825f;flex:none}
+.session-tabs{display:flex;gap:6px;overflow:hidden}.session-tabs button{display:flex;align-items:center;gap:8px;min-width:0;max-width:240px;padding:5px 12px;border-radius:16px;background:#ffffff14;font-size:13px}.session-tabs span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.session-tabs [aria-pressed=true]{background:#ffffff38}.busy{width:7px;height:7px;border-radius:50%;flex:none}
 .agent-main>.asking{flex:none}.chips.follow{gap:10px;flex:none;padding:0}.row small.wrap{display:block;color:#ffffffa8;font-size:13px}
 .avatar{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#ffffff33;font-weight:600;font-size:17px}.sourced:has(.avatar) .source{width:19px;height:19px;right:-5px;bottom:-4px}
 .x.message{padding:12px 14px 12px 14px;gap:14px}.row.message{padding-block:10px;gap:16px}.row .avatar{width:34px;height:34px;font-size:15px}
@@ -251,13 +251,14 @@ button.row:hover,.row.file:hover{background:#ffffff26}.row .g{overflow:hidden;te
 .spots{display:grid;grid-template-columns:repeat(3,1fr);align-content:space-between;width:96px;height:58px;padding:5px;border-radius:9px;background:#ffffff14;box-shadow:inset 0 0 0 1.500px #ffffff40;flex:none}.spots button{height:18px;display:grid;place-items:center}.spots button::after{content:"";width:18px;height:7px;border-radius:4px;background:#ffffff4d}.spots button:hover::after{background:#ffffffb0}.spots [aria-pressed=true]::after{background:var(--acc)}
 /* the first tab */
 .now-head{align-items:flex-end;padding:0 6px 2px}.now-head .big{font-size:34px}.now-head .date{margin-top:4px}.now-head .wnow span{font-size:20px}
-.lives{padding:0;overflow:hidden}.card .row.live{min-height:50px;padding:5px 10px 5px 12px}.live+.live,.more-line{box-shadow:inset 0 1px #ffffff12}.live>.g{text-align:left}.live b{font-size:14px}.live small{font-size:12.500px}.live .p.fix{min-height:32px}
+.lives{padding:0;overflow:hidden}.card .row.live{min-height:50px;padding:5px 10px 5px 12px}.live+.live,.more-line{box-shadow:inset 0 1px #ffffff12}.live>.g{text-align:left}.live>.sign{margin-right:9px}.live b{font-size:14px}.live small{font-size:12.500px}.live .p.fix{min-height:32px}
 .lead{display:grid;place-items:center;width:24px;flex:none}.live.needs .lead{color:#ffb02e}
 .more-line{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;padding:7px 12px;font-size:13px;color:#ffffffa8}.more-line:hover{color:#fff}.more-line span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.more-line svg.i{width:15px;height:15px}.more-line[aria-expanded=true] svg.i{rotate:180deg}
 .row.next,.row.plan{min-height:40px;padding-block:3px}.next svg.i{width:18px;height:18px;color:#ffffffa8}.plan b{flex:none;font-size:13px}
 .quick.daily button{padding:6px 4px;font-size:12.500px;white-space:nowrap}
 /* quick answers, ports and the agent's branch */
 .answer-place:empty{display:none}.answer-place{margin-top:6px}.answer b{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:anywhere;user-select:text}
+.command{min-height:44px}.command b,.command .g small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.answer-place .command b{font-size:15px}
 .card .port{padding-block:7px}.port>b{width:48px;flex:none;font-size:15px}.port .g{line-height:1.35}.port small:empty{display:none}
 .glance small.bad{color:#ff7a70}.glance small.warned,.glance small.moving{color:#ffb02e}.glance small.good{color:#4ade80}.glance .p.fix{padding:0 12px;min-height:30px}
 /* notes */
@@ -300,10 +301,12 @@ button.row:hover,.row.file:hover{background:#ffffff26}.row .g{overflow:hidden;te
 [data-tone=urgent] .due .seg{background:#0000002e}[data-tone=attention] .due .seg{background:#0000001f}[data-tone=attention] .due .seg button:hover{background:#0000001f}[data-tone=attention] .due .field{background:#0000001f;color:inherit}[data-tone=attention] .due .field::placeholder{color:#1a0f00b3}[data-tone=urgent] .due .field::placeholder{color:#ffffffc4}
 .strip[data-kind=remindurgent]{background:#c9211c}.strip[data-kind=remindurgent]>svg.i,.strip[data-kind=remindurgent] small{color:#fff}.strip[data-kind=remindurgent] .p.a{background:#fff;color:#8f0f0b}.strip[data-kind=remind] small,.strip[data-kind=remindurgent] small{min-width:40px}.strip[data-kind=remind] b,.strip[data-kind=remindurgent] b{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}
 .fresh .due-sign svg.i{animation:shake .5s 4}@keyframes shake{0%,100%{rotate:0deg}25%{rotate:14deg}75%{rotate:-14deg}}
+/* with the words of a working agent it opens without the spring, together with redraw-moves.js */
+#isl.calm{transition-duration:.32s;transition-timing-function:cubic-bezier(.16,1,.3,1)}
 /* What moves for long gets a layer of its own, so it is not painted again each time. Turning goes in steps, 30 a
    second unless the user picks more (motion.js), each under a pixel at this size. */
-.spin .brand,.check.wait svg.i,.eq:not(.off) i{will-change:transform}
-.spin .brand,.check.wait svg.i{animation:turn 3s var(--turn-pace,steps(90)) infinite}.eq:not(.off) i{transition:transform var(--bar-time,0s) var(--bar-pace,linear)}@keyframes turn{to{transform:rotate(360deg)}}
+.check.wait svg.i,.eq:not(.off) i{will-change:transform}
+.check.wait svg.i{animation:turn 3s var(--turn-pace,steps(90)) infinite}.eq:not(.off) i{transition:transform var(--bar-time,0s) var(--bar-pace,linear)}@keyframes turn{to{transform:rotate(360deg)}}
 /* capturing the screen */
 .choose-bar{display:flex;align-items:center;gap:8px;height:54px;padding:0 8px}.choose-bar .b{width:38px;height:38px}.choose-bar .b svg.i{width:18px;height:18px}.choose-bar .p{flex:none;min-height:38px}.choose-bar .seg button{padding:0 13px}.choose-bar .split{width:1px;height:24px;background:#ffffff26}
 .b.dim{color:#ffffff80}.count-down{width:38px;text-align:center;font-size:24px;font-weight:600}.choose-bar .g{min-width:190px;font-size:14px}

@@ -10,10 +10,12 @@ Decisions and findings that the code does not explain. Keep it short: one line e
 - Lyrics, messages and the Claude Code hooks stay off until the user turns them on.
 - The default shortcut is Alt + Win + I: Ctrl + Alt + Space was already taken by another app.
 - An island is for a two second look: agents open as a small card, and the whole conversation stays behind a button (2026-12-22).
-- Codex and Copilot are followed by their files, without touching their settings. Answering their permissions was left for later, as were calendar, meetings and replies to messages.
+- Codex and Copilot are followed by their files, without touching their settings. Answering Codex is one more switch, off by default (2026-12-23); Copilot's permissions were left for later, as were calendar, meetings and replies to messages.
 - The island is also for people who do not code: coding tools are optional, never shown as missing in everyday use, and anything new for coders goes in `CODER_TABS` (2026-12-22).
 - GitHub goes through the user's `gh`, off until turned on. Approving and merging stay out: too easy to click by mistake. The branch and pull request are on the agent's card since 2026-12-22.
 - Notes and reminders are kept through `collection()` (`records.js`), local for now. A cloud database was asked for later, only if the user sets it up: the local copy stays the main one, the cloud sends and receives through `changedSince` and `merge`. What only matters to one computer, such as which reminders it already announced, stays out of the records (2026-12-22).
+- A working agent shows its still logo and, beside it, the animation of its own program, picked by the user over the turning logo. Claude's is the three balls ("Nodes") of its app, made again in CSS and not copied. Codex and Copilot follow their open source; Grok (from a community copy) and Antigravity (from what a user wrote) were never seen for real (2026-12-23).
+- Permissions: a double click on Allow used to approve the next request in the queue too, tried with a real `git push --force`. The buttons now wait 0.7 s after any change in what is asked (2026-12-23).
 - Reminders: attention and urgent never leave the island by themselves, because missing one is worse than being bothered. Over a full screen app only the alarm sounds.
 - GitHub notices: a conversation is told once, because GitHub keeps the reason "mention" for every later comment. Nothing older than a day is news (2026-12-22).
 - Airplane mode and energy saver were left out by the user: Windows has no official way to switch them. Frames per second too: it needs a special permission (2026-12-22).
@@ -33,14 +35,12 @@ Decisions and findings that the code does not explain. Keep it short: one line e
 
 ## Left for later
 
-- An assistant that acts on the computer, not one that chats about everything (idea agreed on 2026-12-22, not started). In this order:
-  1. Commands without AI, in the same line as the sums on the Now tab: `timer 10 min coffee`, `remind me to pay the bill tomorrow 10am`, `note: ...`, `brightness 40`, `pause music`, `eject the stick`. `reminder-words.js` and `parseTimer` already read part of it.
-  2. AI only for what the commands do not understand, through the user's own Claude Code, off until turned on and showing what would be sent. It gets a closed list of actions, because messages and pages may carry hidden orders, and anything that turns off, deletes, ends or sends asks first.
-  3. Voice only while a shortcut is held. No wake word: the microphone would stay open.
+- Rick, the assistant, is built in the branch `feat/rick`. `docs/rick.md` is its official document: how it works, how to change it, the rules that cannot break, what was measured and what is missing. Works by text and by voice with Claude Code, Codex, Copilot and Ollama on the actions of the island and of the computer (files, programs, windows, sites, power). Grok and Antigravity were written from their public source and documentation and tried only against fake programs: friends of the user will test them. API keys of Anthropic, OpenAI and Google were tried against a fake server only. Missing: those proofs. Waking him with a phrase was postponed by the user: a click or a shortcut opens the microphone (2026-12-23). The look will be refined with `/stageshow`.
 - Next meeting with a button to join (from a private calendar link), copying text from the screen, and a backup file of notes, reminders and settings.
 
 ## Windows findings
 
+- Codex runs its hooks through cmd or PowerShell, which read a quoted program differently: `cmd /d /c "..."` works in both. It trusts each hook by its place in the list and its content, so the island goes last, never writes that trust itself, and has to be trusted again if its path changes. Any hook that denies wins. Tried with 0.174.0 against a fake model on this computer.
 - The microphone and camera record keeps apps that crashed "in use" forever, even after they are updated. Check that the program exists and is running (`device_user.rs`).
 - Windows has no documented way to change the default audio device. `IPolicyConfig`, which its own settings use, does it without an administrator (`sound_output.rs`). FxSound takes the default back in 0.2 s but plays on the device that was chosen, so a test that changes the output and puts FxSound back leaves the user's sound somewhere else.
 - Notifications do not say which site a browser spoke for. Only the undocumented `wpndatabase.db` does (`notification_site.rs`).
@@ -71,7 +71,8 @@ Decisions and findings that the code does not explain. Keep it short: one line e
 
 ## Performance
 
-- Drawing is what costs: a CSS animation without end redraws the transparent window at the screen's rate. An agent's logo turning took 14% of a core, and 4% in 30 steps a second, looking the same. Even so it follows the monitor by default since 2026-12-22, as the user asked: only while an agent works or music plays, and 30 is in the settings. A test keeps the pace of every endless animation in the user's hands.
+- Drawing is what costs: a CSS animation without end redraws the transparent window at the screen's rate. An agent's logo turning took 14% of a core, and 4% in 30 steps a second, looking the same. Even so it follows the monitor by default since 2026-12-22, as the user asked: only while an agent works or music plays, and 30 is in the settings. A test keeps every endless animation in steps, or at the pace the user picked.
+- With the monitor at 180 a second, one working agent on the closed island takes: Claude 15% of a core (5% at 30 a second), the same as the turning logo before; Codex 10%, Antigravity 3%. Copilot took 20% with its arc at the monitor's rate, so that one stays at 30 (2026-12-23).
 - Each `gh` reading takes about 300 ms of CPU, more than the closed island in the same minute. That is why it is read every 3 minutes.
 - Measure with animations forced on: a remote session turns them off and draws about 30 times a second, which hides the cost (2026-12-22).
 - Most of the memory, about 100 MB, is WebView2 itself; the Rust side takes about 6 MB.

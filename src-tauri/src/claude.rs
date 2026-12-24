@@ -3,7 +3,7 @@
 use crate::installed::find_program;
 use crate::polling;
 use crate::quiet_run::{run_quietly, Said};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::mpsc::Sender;
 use std::time::Duration;
@@ -27,7 +27,13 @@ pub struct Report {
 }
 
 pub fn find_cli() -> Option<PathBuf> {
-    find_program(&["claude.exe", "claude.cmd"])
+    find_program(&["claude.exe", "claude.cmd"]).map(|found| program_behind(&found).filter(|program| program.is_file()).unwrap_or(found))
+}
+
+/// npm installs a batch file that calls the program. A batch file takes no more than 8191 characters, too few for the
+/// rules of Rick, so the program is called itself.
+fn program_behind(found: &Path) -> Option<PathBuf> {
+    found.extension()?.eq_ignore_ascii_case("cmd").then(|| found.with_file_name("node_modules/@anthropic-ai/claude-code/bin/claude.exe"))
 }
 
 /// The CLI with these arguments, if it is installed.
@@ -91,6 +97,13 @@ mod tests {
         assert_eq!(got.len(), 2);
         assert_eq!(got[0], Limit { label: "Current session".into(), percent: 12, reset: "3pm".into() });
         assert_eq!((got[1].percent, got[1].reset.as_str()), (41, ""));
+    }
+
+    #[test]
+    fn the_batch_file_of_npm_leads_to_the_program() {
+        let npm = Path::new(r"C:\npm");
+        assert_eq!(program_behind(&npm.join("claude.cmd")), Some(npm.join("node_modules/@anthropic-ai/claude-code/bin/claude.exe")));
+        assert_eq!(program_behind(&npm.join("claude.exe")), None);
     }
 
     #[test]

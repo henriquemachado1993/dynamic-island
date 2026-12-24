@@ -11,7 +11,7 @@ const agentMood = session => session.asks.length ? 'asking' : isWorking(session)
 const minutesIn = ({ since }) => since && Date.now() - since >= 60000 ? ' · ' + playTime(Date.now() - since) : '';
 const MOODS = {
   asking: () => I('hand') + tr('agent.asks_short'),
-  working: session => `<i class="busy"></i>${tr('agent.state_working')}${minutesIn(session)}`,
+  working: session => `${agentSign(session.agent)}${tr('agent.state_working')}${minutesIn(session)}`,
   silent: ({ seenAt }) => `${tr('agent.state_silent')} · ${ageText(seenAt)}`,
   ready: ({ since }) => `${I('ok')}${tr('agent.state_ready')}${since ? ' · ' + ageText(since) : ''}`
 };

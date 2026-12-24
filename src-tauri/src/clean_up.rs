@@ -1,7 +1,7 @@
 //! Before the uninstaller deletes this program, takes out what would keep calling it: the hooks in
-//! Claude Code and the start with Windows. Whatever points to another copy is left alone.
+//! Claude Code and Codex, and the start with Windows. Whatever points to another copy is left alone.
 
-use crate::agent_hooks;
+use crate::agent_hooks::{agent_hooks, connected_program, Hooked};
 use crate::own_path::{program_in, same, ALLOWED_TO_START, STARTED_WITH_WINDOWS};
 use std::path::Path;
 use winreg::enums::{HKEY_CURRENT_USER, KEY_READ, KEY_WRITE};
@@ -29,8 +29,10 @@ fn stop_starting_with_windows(program: &Path) {
 pub fn clean_up() {
     let Ok(program) = std::env::current_exe() else { return };
     stop_starting_with_windows(&program);
-    if agent_hooks::connected_program().is_some_and(|connected| same(&connected, &program)) {
-        let _ = agent_hooks::agent_hooks(Some(false));
+    for agent in Hooked::ALL {
+        if connected_program(agent).is_some_and(|connected| same(&connected, &program)) {
+            let _ = agent_hooks(agent, Some(false));
+        }
     }
 }
 

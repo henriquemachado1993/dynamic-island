@@ -1,0 +1,14 @@
+/* what moves beside the logo of a working agent (agent-signs.js) */
+.of-claude{--ink:#d97757}.of-codex,.of-copilot{--ink:#fff}.of-grok{--ink:#f5b83d}.of-antigravity{--ink:#c4c7cc}
+.sign{position:relative;display:block;width:16px;height:16px;flex:none}.sign b{position:absolute;display:block;background:var(--ink)}
+.nodes b{left:50%;top:50%;width:28%;height:28%;margin:-14%;border-radius:50%;will-change:transform;animation:var(--path) 3.6s var(--short-pace,steps(3)) infinite}
+.dots b{width:20%;height:20%;border-radius:50%;animation:var(--path) 1s steps(1) infinite}
+/* 30 a second whatever the monitor: beside the light in the words, more than that would cost too much */
+.arc{border-radius:50%;border:2px solid #ffffff30;border-top-color:var(--ink);will-change:transform;animation:arc 1.5s steps(3) infinite}
+.squares b{width:36%;height:36%;border-radius:22%;opacity:.28;animation:squares 1.2s steps(1) infinite}@keyframes squares{0%{opacity:1}25%{opacity:.55}50%,100%{opacity:.28}}
+/* painted again at each step, so it never goes faster than this */
+.shine{background:linear-gradient(90deg,#ffffffb0 38%,#fff 50%,#ffffffb0 62%) 100% 0/300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 2s steps(60) infinite}@keyframes shine{to{background-position:0 0}}
+/* logo and sign in the round of the second activity */
+.duo{position:relative;display:block;width:24px;height:24px}.duo .brand{width:15px;height:15px}.duo .sign{position:absolute;right:0;bottom:0;width:11px;height:11px}
+.busy{background:var(--ink,#e0825f)}.stepline .busy,.plan-item .busy{margin:0 4px}.plan-item .busy{margin-top:6px}
+.words{position:relative;display:block;flex:1;text-align:left}.words .ghost{position:absolute;left:0;top:0}

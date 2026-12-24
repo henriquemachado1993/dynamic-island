@@ -1,6 +1,5 @@
-//! Hears what the computer plays, or the microphone, always as 48,000 pairs of samples a second.
+//! Hears what the computer plays, or the microphone. Windows turns it into the shape that was asked for.
 
-use super::encoder::SOUND_RATE;
 use windows::core::Result;
 use windows::Win32::Media::Audio::*;
 use windows::Win32::System::Com::{CoCreateInstance, CoTaskMemFree, CLSCTX_ALL};
@@ -11,7 +10,11 @@ const ROOM: i64 = 5_000_000;
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Ear { Computer, Microphone }
 
-pub struct Listener { ear: Ear, devices: IMMDeviceEnumerator, device: String, client: IAudioClient, reader: IAudioCaptureClient }
+/// Samples a second, and how many at a time: 2 for left and right.
+#[derive(Clone, Copy)]
+pub struct Shape { pub rate: u32, pub channels: u16 }
+
+pub struct Listener { ear: Ear, shape: Shape, devices: IMMDeviceEnumerator, device: String, client: IAudioClient, reader: IAudioCaptureClient }
 
 unsafe fn default_device(devices: &IMMDeviceEnumerator, ear: Ear) -> Result<(IMMDevice, String)> {
     unsafe {
@@ -27,17 +30,17 @@ unsafe fn default_device(devices: &IMMDeviceEnumerator, ear: Ear) -> Result<(IMM
 }
 
 impl Listener {
-    pub fn open(ear: Ear) -> Result<Self> {
+    pub fn open(ear: Ear, shape: Shape) -> Result<Self> {
         unsafe {
             let devices: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)?;
             let (device, name) = default_device(&devices, ear)?;
             let client = device.Activate::<IAudioClient>(CLSCTX_ALL, None)?;
-            let format = WAVEFORMATEX { wFormatTag: FLOATS, nChannels: 2, nSamplesPerSec: SOUND_RATE, nAvgBytesPerSec: SOUND_RATE * 8, nBlockAlign: 8, wBitsPerSample: 32, cbSize: 0 };
+            let format = WAVEFORMATEX { wFormatTag: FLOATS, nChannels: shape.channels, nSamplesPerSec: shape.rate, nAvgBytesPerSec: shape.rate * shape.channels as u32 * 4, nBlockAlign: shape.channels * 4, wBitsPerSample: 32, cbSize: 0 };
             let whole = if ear == Ear::Computer { AUDCLNT_STREAMFLAGS_LOOPBACK } else { 0 };
             client.Initialize(AUDCLNT_SHAREMODE_SHARED, whole | AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY, ROOM, 0, &format, None)?;
             let reader = client.GetService::<IAudioCaptureClient>()?;
             client.Start()?;
-            Ok(Listener { ear, devices, device: name, client, reader })
+            Ok(Listener { ear, shape, devices, device: name, client, reader })
         }
     }
 
@@ -53,7 +56,7 @@ impl Listener {
                 let (mut start, mut frames, mut flags, mut moment) = (std::ptr::null_mut(), 0u32, 0u32, 0u64);
                 self.reader.GetBuffer(&mut start, &mut frames, &mut flags, None, Some(&mut moment))?;
                 if flags & AUDCLNT_BUFFERFLAGS_SILENT.0 as u32 == 0 && !start.is_null() {
-                    piece(moment as i64, std::slice::from_raw_parts(start as *const f32, frames as usize * 2));
+                    piece(moment as i64, std::slice::from_raw_parts(start as *const f32, frames as usize * self.shape.channels as usize));
                 }
                 self.reader.ReleaseBuffer(frames)?;
             }

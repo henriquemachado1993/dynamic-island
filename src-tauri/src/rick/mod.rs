@@ -1,0 +1,229 @@
+//! Rick, the assistant of the island. The page says what the user asked and does each action when told to; what the AI
+//! may do, and whether the user has to be asked, is decided here.
+
+mod actions;
+mod catalog;
+mod gate;
+mod minds;
+mod page;
+pub mod request;
+mod trial;
+mod turn;
+pub mod voice;
+
+use actions::undo::Undos;
+use gate::Mode;
+use minds::{Fail, Found, Stop};
+use page::{Page, Tickets};
+use request::{composed, order, rules, Choice, Request};
+use serde_json::{json, Value};
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
+use tauri::{AppHandle, Emitter, Manager, State};
+use turn::Talk;
+
+/// In the temporary folder, for the programs of the AIs that need a place.
+pub const OWN_FOLDER: &str = "dynamic-island-rick";
+/// The conversation is forgotten after this long without a request, and the program behind it ends.
+const TALK_LASTS: Duration = Duration::from_secs(300);
+const FREE_LASTS: Duration = Duration::from_secs(15 * 60);
+
+struct Kept { talk: Talk, choice: Choice, used: Instant }
+
+#[derive(Default)]
+pub struct Rick {
+    kept: Mutex<Option<Kept>>,
+    /// Held for the whole request: one at a time.
+    busy: Mutex<()>,
+    stop: Mutex<Option<Stop>>,
+    tickets: Tickets,
+    undos: Undos,
+    free_until: Mutex<Option<Instant>>,
+}
+
+impl Rick {
+    fn free_for(&self) -> Option<Duration> {
+        self.free_until.lock().unwrap().and_then(|until| until.checked_duration_since(Instant::now())).filter(|left| !left.is_zero())
+    }
+    fn mode(&self, chosen: Mode) -> Mode {
+        if self.free_for().is_some() { Mode::Free } else { chosen }
+    }
+}
+
+#[derive(serde::Serialize)]
+pub struct Told { say: String, by: String, refused: bool, fail: Option<Fail>, acted: bool }
+
+/// The conversation still going with this AI, or a new one.
+fn talk_with(rick: &Rick, choice: &Choice) -> Result<Talk, Fail> {
+    let kept = rick.kept.lock().unwrap().take().filter(|kept| kept.choice == *choice && kept.used.elapsed() < TALK_LASTS);
+    match kept {
+        Some(kept) => Ok(kept.talk),
+        None => (minds::maker(&choice.id).ok_or(Fail::Missing)?.open)(&choice.model, &rules()).map(Talk::new),
+    }
+}
+fn keep(app: &AppHandle, talk: Talk, choice: &Choice) {
+    let used = Instant::now();
+    *app.state::<Rick>().kept.lock().unwrap() = Some(Kept { talk, choice: choice.clone(), used });
+    let app = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(TALK_LASTS);
+        let rick = app.state::<Rick>();
+        let mut kept = rick.kept.lock().unwrap();
+        if kept.as_ref().is_some_and(|kept| kept.used == used) { *kept = None }
+    });
+}
+
+fn answer(app: &AppHandle, rick: &Rick, request: &Request, stop: &Stop) -> Told {
+    let is_local = |id: &str| minds::maker(id).is_some_and(|maker| maker.is_local);
+    let broke = |fail, by: &str, acted| Told { say: String::new(), by: by.into(), refused: false, fail: Some(fail), acted };
+    let mut last = broke(Fail::NoMind, "", false);
+    for choice in order(&request.choices, request.may_leave, is_local) {
+        let _ = app.emit("rick", json!({ "kind": "thinking", "details": choice.id }));
+        let mut talk = match talk_with(rick, choice) { Ok(talk) => talk, Err(fail) => { last = broke(fail, &choice.id, false); continue } };
+        let page = Page::new(app, &rick.tickets, &rick.undos, stop);
+        match talk.answer(&composed(request, is_local(&choice.id)), rick.mode(request.mode), &page, stop) {
+            Ok(ending) => { keep(app, talk, choice); return Told { say: ending.say, by: choice.id.clone(), refused: ending.was_refused, fail: None, acted: false } }
+            Err(broken) => {
+                last = broke(broken.fail, &choice.id, broken.has_acted);
+                // Once something was done, another AI would do it again.
+                if broken.has_acted || !broken.fail.is_out() { return last }
+            }
+        }
+    }
+    last
+}
+
+/// The island is closing: the program behind the conversation ends, and what it kept goes with it.
+pub fn leave(app: &AppHandle) {
+    let rick = app.state::<Rick>();
+    if let Some(stop) = rick.stop.lock().unwrap().as_ref() { stop.ask() }
+    *rick.kept.lock().unwrap() = None;
+    voice::leave(&app.state::<voice::Voice>());
+}
+
+#[tauri::command(async)]
+pub fn rick_ask(app: AppHandle, rick: State<Rick>, request: Request) -> Option<Told> {
+    let _one_at_a_time = rick.busy.try_lock().ok()?;
+    let stop = Stop::default();
+    *rick.stop.lock().unwrap() = Some(stop.clone());
+    let told = answer(&app, &rick, &request, &stop);
+    *rick.stop.lock().unwrap() = None;
+    Some(told)
+}
+
+/// Opens the main AI while the user still types, because starting it is most of the wait. Nothing is sent to it.
+#[tauri::command(async)]
+pub fn rick_wake(app: AppHandle, rick: State<Rick>, choice: Choice) {
+    let Ok(_one_at_a_time) = rick.busy.try_lock() else { return };
+    if let Ok(talk) = talk_with(&rick, &choice) { keep(&app, talk, &choice) }
+}
+
+#[tauri::command]
+pub fn rick_reply(rick: State<Rick>, ticket: u64, value: Value) {
+    rick.tickets.answer(ticket, value);
+}
+
+#[tauri::command]
+pub fn rick_stop(rick: State<Rick>) {
+    if let Some(stop) = rick.stop.lock().unwrap().as_ref() { stop.ask() }
+}
+
+/// Takes back something done to the computer. Says whether it worked.
+#[tauri::command(async)]
+pub fn rick_undo(rick: State<Rick>, number: u64) -> bool {
+    rick.undos.take_back(number).inspect_err(|why| crate::problem_log::note("rick", || why.clone())).is_ok()
+}
+
+/// Turns the mode without questions on or off, or only reads it. Returns how many seconds are left.
+#[tauri::command]
+pub fn rick_free(rick: State<Rick>, set: Option<bool>) -> u64 {
+    if let Some(on) = set { *rick.free_until.lock().unwrap() = on.then(|| Instant::now() + FREE_LASTS) }
+    rick.free_for().map_or(0, |left| left.as_secs())
+}
+
+#[tauri::command(async)]
+pub fn rick_minds() -> Vec<Found> {
+    minds::found()
+}
+
+/// Which model Ollama would download here, and whether it would be slow.
+#[tauri::command(async)]
+pub fn rick_ollama_plan() -> minds::ollama_setup::Plan { minds::ollama_setup::plan() }
+/// Opens Ollama and downloads the model when there is none. Returns why it is not ready, or nothing.
+#[tauri::command(async)]
+pub fn rick_ollama_prepare(app: AppHandle) -> Option<String> {
+    minds::ollama_setup::prepare(|percent| { let _ = app.emit("rick-model", percent); }).inspect(|why| crate::problem_log::note("rick ollama", || why.clone()))
+}
+#[tauri::command]
+pub fn rick_ollama_stop() { minds::ollama_setup::stop() }
+
+/// Keeps the key of an AI, or forgets it when there is none. Says whether it worked. The key never comes back.
+#[tauri::command(async)]
+pub fn rick_key(rick: State<Rick>, id: String, key: Option<String>) -> bool {
+    if !minds::maker(&id).is_some_and(|maker| maker.needs_key) { return false }
+    // The conversation still open has the old one.
+    *rick.kept.lock().unwrap() = None;
+    key.map_or_else(|| minds::key_vault::forget(&id), |key| minds::key_vault::keep(&id, &key))
+}
+/// For the uninstaller.
+pub fn forget_keys() {
+    for maker in minds::MAKERS.iter().filter(|maker| maker.needs_key) { minds::key_vault::forget(maker.id); }
+}
+
+#[tauri::command(async)]
+pub fn rick_test(app: AppHandle, choice: Choice) -> trial::Trial {
+    trial::try_out(&choice, &app.package_info().version.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_mode_without_questions_ends_by_itself() {
+        let rick = Rick::default();
+        assert_eq!(rick.mode(Mode::Auto), Mode::Auto);
+        *rick.free_until.lock().unwrap() = Some(Instant::now() + Duration::from_millis(40));
+        assert_eq!(rick.mode(Mode::Auto), Mode::Free);
+        std::thread::sleep(Duration::from_millis(60));
+        assert_eq!(rick.mode(Mode::Manual), Mode::Manual);
+    }
+
+    #[derive(serde::Deserialize)]
+    struct Phrase { ask: String, first: Vec<String>, input: Value }
+    const GROUPS: usize = 6;
+    const A_WEDNESDAY: &str = "2026-12-23T15:00, Wednesday. Next days: Thursday 2026-12-24, Friday 2026-12-25, Saturday 2026-12-26, Sunday 2026-12-27, Monday 2026-12-28, Tuesday 2026-12-29, Wednesday 2026-12-30";
+
+    /// What the AI does first with a phrase, when it is not what was expected.
+    fn slip(mind: &mut dyn minds::Mind, phrase: &Phrase) -> Option<String> {
+        let request = format!("Now: {A_WEDNESDAY}. Language of the island: Português.\nRequest: {}", phrase.ask);
+        let said = match mind.say(&request, &Stop::default()) { Ok(said) => said, Err(fail) => return Some(format!("{fail:?}")) };
+        let Ok(answer) = catalog::read_answer(&said) else { return Some(format!("refused: {said}")) };
+        let (name, input) = answer.wanted.first().map_or(("", Value::Null), |one| (one.action.name, one.input.clone()));
+        let is_right = phrase.first.iter().any(|first| first == name) && phrase.input.as_object().into_iter().flatten().all(|(field, value)| input[field] == *value);
+        (!is_right).then(|| format!("{name} {input} \"{}\"", answer.say))
+    }
+
+    /// Asks a real AI the phrases of phrases.json, so it takes part of the user's plan. RICK_MIND is "claude" or
+    /// "ollama:qwen3:4b": `cargo test real_phrases -- --ignored --nocapture`.
+    /// RICK_PHRASES is another file of phrases, such as those heard in a recording.
+    #[test]
+    #[ignore]
+    fn real_phrases() {
+        let named = std::env::var("RICK_MIND").unwrap_or("claude".into());
+        let (id, model) = named.split_once(':').unwrap_or((&named, ""));
+        let phrases: Vec<Phrase> = serde_json::from_str(&std::env::var("RICK_PHRASES").map_or_else(|_| include_str!("phrases.json").into(), |file| std::fs::read_to_string(file).unwrap())).unwrap();
+        let started = Instant::now();
+        let ask_all = |group: &[Phrase]| {
+            let mut mind = (minds::maker(id).unwrap().open)(model, &rules()).unwrap();
+            group.iter().filter_map(|phrase| Some(format!("{} -> {}", phrase.ask, slip(mind.as_mut(), phrase)?))).collect::<Vec<_>>()
+        };
+        let groups = phrases.chunks(phrases.len().div_ceil(GROUPS));
+        // The graphics card answers one at a time, as it does for the user.
+        let slips: Vec<_> = if minds::maker(id).unwrap().is_local { groups.flat_map(ask_all).collect() } else {
+            std::thread::scope(|scope| groups.map(|group| scope.spawn(move || ask_all(group))).collect::<Vec<_>>().into_iter().flat_map(|group| group.join().unwrap()).collect())
+        };
+        println!("{named}: {} of {} right in {:?}\n{}", phrases.len() - slips.len(), phrases.len(), started.elapsed(), slips.join("\n"));
+        assert!(slips.len() * 10 <= phrases.len(), "less than 90% right");
+    }
+}

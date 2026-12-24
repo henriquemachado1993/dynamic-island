@@ -1,0 +1,111 @@
+//! The only door to doing something: how much the user wants to be asked, and what each kind of action needs in each mode.
+
+use super::catalog::{Kind, Source};
+
+#[derive(Clone, Copy, PartialEq, Debug, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Mode {
+    /// Does what is easy to undo and asks for the rest.
+    Auto,
+    Manual,
+    /// As `Auto`, and files are made and moved without asking. Reading and deleting them still ask.
+    Files,
+    /// Shows every step first, and one yes starts them.
+    Plan,
+    /// Asks nothing. Never comes from the page: it is turned on apart and lasts some minutes (`Free`).
+    #[serde(skip)]
+    Free,
+}
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Verdict {
+    Do,
+    Ask,
+    /// A click on a button that says what will be deleted. A yes to other things never counts for it.
+    Confirm,
+    /// Starts by itself after some seconds, unless the user says no.
+    Countdown,
+    Never,
+}
+
+/// `heard`: the least trusted thing in this conversation. Whoever wrote it may be the one giving the orders.
+pub fn verdict(mode: Mode, kind: Kind, heard: Source) -> Verdict {
+    let is_suspect = heard == Source::Texts;
+    match (kind, mode) {
+        (Kind::See, _) => Verdict::Do,
+        (Kind::Delete, Mode::Free) if !is_suspect => Verdict::Do,
+        (Kind::Delete, _) => Verdict::Confirm,
+        (Kind::Power, Mode::Free) if !is_suspect => Verdict::Countdown,
+        (Kind::Power, _) => Verdict::Ask,
+        (_, Mode::Free) => Verdict::Do,
+        _ if is_suspect => Verdict::Ask,
+        (Kind::Do, Mode::Auto | Mode::Files) | (Kind::File, Mode::Files) => Verdict::Do,
+        _ => Verdict::Ask,
+    }
+}
+
+pub fn verdict_for(mode: Mode, name: &str, kind: Kind, heard: Source) -> Verdict {
+    match name {
+        // What is remembered for good would keep a hidden order for good too.
+        "memory.keep" if heard > Source::Own => Verdict::Never,
+        // An address can carry what was read to whoever owns the site.
+        "site.open" if heard > Source::Own => Verdict::Ask,
+        _ => verdict(mode, kind, heard),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const HEARD: [Source; 3] = [Source::Own, Source::Names, Source::Texts];
+
+    #[test]
+    fn deleting_is_confirmed_in_every_mode_that_asks() {
+        for mode in [Mode::Auto, Mode::Manual, Mode::Files, Mode::Plan] {
+            for heard in HEARD { assert_eq!(verdict(mode, Kind::Delete, heard), Verdict::Confirm, "{mode:?}") }
+        }
+    }
+
+    #[test]
+    fn without_questions_only_deleting_after_reading_a_text_is_confirmed() {
+        for kind in [Kind::See, Kind::Do, Kind::File, Kind::Sensitive, Kind::Delete] {
+            for heard in [Source::Own, Source::Names] { assert_eq!(verdict(Mode::Free, kind, heard), Verdict::Do, "{kind:?}") }
+        }
+        assert_eq!(verdict(Mode::Free, Kind::Delete, Source::Texts), Verdict::Confirm);
+        assert_eq!(verdict(Mode::Free, Kind::Sensitive, Source::Texts), Verdict::Do);
+    }
+
+    #[test]
+    fn each_mode_asks_what_it_says() {
+        let of = |mode| [Kind::See, Kind::Do, Kind::File, Kind::Sensitive].map(|kind| verdict(mode, kind, Source::Names));
+        assert_eq!(of(Mode::Auto), [Verdict::Do, Verdict::Do, Verdict::Ask, Verdict::Ask]);
+        assert_eq!(of(Mode::Files), [Verdict::Do, Verdict::Do, Verdict::Do, Verdict::Ask]);
+        for mode in [Mode::Manual, Mode::Plan] { assert_eq!(of(mode), [Verdict::Do, Verdict::Ask, Verdict::Ask, Verdict::Ask]) }
+        for mode in [Mode::Auto, Mode::Files] {
+            for kind in [Kind::Do, Kind::File] { assert_eq!(verdict(mode, kind, Source::Texts), Verdict::Ask, "{mode:?}") }
+        }
+    }
+
+    #[test]
+    fn turning_the_computer_off_always_leaves_time_to_say_no() {
+        for mode in [Mode::Auto, Mode::Manual, Mode::Files, Mode::Plan] { assert_eq!(verdict(mode, Kind::Power, Source::Own), Verdict::Ask, "{mode:?}") }
+        assert_eq!(verdict(Mode::Free, Kind::Power, Source::Names), Verdict::Countdown);
+        assert_eq!(verdict(Mode::Free, Kind::Power, Source::Texts), Verdict::Ask);
+    }
+
+    #[test]
+    fn what_was_read_is_not_remembered_nor_carried_away() {
+        for heard in [Source::Names, Source::Texts] {
+            assert_eq!(verdict_for(Mode::Free, "memory.keep", Kind::Do, heard), Verdict::Never);
+            assert_eq!(verdict_for(Mode::Free, "site.open", Kind::Do, heard), Verdict::Ask);
+        }
+        for name in ["memory.keep", "site.open"] { assert_eq!(verdict_for(Mode::Auto, name, Kind::Do, Source::Own), Verdict::Do) }
+    }
+
+    #[test]
+    fn the_page_cannot_ask_for_the_mode_without_questions() {
+        assert!(serde_json::from_str::<Mode>("\"free\"").is_err());
+        assert_eq!(serde_json::from_str::<Mode>("\"files\"").unwrap(), Mode::Files);
+    }
+}

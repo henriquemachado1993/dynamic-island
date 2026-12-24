@@ -9,7 +9,7 @@ function load({ cfg = {}, taken = [] } = {}) {
   const S = { exp: 'hub', tab: 'set', sub: 'keys' }, sent = name => (...given) => done.push([name, ...given].join(':'));
   const known = {
     cfg: { keys: OPEN, ...cfg }, OPEN_KEYS: OPEN, bt: act => `[${act}]`, S, N: {}, SUB: {}, sys: null, view: { contains: () => true }, tr: (key, blanks) => key + (blanks?.action ? ` ${blanks.action}` : ''), esc: String, I: String, back: String, Date: { now: () => clock },
-    tape: null, startCapture: sent('capture'), captureThisScreen: sent('screen'), endRecording: sent('stop'), pauseRecording: sent('pause'), leaveChoosing: sent('leave'),
+    tape: null, talkByKeys: sent('talk'), startCapture: sent('capture'), captureThisScreen: sent('screen'), endRecording: sent('stop'), pauseRecording: sent('pause'), leaveChoosing: sent('leave'),
     A: { hub: sent('hub'), tab: sent('tab'), newnote: sent('newnote'), untuck: sent('untuck') }, tuck: sent('tuck'), isTucked: () => false, comeBack() {}, useKeys: sent('useKeys'), leaveNote() {}, typeIn: sent('typeIn'),
     store() {}, draw() {}, close: sent('close'), control: sent('control'), flash: kind => flashed.push(kind), micSymbol: () => 'mic', tabOn: () => true, NOTE_TOOLS: { bold: [null, 'b'], heading: [null, ''] },
     listen: (event, hear) => { heard[event] = hear }, document: { addEventListener: (kind, act) => { if (kind === 'keydown') press = act; else if (kind === 'keyup') letGo = act } },
@@ -24,7 +24,7 @@ test('only the shortcut to open starts on, and what was already chosen is kept',
   const { registerAll, asked, SUB } = load();
   await registerAll();
   assert.deepEqual(asked, [{ id: 1, front: true, mods: 9, code: 73 }]);
-  assert.equal(SUB.keys().match(/>keys\.off</g).length, 8);
+  assert.equal(SUB.keys().match(/>keys\.off</g).length, 9);
 });
 
 test('each action gets its own keys, and can lose them', async () => {

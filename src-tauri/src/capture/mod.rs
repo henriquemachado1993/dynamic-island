@@ -6,7 +6,7 @@ mod convert;
 mod encoder;
 mod folder_picker;
 mod graphics;
-mod listener;
+pub mod listener;
 mod made_files;
 pub mod marking;
 mod mixdown;

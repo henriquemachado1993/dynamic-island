@@ -55,6 +55,12 @@ fn read_plan(call: &Value) -> Option<Entry> {
     Some(Entry::Plan { change: json!({ "items": items }) })
 }
 
+/// "rollout-<when>-<id>" is called by its id, as its hooks do.
+pub fn name_of(file: &str) -> &str {
+    const ID: usize = 36;
+    file.len().checked_sub(ID).filter(|start| file.is_char_boundary(*start) && file[..*start].ends_with('-')).map_or(file, |start| &file[start..])
+}
+
 /// Agents started by another one have their own files; the main conversation already tells about them.
 pub fn is_helper(first_row: &Value) -> bool {
     first_row["payload"]["thread_source"].as_str().is_some_and(|source| source.contains("sub"))
@@ -78,6 +84,12 @@ mod tests {
 
     fn item(item: Value) -> Vec<Entry> {
         read(&json!({ "type": "event_msg", "payload": { "type": "item_completed", "item": item } }))
+    }
+
+    #[test]
+    fn a_conversation_is_called_as_its_hooks_call_it() {
+        assert_eq!(name_of("rollout-2026-12-11T20-59-33-01a2678c-3d86-70d2-b1d8-970396310365"), "01a2678c-3d86-70d2-b1d8-970396310365");
+        assert_eq!(name_of("short"), "short");
     }
 
     #[test]
