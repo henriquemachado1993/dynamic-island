@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rick sempre ao lado da ilha</title>
+<style>
+/* A study, apart from the app. Sizes, colours, icons and movement are those of src/style.css and src/core/app.js.
+   It moves even where Windows asks for less motion, because the motion is what is being chosen. */
+:root{--acc:#ff8a66;--spring:linear(0,.009,.035 2.1%,.141,.281 6.7%,.723 12.9%,.938 16.7%,1.017,1.061 21.4%,1.077 24.4%,1.074 27.2%,1.035 35.1%,1.008 42.2%,.996 50%,1);--move:.62s var(--spring)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#1d2229;color:#fff;font:15px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}svg.f{fill:currentColor}
+main{max-width:1000px;margin:0 auto;padding:28px 24px 56px}
+h1{font-size:24px;line-height:1.25;font-weight:600;margin:0 0 6px}.lead{margin:0 0 18px;color:#ffffffc4;max-width:70ch}
+.choices{display:grid;gap:10px;margin-bottom:14px}.choices>div{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:14px;color:#ffffffc4}.choices>div>span{width:76px}
+.seg{display:flex;flex-wrap:wrap;gap:2px;padding:2px;border-radius:19px;background:#ffffff17;color:#fff}.seg button{min-height:30px;padding:0 12px;border-radius:15px;font-size:13px;white-space:nowrap}.seg button:hover{background:#ffffff1f}.seg [aria-pressed=true]{background:#fff;color:#000;font-weight:600}
+.play{min-height:34px;padding:0 16px;border-radius:17px;background:var(--acc);color:#000;font-weight:600;font-size:14px}
+.about{min-height:44px;margin:14px 0 0;color:#ffffffd9;max-width:76ch}
+
+/* a browser behind, because its tabs are what the island covers */
+.desk{position:relative;height:340px;border-radius:18px;overflow:hidden;background:#f4f5f7;color:#3a3f47}
+.strip{display:flex;gap:4px;height:42px;padding:7px 10px 0;background:#d5d9e0}.strip span{flex:0 1 168px;display:flex;align-items:center;gap:8px;padding:0 12px;border-radius:9px 9px 0 0;font-size:12px;white-space:nowrap;overflow:hidden}.strip span:first-child{background:#f4f5f7}.strip i{width:12px;height:12px;border-radius:50%;background:#aab1bd;flex:none}
+.bar{height:38px;border-bottom:1px solid #dfe2e8;padding:7px 14px}.bar i{display:block;height:24px;border-radius:12px;background:#e6e9ee}
+.paper{padding:30px 60px;display:grid;gap:14px}.paper i{height:10px;border-radius:5px;background:#dcdfe5}.paper i:first-child{height:18px;width:34%;background:#c3c8d1}
+
+/* three shapes in one row: Rick, the island, the second activity */
+#dock{position:absolute;left:0;top:8px;color:#fff}.notch #dock{top:0}
+.shape{position:absolute;left:0;top:0;background:#000;box-shadow:inset 0 0 0 1px #ffffff17,0 4px 14px #0007;transition:translate var(--move),width var(--move),height var(--move),border-radius .4s,scale var(--move),opacity .2s}
+#ball,#bub{width:36px;height:36px;border-radius:50%}#ball:hover,#bub:hover{scale:1.08}#bub{display:grid;place-items:center}.gone{opacity:0;scale:.3;pointer-events:none}
+#ball.inside{opacity:0;transition:translate var(--move),scale var(--move),opacity .12s .3s;pointer-events:none}
+#isl{overflow:hidden}.notch #isl{overflow:visible;box-shadow:none}
+.notch #isl::before,.notch #isl::after{content:"";position:absolute;top:0;width:14px;height:14px}.notch #isl::before{left:-14px;background:radial-gradient(circle at 0 100%,#0000 13.5px,#000 14px)}.notch #isl::after{right:-14px;background:radial-gradient(circle at 100% 100%,#0000 13.5px,#000 14px)}
+#orb{position:absolute;left:0;top:0;width:52px;height:52px;margin:-8px;pointer-events:none;transition:translate var(--move),scale var(--move),opacity .2s}
+.view{position:absolute;left:50%;top:0;translate:-50% 0;width:max-content;transform-origin:50% 0;transition:opacity .28s .08s,filter .28s .08s,transform .45s var(--spring)}.view.in,.view.out{opacity:0;filter:blur(8px);transform:scale(.88)}.view.out{transition-delay:0s;transition-duration:.16s}
+.c{display:flex;align-items:center;gap:8px;height:36px;padding:0 14px;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}.c .sp{width:22px}.c.art{padding-left:6px}
+.brand{width:18px;height:18px;display:block;flex:none}.cover{width:24px;height:24px;border-radius:7px;background:linear-gradient(140deg,#3b6fb5,#d9a35c);flex:none}
+.eq{display:flex;align-items:center;gap:3px;height:16px}.eq i{width:3px;height:100%;border-radius:2px;background:#e0ad69;animation:eq 1s steps(8) infinite alternate}.eq i:nth-child(2){animation-delay:-.4s}.eq i:nth-child(3){animation-delay:-.75s}.eq i:nth-child(4){animation-delay:-.2s}@keyframes eq{from{scale:1 .3}to{scale:1 1}}
+.nodes{display:grid;grid-template-columns:repeat(2,5px);gap:3px}.nodes i{width:5px;height:5px;border-radius:50%;background:#d97757;animation:node 1.2s steps(10) infinite alternate}.nodes i:nth-child(2){animation-delay:-.4s}.nodes i:nth-child(3){animation-delay:-.8s}@keyframes node{from{opacity:.3}to{opacity:1}}
+.red{width:9px;height:9px;border-radius:50%;background:#ff5a4d}
+.n{display:flex;align-items:center;gap:12px;width:340px;padding:12px 16px 12px 12px}.n .b{width:40px;height:40px;border-radius:50%;background:#ffffff1f;display:grid;place-items:center;color:var(--acc);flex:none}.n b{display:block;font-weight:600;line-height:1.3}.n small{display:block;font-size:13px;color:#ffffffa8}.n .g{flex:1}
+.vol{display:flex;align-items:center;gap:12px;width:320px;height:52px;padding:0 18px 0 14px;font-size:14px;font-weight:600}.vol .t{flex:1;height:6px;border-radius:3px;background:#ffffff2e;overflow:hidden}.vol .t i{display:block;height:100%;width:62%;background:#fff;border-radius:3px}
+.talk{width:400px;padding:14px 18px 14px 62px;min-height:64px;display:grid;align-content:center;gap:2px}.talk b{font-weight:600}.talk small{font-size:13px;color:#ffffffa8}
+.hub{width:460px;padding:18px}.tabs{display:flex;gap:4px;width:424px;margin:-4px 0 14px}.tabs span{flex:1;height:36px;border-radius:18px;color:#ffffffa8;display:grid;place-items:center}.tabs svg.i{width:18px;height:18px}.tabs span:first-child{background:#ffffff26;color:#fff}
+.row{display:flex;align-items:center;gap:12px;min-height:46px;padding:6px 12px;border-radius:14px;background:#ffffff14;font-size:14px;margin-top:8px}.row .g{flex:1}.row.ask{padding-left:56px;color:#ffffffa8}
+</style>
+</head>
+<body>
+<main>
+<h1>Rick sempre ao lado da ilha</h1>
+<p class="lead">A esfera fica à esquerda, no mesmo lugar, e só entra na ilha quando você fala com ela. Assista à história ou escolha uma situação.</p>
+<div class="choices">
+<div><button class="play" data-do="story">Assistir à história</button></div>
+<div><span>Situação</span><div class="seg" id="states"></div></div>
+<div><span>Formato</span><div class="seg" id="forms"></div><span style="width:auto;margin-left:12px">Lugar</span><div class="seg" id="places"></div><span style="width:auto;margin-left:12px">Esfera</span><div class="seg" id="balls"></div></div>
+</div>
+<div class="desk" id="desk"><div class="strip"><span><i></i>Relatório do mês</span><span><i></i>Agenda</span><span><i></i>Caixa de entrada</span><span><i></i>Planilha de gastos</span><span><i></i>Receitas</span></div><div class="bar"><i></i></div><div class="paper"><i></i><i></i><i style="width:92%"></i><i style="width:96%"></i><i style="width:64%"></i></div>
+<div id="dock"><div class="shape" id="isl"></div><button class="shape" id="ball" data-do="ball" aria-label="Falar com o Rick"></button><div class="shape gone" id="bub"><span class="cover"></span></div><canvas id="orb" aria-hidden="true"></canvas></div></div>
+<p class="about" id="about" aria-live="polite"></p>
+</main>
+<script>
+const P={"sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M5.600 18.400 7 17M17 7l1.400-1.400\"/>","video":"<rect x=\"3\" y=\"6.500\" width=\"12.500\" height=\"11\" rx=\"2.500\"/><path d=\"M15.500 11l5.500-3v8l-5.500-3\"/>","vol":"<path d=\"M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11\"/>","ok":"<path d=\"M5 12.500l4.500 4.500L19 7.500\"/>","home":"<path d=\"M4 11l8-7 8 7v9h-5v-6H9v6H4z\"/>","cloud":"<path d=\"M7 18.500a4 4 0 0 1 0-8 5.500 5.500 0 0 1 10.500 1.200A3.500 3.500 0 0 1 17 18.500z\"/>","timer":"<circle cx=\"12\" cy=\"13.500\" r=\"7.500\"/><path d=\"M12 9.500v4l2.500 1.500M9.500 2.500h5\"/>","bell":"<path d=\"M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15zM10 20.500h4\"/>","note":"<path d=\"M5 4h14v10l-6 6H5zM13 20v-6h6M8.500 8.500h7M8.500 12h4\"/>","agent":"<rect x=\"4.500\" y=\"8\" width=\"15\" height=\"11.500\" rx=\"3.500\"/><path d=\"M12 8V4M9.300 12.700v2M14.700 12.700v2M2 12.500v2.500M22 12.500v2.500\"/>","tray":"<path d=\"M4 13l2.500-8h11L20 13v6H4zM4 13h5l1 2.500h4l1-2.500h5\"/>","copy":"<rect x=\"8\" y=\"8\" width=\"12\" height=\"12\" rx=\"2\"/><path d=\"M16 8V4H4v12h4\"/>","chart":"<path d=\"M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-3\"/>","gear":"<path d=\"M10.4 5.3L10.5 2.8L13.5 2.8L13.6 5.3L15.7 6.1L17.5 4.5L19.5 6.5L17.9 8.3L18.7 10.4L21.2 10.5L21.2 13.5L18.7 13.6L17.9 15.7L19.5 17.5L17.5 19.5L15.7 17.9L13.6 18.7L13.5 21.2L10.5 21.2L10.4 18.7L8.3 17.9L6.5 19.5L4.5 17.5L6.1 15.7L5.3 13.6L2.8 13.5L2.8 10.5L5.3 10.4L6.1 8.3L4.5 6.5L6.5 4.5L8.3 6.1z\"/><circle cx=\"12\" cy=\"12\" r=\"2.800\"/>"};const LOGO="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB2aWV3Qm94PSIwIDAgMjQgMjQiPjxzdmcgeD0iMCIgeT0iMCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiB2aWV3Qm94PSIwIDAgMjU2IDI1NyI+PHBhdGggZmlsbD0iI2Q5Nzc1NyIgZD0ibTUwLjIyOCAxNzAuMzIxbDUwLjM1Ny0yOC4yNTdsLjg0My0yLjQ2M2wtLjg0My0xLjM2MWgtMi40NjJsLTguNDI2LS41MThsLTI4Ljc3NS0uNzc4bC0yNC45NTItMS4wMzdsLTI0LjE3NS0xLjI5NmwtNi4wOTItMS4yOTdMMCAxMjUuNzk2bC41ODMtMy43NTlsNS4xMi0zLjQzNGw3LjMyNC42NDhsMTYuMjAyIDEuMTAxbDI0LjMwNCAxLjY4NWwxNy42MjkgMS4wMzdsMjYuMTE4IDIuNzIyaDQuMTQ4bC41ODMtMS42ODVsLTEuNDI2LTEuMDM3bC0xLjEwMS0xLjAzN2wtMjUuMTQ3LTE3LjA0NWwtMjcuMjItMTguMDE3bC0xNC4yNTgtMTAuMzdsLTcuNzEzLTUuMjVsLTMuODg4LTQuOTI1bC0xLjY4NS0xMC43NThsNy03LjcxM2w5LjM5Ny42NDlsMi4zOTguNjQ4bDkuNTI3IDcuMzIzbDIwLjM1IDE1Ljc1TDk0LjgxNyA5MS45bDMuODg5IDMuMjRsMS41NTUtMS4xMDJsLjE5NS0uNzc3bC0xLjc1LTIuOTE3bC0xNC40NTMtMjYuMTE4bC0xNS40MjUtMjYuNTcybC02Ljg3LTExLjAxOGwtMS44MTQtNi42MWMtLjY0OC0yLjcyMy0xLjEwMi00Ljk5MS0xLjEwMi03Ljc3OGw3Ljk3Mi0xMC44MjNMNzEuNDIgMGwxMC42MyAxLjQyNmw0LjQ3MiAzLjg4OGw2LjYxIDE1LjEwMWwxMC42OTQgMjMuNzg2bDE2LjU5MSAzMi4zNGw0Ljg2MSA5LjU5MmwyLjU5MiA4Ljg3OWwuOTczIDIuNzIyaDEuNjg1di0xLjU1NmwxLjM2LTE4LjIxMWwyLjUyOC0yMi4zNmwyLjQ2My0yOC43NzZsLjg0My04LjFsNC4wMTgtOS43MjJsNy45NzEtNS4yNWw2LjIyMiAyLjk4MWw1LjEyIDcuMzI0bC0uNzEzIDQuNzNsLTMuMDQ2IDE5Ljc2OGwtNS45NjIgMzAuOThsLTMuODg5IDIwLjczOWgyLjI2OGwyLjU5My0yLjU5M2wxMC40OTktMTMuOTM0bDE3LjYyOC0yMi4wMzZsNy43NzgtOC43NDlsOS4wNzMtOS42NTdsNS44MzMtNC42MDFoMTEuMDE4bDguMSAxMi4wNTVsLTMuNjI4IDEyLjQ0M2wtMTEuMzQyIDE0LjM4OGwtOS4zOTggMTIuMTg0bC0xMy40OCAxOC4xNDdsLTguNDI2IDE0LjUxOGwuNzc4IDEuMTY2bDIuMDEtLjE5NGwzMC40Ni02LjQ4MWwxNi40NjItMi45ODJsMTkuNjM3LTMuMzdsOC44OCA0LjE0OGwuOTcxIDQuMjEzbC0zLjUgOC42MmwtMjAuOTk4IDUuMTg0bC0yNC42MjggNC45MjZsLTM2LjY4MiA4LjY4NWwtLjQ1NC4zMjRsLjUxOS42NDhsMTYuNTI2IDEuNTU1bDcuMDY1LjM4OWgxNy4zMDRsMzIuMjEgMi4zOThsOC40MjYgNS41NzRsNS4wNTUgNi44MDVsLS44NDMgNS4xODRsLTEyLjk2MiA2LjYxMWwtMTcuNDk4LTQuMTQ4bC00MC44My05LjcyMWwtMTQtMy41aC0xLjk0NHYxLjE2N2wxMS42NjYgMTEuNDA2bDIxLjM4NyAxOS4zMTRsMjYuNzY3IDI0Ljg4N2wxLjM2IDYuMTU3bC0zLjQzNCA0Ljg2bC0zLjYzLS41MThsLTIzLjUyNi0xNy42OTNsLTkuMDczLTcuOTcybC0yMC41NDUtMTcuMzA0aC0xLjM2djEuODE0bDQuNzMgNi45MzVsMjUuMDE3IDM3LjU5bDEuMjk2IDExLjUzNmwtMS44MTQgMy43NmwtNi40ODEgMi4yNjhsLTcuMTMtMS4yOTdsLTE0LjY0Ny0yMC41NDRsLTE1LjEtMjMuMTM4bC0xMi4xODUtMjAuNzM5bC0xLjQ5Ljg0M2wtNy4xOTQgNzcuNDQ4bC0zLjM3IDMuOTUzbC03Ljc3OCAyLjk4MWwtNi40OC00LjkyNWwtMy40MzYtNy45NzJsMy40MzUtMTUuNzQ5bDQuMTQ4LTIwLjU0NGwzLjM3LTE2LjMzM2wzLjA0Ni0yMC4yODVsMS44MTUtNi43NGwtLjEzLS40NTRsLTEuNDkuMTk0bC0xNS4yOTUgMjAuOTk5bC0yMy4yNjcgMzEuNDMzbC0xOC40MDYgMTkuNzAybC00LjQwNyAxLjc1bC03LjY0OC0zLjk1NGwuNzEzLTcuMDY0bDQuMjc3LTYuMjg2bDI1LjQ3LTMyLjQwNWwxNS4zNi0yMC4wOTJsOS45MTctMTEuNmwtLjA2NS0xLjY4NmgtLjU4M0w0NC4wNyAxOTguMTI1bC0xMi4wNTUgMS41NTVsLTUuMTg1LTQuODZsLjY0OC03Ljk3MmwyLjQ2My0yLjU5M2wyMC4zNS0xMy45OTl6Ii8+PC9zdmc+PC9zdmc+Cg==";
+const I=(n,f)=>`<svg class="i${f?' f':''}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+const $=id=>document.getElementById(id);
+const STEPS=['Leu now.png','Editando app.js','Rodando os testes'];let step=0;
+const agent=()=>`<div class="c"><img class="brand" src="${LOGO}" alt="">${STEPS[step]}<span class="nodes"><i></i><i></i><i></i></span></div>`;
+const talk=(a,b)=>`<div class="talk"><b>${a}</b><small>${b}</small></div>`;
+/* html, what stands at the right, where the ball is, and what it is doing */
+const STATES={
+idle:['Parada',()=>`<div class="c">${I('sun')}27°<span class="sp"></span>10:42</div>`,'Sem nada acontecendo: o Rick à esquerda e a ilha com o clima e a hora.'],
+agent:['Agente',agent,'O agente fica sozinho na ilha. Quando o texto muda de tamanho, a esfera acompanha a borda com o mesmo movimento.'],
+music:['Música',()=>`<div class="c art"><span class="cover"></span><span class="sp"></span><span class="sp"></span><span class="eq"><i></i><i></i><i></i><i></i></span></div>`,'Entre uma música e outra, a esfera não sai do lugar.'],
+two:['Agente e música',agent,'Rick à esquerda, a ilha no meio e a segunda atividade à direita.',{bub:1}],
+rec:['Gravando',()=>`<div class="c"><span class="red"></span>0:42<span class="sp"></span>${I('video')}</div>`,'A gravação continua sendo a primeira coisa da ilha.'],
+volume:['Volume',()=>`<div class="vol">${I('vol')}<span class="t"><i></i></span>62%</div>`,'A ilha mostra o volume como hoje, e a esfera espera no lugar.'],
+notice:['Aviso',()=>`<div class="n"><span class="b">${I('ok')}</span><div class="g"><b>Claude terminou</b><small>Os testes passaram</small></div></div>`,'O aviso é igual ao de hoje. Só a esfera deixa de sumir.'],
+talk:['Falando com o Rick',()=>[talk('Pode falar','O microfone está aberto'),talk('Ouvindo','…'),talk('Que horas é a reunião?','Pensando'),talk('Às 15h, daqui a duas horas.','Que horas é a reunião?')][phase],'A esfera entra na ilha, que se abre com a conversa. No fim, ela volta para a esquerda.',{inside:[31,32,1.05]}],
+hub:['Aberta no Agora',()=>`<div class="hub"><div class="tabs">${['home','cloud','timer','bell','note','agent','tray','copy','chart','gear'].map(i=>`<span>${I(i)}</span>`).join('')}</div><div class="row ask">Peça ao Rick ou faça uma conta</div><div class="row">${I('bell')}<span class="g">Pagar a luz</span>amanhã, 10:00</div></div>`,'Na aba Agora ele continua lá dentro, como hoje.',{inside:[42,87,.8]}],
+tucked:['Recolhida',()=>'','Empurrada para a borda, a ilha vira uma linha e a esfera se esconde.',{hide:1,line:1}]};
+let now='idle',phase=0,form='pill',place='center',ballOn=true,mood='still',view=null,timers=[];
+const isl=$('isl'),ball=$('ball'),bub=$('bub'),orb=$('orb'),desk=$('desk');
+function show(){
+  const[,html,about,more={}]=STATES[now];$('about').textContent=ballOn?about:'Com o Rick desligado, não há esfera nem espaço vazio no lugar dela.';
+  const h=html();if(!view||view.dataset.h!==h){if(view){const o=view;o.classList.add('out');setTimeout(()=>o.remove(),200)}view=document.createElement('div');view.className='view in';view.dataset.h=h;view.innerHTML=h;isl.append(view);void view.offsetWidth;view.classList.remove('in')}
+  desk.classList.toggle('notch',form==='notch');
+  const w=more.line?72:Math.ceil(view.offsetWidth),H=more.line?5:view.offsetHeight,gap=form==='notch'?22:8,down=form==='notch'?6:0;
+  const inside=ballOn&&more.inside,beside=ballOn&&!more.inside&&!more.hide,right=!!more.bub;
+  const left=beside?36+gap:0,total=left+w+(right?gap+36:0),D=desk.clientWidth,edge=form==='notch'?22:8;
+  const x=place==='center'?(D-total)/2:place==='left'?edge:D-total-edge,ix=x+left;
+  isl.style.width=w+'px';isl.style.height=H+'px';isl.style.translate=ix+'px 0';const r=H<60?(form==='notch'?14:H/2):30;isl.style.borderRadius=form==='notch'?`0 0 ${r}px ${r}px`:r+'px';
+  /* going in, the black ball slides under the island and the light stays over it */
+  const bx=beside?x:ix+(more.inside?more.inside[0]-18:w/2-18),by=beside?down:more.inside?more.inside[1]-18:-10;
+  ball.style.translate=`${bx}px ${by}px`;ball.classList.toggle('inside',!!inside);ball.classList.toggle('gone',!ballOn||!!more.hide);
+  orb.style.translate=`${bx}px ${by}px`;orb.style.scale=inside?more.inside[2]:more.hide||!ballOn?.3:.86;orb.style.opacity=more.hide||!ballOn?0:1;
+  bub.style.translate=`${ix+w+(right?gap:-30)}px ${down}px`;bub.classList.toggle('gone',!right);
+  mood=now!=='talk'?'still':['drifting','hearing','thinking','drifting'][phase];
+  const seg=(id,act,list,v)=>$(id).innerHTML=list.map(([k,n])=>`<button data-do="${act}:${k}" aria-pressed="${k===v}">${n}</button>`).join('');
+  seg('states','state',Object.entries(STATES).map(([k,s])=>[k,s[0]]),now);seg('forms','form',[['pill','Pílula'],['notch','Entalhe']],form);seg('places','place',[['left','Esquerda'],['center','Centro'],['right','Direita']],place);seg('balls','on',[['yes','Rick ligado'],['no','Desligado']],ballOn?'yes':'no');
+}
+const stop=()=>{timers.forEach(clearTimeout);timers=[]},after=(ms,f)=>timers.push(setTimeout(f,ms));
+function go(k){now=k;phase=0;if(k==='agent'||k==='two')agentSteps();if(k==='talk')[1100,2700,4300].forEach((t,i)=>after(t,()=>{phase=i+1;show()}));show()}
+function agentSteps(){after(1700,()=>{if(now!=='agent'&&now!=='two')return;step=(step+1)%STEPS.length;show();agentSteps()})}
+/* idle, work begins, music joins, a notice passes, the user talks, and it ends as it began */
+const STORY=[['idle',1600],['agent',3600],['two',3200],['volume',1900],['two',1500],['talk',6400],['music',2200],['notice',2400],['music',1500],['idle',0]];
+function story(){stop();let t=0;for(const[k,ms]of STORY){after(t,()=>go(k));t+=ms}}
+document.addEventListener('click',e=>{const d=e.target.closest('[data-do]')?.dataset.do;if(!d)return;const[a,v]=d.split(':');if(a==='story')return story();if(a==='state'){stop();return go(v)}if(a==='ball'){stop();const back=now;go('talk');after(6400,()=>go(back==='talk'?'idle':back));return}if(a==='form')form=v;if(a==='place')place=v;if(a==='on')ballOn=v==='yes';show()});
+/* as src/rick/talk/rick-orb.js draws it */
+let turned=.6,speed=0,loud=0,last=0;const near=(a,b,t,s)=>a+(b-a)*(1-Math.exp(-t/s));
+function paint(){const size=52,k=devicePixelRatio*1.5,x=orb.getContext('2d'),m=size/2,r=size*.29*(1+loud*.24),L=[['255,143,85',0],['255,216,72',1.7],['255,85,166',3.3],['59,249,255',4.8]];if(orb.width!==Math.round(size*k))orb.width=orb.height=Math.round(size*k);x.setTransform(k,0,0,k,0,0);x.clearRect(0,0,size,size);x.save();x.beginPath();for(let i=0;i<=60;i++){const a=i/60*Math.PI*2,f=r*(1+(.018+loud*.03)*Math.sin(a*3+turned)+.016*Math.sin(a*2-turned*1.4));x.lineTo(m+Math.cos(a)*f,m+Math.sin(a)*f)}x.closePath();x.shadowColor=`rgba(${L[2][0]},.95)`;x.shadowBlur=size*.13*k;x.fillStyle=`rgba(${L[2][0]},.9)`;x.fill();x.shadowBlur=0;x.clip();x.fillStyle='#690b3f';x.fillRect(0,0,size,size);x.globalCompositeOperation='lighter';L.forEach(([o,s],i)=>{const a=turned*(i%2?-.8:1)+s,w=r*.66,X=m+Math.cos(a)*w,Y=m+Math.sin(a)*w*(i%2?1:.75),g=x.createRadialGradient(X,Y,0,X,Y,r*1.05);g.addColorStop(0,`rgba(${o},.74)`);g.addColorStop(.5,`rgba(${o},.24)`);g.addColorStop(1,`rgba(${o},0)`);x.fillStyle=g;x.fillRect(0,0,size,size)});x.restore()}
+function turn(t){const p=Math.min(50,t-last);last=t;speed=near(speed,{still:0,drifting:.9,hearing:1.6,thinking:5}[mood],p,220);const v=mood==='hearing'?.45+.45*Math.abs(Math.sin(t/170)*Math.sin(t/410)):0;loud=near(loud,v,p,v>loud?60:150);turned+=p/1000*speed;paint();requestAnimationFrame(turn)}
+show();requestAnimationFrame(turn);addEventListener('resize',show);
+</script>
+</body>
+</html>
