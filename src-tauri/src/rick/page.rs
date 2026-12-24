@@ -2,12 +2,13 @@
 //! its answer. What touches the computer is done here in Rust, and the page only shows it.
 
 use super::actions::undo::Undos;
-use super::actions::{prepare, Prepared};
+use super::actions::{has_secret, prepare, Prepared};
 use super::catalog::{Kind, Wanted};
 use super::connections::Hub;
 use super::gate::Nature;
 use super::joining::Joining;
 use super::minds::Stop;
+use super::passwords::without_passwords;
 use super::turn::{Island, Why};
 use serde_json::{json, Value};
 use std::cell::RefCell;
@@ -83,6 +84,8 @@ impl<'a> Page<'a> {
         match one.action.name {
             "connection.describe" => Some(self.hub.describe(named)),
             "connection.use" => Some(self.hub.prepare(named, &one.input["fields"])),
+            // It would go with every request from then on.
+            "memory.keep" if one.input["text"].as_str().is_some_and(has_secret) => Some(Err("it has what looks like a password, and those are never remembered. Tell the user".into())),
             name => prepare(name, &one.input),
         }
     }
@@ -138,7 +141,7 @@ impl Island for Page<'_> {
         let prepared = self.prepared.borrow_mut().remove(&order_of(wanted));
         if let Some(prepared) = prepared { return self.run_here(wanted, prepared) }
         let done = self.put("run", self.told(wanted), ACTS_WITHIN).ok_or("the island did not answer")?;
-        match done["error"].as_str() { Some(why) => Err(why.into()), None => Ok(done["result"].clone()) }
+        match done["error"].as_str() { Some(why) => Err(why.into()), None => { let mut result = done["result"].clone(); without_passwords(&mut result); Ok(result) } }
     }
 }
 

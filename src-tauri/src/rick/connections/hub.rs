@@ -7,6 +7,7 @@ use super::seen::Seen;
 use super::uses::{uses_of, Does, Use};
 use super::{kind_of, sign_in, vault, Allowed, Carrier, Connection, Trouble, Way};
 use crate::rick::actions::{has_secret, Done, Prepared};
+use crate::rick::passwords::clean;
 use crate::rick::catalog::Source;
 use crate::rick::gate::Nature;
 use crate::rick::minds::Stop;
@@ -78,22 +79,6 @@ fn cut(text: &str, most: usize) -> String {
     let text = text.trim();
     if text.chars().count() <= most { text.into() } else { text.chars().take(most).chain(['…']).collect() }
 }
-/// What looks like a password inside a result does not go to the AI.
-fn without_secrets(value: &mut Value) {
-    match value {
-        Value::String(text) => if has_secret(text) { *text = "[hidden by the island: it looks like a password]".into() },
-        Value::Array(items) => items.iter_mut().for_each(without_secrets),
-        Value::Object(fields) => for (name, value) in fields { if value.as_str().is_some_and(|text| has_secret(&format!("{name}: {text}"))) { *value = "[hidden by the island: it looks like a password]".into() } else { without_secrets(value) } },
-        _ => {}
-    }
-}
-fn clean(text: &str) -> String {
-    match serde_json::from_str::<Value>(text) {
-        Ok(mut value) if value.is_object() || value.is_array() => { without_secrets(&mut value); value.to_string() }
-        _ => text.lines().map(|line| if has_secret(line) { "[hidden by the island: it looks like a password]" } else { line }).collect::<Vec<_>>().join("\n"),
-    }
-}
-
 impl Open {
     /// `is_local`: whether who asks runs on this computer. What is only for it does not exist for the others.
     fn find(&mut self, named: &str, is_local: bool) -> Result<(&mut Live, usize), String> {
@@ -303,14 +288,6 @@ mod tests {
         assert!(sent.len() == 2 && sent[0]["idempotencyKey"] == sent[1]["idempotencyKey"] && sent[0]["idempotencyKey"].as_str().unwrap().len() == 36);
         assert_eq!(act(&hub, "financas.breaks", json!({})), Err(UNKNOWN_END.into()));
         assert_eq!(calls.lock().unwrap().len(), 1);
-    }
-
-    #[test]
-    fn a_password_in_a_result_does_not_go_to_the_ai() {
-        assert_eq!(serde_json::from_str::<Value>(&clean(r#"[{"password":"hunter22","name":"Ana"}]"#)).unwrap()[0]["name"], "Ana");
-        assert!(!clean(r#"[{"password":"hunter22"}]"#).contains("hunter22") && !clean("senha: gato1234\nok").contains("gato1234"));
-        let amounts = r#"[{"id":"0f8a1c2e-1b3d-4e5f-8a7b-9c0d1e2f3a4b","value":120.55,"dueDate":"2027-01-08T12:00:00.000Z"}]"#;
-        assert_eq!(clean(amounts), amounts);
     }
 
     #[test]

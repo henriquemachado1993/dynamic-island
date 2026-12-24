@@ -10,6 +10,7 @@ mod gate;
 mod joining;
 pub mod minds;
 mod page;
+mod passwords;
 pub mod request;
 mod trial;
 mod turn;

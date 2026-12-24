@@ -6,11 +6,11 @@ const VERSION_NEWS = [
   { version: 'next', date: '',
     pt: {
       news: [['Veja aqui o que mudou em cada versão', 'E, quando chegar uma nova, o que muda antes de atualizar']],
-      fixed: ['Cancelar um pedido ao Rick funciona mesmo com a IA ainda abrindo', 'Um sistema conectado que não responde não atrasa mais cada pedido ao Rick, nem o fechar da ilha']
+      fixed: ['Cancelar um pedido ao Rick funciona mesmo com a IA ainda abrindo', 'Um sistema conectado que não responde não atrasa mais cada pedido ao Rick, nem o fechar da ilha', 'O Rick esconde da IA as senhas das suas notas e lembranças']
     },
     en: {
       news: [['See here what changed in each version', 'And, when a new one arrives, what changes before updating']],
-      fixed: ['Cancelling a request to Rick works even while the AI is opening', 'A connected system that does not answer no longer delays every request to Rick, nor closing the island']
+      fixed: ['Cancelling a request to Rick works even while the AI is opening', 'A connected system that does not answer no longer delays every request to Rick, nor closing the island', 'Rick hides from the AI the passwords in your notes and memories']
     } },
   { version: '0.12.0', date: '2026-12-24',
     pt: {

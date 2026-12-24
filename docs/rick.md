@@ -99,7 +99,7 @@ Para uma IA com chave (`RICK_MIND=gemini`), o dono guarda a chave na ilha instal
 - O que foi mostrado é o que é feito. Se o arquivo mudou depois da pergunta, nada acontece e ele pergunta de novo.
 - Nada é escrito por cima de outro arquivo, e nada é apagado de vez: se a Lixeira não pode guardar, ele não apaga.
 - Caminho proibido é recusado no Rust **antes** da pergunta, depois de seguir atalhos e links. Os testes em `places.rs` tentam burlar isso: ao mexer ali, acrescente a tentativa nova.
-- Um arquivo com cara de senha não aparece nem na busca, e um texto com senha dentro não é enviado.
+- Um arquivo com cara de senha não aparece nem na busca, e um texto com senha dentro não é enviado. Em notas, lembretes e no que vem dos sistemas, só a linha com a senha é escondida (`passwords.rs`). Uma lembrança com senha não é guardada a pedido da IA, nem vai no pedido.
 - Todas as perguntas vêm **antes** de qualquer ação da mesma resposta. Um "não" cancela todas.
 - Botão de permitir só funciona 0,7 s depois de aparecer e com tudo lido (`ask-guard.js`, a mesma trava dos agentes).
 - Pergunta com a ilha fechada vira aviso, e dispensar o aviso é um "não".
