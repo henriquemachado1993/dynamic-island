@@ -102,7 +102,7 @@ Para uma IA com chave (`RICK_MIND=gemini`), o dono guarda a chave na ilha instal
 - "Sim" e "não" só contam se forem a fala inteira. Com uma pergunta aberta, outras palavras não viram pedido.
 - **Chave de API** fica só no cofre do Windows. A tela a envia uma vez e nunca a recebe de volta; não vai para o registro, para o resultado do teste nem para o histórico da área de transferência. Desinstalar a apaga.
 - **Em tela cheia**, "sim" por voz só vale se a pergunta foi dita em voz alta. Pergunta que ninguém viu nem ouviu não se aprova.
-- O microfone nunca abre sozinho, e aberto aparece sempre na ilha, mesmo fechada: é o movimento da esfera.
+- O microfone nunca abre sozinho, e aberto aparece sempre na ilha, mesmo fechada: é o movimento da esfera. Abrir e fechar chegam ao Rust em ordem (`orderEars`), e só o programa que terminou sozinho avisa que fechou: senão, um clique duplo deixaria o microfone aberto com a esfera parada.
 - O áudio não é gravado em disco nem sai do computador.
 - Os arquivos da voz têm endereço e código fixos: para trocar a versão, mude os dois em `parts.rs` e confira as estruturas de `engine.rs` com o `parakeet.h` da mesma versão.
 - Troca para a reserva só antes de a primeira ação ser feita. De local para internet, só com a permissão do usuário.

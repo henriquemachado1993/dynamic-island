@@ -18,16 +18,23 @@ const TURNS_COMPUTER_OFF = ['computer.restart', 'computer.shutdown'];
 /* a voice may come from the television, so what matters most needs the hand */
 const needsClick = ({ items, isDeleting, hasReadOutside, startsAt }) => isDeleting || hasReadOutside || !!startsAt || items.some(({ name }) => TURNS_COMPUTER_OFF.includes(name));
 
+/* Opening and closing reach Rust one at a time, in the order they were asked for: a quick close and open would leave the
+   microphone open with the island saying that it is closed. */
+let lastEarsOrder = Promise.resolve();
+const orderEars = give => lastEarsOrder = lastEarsOrder.then(give, give);
+
 /* `byKeys`: opened by the shortcut, perhaps with a game over the island, so sounds say what the screen would */
 async function openEars(byKeys = false) {
   if (rickEars) return;
-  rickEars = { stage: 'opening', closesAt: 0, hint: '', byKeys }; voiceBroken = ''; hearsHimself = false;
+  const opening = rickEars = { stage: 'opening', closesAt: 0, hint: '', byKeys }; voiceBroken = ''; hearsHimself = false;
   draw();
   wakeRick();
-  if (!await invoke('rick_listen', { minutes: cfg.rick.voice.minutes, pace: cfg.rick.voice.pace, language: locale(), chosen: speechChosen() })) { rickEars = null; await readRickVoice() }
+  // Closed again before its turn, it does not open.
+  const isOpen = await orderEars(() => rickEars !== opening || invoke('rick_listen', { minutes: cfg.rick.voice.minutes, pace: cfg.rick.voice.pace, language: locale(), chosen: speechChosen() }));
+  if (!isOpen && rickEars === opening) { rickEars = null; await readRickVoice() }
 }
 const cueEars = what => { if (rickEars?.byKeys) invoke('rick_cue', { what }) };
-function closeEars() { dropJoining(); cueEars('off'); rickEars = null; invoke('rick_quiet'); invoke('rick_deaf'); leaveEmptyRick() }
+function closeEars() { dropJoining(); cueEars('off'); rickEars = null; invoke('rick_quiet'); orderEars(() => invoke('rick_deaf')); leaveEmptyRick() }
 /* Words he could not use may come from someone else in the room, so with the island closed they do not open it. */
 const hintEars = (text, isForHim = false) => { if (rickEars) rickEars.hint = text; cueEars('unclear'); if (isForHim && !S.exp) showRick() };
 

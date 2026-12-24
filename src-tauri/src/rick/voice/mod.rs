@@ -43,6 +43,16 @@ impl Drop for Ears {
 pub struct Voice { ears: Mutex<Option<Ears>>, speaker: Speaker }
 impl Voice {
     fn is_open(&self) -> bool { self.ears.lock().unwrap().is_some() }
+    /// The microphone closes, and the voice goes with it unless he was called again meanwhile.
+    fn stop_hearing(&self) {
+        let ears = self.ears.lock().unwrap().take();
+        drop(ears);
+        if !self.is_open() { self.speaker.close() }
+    }
+}
+/// None when the user closed it, which the page already knows: another may be open by now, and is not to be taken for closed.
+fn ended_by_itself(ears: &Mutex<Option<Ears>>, id: u32) -> Option<Ears> {
+    ears.lock().unwrap().take_if(|ears| ears.program.id() == id)
 }
 
 fn open_ears(app: &AppHandle, seconds: u64, pace: &str) -> Option<Ears> {
@@ -56,9 +66,8 @@ fn open_ears(app: &AppHandle, seconds: u64, pace: &str) -> Option<Ears> {
         for line in BufReader::new(told).lines().map_while(Result::ok) {
             if let Ok(line) = serde_json::from_str::<Value>(&line) { let _ = app.emit("rick-voice", line); }
         }
-        // It ended by itself, or the user closed it and another may already be open.
-        let mut ears = app.state::<Voice>().ears.lock().unwrap().take_if(|ears| ears.program.id() == id);
-        drop(ears.take());
+        let Some(ears) = ended_by_itself(&app.state::<Voice>().ears, id) else { return };
+        drop(ears);
         app.state::<Voice>().speaker.close();
         let _ = app.emit("rick-voice", json!({ "kind": "closed" }));
     });
@@ -94,7 +103,7 @@ pub async fn rick_voice_get(app: AppHandle) -> Option<String> {
 pub fn rick_voice_stop_getting() { download::stop() }
 #[tauri::command(async)]
 pub fn rick_voice_remove(app: AppHandle, voice: State<Voice>) -> bool {
-    drop(voice.ears.lock().unwrap().take());
+    voice.stop_hearing();
     parts::folder(&app).is_some_and(|folder| download::remove(&folder))
 }
 
@@ -120,10 +129,7 @@ pub fn rick_listen(app: AppHandle, voice: State<Voice>, minutes: u64, pace: Stri
     ears.is_some()
 }
 #[tauri::command(async)]
-pub fn rick_deaf(voice: State<Voice>) {
-    let ears = voice.ears.lock().unwrap().take();
-    drop(ears);
-}
+pub fn rick_deaf(voice: State<Voice>) { voice.stop_hearing() }
 fn order(voice: &Voice, order: &str) {
     if let Some(orders) = voice.ears.lock().unwrap().as_mut().and_then(|ears| ears.orders.as_mut()) { let _ = writeln!(orders, "{order}").and_then(|()| orders.flush()); }
 }
@@ -144,3 +150,21 @@ pub fn rick_quiet(voice: State<Voice>) { voice.speaker.be_quiet() }
 /// Someone speaks over him. What they say decides whether he goes on.
 #[tauri::command]
 pub fn rick_pause(voice: State<Voice>, paused: bool) { voice.speaker.pause(paused) }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn ears() -> Ears { Ears { program: Command::new("cmd").args(["/d", "/c", "exit"]).creation_flags(CREATE_NO_WINDOW.0).spawn().unwrap(), orders: None } }
+
+    #[test]
+    fn the_end_of_a_closed_microphone_is_not_taken_for_the_end_of_the_next_one() {
+        let (before, now) = (ears(), ears());
+        let (old, new) = (before.program.id(), now.program.id());
+        let open = Mutex::new(Some(now));
+        assert!(ended_by_itself(&open, old).is_none());
+        assert!(open.lock().unwrap().is_some());
+        assert!(ended_by_itself(&open, new).is_some());
+        assert!(open.lock().unwrap().is_none());
+    }
+}
