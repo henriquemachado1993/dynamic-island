@@ -15,7 +15,7 @@
         "focus": false, "focusable": false, "visible": false
       }
     ],
-    "security": { "csp": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost https://api.open-meteo.com https://geocoding-api.open-meteo.com https://lrclib.net https://speed.cloudflare.com https://api.frankfurter.dev" }
+    "security": { "csp": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src 'self' ipc: http://ipc.localhost https://api.open-meteo.com https://geocoding-api.open-meteo.com https://lrclib.net https://speed.cloudflare.com https://api.frankfurter.dev" }
   },
   "plugins": {
     "updater": {

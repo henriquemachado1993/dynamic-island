@@ -8,7 +8,7 @@ const saveRickVoice = change => saveRick({ voice: { ...cfg.rick.voice, ...change
 let rickEars = null;
 /* { is_here, can_speak, megabytes } from Rust; `took` is what the last opening measured, in ms */
 let rickVoice = null, voiceTook = load('rickvoicetook', null), voiceBroken = '';
-async function readRickVoice() { rickVoice = await invoke('rick_voice', { language: locale() }) ?? null; draw() }
+async function readRickVoice() { rickVoice = await invoke('rick_voice', { language: locale(), chosen: speechChosen() }) ?? null; draw() }
 
 const TURNS_COMPUTER_OFF = ['computer.restart', 'computer.shutdown'];
 /* a voice may come from the television, so what matters most needs the hand */
@@ -20,7 +20,7 @@ async function openEars(byKeys = false) {
   rickEars = { stage: 'opening', closesAt: 0, hint: '', byKeys }; voiceBroken = '';
   draw();
   wakeRick();
-  if (!await invoke('rick_listen', { minutes: cfg.rick.voice.minutes, pace: cfg.rick.voice.pace })) { rickEars = null; await readRickVoice() }
+  if (!await invoke('rick_listen', { minutes: cfg.rick.voice.minutes, pace: cfg.rick.voice.pace, language: locale(), chosen: speechChosen() })) { rickEars = null; await readRickVoice() }
 }
 const cueEars = what => { if (rickEars?.byKeys) invoke('rick_cue', { what }) };
 function closeEars() { dropJoining(); cueEars('off'); rickEars = null; invoke('rick_quiet'); invoke('rick_deaf'); leaveEmptyRick() }
@@ -87,7 +87,7 @@ async function sayNow(text) {
   if (!text || !rickEars) return;
   if (!maySpeak()) return cueEars('done');
   rickEars.stage = 'speaking'; draw();
-  const beganIn = await invoke('rick_say', { text, language: locale() });
+  const beganIn = await invoke('rick_say', { text, language: locale(), chosen: speechChosen(), speed: speechSpeed() });
   if (rickEars?.stage === 'speaking') rickEars.stage = 'listening';
   draw();
   return beganIn;

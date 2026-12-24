@@ -22,3 +22,7 @@ canvas.orb{display:block;width:62px;height:62px;margin:-10px}.now-head .ball-but
 /* the microphone open */
 .x.rick .ears{white-space:normal}
 .card .bar{display:block;height:5px;margin-top:8px;border-radius:3px;background:#ffffff1f;overflow:hidden}.card .bar i{display:block;height:100%;border-radius:3px;background:var(--acc)}
+/* the voices he may speak with */
+.speech .g b{font-weight:600}.speech .quality{color:#ffffffa8}.suggested{margin-left:8px;padding:2px 8px;border-radius:9px;background:var(--acc);color:#000;font-size:12px;font-weight:600}
+.for-and-against{list-style:none;margin:0;padding:0 12px 6px;font-size:13px;line-height:1.4;color:#ffffffc4;text-align:left}.for-and-against li{display:flex;gap:8px}.for-and-against li::before{width:10px;flex:none;text-align:center;font-weight:700}.for-and-against .pro::before{content:"+";color:#4ade80}.for-and-against .con::before{content:"−";color:#ffb02e}
+.voice-options{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;padding:0 8px 6px}.voice-option{display:flex;align-items:center;gap:4px;min-width:0;border-radius:10px}.voice-option>.g{display:flex;align-items:center;gap:6px;min-height:34px;padding:0 8px;border-radius:10px;font-size:14px;text-align:left;color:#ffffffc4}.voice-option>.g:hover{background:#ffffff1a;color:#fff}.voice-option small{color:#ffffff8c;font-size:13px}.voice-option [aria-pressed=true]{color:#fff}.voice-option [aria-pressed=true] svg.i{width:16px;height:16px;margin-left:auto;color:var(--acc)}

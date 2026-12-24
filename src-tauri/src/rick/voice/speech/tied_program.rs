@@ -1,0 +1,52 @@
+//! A program that ends together with the island, even if the island breaks.
+
+use std::os::windows::io::AsRawHandle;
+use std::process::{Child, Command};
+use windows::core::{Owned, Result};
+use windows::Win32::Foundation::HANDLE;
+use windows::Win32::System::JobObjects::{AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation, SetInformationJobObject, JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE};
+
+/// Windows ends the program when the last handle of the job is closed, which also happens by itself.
+pub struct TiedProgram { pub child: Child, _job: Owned<HANDLE> }
+// The handle belongs to this one alone, and any thread may close it.
+unsafe impl Send for TiedProgram {}
+
+impl TiedProgram {
+    pub fn start(command: &mut Command) -> std::result::Result<Self, String> {
+        let mut child = command.spawn().map_err(|error| error.to_string())?;
+        match tie(&child) {
+            Ok(job) => Ok(TiedProgram { child, _job: job }),
+            Err(error) => { let _ = child.kill(); Err(error.message()) }
+        }
+    }
+}
+fn tie(child: &Child) -> Result<Owned<HANDLE>> {
+    unsafe {
+        let job = Owned::new(CreateJobObjectW(None, None)?);
+        let mut limits = JOBOBJECT_EXTENDED_LIMIT_INFORMATION::default();
+        limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+        SetInformationJobObject(*job, JobObjectExtendedLimitInformation, (&raw const limits).cast(), size_of_val(&limits) as u32)?;
+        AssignProcessToJobObject(*job, HANDLE(child.as_raw_handle()))?;
+        Ok(job)
+    }
+}
+impl Drop for TiedProgram {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::{Duration, Instant};
+
+    #[test]
+    fn closing_the_job_ends_the_program() {
+        let mut child = Command::new("ping").args(["-n", "30", "127.0.0.1"]).stdout(std::process::Stdio::null()).spawn().unwrap();
+        drop(tie(&child).unwrap());
+        let since = Instant::now();
+        while child.try_wait().unwrap().is_none() { assert!(since.elapsed() < Duration::from_secs(5)); std::thread::sleep(Duration::from_millis(20)) }
+    }
+}

@@ -1,0 +1,140 @@
+//! Rick out loud: the chosen voice, at the chosen speed, or the reserve when that one cannot. What he says does not
+//! leave the computer.
+
+use super::player::Player;
+use super::stretch::Stretch;
+use super::{Chosen, Maker, Mouth, RESERVE};
+use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{channel, RecvTimeoutError};
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
+
+/// Longer than any answer he gives.
+const LONGEST: Duration = Duration::from_secs(90);
+const LOOKS_EVERY: Duration = Duration::from_millis(15);
+const SPEEDS: std::ops::RangeInclusive<f32> = 0.7..=1.5;
+
+struct Kept { chosen: Chosen, language: String, mouth: Box<dyn Mouth> }
+
+#[derive(Default)]
+pub struct Speaker { kept: Mutex<Option<Kept>>, is_cut: AtomicBool }
+
+/// What one voice needs to be opened.
+pub struct Wanted<'a> { pub maker: &'a Maker, pub folder: &'a Path, pub chosen: &'a Chosen, pub language: &'a str }
+
+impl Speaker {
+    /// Opens the voice before it is needed, because some take a second.
+    pub fn get_ready(&self, wanted: &Wanted) -> Result<(), String> { self.ready(&mut self.kept.lock().unwrap(), wanted) }
+
+    fn ready(&self, kept: &mut Option<Kept>, wanted: &Wanted) -> Result<(), String> {
+        if kept.as_ref().is_some_and(|kept| kept.chosen == *wanted.chosen && kept.language == wanted.language) { return Ok(()) }
+        // The one before leaves first, or both would be in memory.
+        *kept = None;
+        let mouth = (wanted.maker.open)(wanted.folder, &wanted.chosen.voice, wanted.language)?;
+        *kept = Some(Kept { chosen: wanted.chosen.clone(), language: wanted.language.into(), mouth });
+        Ok(())
+    }
+
+    /// Returns when he finished, or was cut, with how long he took to begin.
+    pub fn say(&self, wanted: &Wanted, text: &str, speed: f32) -> Result<Option<Duration>, String> {
+        let asked = Instant::now();
+        let mut kept = self.kept.lock().unwrap();
+        self.is_cut.store(false, Ordering::Relaxed);
+        self.ready(&mut kept, wanted)?;
+        let Some(open) = kept.as_mut() else { return Ok(None) };
+        let opening = asked.elapsed();
+        let spoken = speak(open.mouth.as_mut(), text, speed, &self.is_cut);
+        // Broken once, it is opened again the next time.
+        if spoken.is_err() { *kept = None }
+        spoken.map(|began| began.map(|began| opening + began))
+    }
+
+    /// As `say`, but always with some voice, if Windows has one. Returns why the chosen one could not, too.
+    pub fn say_anyway(&self, wanted: &Wanted, text: &str, speed: f32) -> (Option<Duration>, Option<String>) {
+        match self.say(wanted, text, speed) {
+            Ok(began) => (began, None),
+            Err(why) if wanted.maker.id == RESERVE.id => (None, Some(why)),
+            Err(why) => {
+                let reserve = (RESERVE.open)(wanted.folder, "", wanted.language).and_then(|mut mouth| speak(mouth.as_mut(), text, speed, &self.is_cut));
+                (reserve.ok().flatten(), Some(why))
+            }
+        }
+    }
+
+    pub fn be_quiet(&self) { self.is_cut.store(true, Ordering::Relaxed) }
+    /// The conversation ended, and the memory of the voice is given back.
+    pub fn close(&self) { self.be_quiet(); *self.kept.lock().unwrap() = None }
+}
+
+/// The voice makes the sound in a thread, so that it is heard while the rest is made, and may be cut at any moment.
+fn speak(mouth: &mut dyn Mouth, text: &str, speed: f32, is_cut: &AtomicBool) -> Result<Option<Duration>, String> {
+    let rate = mouth.rate();
+    let mut stretch = Stretch::new(rate, speed.clamp(*SPEEDS.start(), *SPEEDS.end()));
+    let mut player = Player::open(rate).map_err(|error| error.message())?;
+    let since = Instant::now();
+    let goes_on = || !is_cut.load(Ordering::Relaxed) && since.elapsed() < LONGEST;
+    std::thread::scope(|scope| {
+        let (give, take) = channel::<Vec<f32>>();
+        let making = scope.spawn(move || mouth.speak(text, &mut |sound| give.send(sound.to_vec()).is_ok()));
+        while goes_on() {
+            match take.recv_timeout(LOOKS_EVERY) {
+                Ok(sound) => player.add(&stretch.take(&sound)).map_err(|error| error.message())?,
+                Err(RecvTimeoutError::Timeout) => {}
+                Err(RecvTimeoutError::Disconnected) => break,
+            }
+        }
+        // Being quiet is at once: only what is left to make is waited for, without a sound.
+        if !goes_on() { let began = player.began(); drop(player); drop(take); let _ = making.join(); return Ok(began) }
+        let made = making.join().map_err(|_| "it stopped in the middle")?;
+        player.add(&stretch.end()).and_then(|()| player.end()).map_err(|error| error.message())?;
+        while goes_on() && !player.is_silent() { std::thread::sleep(LOOKS_EVERY) }
+        // What was already heard is not said again by the reserve.
+        if player.began().is_some() { Ok(player.began()) } else { made.map(|()| None) }
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct FakeMouth { breaks: bool }
+    impl Mouth for FakeMouth {
+        fn rate(&self) -> u32 { 8000 }
+        fn speak(&mut self, _: &str, _: &mut dyn FnMut(&[f32]) -> bool) -> Result<(), String> { if self.breaks { Err("broken".into()) } else { Ok(()) } }
+    }
+    fn wanted<'a>(maker: &'a Maker, chosen: &'a Chosen) -> Wanted<'a> { Wanted { maker, folder: Path::new(""), chosen, language: "xx-XX" } }
+    fn maker(open: fn(&Path, &str, &str) -> Result<Box<dyn Mouth>, String>) -> Maker { Maker { id: "fake", parts: &[], voices: |_| vec![], open } }
+
+    #[test]
+    fn a_voice_is_opened_once_for_the_whole_conversation() {
+        static OPENED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        let maker = maker(|_, _, _| { OPENED.fetch_add(1, Ordering::Relaxed); Ok(Box::new(FakeMouth { breaks: false })) });
+        let (speaker, one, other) = (Speaker::default(), Chosen { maker: "fake".into(), voice: "a".into() }, Chosen { maker: "fake".into(), voice: "b".into() });
+        for chosen in [&one, &one, &other] { speaker.get_ready(&wanted(&maker, chosen)).unwrap() }
+        assert_eq!(OPENED.load(Ordering::Relaxed), 2);
+        speaker.close();
+        assert!(speaker.kept.lock().unwrap().is_none());
+    }
+
+    #[test]
+    fn why_the_chosen_voice_could_not_is_told() {
+        let (speaker, chosen) = (Speaker::default(), Chosen::default());
+        let closed = maker(|_, _, _| Err("not here".into()));
+        assert_eq!(speaker.say_anyway(&wanted(&closed, &chosen), "a", 1.0), (None, Some("not here".into())));
+    }
+
+    /// Heard by whoever runs it, in every voice that is here: `SPEECH=<folder> cargo test says_hello -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn says_hello_until_the_end() {
+        let root = std::path::PathBuf::from(std::env::var_os("SPEECH").unwrap());
+        for maker in super::super::MAKERS.iter().filter(|maker| maker.id != "supertonic") {
+            let (speaker, chosen, folder) = (Speaker::default(), Chosen { maker: maker.id.into(), voice: String::new() }, root.join(maker.id));
+            let since = Instant::now();
+            let began = speaker.say(&Wanted { maker, folder: &folder, chosen: &chosen, language: "pt-BR" }, "Oi, eu sou o Rick. Tudo bem?", 1.0).unwrap();
+            println!("{}: began in {began:?}, ended in {:?}", maker.id, since.elapsed());
+            assert!(began.is_some() && since.elapsed() > Duration::from_millis(900));
+        }
+    }
+}

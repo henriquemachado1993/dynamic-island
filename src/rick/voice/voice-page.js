@@ -29,7 +29,7 @@ const voiceMinutes = () => line(tr('rick.voice_silence'), `<div class="seg">${VO
 const voicePace = () => `<div class="row"><span class="g">${tr('rick.voice_pace')}<small class="wrap">${tr('rick.voice_pace_' + cfg.rick.voice.pace + '_hint')}</small></span><div class="seg">${VOICE_PACES.map(pace => `<button data-do="voicepace:${pace}" aria-pressed="${cfg.rick.voice.pace === pace}">${tr('rick.voice_pace_' + pace)}</button>`).join('')}</div></div>`;
 const voiceAnswers = () => rickVoice.can_speak ? toggle(tr('rick.voice_speaks'), cfg.rick.voice.speaks, 'voicespeaks')
   : `<div class="row"><span class="g">${tr('rick.voice_speaks')}<small class="wrap">${tr('rick.voice_no_voice', { language: tr('language.name') })}</small></span><button class="p fix" data-do="voiceadd">${tr('rick.voice_add')}</button></div>`;
-SUB.rickvoice = () => back(tr('rick.voice'), 'rick') + `<div class="hint">${tr('rick.voice_hint')}</div>` + (rickVoice ? voiceParts() + (rickVoice.is_here ? `<div class="card">${voicePace()}${voiceMinutes()}${voiceAnswers()}</div>${lastTimes()}<div class="card">${shortcutRow('talk')}</div><div class="hint">${tr('rick.voice_keys')}</div>` : '') : '');
+SUB.rickvoice = () => back(tr('rick.voice'), 'rick') + `<div class="hint">${tr('rick.voice_hint')}</div>` + (rickVoice ? voiceParts() + (rickVoice.is_here ? `<div class="card">${voicePace()}${voiceMinutes()}${voiceAnswers()}</div>${cfg.rick.voice.speaks ? intoRow('rickspeech', 'vol', tr('speech.title'), speechSummary()) : ''}${lastTimes()}<div class="card">${shortcutRow('talk')}</div><div class="hint">${tr('rick.voice_keys')}</div>` : '') : '');
 
 Object.assign(A, {
   async voiceget() {
