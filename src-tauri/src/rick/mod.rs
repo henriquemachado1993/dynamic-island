@@ -4,6 +4,7 @@
 mod actions;
 mod catalog;
 mod gate;
+mod joining;
 mod minds;
 mod page;
 pub mod request;
@@ -13,6 +14,7 @@ pub mod voice;
 
 use actions::undo::Undos;
 use gate::Mode;
+use joining::Joining;
 use minds::{Fail, Found, Stop};
 use page::{Page, Tickets};
 use request::{composed, order, rules, Choice, Request};
@@ -38,6 +40,7 @@ pub struct Rick {
     stop: Mutex<Option<Stop>>,
     tickets: Tickets,
     undos: Undos,
+    joining: Joining,
     free_until: Mutex<Option<Instant>>,
 }
 
@@ -53,7 +56,7 @@ impl Rick {
 }
 
 #[derive(serde::Serialize)]
-pub struct Told { say: String, by: String, refused: bool, fail: Option<Fail>, acted: bool }
+pub struct Told { say: String, by: String, refused: bool, fail: Option<Fail>, acted: bool, unheard: String }
 
 /// The conversation still going with this AI, or a new one.
 fn talk_with(rick: &Rick, choice: &Choice) -> Result<Talk, Fail> {
@@ -77,14 +80,14 @@ fn keep(app: &AppHandle, talk: Talk, choice: &Choice) {
 
 fn answer(app: &AppHandle, rick: &Rick, request: &Request, stop: &Stop) -> Told {
     let is_local = |id: &str| minds::maker(id).is_some_and(|maker| maker.is_local);
-    let broke = |fail, by: &str, acted| Told { say: String::new(), by: by.into(), refused: false, fail: Some(fail), acted };
+    let broke = |fail, by: &str, acted| Told { say: String::new(), by: by.into(), refused: false, fail: Some(fail), acted, unheard: String::new() };
     let mut last = broke(Fail::NoMind, "", false);
     for choice in order(&request.choices, request.may_leave, is_local) {
         let _ = app.emit("rick", json!({ "kind": "thinking", "details": choice.id }));
         let mut talk = match talk_with(rick, choice) { Ok(talk) => talk, Err(fail) => { last = broke(fail, &choice.id, false); continue } };
-        let page = Page::new(app, &rick.tickets, &rick.undos, stop);
+        let page = Page::new(app, &rick.tickets, &rick.undos, &rick.joining, stop);
         match talk.answer(&composed(request, is_local(&choice.id)), rick.mode(request.mode), &page, stop) {
-            Ok(ending) => { keep(app, talk, choice); return Told { say: ending.say, by: choice.id.clone(), refused: ending.was_refused, fail: None, acted: false } }
+            Ok(ending) => { keep(app, talk, choice); return Told { say: ending.say, by: choice.id.clone(), refused: ending.was_refused, fail: None, acted: false, unheard: String::new() } }
             Err(broken) => {
                 last = broke(broken.fail, &choice.id, broken.has_acted);
                 // Once something was done, another AI would do it again.
@@ -108,9 +111,11 @@ pub fn rick_ask(app: AppHandle, rick: State<Rick>, request: Request) -> Option<T
     let _one_at_a_time = rick.wait_for_turn();
     let stop = Stop::default();
     *rick.stop.lock().unwrap() = Some(stop.clone());
+    rick.joining.open();
     let told = answer(&app, &rick, &request, &stop);
+    let unheard = rick.joining.close();
     *rick.stop.lock().unwrap() = None;
-    Some(told)
+    Some(Told { unheard, ..told })
 }
 
 /// Opens the main AI while the user still types or speaks, because starting it is most of the wait. Nothing is sent to it.
@@ -119,6 +124,13 @@ pub fn rick_wake(app: AppHandle, rick: State<Rick>, choice: Choice) {
     let Ok(_one_at_a_time) = rick.busy.try_lock() else { return };
     if let Ok(talk) = talk_with(&rick, &choice) { keep(&app, talk, &choice) }
 }
+
+/// The user began to speak again, right after the request.
+#[tauri::command]
+pub fn rick_goes_on(rick: State<Rick>) { rick.joining.speaks() }
+/// What was said then, or nothing if it was a noise. Says whether the request was still going.
+#[tauri::command]
+pub fn rick_join(rick: State<Rick>, words: String) -> bool { rick.joining.add(&words) }
 
 #[tauri::command]
 pub fn rick_reply(rick: State<Rick>, ticket: u64, value: Value) {

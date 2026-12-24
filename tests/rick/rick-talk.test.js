@@ -165,3 +165,13 @@ test('the AI is named only when it failed or another one took its place', async 
     assert.equal(/rick\.by /.test(V['x-rick']()), isNamed, JSON.stringify(told));
   }
 });
+
+test('what was said too late to join a request becomes the next one', async () => {
+  const rick = load({ exp: 'rick' });
+  const asked = () => rick.sent.filter(([command]) => command === 'rick_ask').map(([, { request }]) => request.text);
+  const first = rick.askRick('lower the volume', true); await tick();
+  rick.finish({ say: 'ok', unheard: 'and open Spotify' }); await tick();
+  assert.deepEqual(asked(), ['lower the volume', 'and open Spotify']);
+  rick.finish({ say: 'done' }); await first;
+  assert.deepEqual(rick.aloud, ['done']);
+});

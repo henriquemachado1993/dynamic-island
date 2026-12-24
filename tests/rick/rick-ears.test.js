@@ -8,14 +8,14 @@ function load({ ready = true, isHere = true, mic = null, orders = {} } = {}) {
   const known = {
     WHEN_CLOSED: [], isl: { matches: () => false }, typing: () => false, typeIn() {}, close() { known.S.exp = null }, clearTimeout() {}, question: '', hearLoudness() {}, woken, wakeRick: () => woken.push(1), rickWords: ({ say }) => say,
     A: { rickanswer: choice => answers.push(choice), rickstop: () => answers.push('stop'), tab() {} }, V: {}, SUB: {}, HEARD: {}, summary: {}, TAB_SHOWN: {}, S: { exp: null, covered: false }, sys: { mic_app: mic }, cfg: { rick: { on: true } }, rickTalk: null, RICK_LOOKS: {},
-    ISLAND_ACTIONS: { 'volume.set': { icon: 'vol', says: ({ percent }) => ['Volume', percent + '%'], run: () => () => {} }, 'radio.switch': {}, 'reminder.create': { icon: 'bell', says: () => ['Reminder', ''], run: () => () => {} } }, saveRick: change => Object.assign(known.cfg.rick, change), load: (name, usual) => usual, store() {}, draw() {}, C: String, I: String, bt: String, esc: String, locale: () => 'pt-BR', console: { error() {} }, setTimeout() {},
+    ISLAND_ACTIONS: { 'volume.set': { icon: 'vol', says: ({ percent }) => ['Volume', percent + '%'], run: () => () => {} }, 'radio.switch': {}, 'reminder.create': { icon: 'bell', says: () => ['Reminder', ''], run: () => () => {} } }, saveRick: change => Object.assign(known.cfg.rick, change), load: (name, usual) => usual, store() {}, draw() {}, C: String, I: String, bt: String, esc: String, locale: () => 'pt-BR', console: { error() {} }, later: [], setTimeout: act => known.later.push(act),
     plainWord: word => word.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join(' ') : ''), lookOf: ({ name }) => ({ what: name, detail: '', rows: [['a.pdf']] }), listen: (event, act) => { heard[event] = act }, readCommand: text => orders[text] ?? null, whyNot: () => '', rickReady: () => ready, askRick: (text, isSpoken) => asked.push([text, isSpoken]),
-    rickBusy: () => !!known.busy, invoke: async (command, given) => { sent.push([command, given]); return command === 'rick_voice' ? { is_here: isHere, can_speak: true, megabytes: 425 } : command === 'rick_listen' ? true : command === 'rick_say' ? 200 : undefined }
+    rickBusy: () => !!known.busy, invoke: async (command, given) => { sent.push([command, given]); return command === 'rick_voice' ? { is_here: isHere, can_speak: true, megabytes: 425 } : command === 'rick_listen' ? true : command === 'rick_say' ? 200 : command === 'rick_join' ? !known.isLate : undefined }
   };
   // What is shared changes while the test runs, as it does in the page.
-  const loaded = loadScripts(['spoken-words.js', 'rick-shown.js', 'rick-ears.js'], known, ['tellAloud', 'times: () => voiceTimes', 'sayAloud', 'needsClick', 'askAloud', 'talkByKeys', 'earsText', 'getEars: () => rickEars', 'talk: value => value === undefined ? rickTalk : (rickTalk = value)', 'busy: is => { rickBusy = () => is }']);
+  const loaded = loadScripts(['spoken-words.js', 'rick-shown.js', 'rick-ears.js', 'turn-taking.js'], known, ['tellAloud', 'times: () => voiceTimes', 'sayAloud', 'needsClick', 'askAloud', 'talkByKeys', 'earsText', 'getEars: () => rickEars', 'talk: value => value === undefined ? rickTalk : (rickTalk = value)', 'busy: is => { rickBusy = () => is }']);
   const hear = async (kind, more) => { await heard['rick-voice']({ kind, ...more }); await tick() };
-  return { ...known, ...loaded, sent, asked, answers, hear, names: () => sent.map(([name]) => name), async open() { await known.A.rickears(); await tick(); await hear('ready', { took: 130 }) }, say: text => hear('said', { text }) };
+  return { ...known, ...loaded, known, sent, asked, answers, hear, names: () => sent.map(([name]) => name), async open() { await known.A.rickears(); await tick(); await hear('ready', { took: 130 }) }, say: text => hear('said', { text }) };
 }
 const asking = more => ({ ask: { ticket: 7, items: [{ name: 'radio.switch' }], isDeleting: false, hasReadOutside: false, startsAt: 0, ...more } });
 
@@ -136,4 +136,37 @@ test('the times of an answer are kept, but not when a question waited for the us
   assert.equal(ears.times(), null);
   await ears.tellAloud({ told: { say: 'ok' }, aiTook: 1300 });
   assert.deepEqual({ ...ears.times() }, { heard: 1000, ai: 1300, voice: 200 });
+});
+
+const thinking = more => ({ stage: 'thinking', isSpoken: true, text: 'Abaixa o volume', acts: [], ask: null, askedAt: Date.now(), ...more });
+const joined = ears => ears.sent.filter(([name]) => name === 'rick_goes_on' || name === 'rick_join').map(([name, given]) => given?.words ?? name);
+async function goOn(ears, talk, words = 'só para vinte') {
+  ears.talk(talk); ears.busy(true);
+  await ears.hear('speaking'); await ears.say(words);
+}
+
+test('who goes on right after a pause completes the request already being thought about', async () => {
+  const ears = load(); await ears.open();
+  await goOn(ears, thinking());
+  assert.deepEqual(joined(ears), ['rick_goes_on', 'Só para vinte']);
+  assert.equal(ears.talk().text, 'Abaixa o volume Só para vinte');
+  assert.equal(ears.asked.length, 0);
+});
+
+test('a noise, a no and what comes late add nothing, and he does not go on waiting', async () => {
+  const noise = load(); await noise.open(); noise.talk(thinking()); noise.busy(true);
+  await noise.hear('speaking'); await noise.hear('noise');
+  assert.deepEqual(joined(noise), ['rick_goes_on', '']);
+  const no = load(); await no.open(); await goOn(no, thinking(), 'cancela');
+  assert.deepEqual([joined(no), no.answers], [['rick_goes_on', ''], ['stop']]);
+  for (const talk of [thinking({ askedAt: Date.now() - 5000 }), thinking({ acts: [{}] }), thinking({ isSpoken: false })]) {
+    const late = load(); await late.open(); await goOn(late, talk);
+    assert.deepEqual(joined(late), []);
+  }
+});
+
+test('what comes when the request has just ended is asked next', async () => {
+  const ears = load(); await ears.open(); ears.known.isLate = true;
+  await goOn(ears, thinking());
+  assert.equal(ears.talk().unheard, 'Só para vinte');
 });

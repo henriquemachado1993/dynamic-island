@@ -4,6 +4,7 @@
 use super::actions::undo::Undos;
 use super::actions::{prepare, Prepared};
 use super::catalog::{Kind, Wanted};
+use super::joining::Joining;
 use super::minds::Stop;
 use super::turn::{Island, Why};
 use serde_json::{json, Value};
@@ -42,14 +43,15 @@ pub struct Page<'a> {
     app: &'a AppHandle,
     tickets: &'a Tickets,
     undos: &'a Undos,
+    joining: &'a Joining,
     stop: &'a Stop,
     /// What was checked and shown is what is done, by the order that asked for it.
     prepared: RefCell<HashMap<String, Prepared>>,
 }
 
 impl<'a> Page<'a> {
-    pub fn new(app: &'a AppHandle, tickets: &'a Tickets, undos: &'a Undos, stop: &'a Stop) -> Self {
-        Page { app, tickets, undos, stop, prepared: RefCell::default() }
+    pub fn new(app: &'a AppHandle, tickets: &'a Tickets, undos: &'a Undos, joining: &'a Joining, stop: &'a Stop) -> Self {
+        Page { app, tickets, undos, joining, stop, prepared: RefCell::default() }
     }
 
     fn tell(&self, kind: &str, details: Value) {
@@ -91,6 +93,9 @@ fn order_of(wanted: &Wanted) -> String {
     format!("{}{}", wanted.action.name, wanted.input)
 }
 impl Island for Page<'_> {
+    fn added(&self) -> Option<String> {
+        self.stop.without(|| self.joining.take(|| self.stop.is_asked()))
+    }
     fn check(&self, wanted: &[Wanted]) -> Vec<Option<String>> {
         self.prepared.borrow_mut().clear();
         // Counting what is in a folder is not the AI being slow either.

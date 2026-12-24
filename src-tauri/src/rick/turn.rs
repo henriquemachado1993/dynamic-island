@@ -17,6 +17,8 @@ pub struct Why { pub is_deleting: bool, pub starts_alone: bool, pub has_read_out
 pub trait Island {
     /// For each action, why it cannot be done, such as an id the AI made up. The user is not asked about those.
     fn check(&self, wanted: &[Wanted]) -> Vec<Option<String>>;
+    /// What the user said after the request, waiting for the end of it.
+    fn added(&self) -> Option<String>;
     /// One yes or no for all of them.
     fn ask(&self, wanted: &[&Wanted], why: Why) -> bool;
     /// What it brought back, or why it could not be done.
@@ -65,6 +67,11 @@ impl Talk {
         let (mut message, mut has_acted, mut has_slipped) = (self.told() + request, false, false);
         for _ in 0..MOST_TURNS {
             let said = self.mind.say(&message, stop).map_err(|fail| Broken { fail, has_acted })?;
+            // Only before anything was done: afterwards, the whole request would be done twice.
+            if let Some(more) = (!has_acted).then(|| island.added()).flatten() {
+                message = format!("Nothing was done yet, because the user went on speaking. Answer the whole request again, with this after it: {more}");
+                continue;
+            }
             let answer = match read_answer(&said) {
                 Ok(answer) => answer,
                 Err(_) if has_slipped => return Err(Broken { fail: Fail::Format, has_acted }),
@@ -123,8 +130,9 @@ mod tests {
         }
     }
     #[derive(Default)]
-    struct FakeIsland { has_no: &'static str, says_no: bool, breaks: bool, log: RefCell<Vec<String>> }
+    struct FakeIsland { added: RefCell<Vec<&'static str>>, has_no: &'static str, says_no: bool, breaks: bool, log: RefCell<Vec<String>> }
     impl Island for FakeIsland {
+        fn added(&self) -> Option<String> { self.added.borrow_mut().pop().map(Into::into) }
         fn check(&self, wanted: &[Wanted]) -> Vec<Option<String>> {
             wanted.iter().map(|one| (one.action.name == self.has_no).then(|| "no such id".into())).collect()
         }
@@ -146,6 +154,15 @@ mod tests {
     }
     fn volume() -> (&'static str, Value) { ("volume.set", json!({ "percent": 20 })) }
     fn forget() -> (&'static str, Value) { ("note.delete", json!({ "id": "n1" })) }
+    #[test]
+    fn what_is_said_while_the_ai_thinks_is_joined_before_anything_is_done() {
+        let island = FakeIsland { added: RefCell::new(vec!["only to 20"]), ..Default::default() };
+        let (mut talk, heard) = talk(vec![says(&[forget()]), says(&[volume()])]);
+        talk.answer("lower the volume", Mode::Auto, &island, &Stop::default()).unwrap();
+        assert_eq!(*island.log.borrow(), ["volume.set"]);
+        assert!(heard.lock().unwrap()[1].ends_with("only to 20"));
+    }
+
     fn search() -> (&'static str, Value) { ("notes.search", json!({ "words": "x" })) }
 
     #[test]

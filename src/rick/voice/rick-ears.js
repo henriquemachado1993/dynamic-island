@@ -23,7 +23,7 @@ async function openEars(byKeys = false) {
   if (!await invoke('rick_listen', { minutes: cfg.rick.voice.minutes, pace: cfg.rick.voice.pace })) { rickEars = null; await readRickVoice() }
 }
 const cueEars = what => { if (rickEars?.byKeys) invoke('rick_cue', { what }) };
-function closeEars() { cueEars('off'); rickEars = null; invoke('rick_quiet'); invoke('rick_deaf'); leaveEmptyRick() }
+function closeEars() { dropJoining(); cueEars('off'); rickEars = null; invoke('rick_quiet'); invoke('rick_deaf'); leaveEmptyRick() }
 /* Words he could not use may come from someone else in the room, so with the island closed they do not open it. */
 const hintEars = (text, isForHim = false) => { if (rickEars) rickEars.hint = text; cueEars('unclear'); if (isForHim && !S.exp) showRick() };
 
@@ -49,7 +49,7 @@ async function takeSpoken(heard) {
   const text = cleanSpeech(heard), answer = spokenAnswer(text);
   if (!text) return hintEars(tr('rick.voice_unclear'));
   if (rickTalk?.ask) return answer ? answerAloud(answer) : hintEars(tr('rick.voice_yes_or_no'));
-  if (rickBusy()) return answer === 'no' ? A.rickstop() : hintEars(tr('rick.voice_wait'));
+  if (rickBusy()) return answer === 'no' ? A.rickstop() : isJoining ? joinRequest(text) : hintEars(tr('rick.voice_wait'));
   if (answer === 'no') return closeEars();
   if (answer === 'yes') return;
   const order = readCommand(text);
@@ -69,12 +69,12 @@ async function askAloud(ask) {
   await sayAloud(`${what}. ${tr(needsClick(ask) ? 'rick.voice_click' : 'rick.voice_yes_or_no')}`);
   ask.isSaid = true;
 }
-/* What each part of the last answer took, in ms, for the Voice page: { heard, ai, voice }. A question in the middle
-   waits for the user, so it is not counted. */
+/* What each part of the last answer took, in ms, for the Voice page: { heard, ai, voice }. A question in the middle, or
+   going on speaking, waits for the user, so it is not counted. */
 let voiceTimes = load('rickvoicetimes', null), heardIn = 0;
 async function tellAloud(talk) {
   const heard = heardIn, voice = await sayAloud(rickWords(talk.told));
-  if (voice == null || talk.wasAsked || talk.told.fail) return;
+  if (voice == null || talk.wasAsked || talk.wasJoined || talk.told.fail) return;
   voiceTimes = { heard, ai: talk.aiTook, voice }; store('rickvoicetimes', voiceTimes);
 }
 async function sayAloud(text) {
@@ -90,15 +90,15 @@ async function sayAloud(text) {
 const HEARD_FROM_EARS = {
   ready({ took }) { voiceTook = took; store('rickvoicetook', took); if (rickEars) { rickEars.stage = 'listening'; cueEars('on') } },
   // After a long silence his AI was let go, so it opens again while the user speaks.
-  speaking() { Object.assign(rickEars, { stage: 'hearing', hint: '', closesAt: 0 }); wakeRick() },
-  noise() { rickEars.stage = 'listening' },
+  speaking() { Object.assign(rickEars, { stage: 'hearing', hint: '', closesAt: 0 }); wakeRick(); startJoining() },
+  noise() { rickEars.stage = 'listening'; dropJoining() },
   writing() { rickEars.stage = 'writing' },
-  async said({ text, waited }) { rickEars.stage = 'listening'; heardIn = waited; await takeSpoken(text) },
+  async said({ text, waited }) { rickEars.stage = 'listening'; heardIn = waited; await takeSpoken(text); dropJoining() },
   closing({ seconds }) { rickEars.closesAt = Date.now() + seconds * 1000; countEarsDown() },
   stays() { rickEars.closesAt = 0 },
   no_microphone() { hintEars(tr('rick.voice_no_microphone'), true) },
   broken({ why }) { console.error('rick voice', why); voiceBroken = tr('rick.voice_broken'); showVoicePage() },
-  closed() { cueEars('off'); rickEars = null; leaveEmptyRick() }
+  closed() { dropJoining(); cueEars('off'); rickEars = null; leaveEmptyRick() }
 };
 const WITHOUT_EARS = ['ready', 'broken', 'closed', 'fetching'];
 listen('rick-voice', async told => {

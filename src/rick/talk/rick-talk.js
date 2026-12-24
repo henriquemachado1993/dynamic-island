@@ -10,7 +10,7 @@ const rickBusy = () => !!rickTalk && rickTalk.stage !== 'done';
 /* `isSpoken`: he was talked to, so he also answers aloud */
 async function askRick(text, isSpoken = false) {
   if (!text.trim() || rickBusy()) return;
-  const talk = rickTalk = { text: text.trim(), stage: 'thinking', by: mindsInUse()[0]?.id ?? '', acts: [], ask: null, told: null, isSpoken };
+  const talk = rickTalk = { text: text.trim(), stage: 'thinking', by: mindsInUse()[0]?.id ?? '', acts: [], ask: null, told: null, isSpoken, askedAt: Date.now() };
   isRickTyped = false; S.exp = 'rick'; draw();
   await readRadios();
   const askedAt = Date.now(), told = await invoke('rick_ask', { request: {
@@ -19,6 +19,8 @@ async function askRick(text, isSpoken = false) {
   } });
   talk.told = told ?? { say: '', by: talk.by, refused: false, fail: 'offline' };
   talk.aiTook = Date.now() - askedAt; talk.stage = 'done'; talk.ask = null; talk.doneAt = Date.now();
+  const unheard = talk.told.unheard || talk.unheard;
+  if (unheard) return askRick(unheard, isSpoken);
   // Closed meanwhile, he tells it as a notice.
   if (S.exp !== 'rick') flash('rickdone', RICK_TOLD_MS); else { foldLater(); draw() }
   if (isSpoken) tellAloud(talk);
