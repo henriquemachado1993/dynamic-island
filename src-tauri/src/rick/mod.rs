@@ -26,7 +26,7 @@ use minds::{Fail, Found, Stop};
 use page::{Page, Tickets};
 use request::{composed, order, rules, Choice, Request};
 use serde_json::{json, Value};
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard, TryLockError};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager, State};
 use turn::Talk;
@@ -35,6 +35,7 @@ use turn::Talk;
 pub const OWN_FOLDER: &str = "dynamic-island-rick";
 /// The conversation is forgotten after this long without a request, and the program behind it ends.
 const TALK_LASTS: Duration = Duration::from_secs(300);
+const LOOKS_EVERY: Duration = Duration::from_millis(30);
 
 struct Kept { talk: Talk, choice: Choice, used: Instant }
 
@@ -53,8 +54,24 @@ pub struct Rick {
 }
 
 impl Rick {
-    /// The page asks one thing at a time, so this waits only for an AI that is still opening.
-    fn wait_for_turn(&self) -> MutexGuard<'_, ()> { self.busy.lock().unwrap_or_else(PoisonError::into_inner) }
+    /// The page asks one thing at a time, so this waits only for an AI that is still opening. None when the user gave up
+    /// meanwhile.
+    fn wait_for_turn(&self, stop: &Stop) -> Option<MutexGuard<'_, ()>> {
+        stop.without(|| loop {
+            if stop.is_asked() { return None }
+            match self.busy.try_lock() {
+                Ok(turn) => return Some(turn),
+                Err(TryLockError::Poisoned(turn)) => return Some(turn.into_inner()),
+                Err(TryLockError::WouldBlock) => std::thread::sleep(LOOKS_EVERY),
+            }
+        })
+    }
+    /// From here on the user can give up, even before the turn of the request comes.
+    fn begin(&self) -> Stop {
+        let stop = Stop::default();
+        *self.stop.lock().unwrap() = Some(stop.clone());
+        stop
+    }
     fn mode(&self, chosen: Mode) -> Mode {
         if self.free.is_on() { Mode::Free } else { chosen }
     }
@@ -92,6 +109,8 @@ fn answer(app: &AppHandle, rick: &Rick, request: &Request, stop: &Stop) -> Told 
     for choice in order(&request.choices, request.may_leave, is_local) {
         let _ = app.emit("rick", json!({ "kind": "thinking", "details": choice.id }));
         let mut talk = match talk_with(rick, choice) { Ok(talk) => talk, Err(fail) => { last = broke(fail, &choice.id, false); continue } };
+        // Given up while it opened. It stays open, for the next request.
+        if stop.is_asked() { keep(app, talk, choice); return broke(Fail::Stopped, &choice.id, false) }
         let page = Page::new(app, &rick.tickets, &rick.undos, &rick.joining, &rick.hub, stop);
         let is_here = is_local(&choice.id);
         let message = talk.brief(briefing(&request.instructions, &rick.hub.told(is_here), is_here)) + &composed(request, is_here);
@@ -118,9 +137,8 @@ pub fn leave(app: &AppHandle) {
 
 #[tauri::command(async)]
 pub fn rick_ask(app: AppHandle, rick: State<Rick>, request: Request) -> Option<Told> {
-    let _one_at_a_time = rick.wait_for_turn();
-    let stop = Stop::default();
-    *rick.stop.lock().unwrap() = Some(stop.clone());
+    let stop = rick.begin();
+    let Some(_one_at_a_time) = rick.wait_for_turn(&stop) else { return Some(Told { fail: Some(Fail::Stopped), ..Told::default() }) };
     rick.joining.open();
     let told = answer(&app, &rick, &request, &stop);
     let unheard = rick.joining.close();
@@ -230,10 +248,23 @@ mod tests {
         let rick = Rick::default();
         std::thread::scope(|scope| {
             let opening = rick.busy.lock().unwrap();
-            let request = scope.spawn(|| drop(rick.wait_for_turn()));
-            std::thread::sleep(Duration::from_millis(30));
+            let request = scope.spawn(|| rick.wait_for_turn(&Stop::default()).is_some());
+            std::thread::sleep(Duration::from_millis(60));
             assert!(!request.is_finished());
             drop(opening);
+            assert!(request.join().unwrap());
+        });
+    }
+
+    #[test]
+    fn a_request_given_up_while_the_ai_opens_never_has_its_turn() {
+        let rick = Rick::default();
+        let _opening = rick.busy.lock().unwrap();
+        let stop = rick.begin();
+        std::thread::scope(|scope| {
+            let request = scope.spawn(|| rick.wait_for_turn(&stop).is_none());
+            rick.stop.lock().unwrap().as_ref().unwrap().ask();
+            assert!(request.join().unwrap());
         });
     }
 

@@ -16,7 +16,8 @@ async function askRick(text, isSpoken = false) {
   if (isSpoken) breakSilence(talk);
   isRickTyped = false; S.exp = 'rick'; draw();
   await readRadios();
-  const askedAt = Date.now(), told = await invoke('rick_ask', { request: {
+  // Given up before it went out, it never does.
+  const askedAt = Date.now(), told = talk.isStopped ? { say: '', by: '', refused: false, fail: 'stopped' } : await invoke('rick_ask', { request: {
     text: talk.text, now: nowForRick(), language: tr('language.name'),
     mode: cfg.rick.mode, choices: mindsInUse(), may_leave: cfg.rick.leaves, memories: memoriesToTell(), instructions: instructionsToTell(), connections: connectionsToTell()
   } });
@@ -99,7 +100,7 @@ Object.assign(A, {
   askrick() { giveToRick() },
   // The same lock of the agents' permissions: a double click, or an unread list, answers nothing.
   rickanswer(choice) { const [ticket, verdict] = choice.split(','); if (rickTalk?.ask?.ticket === +ticket && takesAnswer(rickAskId(+ticket), verdict)) answerRick(verdict === 'allow') },
-  rickstop() { invoke('rick_stop') },
+  rickstop() { if (rickTalk) rickTalk.isStopped = true; invoke('rick_stop') },
   async rickundo(at) {
     const act = rickTalk.acts[at], undo = act.undo;
     act.undo = null;

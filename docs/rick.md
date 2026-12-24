@@ -119,6 +119,7 @@ Para uma IA com chave (`RICK_MIND=gemini`), o dono guarda a chave na ilha instal
 - **Conexões:** quem se conecta é a ilha, nunca a IA. O que está desligado não é contado à IA e é recusado se ela pedir. O nível é do uso pronto, com os valores fixos postos pela ilha: a IA não consegue transformar "criar" em "excluir". Um uso que mudou depois da escolha não funciona até a pessoa rever.
 - **Faz direto** numa conexão vale mesmo depois de consultar aquele sistema, mas não depois de ler um texto de outro lugar. E levar para um sistema o que foi lido em outro sempre pergunta.
 - **Id inventado não passa:** para mudar ou excluir em um sistema, o id tem de ter vindo dele nesta conversa.
+- **Cancelar vale desde o clique**, mesmo com a IA ainda abrindo (`begin`, em `mod.rs`).
 - **Mudança sem resposta** só é repetida se o sistema reconhece o pedido repetido. Senão, ele diz que não sabe se foi feita.
 
 ## A5. Medidas

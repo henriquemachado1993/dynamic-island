@@ -26,6 +26,13 @@ test('a request goes out once, with the AIs in use', async () => {
   assert.deepEqual(JSON.parse(JSON.stringify(asked[0][1].request.choices)), [{ id: 'claude', model: '' }]);
 });
 
+test('a request given up before it goes out never does', async () => {
+  const { askRick, rickBusy, A, sent } = load();
+  askRick('write it'); A.rickstop(); await tick();
+  assert.ok(!sent.some(([command]) => command === 'rick_ask'));
+  assert.equal(rickBusy(), false);
+});
+
 test('a question shows all of what would be done, starts locked, and takes one answer', async () => {
   const { askRick, hear, V, A, S, replies } = load();
   askRick('write it'); await tick(); S.exp = 'hub';

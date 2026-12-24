@@ -6,11 +6,11 @@ const VERSION_NEWS = [
   { version: 'next', date: '',
     pt: {
       news: [['Veja aqui o que mudou em cada versão', 'E, quando chegar uma nova, o que muda antes de atualizar']],
-      fixed: []
+      fixed: ['Cancelar um pedido ao Rick funciona mesmo com a IA ainda abrindo']
     },
     en: {
       news: [['See here what changed in each version', 'And, when a new one arrives, what changes before updating']],
-      fixed: []
+      fixed: ['Cancelling a request to Rick works even while the AI is opening']
     } },
   { version: '0.12.0', date: '2026-12-24',
     pt: {
