@@ -34,6 +34,7 @@ O Rust fala com a tela pelo evento `rick`, com um **bilhete** por pergunta ou a�
 | `minds/` | **Um arquivo por IA**. `mod.rs` tem o contrato, os motivos de falha e a lista `MAKERS`; `line_program.rs` serve a todo programa que fica aberto falando JSON por linha, `rpc.rs` aos que usam JSON-RPC e `acp.rs` aos que falam ACP (Copilot e Grok); `trouble.rs` guarda o que o programa disse ao falhar, só para o teste |
 | `actions/` (Rust) | **O que ele faz no computador.** `mod.rs` tem o contrato `Prepared` e a lista `PREPARERS`; `places.rs` diz onde ele pode mexer e `secrets.rs` reconhece senhas: todo caminho passa pelos dois. `file_orders.rs` move, copia, renomeia e apaga por `shell_move.rs` (o próprio Windows) e `recycle_bin.rs` traz de volta; `documents.rs` lê e cria textos; `file_search.rs`, `programs.rs`, `open_windows.rs`, `sites.rs` e `power.rs` fazem o que o nome diz; `undo.rs` guarda como desfazer |
 | `minds/key_vault.rs`, `web.rs` | O cofre das chaves (Gerenciador de Credenciais do Windows) e o que as IAs com chave têm em comum: esperar sem travar a ilha e entender o erro. `anthropic_key.rs` usa a biblioteca oficial; `openai.rs` e `gemini.rs`, chamadas simples |
+| `minds/ollama_setup.rs`, `mind-setup.js` | O que falta para cada IA e o botão do próximo passo: **Instalar** (winget, por `checkup.rs`), **Entrar** e, no Ollama, **Preparar** (abre e baixa um modelo que caiba na placa de vídeo) |
 | `page.rs` | A ilha vista pelo laço: perguntas, ações e bilhetes |
 | `request.rs` | As regras que toda IA recebe e o que vai em cada pedido |
 | `trial.rs` | O botão Testar e o resultado para copiar |
@@ -127,6 +128,8 @@ Quando um resultado "ok" chegar, rode as 86 frases com aquela pessoa, ou ao meno
 - **`std::fs::rename` escreve por cima** no Windows: por isso não é usado para mover.
 - **Para testar sem tocar nas pastas do usuário:** em compilação de teste, `ISLAND_TEST_HOME` diz qual pasta faz as vezes da dele, e desligar o computador não acontece de verdade.
 - Um clique fora da ilha durante uma pergunta a fecha e guarda a pergunta como aviso. Em teste automático com alguém usando o computador, isso parece um clique perdido.
+- **Instalar pela ilha:** todas as IAs e o Visual C++ estão no winget, com confirmação antes. O Copilot pede dois programas, porque o Rick usa o login do GitHub CLI. Depois de instalar, o teste roda sozinho e mostra se falta entrar. O login é sempre da pessoa. ❓ As instalações novas (Codex, Copilot, Antigravity, Ollama, Visual C++) ainda não foram vistas em um computador sem elas.
+- **Codex e Antigravity pelo winget** podem ficar com o nome do arquivo original (`codex-x86_64-pc-windows-msvc.exe`, `cli_windows_x64.exe`) quando o Windows não deixa criar o atalho: `installed.rs` procura pelos dois nomes.
 - **IAs com chave:** vão sem formato fixo, porque o limite de complexidade do esquema muda por modelo (16 campos opcionais nos Claude 5.5 e anteriores). A forma vai escrita no pedido, como no Copilot, e o catálogo confere. Padrões: `claude-opus-5-6`, `gpt-6-luna` e `gemini-3.5-flash-lite`.
 - **Claude por chave** pede `fallbacks: "default"`: se o modelo recusar por segurança, a Anthropic responde com outro. O `claude-opus-5-6` exige que a Anthropic guarde os pedidos por 30 dias.
 - **Google grátis:** os pedidos podem ser usados para melhorar os produtos deles. A página avisa.

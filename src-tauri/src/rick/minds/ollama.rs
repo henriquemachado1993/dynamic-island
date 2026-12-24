@@ -15,10 +15,10 @@ const STAYS_LOADED: &str = "5m";
 const COMES_BACK_IN: Duration = Duration::from_secs(1);
 const FITS_IN: u64 = 6_000_000_000;
 
-fn connect() -> Option<TcpStream> {
+pub fn connect() -> Option<TcpStream> {
     TcpStream::connect_timeout(&SocketAddr::from(ADDRESS), CONNECTS_IN).ok()
 }
-fn is_running() -> bool {
+pub fn is_running() -> bool {
     connect().is_some()
 }
 
@@ -59,7 +59,7 @@ fn usable(tags: &Value) -> Vec<String> {
     models.into_iter().filter(|model| model["remote_host"].as_str().unwrap_or_default().is_empty()).filter_map(|model| model["name"].as_str())
         .filter(|name| !name.contains("embed") && !name.ends_with("cloud")).map(String::from).collect()
 }
-fn models() -> Vec<String> {
+pub fn models() -> Vec<String> {
     call("GET", "/api/tags", "", &Stop::default()).map(|tags| usable(&tags)).unwrap_or_default()
 }
 

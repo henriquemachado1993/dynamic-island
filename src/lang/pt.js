@@ -978,7 +978,6 @@ LANGUAGES.pt = {
   'rick.ais': 'Inteligências artificiais',
   'rick.looking': 'Procurando',
   'rick.not_here': 'Não está instalado',
-  'rick.closed_ollama': 'Abra o Ollama e baixe um modelo',
   'rick.test_first': 'Ainda em teste. Passe no teste para poder ligar',
   'rick.copy_test': 'Copiar resultado do teste',
   'rick.testing': 'Testando',
@@ -1075,7 +1074,6 @@ LANGUAGES.pt = {
   'rick.voice_fast': 'Escreve uma frase curta em {time} s',
   'rick.voice_slow': 'Leva {time} s em uma frase curta: neste computador a conversa ficará lenta',
   'rick.voice_broken': 'Não abriu. Costuma faltar o Visual C++ da Microsoft, que é gratuito',
-  'rick.voice_help': 'Obter',
   'rick.voice_remove': 'Apagar a voz e liberar {n} MB',
   'rick.voice_silence': 'Fechar depois de silêncio',
   'rick.voice_minutes': 'Fecha após {n} min de silêncio',
@@ -1094,5 +1092,11 @@ LANGUAGES.pt = {
   'rick.key_odd': 'Isso não parece uma chave. Copie de novo, inteira',
   'rick.key_paid': 'Cobrado por uso, na conta dona da chave',
   'rick.key_gemini': 'Cobrado por uso. No plano grátis, o Google pode usar os seus pedidos para melhorar os produtos dele',
-  'keys.talk': 'Falar com o Rick e parar'
+  'keys.talk': 'Falar com o Rick e parar',
+  'rick.model_missing': 'Falta abrir o Ollama ou baixar um modelo',
+  'rick.model_prepare': 'Preparar',
+  'rick.model_terms': 'A ilha abre o Ollama e, se não houver nenhum modelo, baixa o {model} ({size} GB), escolhido para este computador.',
+  'rick.model_slow': 'Sem uma placa de vídeo forte, as respostas vão demorar.',
+  'rick.model_opening': 'Abrindo o Ollama',
+  'rick.model_failed': 'Não deu certo. Veja a internet e o espaço no disco e tente de novo'
 };

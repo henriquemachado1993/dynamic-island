@@ -3,9 +3,8 @@
 
 use super::rpc::{Heard, Rpc};
 use super::{json_in, own_folder, trouble, Fail, Maker, Mind, Rules, Stop};
-use crate::installed::find_program;
+use crate::installed::find_codex;
 use serde_json::{json, Map, Value};
-use std::path::PathBuf;
 use std::process::Command;
 
 pub const MAKER: Maker = Maker { id: "codex", is_local: false, open, is_proven: true, needs_key: false, program: find_codex, models };
@@ -18,9 +17,6 @@ const TURNED_OFF: &[&str] = &[
 /// All that a conversation without tools is made of. Anything else means it is doing something.
 const ONLY_TALK: &[&str] = &["userMessage", "agentMessage", "reasoning", "contextCompaction"];
 
-fn find_codex() -> Option<PathBuf> {
-    find_program(&["codex.exe", "codex.cmd"])
-}
 
 fn start(stop: &Stop) -> Result<Rpc, Fail> {
     let mut command = Command::new(find_codex().ok_or(Fail::Missing)?);

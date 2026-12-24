@@ -4,23 +4,19 @@
 use super::acp::written;
 use super::line_program::LineProgram;
 use super::{json_in, own_folder, trouble, Fail, Maker, Mind, Rules, Stop, AUTOMATIC};
-use crate::installed::find_program;
+use crate::installed::find_antigravity;
 use crate::quiet_run::run_quietly;
 use serde_json::{json, Value};
-use std::path::PathBuf;
 use std::process::Command;
 use std::time::Duration;
 
-pub const MAKER: Maker = Maker { id: "antigravity", is_local: false, is_proven: false, open, needs_key: false, program: find_agy, models };
+pub const MAKER: Maker = Maker { id: "antigravity", is_local: false, is_proven: false, open, needs_key: false, program: find_antigravity, models };
 const LISTS_IN: Duration = Duration::from_secs(20);
 /// Every kind of action it has. For Antigravity a denial always wins, whatever the user allowed before.
 const DENIED: &[&str] = &["read_file(*)", "write_file(*)", "read_url(*)", "execute_url(*)", "download_url(*)", "command(*)", "unsandboxed(*)", "mcp(*)"];
 
-fn find_agy() -> Option<PathBuf> {
-    find_program(&["agy.exe", "agy.cmd"])
-}
 fn command() -> Option<Command> {
-    let mut command = Command::new(find_agy()?);
+    let mut command = Command::new(find_antigravity()?);
     command.env(crate::agent_pipe::OWN_RUN, "1").current_dir(own_folder("empty"));
     Some(command)
 }

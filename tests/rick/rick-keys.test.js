@@ -6,11 +6,12 @@ const tick = () => new Promise(setImmediate);
 function load(accepts = true) {
   const sent = [], kept = new Set(), field = { value: '  sk-made-up-key  ', dataset: { text: 'rickkey', keyOf: 'openai' }, blur() {} };
   const known = {
+    findings: { installer: true, github: true }, WHEN_HELPED: [], listen() {}, HELPERS: Object.fromEntries(['claude', 'codex', 'copilot', 'github', 'grok', 'antigravity', 'ollama'].map(name => [name, { program: name + ' program', maker: name }])), fix: (act, name) => ({ act, name }), fixButton: ({ act, name }) => `<button data-do="${act}">${name}</button>`, 
     A: {}, P: {}, SUB: {}, S: { sub: 'rickkeys' }, cfg: { rick: { on: true, minds: [{ id: 'openai', on: true, model: '', passed: true }] } }, BRAND_NAMES: {}, clips: [{ text: 'sk-made-up-key' }, { text: 'other' }], view: { querySelector: () => field }, document: { addEventListener() {} }, tr: key => key, I: String, esc: String, back: String, bt: String, oneDecimal: String, brandLogo: String,
     store() {}, draw() {}, flash() {}, saveRick: change => Object.assign(known.cfg.rick, change),
-    invoke: async (command, given) => { sent.push([command, given]); if (command === 'rick_key') { if (!given.key) kept.delete(given.id); else if (accepts) kept.add(given.id); return accepts } if (command === 'rick_minds') return [{ id: 'openai', is_here: kept.has('openai'), is_local: false, is_proven: false, needs_key: true, models: ['auto'] }]; return { took: 900, report: '' } }
+    invoke: async (command, given) => { sent.push([command, given]); if (command === 'rick_key') { if (!given.key) kept.delete(given.id); else if (accepts) kept.add(given.id); return accepts } if (command === 'rick_minds') return [{ id: 'openai', is_here: kept.has('openai'), is_local: false, is_proven: false, needs_key: true, models: ['auto'] }]; return command === 'rick_test' ? { took: 900, report: '' } : null }
   };
-  return { ...known, sent, field, ...loadScripts(['rick-minds.js', 'rick-keys.js'], known, ['findMinds', 'isMissingKey', 'getClips: () => clips']) };
+  return { ...known, sent, field, ...loadScripts(['rick-minds.js', 'mind-setup.js', 'rick-keys.js'], known, ['findMinds', 'isMissingKey', 'getClips: () => clips']) };
 }
 
 test('a key goes to Windows and leaves no trace on the page', async () => {

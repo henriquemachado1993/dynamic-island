@@ -146,6 +146,17 @@ pub fn rick_minds() -> Vec<Found> {
     minds::found()
 }
 
+/// Which model Ollama would download here, and whether it would be slow.
+#[tauri::command(async)]
+pub fn rick_ollama_plan() -> minds::ollama_setup::Plan { minds::ollama_setup::plan() }
+/// Opens Ollama and downloads the model when there is none. Returns why it is not ready, or nothing.
+#[tauri::command(async)]
+pub fn rick_ollama_prepare(app: AppHandle) -> Option<String> {
+    minds::ollama_setup::prepare(|percent| { let _ = app.emit("rick-model", percent); }).inspect(|why| crate::problem_log::note("rick ollama", || why.clone()))
+}
+#[tauri::command]
+pub fn rick_ollama_stop() { minds::ollama_setup::stop() }
+
 /// Keeps the key of an AI, or forgets it when there is none. Says whether it worked. The key never comes back.
 #[tauri::command(async)]
 pub fn rick_key(rick: State<Rick>, id: String, key: Option<String>) -> bool {

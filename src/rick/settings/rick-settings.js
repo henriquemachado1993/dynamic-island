@@ -8,8 +8,8 @@ SUB.rick = () => back('Rick') + toggle(tr('rick.use'), cfg.rick.on, 'rickon') + 
   ? `<div class="group-title">${tr('rick.ais')}</div>${cfg.rick.minds.filter(({ id }) => !isMissingKey(id)).map(mindCard).join('')}${intoRow('rickkeys', 'key', tr('rick.keys'), keysSummary())}${startsLocal() ? toggle(tr('rick.leaves'), cfg.rick.leaves, 'rickleaves') : ''}<div class="hint">${tr('rick.sends')}</div>${modeRows()}${intoRow('rickmemory', 'memory', tr('rick.memory'), tr('rick.memories', { n: rickMemories.all().length }))}${intoRow('rickvoice', 'mic', tr('rick.voice'), voiceSummary())}` : '');
 
 Object.assign(A, {
-  rickon() { saveRick({ on: !cfg.rick.on }); if (cfg.rick.on) findMinds() },
+  rickon() { saveRick({ on: !cfg.rick.on }); if (cfg.rick.on) { findMinds(); lookAround() } },
   rickleaves() { saveRick({ leaves: !cfg.rick.leaves }) }
 });
 const opensSettingPage = A.sub;
-A.sub = page => { opensSettingPage(page); isWarningFree = false; forgetting = ''; if (page === 'rick' && cfg.rick.on) { findMinds(); readRickVoice() } if (page === 'rickkeys') findMinds(); if (page === 'rickvoice') readRickVoice() };
+A.sub = page => { opensSettingPage(page); isWarningFree = false; forgetting = ''; if (page === 'rick' && cfg.rick.on) { findMinds(); readRickVoice(); lookAround(); S.confirming = '' } if (page === 'rickkeys') findMinds(); if (page === 'rickvoice') readRickVoice() };

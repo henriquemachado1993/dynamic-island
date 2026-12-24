@@ -30,7 +30,7 @@ V['x-rick'] = () => {
   const head = `<div class="r">${orb(stage === 'thinking' || isHearing())}<div class="g asked">${esc(text)}</div>${freeMark()}${stage === 'thinking' ? bt('rickstop', 'x', tr('rick.stop'), 'n') : hub()}</div>`;
   const done = acts.length ? `<div class="pane list">${acts.map(rickAct).join('')}</div>` : '';
   if (stage === 'thinking') return `<div class="x rick" style="--w:460px">${head}${done}<small role="status">${tr('rick.thinking', { ai: mindName(by) })}</small>${earsLine()}</div>`;
-  return `<div class="x rick" style="--w:460px">${head}<div class="said${told.fail ? ' warned' : ''}" role="status">${rickSays(told)}</div>${done}${rickField()}${told.fail || !told.by ? '' : `<small>${tr('rick.by', { ai: mindName(told.by) })}</small>`}</div>`;
+  return `<div class="x rick" style="--w:460px">${head}<div class="said${told.fail ? ' warned' : ''}" role="status">${rickSays(told)}</div>${told.fail === 'signed_out' && SIGNS_IN_WITH[told.by] ? `<button class="p a" data-do="signin:${SIGNS_IN_WITH[told.by]}">${tr('check.sign_in')}</button>` : ''}${done}${rickField()}${told.fail || !told.by ? '' : `<small>${tr('rick.by', { ai: mindName(told.by) })}</small>`}</div>`;
 };
 N.rickdone = () => [I(rickTalk.told.fail ? 'alert' : 'ok'), 'Rick', rickSays(rickTalk.told), `<button class="p fix" data-do="seerick">${tr('common.view')}</button>`, 440];
 N.rickask = () => [I('hand'), tr('rick.waits'), rickTalk.ask ? tr(rickTalk.ask.isDeleting ? 'rick.may_delete' : 'rick.may_do') : '', `<button class="p a fix" data-do="seerick">${tr('common.view')}</button>`, 400];

@@ -27,6 +27,8 @@ fn current_user_path() -> OsString {
     expand(&stored, |name| std::env::var(name).ok()).into()
 }
 
+const KEEP_THEIR_NAME: [&str; 2] = ["OpenAI.Codex_", "Google.AntigravityCLI_"];
+
 fn folders() -> Vec<PathBuf> {
     let variable = |name| std::env::var_os(name).map(PathBuf::from);
     let known = [
@@ -42,14 +44,25 @@ fn folders() -> Vec<PathBuf> {
         variable("LOCALAPPDATA").map(|local| local.join("Microsoft/WindowsApps")),
         variable("ProgramFiles").map(|programs| programs.join("GitHub CLI")),
     ];
+    // Without permission to make a link, winget leaves some programs in their own folder, with the name they came with.
+    let packages = variable("LOCALAPPDATA").map(|local| local.join("Microsoft/WinGet/Packages")).and_then(|all| std::fs::read_dir(all).ok()).into_iter().flatten().flatten()
+        .filter(|found| KEEP_THEIR_NAME.iter().any(|id| found.file_name().to_string_lossy().starts_with(id))).map(|found| found.path());
     let paths = [std::env::var_os("PATH").unwrap_or_default(), current_user_path()];
-    known.into_iter().flatten().chain(paths.iter().flat_map(std::env::split_paths)).collect()
+    known.into_iter().flatten().chain(packages).chain(paths.iter().flat_map(std::env::split_paths)).collect()
 }
 
 /// The first of these file names found. Store apps are links that cannot be followed, so the link is enough.
 pub fn find_program(names: &[&str]) -> Option<PathBuf> {
     let files = folders().into_iter().flat_map(|folder| names.iter().map(move |name| folder.join(name)).collect::<Vec<_>>());
     files.into_iter().find(|file| file.symlink_metadata().is_ok_and(|found| !found.is_dir()))
+}
+
+pub fn find_codex() -> Option<PathBuf> {
+    find_program(&["codex.exe", "codex.cmd", "codex-x86_64-pc-windows-msvc.exe"])
+}
+/// The terminal program of Antigravity, which is not its editor.
+pub fn find_antigravity() -> Option<PathBuf> {
+    find_program(&["agy.exe", "agy.cmd", "cli_windows_x64.exe"])
 }
 
 #[cfg(test)]

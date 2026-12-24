@@ -2,7 +2,7 @@
 
 use crate::agent_log::antigravity;
 use crate::{claude, github};
-use crate::installed::find_program;
+use crate::installed::{find_antigravity, find_codex, find_program};
 use crate::problem_log::{answer, note};
 use std::os::windows::process::CommandExt;
 use std::path::PathBuf;
@@ -16,15 +16,33 @@ pub struct Findings { notifications_denied: bool, installer: bool, claude: bool,
 /// The only programs the page can ask for.
 #[derive(serde::Deserialize, Clone, Copy)]
 #[serde(rename_all = "snake_case")]
-pub enum Helper { Claude, Github, Grok }
+pub enum Helper { Claude, Github, Grok, Codex, Copilot, Antigravity, Ollama, VisualC }
 
 impl Helper {
     fn package(self) -> &'static str {
-        match self { Helper::Claude => "Anthropic.ClaudeCode", Helper::Github => "GitHub.cli", Helper::Grok => "xAI.GrokBuild" }
+        match self {
+            Helper::Claude => "Anthropic.ClaudeCode",
+            Helper::Github => "GitHub.cli",
+            Helper::Grok => "xAI.GrokBuild",
+            Helper::Codex => "OpenAI.Codex",
+            Helper::Copilot => "GitHub.Copilot",
+            Helper::Antigravity => "Google.AntigravityCLI",
+            Helper::Ollama => "Ollama.Ollama",
+            Helper::VisualC => "Microsoft.VCRedist.2015+.x64",
+        }
     }
 
     fn official_page(self) -> &'static str {
-        match self { Helper::Claude => "https://claude.com/product/claude-code", Helper::Github => "https://cli.github.com", Helper::Grok => "https://x.ai/cli" }
+        match self {
+            Helper::Claude => "https://claude.com/product/claude-code",
+            Helper::Github => "https://cli.github.com",
+            Helper::Grok => "https://x.ai/cli",
+            Helper::Codex => "https://github.com/openai/codex",
+            Helper::Copilot => "https://github.com/github/copilot-cli",
+            Helper::Antigravity => "https://antigravity.google",
+            Helper::Ollama => "https://ollama.com/download",
+            Helper::VisualC => "https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist",
+        }
     }
 }
 
@@ -80,17 +98,23 @@ pub fn install_helper(helper: Helper) -> bool {
     ended.is_ok_and(|said| said.status.success())
 }
 
+fn in_a_window(program: PathBuf, arguments: &[&str]) -> Command {
+    let mut command = Command::new(program);
+    command.args(arguments).current_dir(std::env::temp_dir());
+    command
+}
 /// The program signs in by itself, in its own window and the browser. Waits until that window closes.
 #[tauri::command(async)]
 pub fn sign_in_helper(helper: Helper) -> bool {
     let command = match helper {
         Helper::Claude => claude::command(&["auth", "login"]),
         Helper::Github => github::command(&["auth", "login", "--hostname", "github.com", "--git-protocol", "https", "--web", "--clipboard"]),
-        Helper::Grok => find_program(&["grok.exe"]).map(|program| {
-            let mut command = Command::new(program);
-            command.arg("login").current_dir(std::env::temp_dir());
-            command
-        }),
+        Helper::Grok => find_program(&["grok.exe"]).map(|program| in_a_window(program, &["login"])),
+        Helper::Codex => find_codex().map(|program| in_a_window(program, &["login"])),
+        // It has no order for that: opened for the first time, it asks.
+        Helper::Antigravity => find_antigravity().map(|program| in_a_window(program, &[])),
+        // Rick finds the sign-in of the GitHub CLI, and the other two have none.
+        Helper::Copilot | Helper::Ollama | Helper::VisualC => None,
     };
     let ended = command.map(|mut command| command.creation_flags(CREATE_NEW_CONSOLE.0).status());
     let done = matches!(&ended, Some(Ok(status)) if status.success());

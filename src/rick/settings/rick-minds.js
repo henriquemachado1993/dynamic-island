@@ -13,7 +13,7 @@ let mindsFound = null;
 /* what the test of each one gave: { took } in ms or { fail }, and a report to copy */
 const mindTests = {};
 async function findMinds() {
-  mindsFound = await invoke('rick_minds') ?? [];
+  [mindsFound, modelPlan] = [await invoke('rick_minds') ?? [], modelPlan ?? await invoke('rick_ollama_plan')];
   // New ones go last, turned off.
   cfg.rick.minds = [...cfg.rick.minds, ...mindsFound.filter(({ id }) => !cfg.rick.minds.some(mind => mind.id === id)).map(({ id }) => ({ id, on: false, model: '' }))];
   store('cfg', cfg); draw();
@@ -29,7 +29,7 @@ function mindState({ id, on }, place) {
   const found = foundMind(id), test = mindTests[id];
   if (!found) return tr('rick.looking');
   if (!found.is_here) return tr('rick.not_here');
-  if (!found.models.length) return tr('rick.closed_ollama');
+  if (!found.models.length) return tr('rick.model_missing');
   if (test?.isGoing) return tr('rick.testing');
   if (test) return test.took != null ? tr('rick.took', { time: oneDecimal(test.took / 1000) }) : tr('rick.fail_' + test.fail);
   if (needsTest(id)) return tr('rick.test_first');
@@ -45,10 +45,11 @@ const modelButtons = mind => foundMind(mind.id).models.length <= MODELS_IN_SIGHT
 const copyTest = ({ id }) => mindTests[id]?.report ? `<button class="row" data-do="mindcopy:${id}">${I('copy')}<span class="g">${tr('rick.copy_test')}</span></button>` : '';
 function mindCard(mind) {
   const { id, on } = mind, place = mindsInUse().findIndex(other => other.id === id), logo = BRAND_NAMES[id] ? brandLogo(id, 'inline') : I(foundMind(id)?.needs_key ? 'key' : 'local'), usable = mindUsable(id);
-  const testButton = usable && (on || needsTest(id)) ? `<button class="p fix" data-do="mindtest:${id}"${mindTests[id]?.isGoing ? ' disabled' : ''}>${tr('rick.test')}</button>` : '';
+  const step = foundMind(id) && nextStep(id);
+  const testButton = step ? '' : usable && (on || needsTest(id)) ? `<button class="p fix" data-do="mindtest:${id}"${mindTests[id]?.isGoing ? ' disabled' : ''}>${tr('rick.test')}</button>` : '';
   const first = place > 0 ? bt('mindfirst:' + id, 'up', tr('rick.make_main'), 'n sm') : '';
   const power = `<button class="tog" role="switch" aria-checked="${on}" data-do="mind:${id}" aria-label="${mindName(id)}"${on || (usable && !needsTest(id)) ? '' : ' disabled'}></button>`;
-  return `<div class="card"><div class="row">${logo}<span class="g">${mindName(id)}<small class="wrap">${mindState(mind, place)}</small></span>${first}${testButton}${power}</div>${on && usable ? modelButtons(mind) : ''}${copyTest(mind)}</div>`;
+  return `<div class="card"><div class="row">${logo}<span class="g">${mindName(id)}<small class="wrap">${step ? step.text : mindState(mind, place)}</small></span>${first}${step?.button ?? ''}${testButton}${step && !on ? '' : power}</div>${step?.below ?? ''}${on && usable ? modelButtons(mind) : ''}${copyTest(mind)}</div>`;
 }
 P.up = '<path d="M12 19V5M6 11l6-6 6 6"/>';
 Object.assign(A, {

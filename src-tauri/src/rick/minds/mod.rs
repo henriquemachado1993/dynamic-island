@@ -12,6 +12,7 @@ mod grok;
 pub mod key_vault;
 mod line_program;
 mod ollama;
+pub mod ollama_setup;
 mod openai;
 mod rpc;
 pub mod trouble;

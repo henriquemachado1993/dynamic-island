@@ -978,7 +978,6 @@ LANGUAGES.en = {
   'rick.ais': 'Artificial intelligences',
   'rick.looking': 'Looking',
   'rick.not_here': 'Not installed',
-  'rick.closed_ollama': 'Open Ollama and download a model',
   'rick.test_first': 'Still being tried. Pass the test to turn it on',
   'rick.copy_test': 'Copy the result of the test',
   'rick.testing': 'Testing',
@@ -1075,7 +1074,6 @@ LANGUAGES.en = {
   'rick.voice_fast': 'Writes a short sentence in {time} s',
   'rick.voice_slow': 'Takes {time} s for a short sentence: talking will be slow on this computer',
   'rick.voice_broken': 'It did not open. What is usually missing is the Visual C++ of Microsoft, which is free',
-  'rick.voice_help': 'Get it',
   'rick.voice_remove': 'Delete the voice and free {n} MB',
   'rick.voice_silence': 'Close after silence',
   'rick.voice_minutes': 'Closes after {n} min of silence',
@@ -1094,5 +1092,11 @@ LANGUAGES.en = {
   'rick.key_odd': 'That does not look like a key. Copy it again, whole',
   'rick.key_paid': 'Charged by use, to the account of the key',
   'rick.key_gemini': 'Charged by use. On the free plan, Google may use your requests to improve its products',
-  'keys.talk': 'Talk to Rick and stop'
+  'keys.talk': 'Talk to Rick and stop',
+  'rick.model_missing': 'Ollama has to be opened, or needs a model',
+  'rick.model_prepare': 'Prepare',
+  'rick.model_terms': 'The island opens Ollama and, when there is no model, downloads {model} ({size} GB), chosen for this computer.',
+  'rick.model_slow': 'Without a strong graphics card, answers will take long.',
+  'rick.model_opening': 'Opening Ollama',
+  'rick.model_failed': 'It did not work. Check the internet and the space on the disk, and try again'
 };
