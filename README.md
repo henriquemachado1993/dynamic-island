@@ -46,19 +46,19 @@ The island hides while a full screen app is running. An urgent reminder still ri
 
 ## Rick, the assistant
 
-![Rick's ball on the closed island, listening, thinking, telling what he did with an undo, answering a typed conversion, and asking before deleting three files](docs/images/rick.png)
+![Rick's ball beside the closed island, listening, thinking, telling what he did with an undo, answering a typed conversion, and asking before deleting three files](docs/images/rick.png)
 
 Click his ball of light, say what you want, and he does it, on the island or on the computer. He uses an AI you already have, and is off until you turn him on.
 
 ### Setting him up
 
 1. Open the island, go to **Settings, Rick** and turn on **Use Rick**.
-2. Turn on an AI. What is missing has a button there: **Install**, through Microsoft's winget, **Sign in** or **Prepare**. Press **Test** to see it answer.
-3. In **Voice**, press **Download** (434 MB, once). It works without a graphics card. Without it, you can still type.
-4. On that same page, give him a shortcut. `Alt + Win + A` is suggested, and it works even with a game in full screen, with sounds in place of the screen.
-5. In **Voice of Rick**, hear a sample of each voice and pick one. Pocket TTS sounds the most natural and speaks Portuguese for now, Supertonic is a smaller download, and those of Windows need none. All of them are free and work without internet.
+2. In **AI**, turn one on. What is missing has a button there: **Install**, through Microsoft's winget, **Sign in** or **Prepare**. Press **Test** to see it answer.
+3. In **Hearing**, press **Download** (434 MB, once). It works without a graphics card. Without it, you can still type.
+4. In **Start**, give him a shortcut. `Alt + Win + A` is suggested, and it works even with a game in full screen, with sounds in place of the screen.
+5. In **Speaking**, hear a sample of each voice and pick one. Pocket TTS sounds the most natural and speaks Portuguese for now, Supertonic is a smaller download, and those of Windows need none. All of them are free and work without internet.
 
-![Rick's settings: the AIs with their models, how much he asks, and the voice](docs/images/rick-settings.png)
+![Rick's settings: what is ready, the AIs with their models, and the voices to choose from](docs/images/rick-settings.png)
 
 With more than one AI on, the first is the main one and the others are the spare, for when it is out or at its limit.
 
