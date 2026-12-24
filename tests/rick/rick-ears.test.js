@@ -13,7 +13,7 @@ function load({ ready = true, isHere = true, mic = null, orders = {} } = {}) {
     rickBusy: () => !!known.busy, invoke: async (command, given) => { sent.push([command, given]); return command === 'rick_voice' ? { is_here: isHere, can_speak: true, megabytes: 425 } : command === 'rick_listen' ? true : command === 'rick_say' ? 200 : command === 'rick_join' ? !known.isLate : undefined }
   };
   // What is shared changes while the test runs, as it does in the page.
-  const loaded = loadScripts(['spoken-words.js', 'rick-shown.js', 'rick-ears.js', 'turn-taking.js'], known, ['tellAloud', 'times: () => voiceTimes', 'sayAloud', 'needsClick', 'askAloud', 'talkByKeys', 'earsText', 'getEars: () => rickEars', 'talk: value => value === undefined ? rickTalk : (rickTalk = value)', 'busy: is => { rickBusy = () => is }']);
+  const loaded = loadScripts(['spoken-words.js', 'rick-shown.js', 'rick-ears.js', 'turn-taking.js'], known, ['breakSilence', 'tellAloud', 'times: () => voiceTimes', 'sayAloud', 'needsClick', 'askAloud', 'talkByKeys', 'earsText', 'getEars: () => rickEars', 'talk: value => value === undefined ? rickTalk : (rickTalk = value)', 'busy: is => { rickBusy = () => is }']);
   const hear = async (kind, more) => { await heard['rick-voice']({ kind, ...more }); await tick() };
   return { ...known, ...loaded, known, sent, asked, answers, hear, names: () => sent.map(([name]) => name), async open() { await known.A.rickears(); await tick(); await hear('ready', { took: 130 }) }, say: text => hear('said', { text }) };
 }
@@ -169,4 +169,16 @@ test('what comes when the request has just ended is asked next', async () => {
   const ears = load(); await ears.open(); ears.known.isLate = true;
   await goOn(ears, thinking());
   assert.equal(ears.talk().unheard, 'Só para vinte');
+});
+
+test('when he takes long he says so once, and never over the user or after the answer', async () => {
+  const said = ears => ears.names().filter(name => name === 'rick_say').length;
+  const ears = load(); await ears.open();
+  const talk = ears.talk(thinking()); ears.breakSilence(talk);
+  ears.known.later.pop()(); await tick();
+  assert.equal(said(ears), 1);
+  await ears.hear('speaking'); ears.breakSilence(talk); ears.known.later.pop()(); await tick();
+  assert.equal(said(ears), 1);
+  await ears.hear('noise'); talk.stage = 'done'; ears.breakSilence(talk); ears.known.later.pop()(); await tick();
+  assert.equal(said(ears), 1);
 });

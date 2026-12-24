@@ -77,7 +77,13 @@ async function tellAloud(talk) {
   if (voice == null || talk.wasAsked || talk.wasJoined || talk.told.fail) return;
   voiceTimes = { heard, ai: talk.aiTook, voice }; store('rickvoicetimes', voiceTimes);
 }
-async function sayAloud(text) {
+/* one thing at a time: the answer may come while he still says that it takes long */
+let lastSaid = Promise.resolve();
+function sayAloud(text) {
+  const say = () => sayNow(text);
+  return lastSaid = lastSaid.then(say, say);
+}
+async function sayNow(text) {
   if (!text || !rickEars) return;
   if (!maySpeak()) return cueEars('done');
   rickEars.stage = 'speaking'; draw();

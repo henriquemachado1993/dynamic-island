@@ -1078,6 +1078,7 @@ LANGUAGES.en = {
   'rick.voice_remove': 'Delete the voice and free {n} MB',
   'rick.voice_silence': 'Close after silence',
   'rick.voice_minutes': 'Closes after {n} min of silence',
+  'rick.voice_moment': 'One moment.',
   'rick.voice_pace': 'Pace of the talk',
   'rick.voice_pace_quick': 'Quick',
   'rick.voice_pace_normal': 'Normal',

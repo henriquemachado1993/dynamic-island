@@ -1078,6 +1078,7 @@ LANGUAGES.pt = {
   'rick.voice_remove': 'Apagar a voz e liberar {n} MB',
   'rick.voice_silence': 'Fechar depois de silêncio',
   'rick.voice_minutes': 'Fecha após {n} min de silêncio',
+  'rick.voice_moment': 'Só um momento.',
   'rick.voice_pace': 'Ritmo da conversa',
   'rick.voice_pace_quick': 'Rápido',
   'rick.voice_pace_normal': 'Normal',

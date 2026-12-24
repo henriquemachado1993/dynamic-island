@@ -11,6 +11,7 @@ const rickBusy = () => !!rickTalk && rickTalk.stage !== 'done';
 async function askRick(text, isSpoken = false) {
   if (!text.trim() || rickBusy()) return;
   const talk = rickTalk = { text: text.trim(), stage: 'thinking', by: mindsInUse()[0]?.id ?? '', acts: [], ask: null, told: null, isSpoken, askedAt: Date.now() };
+  if (isSpoken) breakSilence(talk);
   isRickTyped = false; S.exp = 'rick'; draw();
   await readRadios();
   const askedAt = Date.now(), told = await invoke('rick_ask', { request: {
