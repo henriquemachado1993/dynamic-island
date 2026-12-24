@@ -3,7 +3,7 @@
    the release gives it its number and its day (scripts/release-news.js). */
 
 const VERSION_NEWS = [
-  { version: 'next', date: '',
+  { version: '0.14.0', date: '2026-12-24',
     pt: {
       news: [
         ['O Rick cria páginas HTML e arquivos maiores', 'Peça “cria uma página com a minha lista de compras”. Também CSS, SVG, JSON, XML e YAML'],
