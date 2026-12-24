@@ -3,7 +3,7 @@
    the release gives it its number and its day (scripts/release-news.js). */
 
 const VERSION_NEWS = [
-  { version: 'next', date: '',
+  { version: '0.13.0', date: '2026-12-24',
     pt: {
       news: [['Veja aqui o que mudou em cada versão', 'E, quando chegar uma nova, o que muda antes de atualizar']],
       fixed: ['Cancelar um pedido ao Rick funciona mesmo com a IA ainda abrindo', 'Um sistema conectado que não responde não atrasa mais cada pedido ao Rick, nem o fechar da ilha', 'O Rick esconde da IA as senhas das suas notas e lembranças', 'Mudar uma conexão do Rick só troca a chave se a nova funcionar', 'Dizer “não” ao Rick vale mesmo com a pergunta guardada como aviso', 'O Rick reconhece mais ações que excluem nos sistemas conectados, e pede confirmação', 'O que um sistema conectado diz de si só vai para a IA se você confia nele', 'O Rick recusa mais códigos inventados ao mudar algo em um sistema conectado', 'O Rick não repete o que já fez quando a IA responde errado no meio']
