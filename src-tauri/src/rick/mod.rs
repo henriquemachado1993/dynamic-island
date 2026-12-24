@@ -4,6 +4,7 @@
 mod actions;
 mod briefing;
 mod catalog;
+mod free;
 pub mod connections;
 mod gate;
 mod joining;
@@ -18,6 +19,7 @@ use actions::undo::Undos;
 use briefing::briefing;
 use catalog::More;
 use connections::{Connection, Hub};
+use free::{Free, Lasts, Left};
 use gate::Mode;
 use joining::Joining;
 use minds::{Fail, Found, Stop};
@@ -33,7 +35,6 @@ use turn::Talk;
 pub const OWN_FOLDER: &str = "dynamic-island-rick";
 /// The conversation is forgotten after this long without a request, and the program behind it ends.
 const TALK_LASTS: Duration = Duration::from_secs(300);
-const FREE_LASTS: Duration = Duration::from_secs(15 * 60);
 
 struct Kept { talk: Talk, choice: Choice, used: Instant }
 
@@ -48,17 +49,14 @@ pub struct Rick {
     joining: Joining,
     /// The other systems, open as long as the conversation is.
     hub: Hub,
-    free_until: Mutex<Option<Instant>>,
+    free: Free,
 }
 
 impl Rick {
-    fn free_for(&self) -> Option<Duration> {
-        self.free_until.lock().unwrap().and_then(|until| until.checked_duration_since(Instant::now())).filter(|left| !left.is_zero())
-    }
     /// The page asks one thing at a time, so this waits only for an AI that is still opening.
     fn wait_for_turn(&self) -> MutexGuard<'_, ()> { self.busy.lock().unwrap_or_else(PoisonError::into_inner) }
     fn mode(&self, chosen: Mode) -> Mode {
-        if self.free_for().is_some() { Mode::Free } else { chosen }
+        if self.free.is_on() { Mode::Free } else { chosen }
     }
 }
 
@@ -163,11 +161,19 @@ pub fn rick_undo(rick: State<Rick>, number: u64) -> bool {
     rick.undos.take_back(number).inspect_err(|why| crate::problem_log::note("rick", || why.clone())).is_ok()
 }
 
-/// Turns the mode without questions on or off, or only reads it. Returns how many seconds are left.
+/// Turns on the mode without questions, for the time the user chose. Returns how much is left.
 #[tauri::command]
-pub fn rick_free(rick: State<Rick>, set: Option<bool>) -> u64 {
-    if let Some(on) = set { *rick.free_until.lock().unwrap() = on.then(|| Instant::now() + FREE_LASTS) }
-    rick.free_for().map_or(0, |left| left.as_secs())
+pub fn rick_free_on(rick: State<Rick>, lasts: Lasts) -> Left {
+    rick.free.turn_on(lasts);
+    rick.free.left()
+}
+#[tauri::command]
+pub fn rick_free_off(rick: State<Rick>) { rick.free.turn_off() }
+#[tauri::command]
+pub fn rick_free_left(rick: State<Rick>) -> Left { rick.free.left() }
+/// The island opened.
+pub fn start(app: &AppHandle) {
+    if let Ok(folder) = app.path().app_local_data_dir() { app.state::<Rick>().free.restore(folder.join("rick-free.json")) }
 }
 
 #[tauri::command(async)]
@@ -210,12 +216,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_mode_without_questions_ends_by_itself() {
+    fn without_questions_wins_over_the_chosen_mode_until_it_is_off() {
         let rick = Rick::default();
         assert_eq!(rick.mode(Mode::Auto), Mode::Auto);
-        *rick.free_until.lock().unwrap() = Some(Instant::now() + Duration::from_millis(40));
+        rick.free.turn_on(Lasts::Quarter);
         assert_eq!(rick.mode(Mode::Auto), Mode::Free);
-        std::thread::sleep(Duration::from_millis(60));
+        rick.free.turn_off();
         assert_eq!(rick.mode(Mode::Manual), Mode::Manual);
     }
 
