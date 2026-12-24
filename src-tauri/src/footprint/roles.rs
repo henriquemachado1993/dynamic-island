@@ -7,7 +7,7 @@ use std::sync::Mutex;
 
 #[derive(serde::Serialize, Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 #[serde(rename_all = "lowercase")]
-pub enum Role { Island, Screen, Hearing, Voice, Mind, Model, Connection }
+pub enum Role { Island, Screen, Hearing, Voice, Mind, Model, Connection, Script }
 
 type Noted = HashMap<u32, (Role, String)>;
 static NOTED: Mutex<Option<Noted>> = Mutex::new(None);

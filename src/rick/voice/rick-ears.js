@@ -16,7 +16,7 @@ const lacksVoice = () => !!rickVoice && !speaksIn(locale());
 
 const TURNS_COMPUTER_OFF = ['computer.restart', 'computer.shutdown'];
 /* a voice may come from the television, so what matters most needs the hand */
-const needsClick = ({ items, isDeleting, startsAt }) => isDeleting || !!startsAt || items.some(({ name }) => TURNS_COMPUTER_OFF.includes(name));
+const needsClick = ({ items, isDeleting, isRunning, startsAt }) => isDeleting || isRunning || !!startsAt || items.some(({ name }) => TURNS_COMPUTER_OFF.includes(name));
 /* a text may hide orders, so a yes to what comes after one is said to him by name */
 const howToAnswer = ask => needsClick(ask) ? 'rick.voice_click' : ask.hasReadOutside ? 'rick.voice_permit' : 'rick.voice_yes_or_no';
 

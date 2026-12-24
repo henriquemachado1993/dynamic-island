@@ -27,7 +27,7 @@ const RUNNABLE: &[&str] = &[
     "pyc", "pyo", "pyzw", "jnlp", "wsb", "deskthemepack",
 ];
 
-/// Those he may write in the mode without limits.
+/// Those he may write, and run after a click, in the mode without limits.
 const SCRIPTS: &[&str] = &["js", "py", "ps1", "bat", "cmd"];
 const NEEDS_NO_LIMITS: &str = "scripts are only for the mode called Unrestricted (Sem restrições), which the user turns on in Settings, Rick, Permissions. Tell the user, without doing it another way";
 
@@ -119,6 +119,10 @@ impl Places {
     pub fn may_write(&self, path: &Path) -> Result<(), String> {
         if is_script(path) { return if self.may_script { Ok(()) } else { Err(NEEDS_NO_LIMITS.into()) } }
         if WRITABLE.contains(&extension(path).as_str()) { Ok(()) } else { Err(format!("only files of text can be written: {}", WRITABLE.join(", "))) }
+    }
+    pub fn may_run(&self, path: &Path) -> Result<(), String> {
+        if !is_script(path) { return Err(format!("only scripts can run: {}", SCRIPTS.join(", "))) }
+        if self.may_script { Ok(()) } else { Err(NEEDS_NO_LIMITS.into()) }
     }
 
     pub fn known_folders(&self) -> impl Iterator<Item = &PathBuf> {

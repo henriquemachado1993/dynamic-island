@@ -13,7 +13,7 @@ pub enum Mode {
     Files,
     /// Shows every step first, and one yes starts them.
     Plan,
-    /// Asks only before deleting, and scripts exist only here. Never comes from the page: it is turned on apart and lasts some minutes (`Free`).
+    /// Asks only before deleting and running a script, and scripts exist only here. Never comes from the page: it is turned on apart and lasts some minutes (`Free`).
     #[serde(skip)]
     Free,
 }
@@ -24,6 +24,8 @@ pub enum Verdict {
     Ask,
     /// A click on a button that says what will be deleted. A yes to other things never counts for it.
     Confirm,
+    /// A click too, on a button that says that a script will run.
+    Click,
     /// Starts by itself after some seconds, unless the user says no.
     Countdown,
     Never,
@@ -34,6 +36,8 @@ pub fn verdict(mode: Mode, kind: Kind, heard: Source) -> Verdict {
     let is_suspect = heard == Source::Texts;
     match (kind, mode) {
         (Kind::See, _) => Verdict::Do,
+        (Kind::Run, Mode::Free) => Verdict::Click,
+        (Kind::Run, _) => Verdict::Never,
         (Kind::Delete, _) => Verdict::Confirm,
         (Kind::Power, Mode::Free) if !is_suspect => Verdict::Countdown,
         (Kind::Power, _) => Verdict::Ask,
@@ -96,9 +100,13 @@ mod tests {
     }
 
     #[test]
-    fn without_limits_only_deleting_waits_for_a_click() {
+    fn without_limits_only_deleting_and_running_wait_for_a_click() {
         for kind in [Kind::See, Kind::Do, Kind::File, Kind::Sensitive] {
             for heard in HEARD { assert_eq!(verdict(Mode::Free, kind, heard), Verdict::Do, "{kind:?}") }
+        }
+        for heard in HEARD {
+            assert_eq!(verdict(Mode::Free, Kind::Run, heard), Verdict::Click);
+            for mode in [Mode::Auto, Mode::Manual, Mode::Files, Mode::Plan] { assert_eq!(verdict(mode, Kind::Run, heard), Verdict::Never, "{mode:?}") }
         }
     }
 
@@ -142,10 +150,10 @@ mod tests {
     #[test]
     fn the_table_of_the_settings_is_true() {
         let page = include_str!("../../../src/rick/settings/mode-table.js");
-        let kinds = [("see", Kind::See), ("act", Kind::Do), ("file", Kind::File), ("read", Kind::Sensitive), ("sensitive", Kind::Sensitive), ("power", Kind::Power), ("delete", Kind::Delete)];
+        let kinds = [("see", Kind::See), ("act", Kind::Do), ("file", Kind::File), ("read", Kind::Sensitive), ("sensitive", Kind::Sensitive), ("power", Kind::Power), ("delete", Kind::Delete), ("run", Kind::Run)];
         for (name, kind) in kinds {
             let told = page.lines().find_map(|line| line.trim().strip_prefix(&format!("{name}: '"))?.split('\'').next()).unwrap_or_else(|| panic!("no line for {name}"));
-            let done = [Mode::Manual, Mode::Plan, Mode::Auto, Mode::Files, Mode::Free].map(|mode| match verdict(mode, kind, Source::Own) { Verdict::Do => "does", Verdict::Ask => "asks", Verdict::Confirm => "confirms", Verdict::Countdown => "waits", Verdict::Never => "never" });
+            let done = [Mode::Manual, Mode::Plan, Mode::Auto, Mode::Files, Mode::Free].map(|mode| match verdict(mode, kind, Source::Own) { Verdict::Do => "does", Verdict::Ask => "asks", Verdict::Confirm | Verdict::Click => "confirms", Verdict::Countdown => "waits", Verdict::Never => "never" });
             assert_eq!(told, done.join(" "), "{name}");
         }
     }

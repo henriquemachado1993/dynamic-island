@@ -33,7 +33,7 @@ async function askRick(text, isSpoken = false) {
 }
 const HEARD_FROM_RICK = {
   thinking({ details }) { rickTalk.by = details },
-  ask({ ticket, details: { items, is_deleting, has_read_outside, starts_in } }) { rickTalk.ask = { ticket, items, isDeleting: is_deleting, hasReadOutside: has_read_outside, startsAt: starts_in ? Date.now() + starts_in * 1000 : 0 }; if (starts_in) countDownRick(ticket); rickTalk.wasAsked = true; if (rickTalk.isSpoken) askAloud(rickTalk.ask) },
+  ask({ ticket, details: { items, is_deleting, is_running, has_read_outside, starts_in } }) { rickTalk.ask = { ticket, items, isDeleting: is_deleting, isRunning: !!is_running, hasReadOutside: has_read_outside, startsAt: starts_in ? Date.now() + starts_in * 1000 : 0 }; if (starts_in) countDownRick(ticket); rickTalk.wasAsked = true; if (rickTalk.isSpoken) askAloud(rickTalk.ask) },
   closed({ ticket }) { if (rickTalk.ask?.ticket === ticket) { rickTalk.ask = null; dropRickNotice() } },
   check({ ticket, details }) { invoke('rick_reply', { ticket, value: details.map(checkForRick) }) },
   looked({ details: { connection } }) { rickTalk.lookedAt = [...new Set([...(rickTalk.lookedAt ?? []), connection])] },

@@ -3,7 +3,7 @@
 /* { total, used, parts: [{ role, name, memory, cpu }], card_memory } from footprint/mod.rs; cpu is null in the first reading */
 let footprint = null, footprintDisk = null, freeingModel = false;
 const footprintFolds = { island: false, rick: true };
-const ISLAND_ROLES = ['screen', 'island'], RICK_ROLES = ['hearing', 'voice', 'mind', 'model', 'connection'];
+const ISLAND_ROLES = ['screen', 'island'], RICK_ROLES = ['hearing', 'voice', 'mind', 'model', 'connection', 'script'];
 
 async function askFootprint(shown) {
   footprint = footprintDisk = null; freeingModel = false;
@@ -33,7 +33,7 @@ const PROGRAMS_OF_MINDS = { agy: 'antigravity', cli_windows_x64: 'antigravity' }
 const mindOfProgram = name => PROGRAMS_OF_MINDS[name] ?? name.split('-')[0];
 const PART_NAMES = {
   island: () => tr('foot.program'), screen: () => tr('foot.screen'), hearing: () => tr('foot.hearing'), voice: () => tr('foot.voice'),
-  mind: ({ name }) => esc(mindName(mindOfProgram(name))), model: ({ name }) => esc(name), connection: ({ name }) => tr('foot.connection', { name: esc(name) })
+  mind: ({ name }) => esc(mindName(mindOfProgram(name))), model: ({ name }) => esc(name), connection: ({ name }) => tr('foot.connection', { name: esc(name) }), script: () => tr('foot.script')
 };
 const cardLine = () => `<small>Ollama${footprint.card_memory ? ' · ' + tr('foot.on_card', { size: takenText(footprint.card_memory) }) : ''}</small>`;
 const takenColumns = parts => `<span class="n">${effortText(effortOf(parts))}</span><span class="n">${takenText(memoryOf(parts))}</span>`;

@@ -233,3 +233,12 @@ test('the text of a file is all there before it is allowed, and never as a part 
   hear({ ...question, details: { ...question.details, items: [{ name: 'file.create', input: { text: 'page' } }] } });
   assert.match(V['x-rick'](), /<pre class="rick-whole ">&lt;b>all&lt;\/b><\/pre>/);
 });
+
+test('a script asks with words and a button of its own', async () => {
+  const { askRick, hear, V, A, replies } = load({ exp: 'rick' });
+  askRick('x'); await tick();
+  await hear({ ...question, details: { ...question.details, is_running: true } });
+  assert.match(V['x-rick'](), /rick\.may_run[\s\S]*rick\.run_hint[\s\S]*>rick\.run_it</);
+  A.rickanswer('5,allow');
+  assert.deepEqual(replies(), [{ ticket: 5, value: true }]);
+});

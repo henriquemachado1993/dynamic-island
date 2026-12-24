@@ -27,7 +27,7 @@ pub fn too_long(text: &str, is_local: bool) -> Option<String> {
     (letters > most).then(|| format!("the text has {letters} letters and a file takes up to {most}. Write a shorter one if it still does what was asked, or use no action and tell the user it is too big"))
 }
 
-fn decoded(bytes: &[u8]) -> Option<String> {
+pub fn decoded(bytes: &[u8]) -> Option<String> {
     let wide = |read: fn([u8; 2]) -> u16| Some(String::from_utf16_lossy(&bytes[2..].chunks_exact(2).map(|pair| read([pair[0], pair[1]])).collect::<Vec<_>>()));
     match bytes {
         [0xff, 0xfe, ..] => return wide(u16::from_le_bytes),

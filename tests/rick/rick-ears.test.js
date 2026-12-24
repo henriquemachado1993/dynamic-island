@@ -43,7 +43,7 @@ test('an order that needs no AI is done at once and can be undone', async () => 
 
 test('a yes by voice is enough for what is sensitive, and never for deleting or turning off', async () => {
   const ears = load(); await ears.open();
-  for (const more of [{ isDeleting: true }, { startsAt: 5 }, { isDeleting: true, hasReadOutside: true }, { items: [{ name: 'radio.switch' }, { name: 'computer.shutdown' }] }]) {
+  for (const more of [{ isDeleting: true }, { isRunning: true }, { startsAt: 5 }, { isDeleting: true, hasReadOutside: true }, { items: [{ name: 'radio.switch' }, { name: 'computer.shutdown' }] }]) {
     ears.talk(asking(more)); await ears.say('Sim'); await ears.say('Rick, permitir.');
     assert.deepEqual(ears.answers, [], JSON.stringify(more));
     assert.match(ears.earsText(), /voice_click/);

@@ -18,6 +18,8 @@ pub enum Kind {
     Power,
     /// Something of the user goes away.
     Delete,
+    /// Does whatever is written in it, and nothing here can take it back.
+    Run,
 }
 
 /// Who wrote what an action brings back. It could hide orders, more in a whole text than in the name of a file.
@@ -124,6 +126,8 @@ pub const ACTIONS: &[Action] = &[
     names("connection.describe", Kind::See, "the fields of a use of another system, when they were not told", &[("use", Field::Text, NEEDED)]),
     // What it really counts as depends on the use (`connections`): this is for when nobody knows.
     texts("connection.use", Kind::Sensitive, "use another system the user connected; only with a use that was told to you", &[("use", Field::Text, NEEDED), ("fields", Field::Json, NEEDED)]),
+    // What it writes back comes from outside, as the text of a file does.
+    texts("script.run", Kind::Run, "run a script .ps1, .bat, .cmd, .py or .js that exists, without arguments, only in the mode Unrestricted and when the user asked for it to run; to do something no other action does, first write it with file.create, preferably .ps1", &[("path", Field::Path, NEEDED)]),
     action("reminder.delete", Kind::Delete, "delete a reminder", &[("id", Field::Text, NEEDED)]),
     action("note.delete", Kind::Delete, "delete a note", &[("id", Field::Text, NEEDED)]),
     action("file.delete", Kind::Delete, "send files or folders to the Recycle Bin", &[("paths", Field::Paths, NEEDED)]),
@@ -322,7 +326,7 @@ mod tests {
 
     #[test]
     fn what_is_not_in_the_list_does_not_exist() {
-        for name in ["shell.run", "file.erase", "", "volume.set "] {
+        for name in ["script.execute", "shell.run", "file.erase", "", "volume.set "] {
             assert!(answer(name, json!({})).is_err(), "{name}");
         }
     }

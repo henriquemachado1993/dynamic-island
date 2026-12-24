@@ -19,7 +19,7 @@ function load() {
 
 test('the page and Rust have the same actions, with the same permission', () => {
   const { ISLAND_ACTIONS, COMPUTER_ACTIONS, RICK_LOOKS } = load(), catalog = readFileSync(join(__dirname, '../../src-tauri/src/rick/catalog.rs'), 'utf8');
-  const LEVELS = { See: 0, Do: 1, File: 2, Sensitive: 2, Power: 2, Delete: 3 };
+  const LEVELS = { See: 0, Do: 1, File: 2, Sensitive: 2, Power: 2, Delete: 3, Run: 3 };
   const inRust = Object.fromEntries([...catalog.matchAll(/^ {4}(?:action|names|texts)\("([\w.]+)", Kind::(\w+)/gm)].map(([, name, kind]) => [name, LEVELS[kind]]));
   const inPage = Object.fromEntries([...Object.keys(RICK_LOOKS).map(name => [name, 0]), ...Object.entries({ ...ISLAND_ACTIONS, ...COMPUTER_ACTIONS }).map(([name, { level }]) => [name, level])]);
   assert.ok(Object.keys(inRust).length > 40);
@@ -113,9 +113,10 @@ test('a file to be made is asked with its whole text, and afterwards shows only 
   assert.equal(lookOf({ name: 'folder.create', input: {}, facts: { to: 'Desktop/a' } }).whole.length, 0);
 });
 
-test('a change shows what goes and what comes', () => {
+test('a change shows what goes and what comes, and a script shows what Rust read in the file', () => {
   const { lookOf } = load(), items = [{ name: 'a.ps1', folder: 'Desktop' }];
   const texts = told => lookOf(told).whole.map(({ text }) => text);
   assert.deepEqual([...texts({ name: 'file.change', input: { path: 'x', old: 'red', new: 'blue' }, facts: { items } })], ['red', 'blue']);
   assert.deepEqual([...texts({ name: 'file.change', input: { path: 'x', old: 'red', new: '' }, facts: { items } })], ['red', 'rick.change_nothing']);
+  assert.deepEqual([...texts({ name: 'script.run', input: { path: 'x', text: 'harmless' }, facts: { items, text: 'del *' } })], ['del *']);
 });

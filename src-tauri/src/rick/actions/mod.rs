@@ -15,6 +15,7 @@ mod plain_words;
 mod power;
 mod programs;
 mod recycle_bin;
+mod script_run;
 mod secrets;
 mod shell_move;
 mod sites;
@@ -58,6 +59,7 @@ const PREPARERS: &[(&str, Prepare)] = &[
     ("file.read", documents::read),
     ("file.create", documents::create),
     ("file.change", file_change::change),
+    ("script.run", script_run::run),
     ("folder.create", file_orders::create_folder),
     ("file.move", file_orders::relocate),
     ("file.copy", file_orders::copy),

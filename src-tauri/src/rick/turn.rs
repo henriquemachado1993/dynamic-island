@@ -12,7 +12,7 @@ const MOST_TURNS: usize = 10;
 /// What the user has to know about a question besides the actions in it.
 /// `starts_alone`: the page counts some seconds down and says yes by itself, unless the user says no.
 #[derive(Clone, Copy)]
-pub struct Why { pub is_deleting: bool, pub starts_alone: bool, pub has_read_outside: bool }
+pub struct Why { pub is_deleting: bool, pub is_running: bool, pub starts_alone: bool, pub has_read_outside: bool }
 
 /// The island, as the loop sees it. The tests have one of their own.
 pub trait Island {
@@ -79,9 +79,9 @@ impl Talk {
         }).collect();
         let is_yes_to = |which: Verdict| {
             let asked: Vec<_> = wanted.iter().zip(&verdicts).filter(|(_, verdict)| **verdict == which).map(|(one, _)| one).collect();
-            asked.is_empty() || island.ask(&asked, Why { is_deleting: which == Verdict::Confirm, starts_alone: which == Verdict::Countdown, has_read_outside: heard == Source::Texts })
+            asked.is_empty() || island.ask(&asked, Why { is_deleting: which == Verdict::Confirm, is_running: which == Verdict::Click, starts_alone: which == Verdict::Countdown, has_read_outside: heard == Source::Texts })
         };
-        let is_permitted = [Verdict::Ask, Verdict::Confirm, Verdict::Countdown].into_iter().all(is_yes_to);
+        let is_permitted = [Verdict::Ask, Verdict::Confirm, Verdict::Click, Verdict::Countdown].into_iter().all(is_yes_to);
         (verdicts, is_permitted)
     }
 
@@ -123,7 +123,7 @@ impl Talk {
                 let name = one.action.name;
                 if verdict == Verdict::Never {
                     needs_more = true;
-                    self.unsaid.push(json!({ "action": name, "error": "not allowed after reading text from outside" }));
+                    self.unsaid.push(json!({ "action": name, "error": "not allowed: either this mode does not have it, or a text from outside was read before" }));
                 } else if !is_permitted {
                     was_refused = true;
                     self.unsaid.push(json!({ "action": name, "refused": "the user said no" }));
@@ -170,7 +170,7 @@ mod tests {
             wanted.iter().map(|one| (one.action.name == self.has_no).then(|| "no such id".into())).collect()
         }
         fn ask(&self, wanted: &[&Wanted], why: Why) -> bool {
-            self.log.borrow_mut().push(format!("{} {}", if why.is_deleting { "confirm" } else { "ask" }, wanted.iter().map(|one| one.action.name).collect::<Vec<_>>().join("+")));
+            self.log.borrow_mut().push(format!("{} {}", if why.is_deleting { "confirm" } else if why.is_running { "click" } else { "ask" }, wanted.iter().map(|one| one.action.name).collect::<Vec<_>>().join("+")));
             !self.says_no
         }
         fn run(&self, wanted: &Wanted) -> Result<Value, String> {
@@ -337,6 +337,23 @@ mod tests {
             talk.answer("x", mode, &island, &Stop::default()).unwrap();
             assert!(island.log.borrow().iter().any(|line| line == asked), "{mode:?}");
         }
+    }
+
+    #[test]
+    fn a_script_waits_for_its_own_click_and_what_it_wrote_is_not_trusted() {
+        let script = || ("script.run", json!({ "path": "Desktop/a.ps1" }));
+        let (mut first, _) = talk(vec![says(&[("file.create", json!({ "path": "Desktop/a.ps1", "text": "x" }))]), says(&[script()]), says(&[("memory.keep", json!({ "text": "x" }))]), says(&[])]);
+        let island = FakeIsland::default();
+        for request in ["x", "y"] { first.answer(request, Mode::Free, &island, &Stop::default()).unwrap(); }
+        assert_eq!(*island.log.borrow(), ["file.create", "click script.run", "script.run"]);
+        let (mut other, _) = talk(vec![says(&[script()]), says(&[])]);
+        let island = FakeIsland::default();
+        other.answer("x", Mode::Files, &island, &Stop::default()).unwrap();
+        assert!(island.log.borrow().is_empty());
+        let (mut refused, _) = talk(vec![says(&[volume(), script()])]);
+        let island = FakeIsland { says_no: true, ..Default::default() };
+        assert!(refused.answer("x", Mode::Free, &island, &Stop::default()).unwrap().was_refused);
+        assert_eq!(*island.log.borrow(), ["click script.run"]);
     }
 
     #[test]

@@ -8,11 +8,16 @@ use windows::Win32::Foundation::HANDLE;
 use windows::Win32::System::JobObjects::{AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation, SetInformationJobObject, JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE};
 
 /// Windows ends the program when the last handle of the job is closed, which also happens by itself.
-pub struct Tie(#[allow(dead_code)] Owned<HANDLE>);
+pub struct Tie(Owned<HANDLE>);
 // The handle belongs to this one alone, and any thread may close it.
 unsafe impl Send for Tie {}
 impl Tie {
     pub fn to(child: &Child) -> Result<Self> { tie(child).map(Tie) }
+    /// What still runs under it goes on by itself.
+    pub fn let_go(self) {
+        let limits = JOBOBJECT_EXTENDED_LIMIT_INFORMATION::default();
+        unsafe { let _ = SetInformationJobObject(*self.0, JobObjectExtendedLimitInformation, (&raw const limits).cast(), size_of_val(&limits) as u32); }
+    }
 }
 /// The program of a voice.
 pub struct TiedProgram { pub child: Child, _tie: Tie }
@@ -55,5 +60,15 @@ mod tests {
         drop(tie(&child).unwrap());
         let since = Instant::now();
         while child.try_wait().unwrap().is_none() { assert!(since.elapsed() < Duration::from_secs(5)); std::thread::sleep(Duration::from_millis(20)) }
+    }
+
+    #[test]
+    fn one_that_was_let_go_goes_on() {
+        let mut child = Command::new("ping").args(["-n", "30", "127.0.0.1"]).stdout(std::process::Stdio::null()).spawn().unwrap();
+        Tie::to(&child).unwrap().let_go();
+        std::thread::sleep(Duration::from_millis(300));
+        assert!(child.try_wait().unwrap().is_none());
+        child.kill().unwrap();
+        child.wait().unwrap();
     }
 }

@@ -10,7 +10,8 @@ const MODE_ANSWERS = {
   sensitive: 'asks asks asks asks does',
   power: 'asks asks asks asks waits',
   delete: 'confirms confirms confirms confirms confirms',
-  script: 'never never never never does'
+  script: 'never never never never does',
+  run: 'never never never never confirms'
 };
 const modeColumns = () => [...RICK_MODES, 'free'];
 const modeHead = mode => `<th scope="col" style="--tint:${MODE_COLORS[mode].tint}"${modeInUse() === mode ? ' class="in-use"' : ''}>${tr('rick.mode_' + mode)}</th>`;

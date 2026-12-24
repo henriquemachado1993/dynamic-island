@@ -29,6 +29,7 @@ const COMPUTER_ACTIONS = {
   'folder.create': { level: 2, icon: 'folder', says: (_, { to }) => [tr('rick.makes_folder'), folderText(to)] },
   'file.create': { level: 2, icon: 'file', says: (_, { to, bytes }) => [tr('rick.makes_file', { name: folderText(to) }), fileSize(bytes)], whole: ({ text }) => [{ text }] },
   'file.change': { level: 2, icon: 'file', says: (_, { items: [{ name, folder }] }) => [tr('rick.changes', { name }), folderText(folder)], whole: input => [{ text: input.old, name: tr('rick.change_old'), look: 'gone' }, { text: input.new || tr('rick.change_nothing'), name: tr('rick.change_new'), look: input.new ? 'added' : '' }] },
+  'script.run': { level: 3, icon: 'window', says: (_, { items: [{ name, folder }] }) => [tr('rick.runs', { name }), folderText(folder)], whole: (_, { text }) => [{ text }] },
   'file.move': { level: 2, icon: 'folder', says: (_, facts) => [tr('rick.moves', { what: allNamed(facts) }), goesTo(facts)], rows: fileRows },
   'file.copy': { level: 2, icon: 'folder', says: (_, facts) => [tr('rick.copies', { what: allNamed(facts) }), goesTo(facts)], rows: fileRows },
   'file.rename': { level: 2, icon: 'file', says: (_, { items: [item], name }) => [tr('rick.renames', { name: item.name }), tr('rick.becomes', { what: name })] },

@@ -17,7 +17,7 @@ const idsIn = facts => { const names = (facts?.rows ?? []).map(({ name }) => nam
 const askedFor = items => items.reduce((sum, { facts }) => sum + (facts?.items?.length ?? idsIn(facts)), 0);
 const isElsewhere = items => items.some(({ name }) => name === 'connection.use');
 /* what is asked, under it, and the button */
-const askWords = ({ items, isDeleting }) => isDeleting ? [tr('rick.may_delete'), tr(isElsewhere(items) ? 'connect.no_undo' : 'rick.delete_hint'), tr('rick.delete_items', { n: askedFor(items) })] : [tr('rick.may_do'), tr('rick.do_hint'), tr('rick.do')];
+const askWords = ({ items, isDeleting, isRunning }) => isRunning ? [tr('rick.may_run'), tr('rick.run_hint'), tr('rick.run_it')] : isDeleting ? [tr('rick.may_delete'), tr(isElsewhere(items) ? 'connect.no_undo' : 'rick.delete_hint'), tr('rick.delete_items', { n: askedFor(items) })] : [tr('rick.may_do'), tr('rick.do_hint'), tr('rick.do')];
 function rickAskCard(ask) {
   const { ticket, items, hasReadOutside, startsAt } = ask, [title, hint, yes] = askWords(ask);
   const button = (verdict, name, look) => `<button class="${look}" data-do="rickanswer:${ticket},${verdict}"${verdict === 'allow' ? ' disabled' : ''}>${name}</button>`;
