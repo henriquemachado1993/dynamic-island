@@ -1,8 +1,11 @@
 /* The presence of Rick: a ball of light, and how it moves is what he is doing. Still, the microphone is closed; it drifts
    while the microphone is open, swells with the voice he hears, and turns while he thinks. Each picture of it costs
-   drawing the window again, so it moves only then, and slowly when nothing is being said. */
+   drawing the window again, so it moves only then, as smoothly as the user chose (motion.js). */
 
-const ORB_EVERY_MS = 1000 / 30, DRIFTS_EVERY_MS = 1000 / 10;
+/* after standing still, or when the computer was busy, it goes on and does not jump */
+const LONGEST_STEP_MS = 50;
+/* it wakes this long before the next picture is due, to still catch the right one of the monitor */
+const WAKES_BEFORE_MS = 9;
 /* one turn of its lights, in radians a second */
 const ORB_TURNS = { still: 0, drifting: 0.9, hearing: 1.6, thinking: 5 };
 /* as vivid as they show, so the ball needs no filter over it */
@@ -50,23 +53,34 @@ function placeBall() {
   wakeOrb();
 }
 
-let orbFrame = 0, orbTimer = 0, orbTurned = 0.6, orbDrawnAt = 0, orbLoud = 0, voiceLoud = 0;
+let orbFrame = 0, orbTimer = 0, orbTurned = 0.6, orbSpeed = 0, orbDrawnAt = 0, orbLoud = 0, voiceLoud = 0;
 /* how loud the voice is now, from the program that hears */
 const hearLoudness = loud => { voiceLoud = loud };
 /* the ball that travels, and the one that stays in the first tab */
 const orbsShown = () => [...ball.classList.contains('off') ? [] : [ballCanvas], ...view?.querySelectorAll('canvas.orb') ?? []];
+/* how near `from` gets to `to` after some time, the same at any number of pictures a second */
+const nearing = (from, to, passed, slowness) => from + (to - from) * (1 - Math.exp(-passed / slowness));
+function moveOrb(mood, passed) {
+  const loud = mood === 'hearing' ? voiceLoud : 0;
+  // It swells faster than it calms down, like the voice does.
+  orbLoud = nearing(orbLoud, loud, passed, loud > orbLoud ? 60 : 150);
+  orbSpeed = nearing(orbSpeed, ORB_TURNS[mood], passed, 220);
+  orbTurned += passed / 1000 * orbSpeed;
+}
 function turnOrb(now) {
   orbFrame = 0;
-  const mood = orbMood(), isMoving = mood !== 'still' && !lessMotion.matches, wanted = mood === 'hearing' && isMoving ? voiceLoud : 0, passed = now - orbDrawnAt;
-  const orbs = orbsShown(), isSettling = isMoving || orbLoud > 0.02, isNew = orb => orb.drawnFree !== isFree();
-  const every = mood === 'drifting' && orbLoud <= 0.02 ? DRIFTS_EVERY_MS : ORB_EVERY_MS;
-  if (isSettling && passed >= every - 2) {
-    orbTurned += Math.min(0.1, passed / 1000) * ORB_TURNS[mood]; orbLoud += (wanted - orbLoud) * 0.35; orbDrawnAt = now;
-    orbs.forEach(orb => { orb.drawnFree = isFree(); drawOrb(orb, orbTurned, orbLoud) });
+  const mood = lessMotion.matches ? 'still' : orbMood(), orbs = orbsShown(), every = msBetweenPictures();
+  const isMoving = mood !== 'still' || orbLoud > 0.02 || orbSpeed > 0.05, passed = now - orbDrawnAt, isDue = isMoving && passed >= every - 1;
+  if (isDue) {
+    moveOrb(mood, Math.min(passed, LONGEST_STEP_MS));
+    // Counted from when it was due, or a rate the monitor cannot divide would come out lower.
+    orbDrawnAt = passed < every * 2 ? orbDrawnAt + every : now;
+  }
   // Still, one picture is enough until it changes colour.
-  } else orbs.filter(isNew).forEach(orb => { orb.drawnFree = isFree(); drawOrb(orb, orbTurned, orbLoud) });
-  // It sleeps between pictures, so a fast monitor does not wake it for nothing.
-  if (isSettling && orbs.length) orbTimer = setTimeout(wakeOrb, Math.max(0, every - (performance.now() - orbDrawnAt) - 4));
+  for (const orb of orbs) if (isDue || orb.drawnFree !== isFree()) { orb.drawnFree = isFree(); drawOrb(orb, orbTurned, orbLoud) }
+  if (!isMoving || !orbs.length) return;
+  const rest = orbDrawnAt + every - now - WAKES_BEFORE_MS;
+  if (rest > 0) orbTimer = setTimeout(wakeOrb, rest); else wakeOrb();
 }
 function wakeOrb() { clearTimeout(orbTimer); if (!orbFrame) orbFrame = requestAnimationFrame(turnOrb) }
 /* a new one is empty until drawn, so asking for it is what starts the drawing */

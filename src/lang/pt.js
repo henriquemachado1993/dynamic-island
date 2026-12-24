@@ -249,7 +249,7 @@ LANGUAGES.pt = {
   'settings.large': 'G',
   'settings.motion': 'Fluidez (Hz)',
   'settings.motion_native': 'Nativo',
-  'settings.motion_hint': 'Vale para o que se move enquanto um agente trabalha e para as barras da música. Mais alto é mais fluido e gasta mais. Acima da taxa do monitor, nada muda.',
+  'settings.motion_hint': 'Vale para o que se move enquanto um agente trabalha, para a esfera do Rick e para as barras da música. Mais alto é mais fluido e gasta mais. Acima da taxa do monitor, nada muda.',
   'settings.color': 'Cor',
   'settings.coral': 'Coral',
   'settings.yellow': 'Amarelo',

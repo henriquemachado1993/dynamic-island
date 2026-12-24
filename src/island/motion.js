@@ -1,4 +1,4 @@
-/* How many times a second what moves for long is drawn: what shows that an agent works, and the music's bars.
+/* How many times a second what moves for long is drawn: what shows that an agent works, the ball of Rick, and the music's bars.
    Opening and closing always follow the screen: they are over in half a second. */
 
 const MOTION_RATES = ['30', '60', '120', '144', '240'];
@@ -10,6 +10,8 @@ function motionPaces(choice) {
   const rate = +choice || +MOTION_RATES[0], steps = pathSteps(rate);
   return { turn: `steps(${rate * TURN_SECONDS})`, short: `steps(${Math.round(rate / 10)})`, bars: `steps(${steps})`, barTime: steps > 2 ? 1 / BARS_PER_SECOND : 0 };
 }
+/* for what is drawn by script: 0 is every picture of the monitor */
+const msBetweenPictures = () => cfg.motion === 'native' ? 0 : 1000 / (+cfg.motion || +MOTION_RATES[0]);
 function applyMotion() {
   const { turn, short, bars, barTime } = motionPaces(cfg.motion), { style } = document.documentElement;
   style.setProperty('--turn-pace', turn); style.setProperty('--short-pace', short); style.setProperty('--bar-pace', bars); style.setProperty('--bar-time', barTime + 's');
