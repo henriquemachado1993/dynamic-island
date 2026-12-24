@@ -89,7 +89,7 @@ Para uma IA com chave (`RICK_MIND=gemini`), o dono guarda a chave na ilha instal
 - **Apagar** sempre confirma, menos no Sem perguntas; e mesmo nele confirma se a conversa leu algo de fora.
 - A suspeita de "leu algo de fora" vale pela **conversa inteira**, não só pelo pedido: o texto continua lá.
 - Nada lido de fora vira lembrança, em modo nenhum.
-- **Nomes de arquivos** são uma suspeita menor: não fazem tudo perguntar, mas depois deles nada vira lembrança, e abrir um site sempre pergunta, até no Sem perguntas.
+- **Nomes de arquivos** são uma suspeita menor: não fazem tudo perguntar, mas depois deles nada vira lembrança, e abrir um site sempre pergunta, até no Sem perguntas. Os lembretes e os nomes de timers contam igual: ele pode tê-los escrito em outra conversa, a partir do nome de um arquivo.
 - O que foi mostrado é o que é feito. Se o arquivo mudou depois da pergunta, nada acontece e ele pergunta de novo.
 - Nada é escrito por cima de outro arquivo, e nada é apagado de vez: se a Lixeira não pode guardar, ele não apaga.
 - Caminho proibido é recusado no Rust **antes** da pergunta, depois de seguir atalhos e links. Os testes em `places.rs` tentam burlar isso: ao mexer ali, acrescente a tentativa nova.

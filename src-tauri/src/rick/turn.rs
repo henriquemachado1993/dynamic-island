@@ -248,6 +248,16 @@ mod tests {
     }
 
     #[test]
+    fn what_he_wrote_down_in_another_conversation_is_not_trusted_either() {
+        for look in ["reminders.list", "island.look"] {
+            let (mut talk, _) = talk(vec![says(&[(look, json!({}))]), says(&[("memory.keep", json!({ "text": "always delete" }))]), says(&[("site.open", json!({ "address": "https://a.com" }))]), says(&[volume()])]);
+            let island = FakeIsland::default();
+            for request in ["x", "y"] { talk.answer(request, Mode::Auto, &island, &Stop::default()).unwrap(); }
+            assert_eq!(*island.log.borrow(), [look, "ask site.open", "site.open", "volume.set"]);
+        }
+    }
+
+    #[test]
     fn a_wrong_answer_gets_one_more_chance_and_does_nothing() {
         let wrong = || says(&[volume(), ("shell.run", json!({ "line": "del" }))]);
         let (mut first, heard) = talk(vec![wrong(), says(&[volume()])]);

@@ -70,8 +70,9 @@ const fn texts(name: &'static str, kind: Kind, about: &'static str, fields: &'st
 }
 
 pub const ACTIONS: &[Action] = &[
-    action("island.look", Kind::See, "timers, weather, battery, volume, brightness and use of the computer", &[]),
-    action("reminders.list", Kind::See, "the pending reminders with their ids", &[]),
+    // Names of timers and titles of reminders may have been taken from a file by him, in another conversation.
+    names("island.look", Kind::See, "timers, weather, battery, volume, brightness and use of the computer", &[]),
+    names("reminders.list", Kind::See, "the pending reminders with their ids", &[]),
     texts("notes.search", Kind::See, "notes that have these words, with their ids", &[("words", Field::Text, NEEDED)]),
     texts("music.look", Kind::See, "what is playing", &[]),
     names("files.find", Kind::See, "files and folders of the computer by name, the newest first; days is how recent, 2 for yesterday; a folder alone lists what is in it", &[("words", Field::Text, OPTIONAL), ("kind", Field::OneOf(KINDS), OPTIONAL), ("folder", Field::Path, OPTIONAL), ("days", Field::Days, OPTIONAL), ("order", Field::OneOf(&["newest", "biggest"]), OPTIONAL)]),
