@@ -3,17 +3,20 @@
 /* the tickets of Rick and the requests of the agents share one guard, so their numbers must not meet */
 const rickAskId = ticket => 1e9 + ticket;
 
-const rickAskItem = ({ name, input }) => {
-  const read = inputFor(name, input), { icon, says } = ISLAND_ACTIONS[name], [what, detail] = says(read);
-  return `<div class="rick-item">${I(icon)}<div class="g"><b>${esc(what)}</b><small>${esc(detail)}</small></div></div>`;
-};
-function rickAskCard({ ticket, items, isDeleting, hasReadOutside }) {
-  const button = (verdict, name, look) => `<button class="${look}" data-do="rickanswer:${ticket},${verdict}"${verdict === 'allow' ? ' disabled' : ''}>${name}</button>`;
-  return `<div data-asking="${rickAskId(ticket)}"><div class="r"><span class="hand">${I('hand')}</span><div class="g"><b>${tr(isDeleting ? 'rick.may_delete' : 'rick.may_do')}</b><small>${tr(isDeleting ? 'rick.delete_hint' : 'rick.do_hint')}</small></div></div>
-    <div class="ask-whole"><div class="cmd ask-text">${items.map(rickAskItem).join('')}</div><button class="ask-more" data-do="askmore:${rickAskId(ticket)}" hidden></button></div>${hasReadOutside ? `<div class="hint warned">${tr('rick.suspect')}</div>` : ''}
-    <div class="r answers">${button('allow', isDeleting ? tr('rick.delete_items', { n: items.length }) : tr('rick.do'), 'p a')}${button('deny', tr('check.cancel'), 'p')}</div></div>`;
+const rickLine = (icon, what, detail) => `<div class="rick-item">${icon}<div class="g"><b>${esc(what)}</b>${detail ? `<small>${esc(detail)}</small>` : ''}</div></div>`;
+function rickAskItem(asked) {
+  const { icon, what, detail, rows } = lookOf(asked);
+  // Each file is a line of its own: nothing is done to what was not shown.
+  return rickLine(I(icon), what, detail) + rows.map(([name, about, sign]) => rickLine(I(sign), name, about)).join('');
 }
-const rickAct = ({ icon, what, detail, undo, isUndone }, at) => `<div class="row rick-act${isUndone ? ' undone' : ''}" data-step="act${at}">${I(icon)}<span class="g"><b>${esc(what)}</b><small>${esc(isUndone ? tr('rick.undone') : detail)}</small></span>${undo ? `<button class="p fix" data-do="rickundo:${at}">${tr('common.undo')}</button>` : isUndone ? '' : `<span class="did">${I('ok')}</span>`}</div>`;
+const askedFor = items => items.reduce((sum, { facts }) => sum + (facts?.items?.length ?? 1), 0);
+function rickAskCard({ ticket, items, isDeleting, hasReadOutside, startsAt }) {
+  const button = (verdict, name, look) => `<button class="${look}" data-do="rickanswer:${ticket},${verdict}"${verdict === 'allow' ? ' disabled' : ''}>${name}</button>`;
+  return `<div data-asking="${rickAskId(ticket)}"><div class="r"><span class="hand">${I('hand')}</span><div class="g"><b>${startsAt ? tr('rick.starts_in', { n: secondsLeft({ startsAt }) }) : tr(isDeleting ? 'rick.may_delete' : 'rick.may_do')}</b><small>${tr(isDeleting ? 'rick.delete_hint' : 'rick.do_hint')}</small></div></div>
+    <div class="ask-whole"><div class="cmd ask-text">${items.map(rickAskItem).join('')}</div><button class="ask-more" data-do="askmore:${rickAskId(ticket)}" hidden></button></div>${hasReadOutside ? `<div class="hint warned">${tr('rick.suspect')}</div>` : ''}
+    <div class="r answers">${button('allow', isDeleting ? tr('rick.delete_items', { n: askedFor(items) }) : tr('rick.do'), 'p a')}${button('deny', tr('check.cancel'), 'p')}</div></div>`;
+}
+const rickAct = ({ icon, what, detail, undo, isUndone, isStuck }, at) => `<div class="row rick-act${isUndone ? ' undone' : ''}" data-step="act${at}">${I(icon)}<span class="g"><b>${esc(what)}</b><small>${esc(isUndone ? tr('rick.undone') : isStuck ? tr('rick.stuck') : detail)}</small></span>${undo ? `<button class="p fix" data-do="rickundo:${at}">${tr('common.undo')}</button>` : isUndone ? '' : `<span class="did">${I('ok')}</span>`}</div>`;
 const rickSays = ({ say, refused, fail }) => refused ? tr('rick.refused') : fail ? tr('rick.fail_' + fail) : esc(say) || tr('rick.done');
 const rickField = () => rickReady() ? `<input class="field" data-text="rick" placeholder="${tr('rick.placeholder')}" autocomplete="off" aria-label="${tr('rick.placeholder')}">` : `<button class="p" data-do="ricksettings">${tr('rick.choose_ai')}</button>`;
 const freeMark = () => isFree() ? `<span class="mood is-asking">${tr('rick.mode_free')}</span>` : '';

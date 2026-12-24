@@ -23,9 +23,10 @@ async function askRick(text) {
 }
 const HEARD_FROM_RICK = {
   thinking({ details }) { rickTalk.by = details },
-  ask({ ticket, details: { items, is_deleting, has_read_outside } }) { rickTalk.ask = { ticket, items, isDeleting: is_deleting, hasReadOutside: has_read_outside } },
+  ask({ ticket, details: { items, is_deleting, has_read_outside, starts_in } }) { rickTalk.ask = { ticket, items, isDeleting: is_deleting, hasReadOutside: has_read_outside, startsAt: starts_in ? Date.now() + starts_in * 1000 : 0 }; if (starts_in) countDownRick(ticket) },
   closed({ ticket }) { if (rickTalk.ask?.ticket === ticket) { rickTalk.ask = null; dropRickNotice() } },
   check({ ticket, details }) { invoke('rick_reply', { ticket, value: details.map(checkForRick) }) },
+  did({ details }) { rickTalk.acts.push(computerAct(details)) },
   async run({ ticket, details }) { invoke('rick_reply', { ticket, value: await doForRick(details, rickTalk.acts) }) }
 };
 listen('rick', async told => {
@@ -48,6 +49,16 @@ function answerRick(isYes) {
   const { ticket } = rickTalk.ask;
   rickTalk.ask = null; dropRickNotice(); rickTalk.stage = 'thinking';
   invoke('rick_reply', { ticket, value: isYes });
+}
+
+/* without questions, the computer still waits some seconds before it turns off */
+const secondsLeft = ({ startsAt }) => Math.max(0, Math.ceil((startsAt - Date.now()) / 1000));
+function countDownRick(ticket) {
+  setTimeout(() => {
+    const ask = rickTalk?.ask;
+    if (ask?.ticket !== ticket) return;
+    if (secondsLeft(ask)) { draw(); countDownRick(ticket) } else { answerRick(true); draw() }
+  }, 1000);
 }
 
 let wokenAt = 0;
@@ -85,6 +96,12 @@ Object.assign(A, {
   // The same lock of the agents' permissions: a double click, or an unread list, answers nothing.
   rickanswer(choice) { const [ticket, verdict] = choice.split(','); if (rickTalk?.ask?.ticket === +ticket && takesAnswer(rickAskId(+ticket), verdict)) answerRick(verdict === 'allow') },
   rickstop() { invoke('rick_stop') },
-  rickundo(at) { const act = rickTalk.acts[at]; act.undo(); act.undo = null; act.isUndone = true },
+  async rickundo(at) {
+    const act = rickTalk.acts[at], undo = act.undo;
+    act.undo = null;
+    // Only what is done in Rust says that it did not work, such as a file that changed since.
+    if (await undo() === false) act.isStuck = true; else act.isUndone = true;
+    draw();
+  },
   rick() { S.exp = 'rick' }
 });

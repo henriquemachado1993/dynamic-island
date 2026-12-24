@@ -1,6 +1,7 @@
 //! Rick, the assistant of the island. The page says what the user asked and does each action when told to; what the AI
 //! may do, and whether the user has to be asked, is decided here.
 
+mod actions;
 mod catalog;
 mod gate;
 mod minds;
@@ -9,6 +10,7 @@ pub mod request;
 mod trial;
 mod turn;
 
+use actions::undo::Undos;
 use gate::Mode;
 use minds::{Fail, Found, Stop};
 use page::{Page, Tickets};
@@ -34,6 +36,7 @@ pub struct Rick {
     busy: Mutex<()>,
     stop: Mutex<Option<Stop>>,
     tickets: Tickets,
+    undos: Undos,
     free_until: Mutex<Option<Instant>>,
 }
 
@@ -76,7 +79,7 @@ fn answer(app: &AppHandle, rick: &Rick, request: &Request, stop: &Stop) -> Told 
     for choice in order(&request.choices, request.may_leave, is_local) {
         let _ = app.emit("rick", json!({ "kind": "thinking", "details": choice.id }));
         let mut talk = match talk_with(rick, choice) { Ok(talk) => talk, Err(fail) => { last = broke(fail, &choice.id, false); continue } };
-        let page = Page { app, tickets: &rick.tickets, stop };
+        let page = Page::new(app, &rick.tickets, &rick.undos, stop);
         match talk.answer(&composed(request, is_local(&choice.id)), rick.mode(request.mode), &page, stop) {
             Ok(ending) => { keep(app, talk, choice); return Told { say: ending.say, by: choice.id.clone(), refused: ending.was_refused, fail: None, acted: false } }
             Err(broken) => {
@@ -121,6 +124,12 @@ pub fn rick_reply(rick: State<Rick>, ticket: u64, value: Value) {
 #[tauri::command]
 pub fn rick_stop(rick: State<Rick>) {
     if let Some(stop) = rick.stop.lock().unwrap().as_ref() { stop.ask() }
+}
+
+/// Takes back something done to the computer. Says whether it worked.
+#[tauri::command(async)]
+pub fn rick_undo(rick: State<Rick>, number: u64) -> bool {
+    rick.undos.take_back(number).inspect_err(|why| crate::problem_log::note("rick", || why.clone())).is_ok()
 }
 
 /// Turns the mode without questions on or off, or only reads it. Returns how many seconds are left.

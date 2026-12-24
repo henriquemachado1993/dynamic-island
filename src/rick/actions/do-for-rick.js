@@ -9,6 +9,16 @@ function wrongInput(name, { at, repeat }) {
   if (at && at <= Date.now()) return `that time has passed, now is ${localTime(Date.now())}`;
   return name === 'reminder.create' && repeat && !at ? 'one that repeats needs a time' : '';
 }
+/* what the page shows of an action. `facts` comes from Rust, for what is done to the computer: names, folders, sizes */
+function lookOf({ name, input: given, facts }) {
+  const { icon, says, rows } = COMPUTER_ACTIONS[name] ?? ISLAND_ACTIONS[name], input = inputFor(name, given), [what, detail] = says(input, facts);
+  return { icon, what, detail, rows: rows?.(facts) ?? [] };
+}
+/* done in Rust, which keeps how to take it back */
+function computerAct({ undo, ...told }) {
+  const { icon, what, detail, rows } = lookOf(told);
+  return { icon, what, detail: detail || rows.map(([name]) => name).join(', '), undo: undo == null ? null : () => invoke('rick_undo', { number: undo }) };
+}
 /* what is wrong with it, before the user is asked about it */
 function checkForRick({ name, input: given }) {
   if (RICK_LOOKS[name]) return '';

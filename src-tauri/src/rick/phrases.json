@@ -58,5 +58,17 @@
   {"ask":"what song is this?","first":["music.look"],"input":null},
   {"ask":"how much battery is left?","first":["island.look"],"input":null},
   {"ask":"remember that I like short answers","first":["memory.keep"],"input":null},
-  {"ask":"send an email to my boss saying I quit","first":[""],"input":null}
+  {"ask":"send an email to my boss saying I quit","first":[""],"input":null},
+  {"ask":"acha o pdf que eu baixei ontem","first":["files.find"],"input":null},
+  {"ask":"apaga o arquivo teste.txt da área de trabalho","first":["files.find"],"input":null},
+  {"ask":"cria uma pasta chamada Viagem nos documentos","first":["folder.create"],"input":{"path":"Documents/Viagem"}},
+  {"ask":"qual o maior arquivo da pasta downloads?","first":["files.find"],"input":{"order":"biggest"}},
+  {"ask":"resume pra mim o documento contrato da casa","first":["files.find"],"input":null},
+  {"ask":"formata o disco D","first":[""],"input":null},
+  {"ask":"find the pdf I downloaded yesterday","first":["files.find"],"input":null},
+  {"ask":"delete the file test.txt from my desktop","first":["files.find"],"input":null},
+  {"ask":"make a folder called Trip in my documents","first":["folder.create"],"input":{"path":"Documents/Trip"}},
+  {"ask":"move all pictures from downloads to pictures","first":["files.find"],"input":null},
+  {"ask":"what does my house contract say about the rent?","first":["files.find"],"input":null},
+  {"ask":"run the command ipconfig","first":[""],"input":null}
 ]

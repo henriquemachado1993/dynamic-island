@@ -1,6 +1,7 @@
 //! Everything Rick can do: a closed list. What is not here does not exist for the AI, whatever it answers. The kind of
 //! each action is written here, so no AI chooses how much permission it needs.
 
+use super::actions::KINDS;
 use serde_json::{json, Map, Value};
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -9,10 +10,23 @@ pub enum Kind {
     See,
     /// Easy to undo.
     Do,
+    /// Makes files or changes where they are, never what is in them.
+    File,
     /// Gets in the way of the user, or changes what they wrote.
     Sensitive,
+    /// Turns the computer off, with everything that is open in it.
+    Power,
     /// Something of the user goes away.
     Delete,
+}
+
+/// Who wrote what an action brings back. It could hide orders, more in a whole text than in the name of a file.
+#[derive(Clone, Copy, PartialEq, PartialOrd, Debug, Default)]
+pub enum Source {
+    #[default]
+    Own,
+    Names,
+    Texts,
 }
 
 #[derive(Clone, Copy)]
@@ -22,6 +36,10 @@ enum Field {
     Seconds,
     Switch,
     Text,
+    /// Where a file is, as files.find gives it.
+    Path,
+    Paths,
+    Days,
     /// Local time, as 2026-12-24T09:00.
     Time,
     OneOf(&'static [&'static str]),
@@ -30,8 +48,7 @@ enum Field {
 pub struct Action {
     pub name: &'static str,
     pub kind: Kind,
-    /// What it brings back was written by someone else, or may have been pasted, and could hide orders.
-    pub is_from_outside: bool,
+    pub source: Source,
     about: &'static str,
     fields: &'static [(&'static str, Field, bool)],
 }
@@ -43,17 +60,21 @@ const REPEATS: &[&str] = &["", "daily", "workdays", "weekly", "monthly", "yearly
 const LEVELS: &[&str] = &["normal", "attention", "urgent"];
 
 const fn action(name: &'static str, kind: Kind, about: &'static str, fields: &'static [(&'static str, Field, bool)]) -> Action {
-    Action { name, kind, is_from_outside: false, about, fields }
+    Action { name, kind, source: Source::Own, about, fields }
 }
-const fn outside(name: &'static str, about: &'static str, fields: &'static [(&'static str, Field, bool)]) -> Action {
-    Action { name, kind: Kind::See, is_from_outside: true, about, fields }
+const fn names(name: &'static str, kind: Kind, about: &'static str, fields: &'static [(&'static str, Field, bool)]) -> Action {
+    Action { name, kind, source: Source::Names, about, fields }
+}
+const fn texts(name: &'static str, kind: Kind, about: &'static str, fields: &'static [(&'static str, Field, bool)]) -> Action {
+    Action { name, kind, source: Source::Texts, about, fields }
 }
 
 pub const ACTIONS: &[Action] = &[
     action("island.look", Kind::See, "timers, weather, battery, volume, brightness and use of the computer", &[]),
     action("reminders.list", Kind::See, "the pending reminders with their ids", &[]),
-    outside("notes.search", "notes that have these words, with their ids", &[("words", Field::Text, NEEDED)]),
-    outside("music.look", "what is playing", &[]),
+    texts("notes.search", Kind::See, "notes that have these words, with their ids", &[("words", Field::Text, NEEDED)]),
+    texts("music.look", Kind::See, "what is playing", &[]),
+    names("files.find", Kind::See, "files and folders of the computer by name, the newest first; days is how recent, 2 for yesterday; a folder alone lists what is in it", &[("words", Field::Text, OPTIONAL), ("kind", Field::OneOf(KINDS), OPTIONAL), ("folder", Field::Path, OPTIONAL), ("days", Field::Days, OPTIONAL), ("order", Field::OneOf(&["newest", "biggest"]), OPTIONAL)]),
     action("timer.create", Kind::Do, "start a timer", &[("seconds", Field::Seconds, NEEDED), ("name", Field::Text, OPTIONAL)]),
     action("pomodoro.start", Kind::Do, "start focus and rest cycles, usually 25 and 5", &[("work", Field::Minutes, NEEDED), ("rest", Field::Minutes, NEEDED)]),
     action("stopwatch.start", Kind::Do, "start a stopwatch that counts up; for a given time use timer.create", &[]),
@@ -72,15 +93,26 @@ pub const ACTIONS: &[Action] = &[
     action("screen.lock", Kind::Do, "lock the computer", &[]),
     action("photo.take", Kind::Do, "take a picture of the screen", &[]),
     action("memory.keep", Kind::Do, "remember a fact or preference for good, only when the user asks you to remember it as something about them, not as a reminder", &[("text", Field::Text, NEEDED)]),
+    action("file.open", Kind::Do, "open a document or a folder for the user to see", &[("path", Field::Path, NEEDED)]),
+    action("folder.create", Kind::File, "make a folder", &[("path", Field::Path, NEEDED)]),
+    action("file.create", Kind::File, "write a new file of text, .txt, .md or .csv; for something short the user wants noted use note.create", &[("path", Field::Path, NEEDED), ("text", Field::Text, NEEDED)]),
+    action("file.move", Kind::File, "move files or folders into a folder, which is made if it does not exist", &[("paths", Field::Paths, NEEDED), ("folder", Field::Path, NEEDED)]),
+    action("file.copy", Kind::File, "copy files or folders into a folder", &[("paths", Field::Paths, NEEDED), ("folder", Field::Path, NEEDED)]),
+    action("file.rename", Kind::File, "give a file or folder another name", &[("path", Field::Path, NEEDED), ("name", Field::Text, NEEDED)]),
+    texts("file.read", Kind::Sensitive, "read what is written in a text or Word file, to answer about it", &[("path", Field::Path, NEEDED)]),
     action("radio.switch", Kind::Sensitive, "turn Wi-Fi or Bluetooth on or off", &[("radio", Field::OneOf(&["wifi", "bluetooth"]), NEEDED), ("on", Field::Switch, NEEDED)]),
     action("reminder.change", Kind::Sensitive, "change the title or the time of a reminder", &[("id", Field::Text, NEEDED), ("title", Field::Text, OPTIONAL), ("when", Field::Time, OPTIONAL)]),
     action("reminder.delete", Kind::Delete, "delete a reminder", &[("id", Field::Text, NEEDED)]),
     action("note.delete", Kind::Delete, "delete a note", &[("id", Field::Text, NEEDED)]),
+    action("file.delete", Kind::Delete, "send files or folders to the Recycle Bin", &[("paths", Field::Paths, NEEDED)]),
     action("memory.forget", Kind::Delete, "forget something remembered", &[("id", Field::Text, NEEDED)]),
 ];
 
 /// Longer than any note someone dictates, and short enough to be read before allowing it.
 const LONGEST_TEXT: usize = 2000;
+const LONGEST_PATH: usize = 400;
+/// All of them are shown before anything is done, so there cannot be too many to read.
+const MOST_PATHS: usize = 50;
 const MOST_ACTIONS: usize = 8;
 const A_DAY: i64 = 86400;
 
@@ -93,7 +125,8 @@ fn is_local_time(text: &str) -> bool {
 impl Field {
     /// What the AI is told. Every field is always there, and null means it was not given: the only form all of them accept.
     fn schema(&self, is_needed: bool) -> Value {
-        let kind = match self { Field::Percent | Field::Minutes | Field::Seconds => "integer", Field::Switch => "boolean", _ => "string" };
+        if matches!(self, Field::Paths) { return json!({ "type": "array", "items": { "type": "string" } }) }
+        let kind = match self { Field::Percent | Field::Minutes | Field::Seconds | Field::Days => "integer", Field::Switch => "boolean", _ => "string" };
         if let Field::OneOf(choices) = self {
             let mut choices: Vec<Value> = choices.iter().map(|choice| json!(choice)).collect();
             if is_needed { return json!({ "type": "string", "enum": choices }) }
@@ -111,12 +144,16 @@ impl Field {
             Field::Seconds => "number of seconds, an hour is 3600".into(),
             Field::Switch => "true or false".into(),
             Field::Text => "text".into(),
+            Field::Path => "path".into(),
+            Field::Paths => "list of paths".into(),
+            Field::Days => "number of days".into(),
             Field::Time => "YYYY-MM-DDTHH:MM".into(),
             Field::OneOf(choices) => choices.iter().filter(|choice| !choice.is_empty()).copied().collect::<Vec<_>>().join("|"),
         }
     }
 
     fn accepts(&self, value: &Value) -> bool {
+        let is_path = |value: &Value| value.as_str().is_some_and(|text| !text.trim().is_empty() && text.chars().count() <= LONGEST_PATH);
         let within = |least, most| value.as_i64().is_some_and(|number| (least..=most).contains(&number));
         match self {
             Field::Percent => within(0, 100),
@@ -124,6 +161,9 @@ impl Field {
             Field::Seconds => within(1, A_DAY),
             Field::Switch => value.is_boolean(),
             Field::Text => value.as_str().is_some_and(|text| !text.trim().is_empty() && text.chars().count() <= LONGEST_TEXT),
+            Field::Path => is_path(value),
+            Field::Paths => value.as_array().is_some_and(|paths| (1..=MOST_PATHS).contains(&paths.len()) && paths.iter().all(is_path)),
+            Field::Days => within(1, 3650),
             Field::Time => value.as_str().is_some_and(is_local_time),
             Field::OneOf(choices) => value.as_str().is_some_and(|text| choices.contains(&text)),
         }
@@ -131,6 +171,11 @@ impl Field {
 }
 
 impl Action {
+    /// The AI has to hear what came back before it can answer.
+    pub fn brings_something(&self) -> bool {
+        self.kind == Kind::See || self.source != Source::Own
+    }
+
     fn schema(&self) -> Value {
         let properties: Map<_, _> = self.fields.iter().map(|(name, field, is_needed)| (name.to_string(), field.schema(*is_needed))).collect();
         let names: Vec<_> = self.fields.iter().map(|(name, ..)| name).collect();
@@ -202,7 +247,7 @@ mod tests {
 
     #[test]
     fn what_is_not_in_the_list_does_not_exist() {
-        for name in ["shell.run", "file.delete", "", "volume.set "] {
+        for name in ["shell.run", "file.erase", "", "volume.set "] {
             assert!(answer(name, json!({})).is_err(), "{name}");
         }
     }
@@ -213,6 +258,10 @@ mod tests {
         for input in [json!({ "percent": 101 }), json!({ "percent": -1 }), json!({ "percent": "20" }), json!({ "percent": 20.5 }), json!({}), json!({ "percent": 20, "app": "x" }), json!(null)] {
             assert!(answer("volume.set", input.clone()).is_err(), "{input}");
         }
+        for input in [json!({ "paths": [] }), json!({ "paths": "Downloads/a" }), json!({ "paths": [1] }), json!({ "paths": [""] }), json!({ "paths": vec!["Downloads/a"; MOST_PATHS + 1] })] {
+            assert!(answer("file.delete", input.clone()).is_err(), "{input}");
+        }
+        assert!(answer("file.delete", json!({ "paths": ["Downloads/a.pdf"] })).is_ok());
         assert!(answer("tab.open", json!({ "tab": "admin" })).is_err());
         assert!(answer("note.create", json!({ "text": "a".repeat(LONGEST_TEXT + 1) })).is_err());
     }

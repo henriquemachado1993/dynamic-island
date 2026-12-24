@@ -1,9 +1,13 @@
-//! The island as the page shows it: each question and each action goes there with a ticket, and waits for its answer.
+//! The island as the page shows it: each question, and each action on the island, goes there with a ticket and waits for
+//! its answer. What touches the computer is done here in Rust, and the page only shows it.
 
-use super::catalog::Wanted;
+use super::actions::undo::Undos;
+use super::actions::{prepare, Prepared};
+use super::catalog::{Kind, Wanted};
 use super::minds::Stop;
 use super::turn::{Island, Why};
 use serde_json::{json, Value};
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{channel, RecvTimeoutError, Sender};
@@ -12,6 +16,8 @@ use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter};
 
 const ANSWER_WITHIN: Duration = Duration::from_secs(180);
+/// Seconds to say no before the computer turns off, in the mode without questions. The page counts them and answers.
+const STARTS_ALONE_IN: u64 = 10;
 const ACTS_WITHIN: Duration = Duration::from_secs(15);
 const LOOKS_EVERY: Duration = Duration::from_millis(100);
 
@@ -32,9 +38,38 @@ impl Tickets {
     }
 }
 
-pub struct Page<'a> { pub app: &'a AppHandle, pub tickets: &'a Tickets, pub stop: &'a Stop }
+pub struct Page<'a> {
+    app: &'a AppHandle,
+    tickets: &'a Tickets,
+    undos: &'a Undos,
+    stop: &'a Stop,
+    /// What was checked and shown is what is done, by the order that asked for it.
+    prepared: RefCell<HashMap<String, Prepared>>,
+}
 
-impl Page<'_> {
+impl<'a> Page<'a> {
+    pub fn new(app: &'a AppHandle, tickets: &'a Tickets, undos: &'a Undos, stop: &'a Stop) -> Self {
+        Page { app, tickets, undos, stop, prepared: RefCell::default() }
+    }
+
+    fn tell(&self, kind: &str, details: Value) {
+        let _ = self.app.emit("rick", json!({ "kind": kind, "details": details }));
+    }
+
+    /// One action as the page shows it. `facts` is what was found out about it here.
+    fn told(&self, one: &Wanted) -> Value {
+        json!({ "name": one.action.name, "input": one.input, "facts": self.prepared.borrow().get(&order_of(one)).map(|prepared| prepared.facts.clone()) })
+    }
+
+    fn run_here(&self, wanted: &Wanted, prepared: Prepared) -> Result<Value, String> {
+        let mut shown = json!({ "name": wanted.action.name, "input": wanted.input, "facts": prepared.facts });
+        // A big folder takes as long as it takes: that is not the AI being slow.
+        let done = self.stop.without(|| (prepared.act)(self.stop))?;
+        shown["undo"] = done.undo.map(|undo| self.undos.keep(undo)).into();
+        if wanted.action.kind != Kind::See { self.tell("did", shown) }
+        Ok(done.result)
+    }
+
     fn put(&self, kind: &str, details: Value, within: Duration) -> Option<Value> {
         let (answer, answered) = channel();
         let ticket = self.tickets.take(answer);
@@ -52,20 +87,33 @@ impl Page<'_> {
         got
     }
 }
-fn told<'a>(wanted: impl IntoIterator<Item = &'a Wanted>) -> Value {
-    wanted.into_iter().map(|one| json!({ "name": one.action.name, "input": one.input })).collect()
+fn order_of(wanted: &Wanted) -> String {
+    format!("{}{}", wanted.action.name, wanted.input)
 }
 impl Island for Page<'_> {
     fn check(&self, wanted: &[Wanted]) -> Vec<Option<String>> {
-        let reasons = self.put("check", told(wanted), ACTS_WITHIN).unwrap_or_default();
-        (0..wanted.len()).map(|i| match reasons[i].as_str() { Some("") => None, Some(why) => Some(why.into()), None => Some("the island did not answer".into()) }).collect()
+        self.prepared.borrow_mut().clear();
+        // Counting what is in a folder is not the AI being slow either.
+        let here: Vec<_> = self.stop.without(|| wanted.iter().map(|one| prepare(one.action.name, &one.input)).collect());
+        let is_there = |answer: &Option<_>| answer.is_none();
+        let there: Vec<_> = wanted.iter().zip(&here).filter(|(_, answer)| is_there(answer)).map(|(one, _)| self.told(one)).collect();
+        let reasons = if there.is_empty() { Value::Null } else { self.put("check", there.into(), ACTS_WITHIN).unwrap_or_default() };
+        let mut reasons = reasons.as_array().cloned().unwrap_or_default().into_iter();
+        wanted.iter().zip(here).map(|(one, answer)| match answer {
+            Some(Ok(prepared)) => { let is_twice = self.prepared.borrow_mut().insert(order_of(one), prepared).is_some(); is_twice.then(|| "asked twice".into()) }
+            Some(Err(why)) => Some(why),
+            None => match reasons.next().as_ref().and_then(Value::as_str) { Some("") => None, Some(why) => Some(why.into()), None => Some("the island did not answer".into()) },
+        }).collect()
     }
     fn ask(&self, wanted: &[&Wanted], why: Why) -> bool {
-        let question = json!({ "items": told(wanted.iter().copied()), "is_deleting": why.is_deleting, "has_read_outside": why.has_read_outside });
+        let items: Vec<_> = wanted.iter().map(|one| self.told(one)).collect();
+        let question = json!({ "items": items, "is_deleting": why.is_deleting, "has_read_outside": why.has_read_outside, "starts_in": why.starts_alone.then_some(STARTS_ALONE_IN) });
         self.stop.without(|| self.put("ask", question, ANSWER_WITHIN)) == Some(Value::Bool(true))
     }
     fn run(&self, wanted: &Wanted) -> Result<Value, String> {
-        let done = self.put("run", json!({ "name": wanted.action.name, "input": wanted.input }), ACTS_WITHIN).ok_or("the island did not answer")?;
+        let prepared = self.prepared.borrow_mut().remove(&order_of(wanted));
+        if let Some(prepared) = prepared { return self.run_here(wanted, prepared) }
+        let done = self.put("run", self.told(wanted), ACTS_WITHIN).ok_or("the island did not answer")?;
         match done["error"].as_str() { Some(why) => Err(why.into()), None => Ok(done["result"].clone()) }
     }
 }

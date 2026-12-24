@@ -4,15 +4,15 @@ const { loadScripts } = require('../load-scripts.js');
 
 const tick = () => new Promise(setImmediate);
 function load({ exp = 'hub', takes = true } = {}) {
-  const sent = [], notices = [], heard = {}; let finish;
+  const sent = [], notices = [], heard = {}, later = [], undos = [], clock = { now: 1e12 }; let finish;
   const known = {
     A: {}, N: {}, V: {}, RANK: {}, SENT_AWAY: {}, WHEN_CLOSED: [], waiting: [], S: { exp, note: null }, cfg: { rick: { on: true, mode: 'auto', minds: [{ id: 'claude', on: true, model: '' }], leaves: false } }, BRAND_NAMES: { claude: 'Claude' }, view: null, question: '', document: { addEventListener() {} },
     listen: (event, act) => { heard[event] = act }, draw() {}, readRadios: async () => {}, next() { known.S.note = null }, nowForRick: () => '2026-12-23T15:00', memoriesToTell: () => [], takesAnswer: () => takes, isFree: () => false, orb: () => '', hub: () => '', bt: String, I: String,
-    tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join(' ') : ''), esc: text => String(text).replace(/</g, '&lt;'), flash: (kind, ms) => notices.push(kind), inputFor: (name, input) => input, checkForRick: () => '', doForRick: async () => ({ result: 'done' }),
-    ISLAND_ACTIONS: { 'note.create': { icon: 'note', says: ({ text }) => ['Note', text] } }, invoke: (command, given) => { sent.push([command, given]); return command === 'rick_ask' ? new Promise(done => { finish = done }) : Promise.resolve() }, mindTests: {}, P: {}, oneDecimal: String, brandLogo: String
+    tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join(' ') : ''), esc: text => String(text).replace(/</g, '&lt;'), flash: (kind, ms) => notices.push(kind), lookOf: ({ input: { text } }) => ({ icon: 'note', what: 'Note', detail: text, rows: [] }), computerAct: ({ undo }) => ({ icon: 'file', what: 'Moved', detail: '', undo: undo && (() => undos.shift()) }), checkForRick: () => '', doForRick: async () => ({ result: 'done' }),
+    setTimeout: act => { later.push(act); return 0 }, Date: class extends Date { static now() { return clock.now } }, invoke: (command, given) => { sent.push([command, given]); return command === 'rick_ask' ? new Promise(done => { finish = done }) : Promise.resolve() }, mindTests: {}, P: {}, oneDecimal: String, brandLogo: String
   };
   const loaded = loadScripts(['rick-minds.js', 'rick-talk.js', 'rick-view.js'], known, ['askRick', 'rickBusy']);
-  return { ...known, ...loaded, sent, notices, hear: told => heard.rick(told), finish: told => finish({ say: '', by: 'claude', refused: false, fail: null, ...told }), replies: () => sent.filter(([command]) => command === 'rick_reply').map(([, given]) => ({ ...given })) };
+  return { ...known, ...loaded, sent, notices, later, undos, clock, hear: told => heard.rick(told), finish: told => finish({ say: '', by: 'claude', refused: false, fail: null, ...told }), replies: () => sent.filter(([command]) => command === 'rick_reply').map(([, given]) => ({ ...given })) };
 }
 const question = { kind: 'ask', ticket: 5, details: { items: [{ name: 'note.create', input: { text: '<all of it>' } }], is_deleting: false, has_read_outside: false } };
 
@@ -83,4 +83,35 @@ test('closed meanwhile, he answers with a notice', async () => {
   assert.deepEqual(notices, ['rickdone']);
   assert.ok(N.rickdone().includes('Done &lt;now>'));
   assert.equal(rickBusy(), false);
+});
+
+test('what was done to the computer shows with undo, and says when it could not be taken back', async () => {
+  const { askRick, hear, V, A, S, undos } = load();
+  askRick('x'); await tick(); S.exp = 'rick';
+  for (const undo of [1, 2, null]) await hear({ kind: 'did', details: { undo } });
+  assert.equal(V['x-rick']().match(/rickundo:/g).length, 2);
+  undos.push(Promise.resolve(false), Promise.resolve(true));
+  await A.rickundo(0); await A.rickundo(1);
+  assert.match(V['x-rick'](), /rick\.stuck[\s\S]*rick\.undone/);
+  assert.doesNotMatch(V['x-rick'](), /rickundo:/);
+});
+
+const turningOff = { kind: 'ask', ticket: 8, details: { items: [{ name: 'computer.shutdown', input: {} }], is_deleting: false, has_read_outside: false, starts_in: 10 } };
+test('without questions the computer waits, showing the seconds, before it turns off', async () => {
+  const { askRick, hear, V, later, clock, replies } = load();
+  askRick('x'); await tick(); await hear(turningOff);
+  assert.match(V['x-rick'](), /rick\.starts_in 10/);
+  clock.now += 4000; later.pop()();
+  assert.match(V['x-rick'](), /rick\.starts_in 6/);
+  assert.deepEqual(replies(), []);
+  clock.now += 6000; later.pop()();
+  assert.deepEqual(replies(), [{ ticket: 8, value: true }]);
+});
+
+test('a no during the countdown leaves the computer on', async () => {
+  const { askRick, hear, A, later, clock, replies } = load();
+  askRick('x'); await tick(); await hear(turningOff);
+  A.rickanswer('8,deny');
+  clock.now += 20000; later.pop()();
+  assert.deepEqual(replies(), [{ ticket: 8, value: false }]);
 });
