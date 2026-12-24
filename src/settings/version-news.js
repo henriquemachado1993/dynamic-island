@@ -1,0 +1,122 @@
+/* What changed in each version, for whoever uses the island: the newest first, in every language of the island. `news` are
+   [what, where it is or how to use it], and `fixed` only what. What is not published yet goes in one called 'next', and
+   the release gives it its number and its day (scripts/release-news.js). */
+
+const VERSION_NEWS = [
+  { version: 'next', date: '',
+    pt: {
+      news: [['Veja aqui o que mudou em cada versão', 'E, quando chegar uma nova, o que muda antes de atualizar']],
+      fixed: []
+    },
+    en: {
+      news: [['See here what changed in each version', 'And, when a new one arrives, what changes before updating']],
+      fixed: []
+    } },
+  { version: '0.12.0', date: '2026-12-24',
+    pt: {
+      news: [
+        ['Escolha por quanto tempo o Rick age sem perguntar', 'De 15 minutos até sem limite, em Ajustes › Rick › Permissões'],
+        ['Responda ao Rick com “permitir”', 'Também valem “autorizo”, “confirmar” e parecidos'],
+        ['A esfera do Rick tem uma cor para cada modo', 'Vermelho é só quando ele não pergunta nada']
+      ],
+      fixed: ['A ilha continua aberta enquanto você preenche uma conexão ou cola uma chave']
+    },
+    en: {
+      news: [
+        ['Choose for how long Rick acts without asking', 'From 15 minutes to no limit, in Settings › Rick › Permissions'],
+        ['Answer Rick with “allow”', '“Approve”, “confirm” and the like work too'],
+        ['Rick’s ball has a colour for each mode', 'Red is only for when he asks nothing']
+      ],
+      fixed: ['The island stays open while you fill in a connection or paste a key']
+    } },
+  { version: '0.11.0', date: '2026-12-24',
+    pt: {
+      news: [
+        ['Conecte o Rick aos seus outros sistemas', 'Em Ajustes › Rick › Conexões, com os que oferecem MCP'],
+        ['Escreva instruções e rotinas para o Rick', 'Um pedido curto pode virar vários passos'],
+        ['O Rick dá respostas maiores', 'Os detalhes ficam na tela'],
+        ['Veja quanto a ilha e o Rick usam do computador', 'Na aba Ilha, em Sistema']
+      ],
+      fixed: ['Pedir algo ao Rick com a última resposta na tela funciona', 'O Rick tenta de novo quando o Ollama para no meio', 'O Rick não diz mais que vai consultar algo e para ali']
+    },
+    en: {
+      news: [
+        ['Connect Rick to your other systems', 'In Settings › Rick › Connections, with those that offer MCP'],
+        ['Write instructions and routines for Rick', 'One short request can stand for several steps'],
+        ['Rick gives longer answers', 'The details stay on the screen'],
+        ['See how much of the computer the island and Rick use', 'On the Island page, in System']
+      ],
+      fixed: ['Asking Rick something with his last answer on the screen works', 'Rick tries again when Ollama stops in the middle', 'Rick no longer says he will look something up and stops there']
+    } },
+  { version: '0.10.1', date: '2026-12-24',
+    pt: {
+      news: [],
+      fixed: ['O microfone não fica mais aberto quando a ilha mostra que fechou', 'O Rick recusa mais seis tipos de arquivo que podem executar algo', 'Um download de voz travado pode ser cancelado', 'A voz Pocket TTS funciona em redes com proxy']
+    },
+    en: {
+      news: [],
+      fixed: ['The microphone no longer stays open when the island shows it closed', 'Rick refuses six more kinds of files that can run something', 'A voice download that stalls can be cancelled', 'The Pocket TTS voice works on networks with a proxy']
+    } },
+  { version: '0.10.0', date: '2026-12-24',
+    pt: {
+      news: [
+        ['Escolha a voz do Rick', 'Com um exemplo de cada uma para ouvir antes'],
+        ['Fale por cima do Rick para interromper', ''],
+        ['O Rick percebe quando você terminou de falar', 'E o que você disser logo depois completa o pedido'],
+        ['Os ajustes do Rick ficam em uma página só', ''],
+        ['O Rick responde no idioma em que você fala', '']
+      ],
+      fixed: ['O Rick responde mais rápido por voz', 'O Rick não diz mais que está sem conexão enquanto a IA abre']
+    },
+    en: {
+      news: [
+        ['Choose the voice of Rick', 'With a sample of each one to hear first'],
+        ['Talk over Rick to interrupt him', ''],
+        ['Rick notices when you finished speaking', 'And what you say right after completes the request'],
+        ['The settings of Rick are on one page', ''],
+        ['Rick answers in the language you speak', '']
+      ],
+      fixed: ['Rick answers sooner by voice', 'Rick no longer says he is offline while the AI opens']
+    } },
+  { version: '0.9.1', date: '2026-12-24',
+    pt: {
+      news: [],
+      fixed: ['Um passo longo de um agente não deixa mais a ilha da largura da tela', 'A ilha não mostra mais código solto enquanto um agente trabalha', 'A esfera do Rick se move com a mesma suavidade das outras animações']
+    },
+    en: {
+      news: [],
+      fixed: ['A long step of an agent no longer makes the island as wide as the screen', 'The island no longer shows raw code while an agent works', 'Rick’s ball moves as smoothly as the other animations']
+    } },
+  { version: '0.9.0', date: '2026-12-24',
+    pt: {
+      news: [['Fale com o Rick com um clique na esfera dele', 'Direto na ilha fechada']],
+      fixed: ['Dois pedidos ditos juntos não viram mais o nome de um lembrete']
+    },
+    en: {
+      news: [['Talk to Rick with a click on his ball', 'Right on the closed island']],
+      fixed: ['Two requests said together no longer become the name of a reminder']
+    } },
+  { version: '0.8.0', date: '2026-12-23',
+    pt: {
+      news: [
+        ['Conheça o Rick, o assistente da ilha', 'Funciona com Claude Code, Codex, Copilot, Ollama e chaves de API'],
+        ['Fale com ele por voz ou por atalho', 'O que você diz vira texto no seu próprio computador'],
+        ['O Rick cuida de arquivos, programas e sites', 'Apagar sempre pede a sua confirmação'],
+        ['Escreva timers, lembretes e notas na primeira aba', ''],
+        ['Responda às permissões do Codex pela ilha', ''],
+        ['Cada agente tem a sua animação enquanto trabalha', '']
+      ],
+      fixed: ['Um clique duplo não permite mais o pedido seguinte', 'Um pedido longo só é permitido depois de lido até o fim', 'A ilha não balança mais enquanto um agente trabalha']
+    },
+    en: {
+      news: [
+        ['Meet Rick, the assistant of the island', 'He works with Claude Code, Codex, Copilot, Ollama and API keys'],
+        ['Talk to him by voice or with a shortcut', 'What you say becomes text on your own computer'],
+        ['Rick takes care of files, programs and sites', 'Deleting always asks you first'],
+        ['Write timers, reminders and notes on the first tab', ''],
+        ['Answer the permission requests of Codex from the island', ''],
+        ['Each agent has its own animation while it works', '']
+      ],
+      fixed: ['A double click no longer allows the next request', 'A long request is allowed only after it is read to the end', 'The island no longer sways while an agent works']
+    } }
+];

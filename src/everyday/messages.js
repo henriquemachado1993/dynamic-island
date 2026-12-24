@@ -43,7 +43,7 @@ function dropGoneNotice() {
 TABS.splice(3, 0, ['msgs', 'chat']);
 /* how many things wait in a tab */
 const TAB_BADGES = { msgs: () => unreadMessages().length };
-const tabBadge = tab => { const count = TAB_BADGES[tab]?.() ?? 0; return count ? `<i class="badge">${count > 9 ? '9+' : count}</i>` : '' };
+const tabBadge = tab => { const count = TAB_BADGES[tab]?.() ?? 0; return count === true ? '<i class="news-dot"></i>' : count ? `<i class="badge">${count > 9 ? '9+' : count}</i>` : '' };
 const messageTime = at => { const day = new Date(at), today = day.toDateString() === new Date().toDateString(); return dateText(day, today ? { hour: '2-digit', minute: '2-digit' } : { day: '2-digit', month: '2-digit' }) };
 const messageRow = ({ id, app, sender, text, at }) => `<div class="row message">${avatar(app, sender)}<div class="g said"><b>${esc(sender)}</b><span>${esc(text)}</span></div><small>${messageTime(at)}</small>${bt('openmsg:' + id, 'open', tr('chat.open', { app: BRAND_NAMES[app] }), 'n sm')}</div>`;
 const invitation = () => `<div class="zone">${tr('chat.invitation')}</div>

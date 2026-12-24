@@ -1,6 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { createHash, generateKeyPairSync, sign } = require('node:crypto');
+const { NEWS_FILE, newsFor, newsIn, newsToSend } = require('../../scripts/release-news.js');
 const { releaseNotes } = require('../../scripts/release-notes.js');
 const { signatureProblem } = require('../../scripts/release-signature.js');
 const { compareVersions, nextVersion } = require('../../scripts/release-version.js');
@@ -40,4 +41,16 @@ test('an installer the islands would refuse is never published', () => {
   assert.match(problem(mine.signs(installer, '0.3.0')), /not signed for 0\.4\.0/);
   assert.match(problem(mine.signs(installer, '0.4.0'), { version: '0.5.0' }), /announces 0\.4\.0/);
   assert.match(problem('nothing'), /cannot be read/);
+});
+
+test('no version goes out without saying what is new, and the date is of the day it went out', () => {
+  const write = (version, date, fixed = "'a'") => `{ version: '${version}', date: '${date}', pt: { news: [], fixed: [${fixed}] }, en: { news: [], fixed: [${fixed}] } }`, file = (...all) => `const VERSION_NEWS = [${all.join(', ')}];\n`;
+  const before = file(write('next', ''), write('0.4.0', '2026-12-01')), day = new Date(2027, 0, 5), after = newsFor(before, '0.5.0', day);
+  assert.deepEqual(newsIn(after).map(({ version, date }) => version + ' ' + date), ['0.5.0 2027-01-05', '0.4.0 2026-12-01']);
+  // Running it again after it stopped halfway changes nothing.
+  assert.equal(newsFor(after, '0.5.0', new Date()), after);
+  assert.throws(() => newsFor(after, '0.6.0', day), /what is new in 0\.6\.0/);
+  assert.throws(() => newsFor(file(write('next', '', '')), '0.6.0', day), /what is new/);
+  assert.deepEqual(newsToSend(before).map(({ version }) => version), ['0.4.0']);
+  assert.ok(newsToSend(require('node:fs').readFileSync(NEWS_FILE, 'utf8')).length);
 });

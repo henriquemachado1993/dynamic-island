@@ -8,8 +8,8 @@ const downloadAddress = version => `${REPOSITORY}/releases/download/v${version}/
 /* the one of the newest release, where plugins.updater.endpoints points */
 const manifestAddress = `${REPOSITORY}/releases/latest/download/latest.json`;
 
-const releaseManifest = ({ version, signature, date = new Date() }) => ({
-  version, pub_date: date.toISOString(),
+const releaseManifest = ({ version, signature, news = [], date = new Date() }) => ({
+  version, pub_date: date.toISOString(), news,
   platforms: { 'windows-x86_64': { signature: signature.trim(), url: downloadAddress(version) } }
 });
 module.exports = { REPOSITORY, installerName, manifestAddress, downloadAddress, releaseManifest };

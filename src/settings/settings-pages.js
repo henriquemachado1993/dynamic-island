@@ -1,7 +1,7 @@
 /* The settings, in eight short categories. What a row does stays with the part it belongs to. */
 
 const hintLine = text => `<div class="hint">${text}</div>`;
-const intoRow = (page, symbol, title, summary) => `<button class="row into" data-do="sub:${page}">${I(symbol)}<span class="g">${title}<small>${summary}</small></span>${I('more')}</button>`;
+const intoRow = (page, symbol, title, summary, mark = '') => `<button class="row into" data-do="sub:${page}">${I(symbol)}<span class="g">${title}<small>${summary}</small></span>${mark}${I('more')}</button>`;
 
 /* ---------- appearance ---------- */
 const lookSummary = () => [tr(isNotch() ? 'settings.notch' : 'settings.pill'), spotName(cfg.pos, cfg.side), colorName()].join(' · ');
@@ -36,7 +36,7 @@ const settingsHome = () => checkupAlert() + updateAlert()
   + intoRow('games', 'gamepad', tr('game.title'), gamesSummary())
   + intoRow('capture', 'shot', tr('capture.title'), captureSummary())
   + intoRow('keys', 'keyboard', tr('keys.title'), shortcutsSummary())
-  + intoRow('general', 'gear', tr('settings.general'), generalSummary());
+  + intoRow('general', 'gear', tr('settings.general'), generalSummary(), newsDot());
 H.set = () => SUB[S.sub]?.() ?? settingsHome();
 
 TAB_SHOWN.set = () => { S.quitting = false };

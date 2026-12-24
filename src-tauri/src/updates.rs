@@ -15,6 +15,10 @@ const DOWNLOAD_LIMIT: Duration = Duration::from_secs(15 * 60);
 #[derive(Default)]
 pub struct Found(Mutex<Option<Update>>);
 
+/// `news` is what changed in the last versions, as the release wrote it. Null in one that says nothing.
+#[derive(serde::Serialize)]
+pub struct NewVersion { version: String, news: serde_json::Value }
+
 /// The installer leaves its own uninstaller beside the program. Any other copy, such as the one being
 /// developed, has nothing to replace.
 fn is_installed_copy(program: &Path) -> bool {
@@ -28,12 +32,12 @@ pub fn can_update() -> bool {
 
 /// The newer version's number, if there is one.
 #[tauri::command]
-pub async fn look_for_update(app: AppHandle, found: State<'_, Found>) -> Result<Option<String>, String> {
+pub async fn look_for_update(app: AppHandle, found: State<'_, Found>) -> Result<Option<NewVersion>, String> {
     let leaving = app.clone();
     // The plugin ends the program without the usual goodbye.
     let updater = app.updater_builder().timeout(ANSWER_LIMIT).on_before_exit(move || { crate::capture::commands::leave(&leaving); crate::power::leave(&leaving); crate::rick::leave(&leaving) }).build();
     let update = updater.map_err(|e| e.to_string())?.check().await.map_err(|e| e.to_string())?;
-    let version = update.as_ref().map(|update| update.version.clone());
+    let version = update.as_ref().map(|update| NewVersion { version: update.version.clone(), news: update.raw_json["news"].clone() });
     *found.0.lock().unwrap() = update;
     Ok(version)
 }

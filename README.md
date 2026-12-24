@@ -170,6 +170,8 @@ Run `Dynamic Island_<version>_x64-setup.exe`. It installs for your user only, wi
 
 The installer has no Windows certificate yet, so Windows may show the SmartScreen warning "Windows protected your PC". **More info** and then **Run anyway** goes on.
 
+What changed in each version is in Settings, General, **What is new**, also without internet. After an update a notice leads there.
+
 The island can look for new versions once a day. Turn it on in the first question or in Settings, General, where you can also look at any time. It tells you when there is one, and **Update** downloads it, closes the island and opens the new one, with settings and connections kept. Only an installer signed with the project's own key is accepted.
 
 Version 0.2.0 does not have this yet. To update it, or if you prefer to do it by hand, run the newer installer over it. Uninstalling also takes the island out of Claude Code's hooks and of what starts with Windows.
@@ -231,9 +233,11 @@ Instead of the number, `patch`, `minor` or `major` raises that part of the curre
 
 What the release says comes from the messages of the commits since the last one: `feat`, `fix` and `perf`. If GitHub fails halfway, `npm run release` goes on from there.
 
+What the island itself says is in `src/settings/version-news.js`, in each language. Write it along with the change, in the entry called `next`: the release gives it the number and the day, sends it in `latest.json`, and does not start while it is empty.
+
 ## Adding a language
 
-1. Copy `src/lang/en.js` to a file named after the language code, such as `es.js`, and change `LANGUAGES.en` to `LANGUAGES.es`.
+1. Copy `src/lang/en.js` to a file named after the language code, such as `es.js`, and change `LANGUAGES.en` to `LANGUAGES.es`. Add the same code to each version in `src/settings/version-news.js`.
 2. Translate the texts. Keep the keys and the blanks in braces, such as `{n}`. A text that depends on a count can have one version for each plural form of the language.
 3. List the file in `src/index.html`, `src/capture.html` and `src/mark.html`, next to the others.
 

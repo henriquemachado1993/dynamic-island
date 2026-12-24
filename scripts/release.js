@@ -8,6 +8,7 @@ const { readFileSync, writeFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { createInterface } = require('node:readline/promises');
 const { REPOSITORY, installerName, manifestAddress, releaseManifest } = require('./release-manifest.js');
+const { NEWS_FILE, newsFor, newsToSend } = require('./release-news.js');
 const { releaseNotes } = require('./release-notes.js');
 const { sha256, signatureProblem } = require('./release-signature.js');
 const { Stopped, nextVersion } = require('./release-version.js');
@@ -15,11 +16,15 @@ const steps = require('./release-steps.js');
 
 const { ROOT, stop, git } = steps;
 const OUTPUT = join(ROOT, 'src-tauri/target/release/bundle/nsis');
-const VERSION_FILES = ['package.json', 'package-lock.json'];
+const VERSION_FILES = ['package.json', 'package-lock.json', NEWS_FILE];
 const say = text => console.log(`\n> ${text}`);
 
 let versionChanged = false;
 function setVersion(version) {
+  const written = readFileSync(join(ROOT, NEWS_FILE), 'utf8');
+  let news;
+  try { news = newsFor(written, version) } catch (error) { stop(error.message) }
+  if (news !== written) { versionChanged = true; writeFileSync(join(ROOT, NEWS_FILE), news) }
   if (steps.readJson('package.json').version === version) return;
   versionChanged = true;
   if (!steps.runScript(`npm version ${version} --no-git-tag-version`).ok) stop('npm could not change the version.');
@@ -34,7 +39,7 @@ process.on('SIGINT', () => process.exit(130));
 
 function gather(version) {
   const installerPath = join(OUTPUT, installerName(version)), manifestPath = join(OUTPUT, 'latest.json'), notesPath = join(OUTPUT, 'notes.md');
-  const installer = readFileSync(installerPath), manifest = releaseManifest({ version, signature: readFileSync(installerPath + '.sig', 'utf8') });
+  const installer = readFileSync(installerPath), manifest = releaseManifest({ version, signature: readFileSync(installerPath + '.sig', 'utf8'), news: newsToSend(readFileSync(join(ROOT, NEWS_FILE), 'utf8')) });
   const problem = signatureProblem({ installer, manifest, version, publicKey: steps.readJson('src-tauri/tauri.conf.json').plugins.updater.pubkey });
   if (problem) stop(`The installer would be refused by the islands: ${problem}.`);
   const notes = releaseNotes({ commits: steps.commitsSince(steps.lastTag()), sha256: sha256(installer) });

@@ -4,14 +4,14 @@ const { loadScripts } = require('../load-scripts.js');
 const { downloadAddress, releaseManifest } = require('../../scripts/release-manifest.js');
 
 const DAY = 86400000;
-function setUp({ newer = null, on = true, installed = true, quiet = false, kept = {}, fails = false } = {}) {
+function setUp({ newer = null, on = true, installed = true, quiet = false, kept = {}, fails = false, news } = {}) {
   const asked = [], flashed = [], heard = {}, clock = { now: 1e12 }, state = { newer, quiet, fails };
-  const core = { invoke: async command => { asked.push(command); if (state.fails) throw new Error('offline'); return command === 'look_for_update' ? state.newer : null } };
+  const core = { invoke: async command => { asked.push(command); if (state.fails) throw new Error('offline'); return command === 'look_for_update' ? state.newer && { version: state.newer, news } : null } };
   const known = {
     P: {}, N: {}, A: {}, S: {}, RANK: {}, cfg: { updates: on }, T_: { core }, Date: class extends Date { static now() { return clock.now } },
     load: (key, other) => kept[key] ?? other, store: (key, value) => { kept[key] = value }, allowed: () => !state.quiet, invoke: async () => installed, listen: (event, hear) => { heard[event] = hear },
     flash: (kind, _, given) => flashed.push(kind + ' ' + given.version), draw() {}, next() {}, setTimeout() {}, setInterval() {}, tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks) : ''), I: String, esc: String,
-    toggle: (label, value, act) => `[${act} ${value}]`, hintLine: String
+    toggle: (label, value, act) => `[${act} ${value}]`, hintLine: String, appVersion: '0.9.0', owed: [], oweNews: before => known.owed.push(before), changesOf: ({ version }) => `(${version})`, newsBetween: (all, after, upTo) => all.filter(({ version }) => version > after && version <= upTo)
   };
   return { ...known, asked, flashed, heard, clock, state, kept, ...loadScripts(['updates.js'], known, ['watchUpdates', 'startUpdates', 'updateRows', 'updateAlert', 'tellUpdated', 'installUpdate']) };
 }
@@ -65,13 +65,27 @@ test('a found version can be installed, shows its download and can be tried agai
 });
 
 test('the new version is told the first time it opens, but not on a first install', () => {
-  const { tellUpdated, flashed } = setUp();
+  const { tellUpdated, flashed, owed } = setUp();
   tellUpdated('1.0.0'); tellUpdated('1.0.0'); tellUpdated('1.1.0');
-  assert.deepEqual(flashed, ['updated 1.1.0']);
+  assert.deepEqual([flashed, owed], [['updated 1.1.0'], ['1.0.0']]);
+});
+
+test('what changes can be read before installing, from every version since this one', async () => {
+  const { A, startUpdates, watchUpdates, updateAlert, installUpdate } = setUp({ newer: '1.1.0', news: [{ version: '1.1.0' }, { version: '1.0.0' }, { version: '0.9.0' }, null, 'odd'] });
+  await startUpdates(); await watchUpdates();
+  assert.match(updateAlert(), /data-do="peeknews" aria-expanded="false"[\s\S]*data-do="getupdate"/);
+  assert.doesNotMatch(updateAlert(), /\(1\.1\.0\)/);
+  A.peeknews();
+  assert.match(updateAlert(), /\(1\.1\.0\)[\s\S]*\(1\.0\.0\)/);
+  assert.doesNotMatch(updateAlert(), /\(0\.9\.0\)/);
+  const installing = installUpdate();
+  assert.doesNotMatch(updateAlert(), /data-do/);
+  await installing;
 });
 
 test('the release points to the file as GitHub names it', () => {
   assert.equal(downloadAddress('1.2.3'), 'https://github.com/henriquemachado1993/dynamic-island/releases/download/v1.2.3/Dynamic.Island_1.2.3_x64-setup.exe');
-  const { version, platforms } = releaseManifest({ version: '1.2.3', signature: 'abc\n' });
+  const { version, platforms, news } = releaseManifest({ version: '1.2.3', signature: 'abc\n', news: [{ version: '1.2.3' }] });
   assert.deepEqual([version, platforms['windows-x86_64'].signature], ['1.2.3', 'abc']);
+  assert.deepEqual(news, [{ version: '1.2.3' }]);
 });

@@ -20,6 +20,7 @@ The release notes are the first lines of the commits since the last version, one
   - Good: `fix: urgent reminders return after being left for the list`
   - Bad: `fix: call dismiss() in A.reminders`, `fix: several bugs`
 - A fix for something not published yet goes as `chore:`: nobody had that bug.
+- Every `feat`, `fix` and `perf` is also written in `src/settings/version-news.js`, in the entry called `next` (make it when there is none) and in every language, for who does not code: what changed, and where it is. The release refuses to start without it, and gives it the number and the day.
 
 When to publish, always from `main` with everything committed:
 
