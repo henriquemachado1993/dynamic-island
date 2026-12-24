@@ -11,4 +11,5 @@
 /* logo and sign in the round of the second activity */
 .duo{position:relative;display:block;width:24px;height:24px}.duo .brand{width:15px;height:15px}.duo .sign{position:absolute;right:0;bottom:0;width:11px;height:11px}
 .busy{background:var(--ink,#e0825f)}.stepline .busy,.plan-item .busy{margin:0 4px}.plan-item .busy{margin-top:6px}
-.words{position:relative;display:block;flex:1;text-align:left}.words .ghost{position:absolute;left:0;top:0}
+.words{position:relative;display:block;flex:1;text-align:left}/* a block, or the most it may measure is ignored and a long step makes the island as wide as the screen */
+.words .step{display:block;max-width:260px}.words .ghost{position:absolute;left:0;top:0}

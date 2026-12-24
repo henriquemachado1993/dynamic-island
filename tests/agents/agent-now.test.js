@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { loadScripts } = require('../load-scripts.js');
+const { loadScripts, readSource } = require('../load-scripts.js');
 
 const NOW = 1e12, minute = 60000;
 function load({ hooksOn = true, agents = ['codex', 'copilot'] } = {}) {
@@ -201,4 +201,10 @@ test('answering Codex is offered once it is followed, and tells to trust the isl
   assert.deepEqual(asked, [['agent_hooks', { agent: 'codex', set: true }]]);
   assert.match(H.claude(), /codex_trust.*aria-checked="true" data-do="codexhooks"/s);
   assert.equal(S.codexHooks, true);
+});
+
+test('a long step never makes the closed island wide', () => {
+  // Inline, an element ignores the most it may measure.
+  assert.match(readSource('agent-signs.css'), /\.words \.step\{display:block;max-width:\d+px\}/);
+  assert.match(readSource('style.css'), /\.step\{[^}]*overflow:hidden;text-overflow:ellipsis/);
 });
