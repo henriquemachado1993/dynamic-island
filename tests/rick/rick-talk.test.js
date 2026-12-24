@@ -87,6 +87,15 @@ test('closed meanwhile, he answers with a notice', async () => {
   assert.equal(rickBusy(), false);
 });
 
+test('asking again takes away the notice of the last answer', async () => {
+  const { askRick, S, finish } = load();
+  askRick('x'); await tick(); S.exp = null;
+  finish({ say: 'Done' }); await tick();
+  S.note = { k: 'rickdone' };
+  askRick('y');
+  assert.equal(S.note, null);
+});
+
 test('what was done to the computer shows with undo, and says when it could not be taken back', async () => {
   const { askRick, hear, V, A, S, undos } = load();
   askRick('x'); await tick(); S.exp = 'rick';

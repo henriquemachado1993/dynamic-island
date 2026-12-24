@@ -11,6 +11,8 @@ const rickBusy = () => !!rickTalk && rickTalk.stage !== 'done';
 async function askRick(text, isSpoken = false) {
   if (!text.trim() || rickBusy()) return;
   const talk = rickTalk = { text: text.trim(), stage: 'thinking', by: mindsInUse()[0]?.id ?? '', acts: [], ask: null, told: null, isSpoken, askedAt: Date.now() };
+  // The last answer may still be on the screen as a notice, and there is none any more.
+  dropRickNotice('rickdone');
   if (isSpoken) breakSilence(talk);
   isRickTyped = false; S.exp = 'rick'; draw();
   await readRadios();
@@ -46,9 +48,9 @@ listen('rick', async told => {
 /* closed with a question open, it stays as a notice until answered; sending that away is a no */
 WHEN_CLOSED.push(() => { if (rickTalk?.ask) flash('rickask', 0) });
 SENT_AWAY.rickask = () => { if (rickTalk?.ask) answerRick(false) };
-function dropRickNotice() {
-  waiting = waiting.filter(({ k }) => k !== 'rickask');
-  if (S.note?.k === 'rickask') next();
+function dropRickNotice(kind = 'rickask') {
+  waiting = waiting.filter(({ k }) => k !== kind);
+  if (S.note?.k === kind) next();
 }
 function answerRick(isYes) {
   const { ticket } = rickTalk.ask;
