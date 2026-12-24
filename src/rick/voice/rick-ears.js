@@ -19,6 +19,7 @@ async function openEars(byKeys = false) {
   if (rickEars) return;
   rickEars = { stage: 'opening', closesAt: 0, hint: '', byKeys }; voiceBroken = '';
   draw();
+  wakeRick();
   if (!await invoke('rick_listen', { minutes: cfg.rick.voice.minutes })) { rickEars = null; await readRickVoice() }
 }
 const cueEars = what => { if (rickEars?.byKeys) invoke('rick_cue', { what }) };
@@ -79,7 +80,8 @@ async function sayAloud(text) {
 
 const HEARD_FROM_EARS = {
   ready({ took }) { voiceTook = took; store('rickvoicetook', took); if (rickEars) { rickEars.stage = 'listening'; cueEars('on') } },
-  speaking() { Object.assign(rickEars, { stage: 'hearing', hint: '', closesAt: 0 }) },
+  // After a long silence his AI was let go, so it opens again while the user speaks.
+  speaking() { Object.assign(rickEars, { stage: 'hearing', hint: '', closesAt: 0 }); wakeRick() },
   noise() { rickEars.stage = 'listening' },
   writing() { rickEars.stage = 'writing' },
   async said({ text }) { rickEars.stage = 'listening'; await takeSpoken(text) },

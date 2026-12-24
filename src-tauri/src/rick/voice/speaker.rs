@@ -7,7 +7,7 @@ use windows::core::{Result, HSTRING};
 use windows::Foundation::TypedEventHandler;
 use windows::Media::Core::MediaSource;
 use windows::Media::Playback::MediaPlayer;
-use windows::Media::SpeechSynthesis::{SpeechSynthesizer, VoiceInformation};
+use windows::Media::SpeechSynthesis::{SpeechAppendedSilence, SpeechSynthesizer, VoiceInformation};
 use windows::Win32::Media::Audio::{PlaySoundW, SND_ASYNC, SND_FILENAME, SND_NODEFAULT};
 
 /// The sounds Windows has for talking to it, for when the island cannot be seen.
@@ -44,6 +44,8 @@ impl Speaker {
         let Some(voice) = voice_for(language) else { return Ok(()) };
         let synthesizer = SpeechSynthesizer::new()?;
         synthesizer.SetVoice(&voice)?;
+        // Otherwise almost a second of nothing follows the last word, and he does not hear during it.
+        synthesizer.Options()?.SetAppendedSilence(SpeechAppendedSilence::Min)?;
         let sound = synthesizer.SynthesizeTextToStreamAsync(&HSTRING::from(text))?.get()?;
         let player = MediaPlayer::new()?;
         // Otherwise Windows, and the island with it, would take him for a song.

@@ -108,26 +108,29 @@ impl Patience {
 
 fn listen(mut engine: Engine, limit: Duration) {
     let (sounds, mut left, mut utterance, mut spoken) = (sounds(), Vec::new(), Utterance::default(), 0);
+    // Written down while the pause goes on, and thrown away if the voice comes back.
+    let mut draft = None::<String>;
     let mut patience = Patience { limit, since: Instant::now(), is_warning: false };
     loop {
         match sounds.recv_timeout(Duration::from_millis(500)) { Ok(sound) => left.extend(sound), Err(RecvTimeoutError::Timeout) => {} Err(RecvTimeoutError::Disconnected) => return }
         if IS_HELD.load(Ordering::Relaxed) {
             if utterance.is_going() { tell(json!({ "kind": "noise" })) }
-            left.clear(); utterance = Utterance::default(); engine.forget_what_was_heard(); patience.start_over();
+            left.clear(); utterance = Utterance::default(); draft = None; engine.forget_what_was_heard(); patience.start_over();
             continue;
         }
         let whole = left.len() / PIECE * PIECE;
         for piece in left.drain(..whole).collect::<Vec<_>>().chunks_exact(PIECE) {
             let chance = engine.chance_of_speech(piece);
-            match utterance.take(piece, chance) {
+            let heard = utterance.take(piece, chance);
+            if utterance.is_speaking() { draft = None }
+            match heard {
                 Heard::Nothing => {}
                 Heard::Started => tell(json!({ "kind": "speaking" })),
                 Heard::WasNoise => tell(json!({ "kind": "noise" })),
+                Heard::Paused => draft = engine.write_down(utterance.so_far()),
                 Heard::Said(sound) => {
-                    tell(json!({ "kind": "writing" }));
-                    let started = Instant::now();
-                    let text = engine.write_down(&sound).unwrap_or_default();
-                    tell(json!({ "kind": "said", "text": text, "took": started.elapsed().as_millis() as u64 }));
+                    let text = draft.take().or_else(|| { tell(json!({ "kind": "writing" })); engine.write_down(&sound) }).unwrap_or_default();
+                    tell(json!({ "kind": "said", "text": text }));
                 }
             }
             if utterance.is_going() {

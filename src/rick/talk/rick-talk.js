@@ -64,9 +64,9 @@ function countDownRick(ticket) {
 }
 
 let wokenAt = 0;
-/* starting the AI is most of the wait, so it opens while the user still types */
+/* starting the AI is part of the wait, so the main one opens while the user still types or speaks */
 function wakeRick() {
-  if (Date.now() - wokenAt < WAKES_AGAIN_MS || rickBusy()) return;
+  if (!rickReady() || Date.now() - wokenAt < WAKES_AGAIN_MS || rickBusy()) return;
   wokenAt = Date.now();
   invoke('rick_wake', { choice: mindsInUse()[0] });
 }

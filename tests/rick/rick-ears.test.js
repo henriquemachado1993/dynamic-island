@@ -4,9 +4,9 @@ const { loadScripts } = require('../load-scripts.js');
 
 const tick = () => new Promise(setImmediate);
 function load({ ready = true, isHere = true, mic = null, orders = {} } = {}) {
-  const sent = [], asked = [], answers = [], heard = {};
+  const woken = [], sent = [], asked = [], answers = [], heard = {};
   const known = {
-    WHEN_CLOSED: [], isl: { matches: () => false }, typing: () => false, typeIn() {}, close() { known.S.exp = null }, clearTimeout() {}, question: '', hearLoudness() {},
+    WHEN_CLOSED: [], isl: { matches: () => false }, typing: () => false, typeIn() {}, close() { known.S.exp = null }, clearTimeout() {}, question: '', hearLoudness() {}, woken, wakeRick: () => woken.push(1),
     A: { rickanswer: choice => answers.push(choice), rickstop: () => answers.push('stop'), tab() {} }, V: {}, SUB: {}, HEARD: {}, summary: {}, TAB_SHOWN: {}, S: { exp: null, covered: false }, sys: { mic_app: mic }, cfg: { rick: { on: true } }, rickTalk: null, RICK_LOOKS: {},
     ISLAND_ACTIONS: { 'volume.set': { icon: 'vol', says: ({ percent }) => ['Volume', percent + '%'], run: () => () => {} }, 'radio.switch': {}, 'reminder.create': { icon: 'bell', says: () => ['Reminder', ''], run: () => () => {} } }, saveRick: change => Object.assign(known.cfg.rick, change), load: (name, usual) => usual, store() {}, draw() {}, C: String, I: String, bt: String, esc: String, locale: () => 'pt-BR', console: { error() {} }, setTimeout() {},
     plainWord: word => word.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join(' ') : ''), lookOf: ({ name }) => ({ what: name, detail: '', rows: [['a.pdf']] }), listen: (event, act) => { heard[event] = act }, readCommand: text => orders[text] ?? null, whyNot: () => '', rickReady: () => ready, askRick: (text, isSpoken) => asked.push([text, isSpoken]),
@@ -120,4 +120,11 @@ test('two requests in one sentence go to the AI, and do not become the name of a
   await ears.say(two); assert.deepEqual(ears.asked, [[two, true]]);
   const alone = load({ ready: false, orders: { [two]: reminder } }); await alone.open(); await alone.say(two);
   assert.equal(alone.talk().acts.length, 1);
+});
+
+test('the AI in use opens with the microphone, and again when the user speaks', async () => {
+  const ears = load(); await ears.open();
+  assert.equal(ears.woken.length, 1);
+  await ears.hear('speaking');
+  assert.equal(ears.woken.length, 2);
 });
