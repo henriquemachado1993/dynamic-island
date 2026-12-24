@@ -115,8 +115,8 @@ fn answer(app: &AppHandle, rick: &Rick, request: &Request, stop: &Stop) -> Told 
         let mut talk = match talk_with(rick, choice) { Ok(talk) => talk, Err(fail) => { last = broke(fail, &choice.id, false); continue } };
         // Given up while it opened. It stays open, for the next request.
         if stop.is_asked() { keep(app, talk, choice); return broke(Fail::Stopped, &choice.id, false) }
-        let page = Page::new(app, &rick.tickets, &rick.undos, &rick.joining, &rick.hub, stop);
         let is_here = is_local(&choice.id);
+        let page = Page::new(app, &rick.tickets, &rick.undos, &rick.joining, &rick.hub, stop, is_here);
         let message = talk.brief(briefing(&request.instructions, &rick.hub.told(is_here), is_here)) + &composed(request, is_here);
         match talk.answer(&message, rick.mode(request.mode), &page, stop) {
             Ok(ending) => { keep(app, talk, choice); return Told { say: ending.say, language: ending.language, more: ending.more, by: choice.id.clone(), refused: ending.was_refused, ..Told::default() } }

@@ -15,7 +15,17 @@ const MOST_READ: u64 = 4_000_000;
 const MOST_TOLD: usize = 12_000;
 const NOT_TEXT: &str = "only plain text and Word documents can be read for now. Offer to open it instead";
 const HAS_SECRET: &str = "it has what looks like a password, a key or a card number, so it is not read. Tell the user, without guessing what is in it";
-const WRITABLE: &[&str] = &["txt", "md", "csv"];
+/// What is only read or shown. What runs with a double click, as .js does on Windows, is not here.
+pub const WRITABLE: &[&str] = &["txt", "md", "csv", "html", "htm", "css", "svg", "json", "xml", "yaml", "yml"];
+/// In letters. A model of this computer has room for much less, with the rules and the conversation in the same place.
+const MOST_IN_A_FILE: usize = 20_000;
+pub const MOST_IN_A_FILE_HERE: usize = 4000;
+
+/// Why a text does not go in one file. Told apart from a wrong answer, so the AI can explain it to the user.
+pub fn too_long(text: &str, is_local: bool) -> Option<String> {
+    let (letters, most) = (text.chars().count(), if is_local { MOST_IN_A_FILE_HERE } else { MOST_IN_A_FILE });
+    (letters > most).then(|| format!("the text has {letters} letters and a file takes up to {most}. Write a shorter one if it still does what was asked, or use no action and tell the user it is too big"))
+}
 
 fn decoded(bytes: &[u8]) -> Option<String> {
     let wide = |read: fn([u8; 2]) -> u16| Some(String::from_utf16_lossy(&bytes[2..].chunks_exact(2).map(|pair| read([pair[0], pair[1]])).collect::<Vec<_>>()));
@@ -75,7 +85,7 @@ pub fn create(input: &Value, places: Places) -> Result<Prepared, String> {
     if path.exists() { return Err("a file with that name is already there, and nothing is ever written over. Use another name".into()) }
     let folder = path.parent().ok_or(NOT_ALLOWED)?.to_path_buf();
     let (made, spoken, words) = (missing_folders(&folder), places.spoken(&path), text(input, "text").to_string());
-    Ok(Prepared::new(json!({ "to": spoken }), move |_| {
+    Ok(Prepared::new(json!({ "to": spoken, "bytes": words.len() }), move |_| {
         make_folders(&made)?;
         let written = OpenOptions::new().write(true).create_new(true).open(&path).and_then(|mut file| file.write_all(words.as_bytes()));
         if let Err(error) = written { remove_empty(&made); return Err(format!("it could not be written: {error}")) }
@@ -129,6 +139,25 @@ mod tests {
     }
 
     #[test]
+    fn a_page_is_made_as_it_was_written() {
+        let computer = Computer::new("page");
+        let page = "<!doctype html>\n<title>Ação</title>\n<script>alert(\"oi\")</script>";
+        for name in ["a.html", "a.HTM", "a.css", "a.svg", "a.json", "a.xml", "a.yaml"] {
+            let prepared = create(&json!({ "path": format!("Desktop/{name}"), "text": page }), again(&computer)).unwrap();
+            assert_eq!(prepared.facts["bytes"], page.len());
+            (prepared.act)(&Stop::default()).unwrap();
+            assert_eq!(std::fs::read_to_string(computer.home().join("Desktop").join(name)).unwrap(), page);
+        }
+    }
+
+    #[test]
+    fn a_text_too_long_says_how_much_fits() {
+        assert_eq!(too_long(&"é".repeat(MOST_IN_A_FILE), false), None);
+        assert!(too_long(&"é".repeat(MOST_IN_A_FILE + 1), false).unwrap().contains("20001 letters and a file takes up to 20000"));
+        assert!(too_long(&"é".repeat(MOST_IN_A_FILE_HERE + 1), true).unwrap().contains("up to 4000"));
+    }
+
+    #[test]
     fn a_new_text_never_replaces_one_and_never_runs() {
         let computer = Computer::new("write");
         let make = |path: &str| create(&json!({ "path": path, "text": "oi" }), again(&computer)).and_then(|one| (one.act)(&Stop::default()));
@@ -138,6 +167,6 @@ mod tests {
         assert!(make("Documents/listas/compras.txt").is_err());
         done.undo.unwrap()().unwrap();
         assert!(!computer.home().join("Documents/listas").exists());
-        for path in ["Desktop/a.bat", "Desktop/a.html", "Desktop/a.ps1", "Desktop/.env", "Desktop/a.txt.exe", "Home/AppData/a.txt", "C:/Windows/a.txt"] { assert!(make(path).is_err(), "{path}") }
+        for path in ["Desktop/a.bat", "Desktop/a.js", "Desktop/a.html.js", "Desktop/a.hta", "Desktop/a.ps1", "Desktop/.env", "Desktop/a.txt.exe", "Home/AppData/a.txt", "C:/Windows/a.txt"] { assert!(make(path).is_err(), "{path}") }
     }
 }

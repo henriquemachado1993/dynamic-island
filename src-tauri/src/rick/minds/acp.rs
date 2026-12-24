@@ -50,7 +50,7 @@ impl Mind for Acp {
             Heard::News { params, .. } => {
                 let update = &params["update"];
                 match update["sessionUpdate"].as_str().unwrap_or_default() {
-                    "agent_message_chunk" => said += update["content"]["text"].as_str().unwrap_or_default(),
+                    "agent_message_chunk" => { stop.is_writing(); said += update["content"]["text"].as_str().unwrap_or_default() }
                     news if TOOL_NEWS.contains(&news) => { trouble::note(&format!("it used the tool {}", update["title"])); return Some(Err(Fail::Meddled)) }
                     _ => {}
                 }

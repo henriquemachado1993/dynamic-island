@@ -1,5 +1,6 @@
 //! Opening, moving, copying, renaming and recycling files and folders.
 
+use super::documents::WRITABLE;
 use super::found_files::{still_the_same, Seen};
 use super::places::{check_name, is_runnable, Places, NOT_ALLOWED};
 use super::recycle_bin::bring_back;
@@ -11,8 +12,6 @@ use std::path::{Path, PathBuf};
 
 const RUNS: &str = "it is a program, a script or an installer, and those you never open, move or change. Tell the user";
 const TAKEN: &str = "something with that name is already there, and nothing is ever written over";
-/// A file made of plain text can change from one of these to another.
-const PLAIN_TEXT: &[&str] = &["txt", "md", "csv"];
 
 pub fn open(input: &Value, places: Places) -> Result<Prepared, String> {
     let path = places.existing(text(input, "path"))?;
@@ -122,7 +121,8 @@ fn new_name(path: &Path, asked: &str) -> Result<String, String> {
     let kind_of = |path: &Path| path.extension().map(|kind| kind.to_string_lossy().to_lowercase());
     let (Some(kind), false) = (kind_of(path), path.is_dir()) else { return Ok(asked.into()) };
     let asked_kind = kind_of(Path::new(asked)).unwrap_or_default();
-    let is_text = |kind: &str| PLAIN_TEXT.contains(&kind);
+    // A file made of plain text can change from one of these to another.
+    let is_text = |kind: &str| WRITABLE.contains(&kind);
     Ok(if asked_kind == kind || (is_text(&kind) && is_text(&asked_kind)) { asked.into() } else { format!("{asked}.{kind}") })
 }
 pub fn rename(input: &Value, places: Places) -> Result<Prepared, String> {

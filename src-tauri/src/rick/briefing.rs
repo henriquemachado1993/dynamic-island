@@ -1,6 +1,7 @@
 //! What the user wants him to know before any request: how to act, the routines, and the other systems he may use. It is
 //! told once in a conversation, and again when it changes.
 
+use super::actions::MOST_IN_A_FILE_HERE;
 use serde_json::Value;
 
 #[derive(serde::Deserialize)]
@@ -27,7 +28,9 @@ impl Instructions {
 }
 
 pub fn briefing(instructions: &Instructions, systems: &str, is_local: bool) -> String {
-    instructions.told_to(is_local) + systems
+    // The list of actions is the same for every AI, and says what the others can write.
+    let room = if is_local { format!("The text of a file you write has up to {MOST_IN_A_FILE_HERE} letters, not more.\n") } else { String::new() };
+    room + &instructions.told_to(is_local) + systems
 }
 
 #[cfg(test)]
@@ -42,6 +45,7 @@ mod tests {
         assert!(briefing(&written(" be brief ", true), "", true).contains("\"be brief\""));
         assert!(briefing(&written(&"é".repeat(9000), false), "", false).matches('é').count() == LONGEST);
         assert_eq!(briefing(&Instructions::default(), "systems", false), "systems");
+        assert!(briefing(&Instructions::default(), "", true).contains("up to 4000 letters"));
     }
 
     #[test]

@@ -63,6 +63,7 @@ fn without_the_declined(mut answer: BetaMessage) -> BetaMessage {
 
 impl Mind for Anthropic {
     fn say(&mut self, text: &str, stop: &Stop) -> Result<Value, Fail> {
+        stop.writes_unseen();
         let asked = self.talk.clone().add_message(BetaMessageParam::user(text));
         let (client, request) = (self.client.clone(), asked.clone());
         let answer = without_the_declined(wait(stop, async move { client.beta().messages().create(request).await })?.map_err(failed)?);

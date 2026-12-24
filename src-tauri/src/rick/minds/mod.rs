@@ -21,7 +21,7 @@ pub mod web;
 use serde_json::Value;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 /// Why there is no answer. The page has a text for each. `Meddled`: it tried to act by itself, and was closed.
@@ -38,29 +38,43 @@ impl Fail {
 
 /// The user gave up, or it took too long. Time spent waiting for the user does not count: `without` gives it back.
 #[derive(Clone)]
-pub struct Stop { asked: Arc<AtomicBool>, until: Arc<std::sync::Mutex<Instant>> }
+pub struct Stop { asked: Arc<AtomicBool>, until: Arc<Mutex<Until>> }
+/// `last` is for an AI that is still writing: a whole page takes longer than an answer.
+#[derive(Clone, Copy)]
+struct Until { usual: Instant, last: Instant }
 
 /// Enough for a routine that goes through several systems. The user can stop it at any moment.
 const PATIENCE: Duration = Duration::from_secs(120);
+const PATIENCE_WHILE_WRITING: Duration = Duration::from_secs(300);
+/// One that stopped writing for this long is stuck.
+const BETWEEN_WORDS: Duration = Duration::from_secs(30);
 
 impl Default for Stop {
-    fn default() -> Self { Stop::lasting(PATIENCE) }
+    fn default() -> Self { let now = Instant::now(); Stop::ending(Until { usual: now + PATIENCE, last: now + PATIENCE_WHILE_WRITING }) }
 }
 impl Stop {
-    pub fn lasting(patience: Duration) -> Self { Stop { asked: Arc::default(), until: Arc::new(std::sync::Mutex::new(Instant::now() + patience)) } }
+    fn ending(until: Until) -> Self { Stop { asked: Arc::default(), until: Arc::new(Mutex::new(until)) } }
+    pub fn lasting(patience: Duration) -> Self { let end = Instant::now() + patience; Stop::ending(Until { usual: end, last: end }) }
     /// For one step of the work, which has less time than the whole. Giving up on the whole gives up on it too.
-    pub fn within(&self, patience: Duration) -> Self { Stop { asked: self.asked.clone(), until: Arc::new(std::sync::Mutex::new((*self.until.lock().unwrap()).min(Instant::now() + patience))) } }
+    pub fn within(&self, patience: Duration) -> Self { let end = self.until.lock().unwrap().usual.min(Instant::now() + patience); Stop { asked: self.asked.clone(), until: Arc::new(Mutex::new(Until { usual: end, last: end })) } }
+    /// A piece of the answer came.
+    pub fn is_writing(&self) { let mut until = self.until.lock().unwrap(); until.usual = until.usual.max(Instant::now() + BETWEEN_WORDS).min(until.last) }
+    /// For an AI that gives its answer only when it is whole, so nobody knows whether it is still writing.
+    pub fn writes_unseen(&self) { let mut until = self.until.lock().unwrap(); until.usual = until.last }
     pub fn ask(&self) { self.asked.store(true, Ordering::Relaxed) }
     pub fn is_asked(&self) -> bool { self.asked.load(Ordering::Relaxed) }
     pub fn without<T>(&self, wait: impl FnOnce() -> T) -> T {
         let started = Instant::now();
         let got = wait();
-        *self.until.lock().unwrap() += started.elapsed();
+        let mut until = self.until.lock().unwrap();
+        until.usual += started.elapsed();
+        until.last += started.elapsed();
+        drop(until);
         got
     }
     /// Why to stop now, if there is a reason.
     pub fn reason(&self) -> Option<Fail> {
-        if self.is_asked() { Some(Fail::Stopped) } else { (Instant::now() >= *self.until.lock().unwrap()).then_some(Fail::Slow) }
+        if self.is_asked() { Some(Fail::Stopped) } else { (Instant::now() >= self.until.lock().unwrap().usual).then_some(Fail::Slow) }
     }
 }
 
@@ -127,13 +141,30 @@ mod tests {
     #[test]
     fn waiting_for_the_user_does_not_count() {
         let stop = Stop::default();
-        *stop.until.lock().unwrap() = Instant::now() + Duration::from_millis(60);
+        stop.until.lock().unwrap().usual = Instant::now() + Duration::from_millis(60);
         stop.without(|| std::thread::sleep(Duration::from_millis(90)));
         assert_eq!(stop.reason(), None);
         std::thread::sleep(Duration::from_millis(70));
         assert_eq!(stop.reason(), Some(Fail::Slow));
         stop.ask();
         assert_eq!(stop.reason(), Some(Fail::Stopped));
+    }
+
+    #[test]
+    fn one_that_is_still_writing_has_longer_but_not_for_ever() {
+        let stop = Stop::default();
+        let late = Instant::now() - Duration::from_secs(1);
+        stop.until.lock().unwrap().usual = late;
+        assert_eq!(stop.reason(), Some(Fail::Slow));
+        stop.is_writing();
+        assert_eq!(stop.reason(), None);
+        *stop.until.lock().unwrap() = Until { usual: late, last: late };
+        stop.is_writing();
+        assert_eq!(stop.reason(), Some(Fail::Slow));
+        let step = Stop::default().within(Duration::ZERO);
+        step.is_writing();
+        step.writes_unseen();
+        assert_eq!(step.reason(), Some(Fail::Slow));
     }
 
     #[test]

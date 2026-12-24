@@ -20,6 +20,7 @@ mod sites;
 pub mod undo;
 
 pub use file_search::KINDS;
+pub use documents::{too_long, MOST_IN_A_FILE_HERE};
 pub use plain_words::plain;
 pub use secrets::has_secret;
 

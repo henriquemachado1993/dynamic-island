@@ -2,7 +2,7 @@
 //! how it went when something is still missing.
 
 use super::catalog::{read_answer, More, Source, Wanted};
-use super::gate::{verdict_for, verdict_there, Mode, Nature, Verdict};
+use super::gate::{opens_a_page, verdict_for, verdict_there, Mode, Nature, Verdict};
 use super::minds::{Fail, Mind, Stop};
 use serde_json::{json, Value};
 
@@ -74,6 +74,7 @@ impl Talk {
         let heard = self.heard_but(None);
         let verdicts: Vec<_> = wanted.iter().map(|one| {
             let nature = island.nature(one);
+            if heard == Source::Texts && opens_a_page(one.action.name, &one.input) { return Verdict::Ask }
             match &nature.place { Some(place) => verdict_there(mode, &nature, heard, self.heard_but(Some(place))), None => verdict_for(mode, one.action.name, nature.kind, heard) }
         }).collect();
         let is_yes_to = |which: Verdict| {
@@ -335,6 +336,17 @@ mod tests {
             let island = FakeIsland::default();
             talk.answer("x", mode, &island, &Stop::default()).unwrap();
             assert!(island.log.borrow().iter().any(|line| line == asked), "{mode:?}");
+        }
+    }
+
+    #[test]
+    fn a_page_asks_to_be_opened_after_a_text_was_read() {
+        let open = |path: &str| ("file.open", json!({ "path": path }));
+        for (first, then, asked) in [(search(), open("Desktop/a.html"), true), (search(), open("Desktop/a.pdf"), false), (("files.find", json!({ "words": "x" })), open("Desktop/a.html"), false)] {
+            let (mut talk, _) = talk(vec![says(&[first]), says(&[then])]);
+            let island = FakeIsland::default();
+            talk.answer("x", Mode::Free, &island, &Stop::default()).unwrap();
+            assert_eq!(island.log.borrow().iter().any(|line| line == "ask file.open"), asked, "{:?}", island.log);
         }
     }
 

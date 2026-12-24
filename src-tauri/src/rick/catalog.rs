@@ -36,6 +36,8 @@ enum Field {
     Seconds,
     Switch,
     Text,
+    /// All that is written in a file. How much fits depends on the AI, so it is checked later (`too_long`).
+    Whole,
     /// Where a file is, as files.find gives it.
     Path,
     Paths,
@@ -103,7 +105,7 @@ pub const ACTIONS: &[Action] = &[
     action("program.show", Kind::Do, "bring the window of a program that is already open to the front", &[("name", Field::Text, NEEDED)]),
     action("program.minimize", Kind::Do, "minimize the windows of a program, or every window when name is null", &[("name", Field::Text, OPTIONAL)]),
     action("folder.create", Kind::File, "make a folder", &[("path", Field::Path, NEEDED)]),
-    action("file.create", Kind::File, "write a new file of text, .txt, .md or .csv; for something short the user wants noted use note.create", &[("path", Field::Path, NEEDED), ("text", Field::Text, NEEDED)]),
+    action("file.create", Kind::File, "write a new file of text or a page, .txt, .md, .csv, .html, .css, .svg, .json, .xml or .yaml, never one that runs; text is the whole of it, complete, up to 20000 letters, and a page has its style and scripts inside; for something short the user wants noted use note.create", &[("path", Field::Path, NEEDED), ("text", Field::Whole, NEEDED)]),
     action("file.move", Kind::File, "move files or folders into a folder, which is made if it does not exist", &[("paths", Field::Paths, NEEDED), ("folder", Field::Path, NEEDED)]),
     action("file.copy", Kind::File, "copy files or folders into a folder", &[("paths", Field::Paths, NEEDED), ("folder", Field::Path, NEEDED)]),
     action("file.rename", Kind::File, "give a file or folder another name", &[("path", Field::Path, NEEDED), ("name", Field::Text, NEEDED)]),
@@ -165,6 +167,7 @@ impl Field {
             Field::Seconds => "number of seconds, an hour is 3600".into(),
             Field::Switch => "true or false".into(),
             Field::Text => "text".into(),
+            Field::Whole => "the whole text".into(),
             Field::Json => "JSON object as text".into(),
             Field::Path => "path".into(),
             Field::Paths => "list of paths".into(),
@@ -184,6 +187,7 @@ impl Field {
             Field::Switch => value.is_boolean(),
             Field::Json => object_in(value).is_some(),
             Field::Text => value.as_str().is_some_and(|text| !text.trim().is_empty() && text.chars().count() <= LONGEST_TEXT),
+            Field::Whole => value.as_str().is_some_and(|text| !text.trim().is_empty()),
             Field::Path => is_path(value),
             Field::Paths => value.as_array().is_some_and(|paths| (1..=MOST_PATHS).contains(&paths.len()) && paths.iter().all(is_path)),
             Field::Days => within(1, 3650),
@@ -220,6 +224,7 @@ impl Action {
                 // An empty text is how some models say that it was not given.
                 Some(value) if !is_needed && value.as_str() == Some("") => {}
                 Some(value) if field.accepts(value) => { kept.insert(name.to_string(), if matches!(field, Field::Json) { object_in(value).unwrap_or_default() } else { value.clone() }); }
+                Some(Value::String(text)) if matches!(field, Field::Text) && text.chars().count() > LONGEST_TEXT => return Err(format!("{}: {name} has {} letters and takes up to {LONGEST_TEXT}", self.name, text.chars().count())),
                 Some(_) => return Err(format!("{}: {name} is out of what it accepts", self.name)),
                 None if *is_needed => return Err(format!("{} needs {name}", self.name)),
                 None => {}
@@ -324,7 +329,14 @@ mod tests {
         }
         assert!(answer("file.delete", json!({ "paths": ["Downloads/a.pdf"] })).is_ok());
         assert!(answer("tab.open", json!({ "tab": "admin" })).is_err());
-        assert!(answer("note.create", json!({ "text": "a".repeat(LONGEST_TEXT + 1) })).is_err());
+        assert!(answer("note.create", json!({ "text": "a".repeat(LONGEST_TEXT + 1) })).err().unwrap().contains("2001 letters and takes up to 2000"));
+    }
+
+    #[test]
+    fn a_file_takes_more_than_a_note() {
+        let make = |text: String| answer("file.create", json!({ "path": "Desktop/a.html", "text": text }));
+        assert!(make("a".repeat(LONGEST_TEXT * 9)).is_ok());
+        assert!(make(" ".into()).is_err());
     }
 
     #[test]

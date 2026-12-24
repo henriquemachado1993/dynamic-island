@@ -2,7 +2,7 @@
 //! its answer. What touches the computer is done here in Rust, and the page only shows it.
 
 use super::actions::undo::Undos;
-use super::actions::{has_secret, prepare, Prepared};
+use super::actions::{has_secret, prepare, too_long, Prepared};
 use super::catalog::{Kind, Wanted};
 use super::connections::Hub;
 use super::gate::Nature;
@@ -50,13 +50,15 @@ pub struct Page<'a> {
     joining: &'a Joining,
     hub: &'a Hub,
     stop: &'a Stop,
+    /// The AI runs on this computer.
+    is_local: bool,
     /// What was checked and shown is what is done, by the order that asked for it.
     prepared: RefCell<HashMap<String, Prepared>>,
 }
 
 impl<'a> Page<'a> {
-    pub fn new(app: &'a AppHandle, tickets: &'a Tickets, undos: &'a Undos, joining: &'a Joining, hub: &'a Hub, stop: &'a Stop) -> Self {
-        Page { app, tickets, undos, joining, hub, stop, prepared: RefCell::default() }
+    pub fn new(app: &'a AppHandle, tickets: &'a Tickets, undos: &'a Undos, joining: &'a Joining, hub: &'a Hub, stop: &'a Stop, is_local: bool) -> Self {
+        Page { app, tickets, undos, joining, hub, stop, is_local, prepared: RefCell::default() }
     }
 
     fn tell(&self, kind: &str, details: Value) {
@@ -86,6 +88,7 @@ impl<'a> Page<'a> {
             "connection.use" => Some(self.hub.prepare(named, &one.input["fields"])),
             // It would go with every request from then on.
             "memory.keep" if one.input["text"].as_str().is_some_and(has_secret) => Some(Err("it has what looks like a password, and those are never remembered. Tell the user".into())),
+            "file.create" => match too_long(one.input["text"].as_str().unwrap_or_default(), self.is_local) { Some(why) => Some(Err(why)), None => prepare(one.action.name, &one.input) },
             name => prepare(name, &one.input),
         }
     }

@@ -46,6 +46,7 @@ fn text_of(answer: &Value) -> Option<String> {
 
 impl Mind for OpenAi {
     fn say(&mut self, text: &str, stop: &Stop) -> Result<Value, Fail> {
+        stop.writes_unseen();
         let (key, model, rules) = (&self.key, &self.model, &self.rules);
         go_on(&mut self.past, text, |past| {
             let answer = call(asking(reqwest::Method::POST, "/v1/responses", key).header("content-type", "application/json").body(body(model, rules, past).to_string()), stop)?;

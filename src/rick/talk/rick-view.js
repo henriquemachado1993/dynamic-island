@@ -5,10 +5,10 @@ const rickAskId = ticket => 1e9 + ticket;
 
 const rickLine = (icon, what, detail) => `<div class="rick-item">${icon}<div class="g"><b>${esc(what)}</b>${detail ? `<small>${esc(detail)}</small>` : ''}</div></div>`;
 function rickAskItem(asked) {
-  const { icon, what, detail, rows, isTable } = lookOf(asked);
+  const { icon, what, detail, whole, rows, isTable } = lookOf(asked);
   if (isTable) return rickLine(I(icon), what, detail) + rows.map(([value, name]) => `<div class="rick-fact"><span>${esc(name)}</span><b>${esc(value)}</b></div>`).join('');
   // Each file is a line of its own: nothing is done to what was not shown.
-  return rickLine(I(icon), what, detail) + rows.map(([name, about, sign]) => rickLine(I(sign), name, about)).join('');
+  return rickLine(I(icon), what, detail) + rows.map(([name, about, sign]) => rickLine(I(sign), name, about)).join('') + (whole ? `<pre class="rick-whole">${esc(whole)}</pre>` : '');
 }
 /* What is deleted in another system comes by its ids, and stays deleted. The longest list is of what goes: beside it there
    may be the id of where it is. */

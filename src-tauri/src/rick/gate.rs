@@ -1,6 +1,7 @@
 //! The only door to doing something: how much the user wants to be asked, and what each kind of action needs in each mode.
 
 use super::catalog::{Action, Kind, Source};
+use serde_json::Value;
 
 #[derive(Clone, Copy, PartialEq, Debug, serde::Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -52,6 +53,14 @@ pub fn verdict_for(mode: Mode, name: &str, kind: Kind, heard: Source) -> Verdict
         "site.open" if heard > Source::Own => Verdict::Ask,
         _ => verdict(mode, kind, heard),
     }
+}
+
+/// What a browser opens, and may run scripts or call an address by itself.
+const PAGES: &[&str] = &["html", "htm", "xhtml", "xht", "shtml", "mht", "mhtml", "svg", "xml"];
+/// Opening it can carry what was read in a text to anyone, even when he wrote the page himself.
+pub fn opens_a_page(name: &str, input: &Value) -> bool {
+    let kind = input["path"].as_str().and_then(|path| path.trim().rsplit_once('.')).map(|(_, kind)| kind.to_lowercase());
+    name == "file.open" && kind.is_some_and(|kind| PAGES.contains(&kind.as_str()))
 }
 
 /// What an action counts as here. `place` is the other system it happens in, and `is_direct` that the user let him do
@@ -121,6 +130,14 @@ mod tests {
             assert_eq!(verdict_for(Mode::Free, "site.open", Kind::Do, heard), Verdict::Ask);
         }
         for name in ["memory.keep", "site.open"] { assert_eq!(verdict_for(Mode::Auto, name, Kind::Do, Source::Own), Verdict::Do) }
+    }
+
+    #[test]
+    fn a_page_is_known_by_its_name() {
+        let opens = |path: &str| opens_a_page("file.open", &serde_json::json!({ "path": path }));
+        for path in ["Desktop/a.html", "Desktop/a.HTM ", "D:/a.b.svg"] { assert!(opens(path), "{path}") }
+        for path in ["Desktop/a.txt", "Desktop/html", "Desktop/a.html/b.pdf"] { assert!(!opens(path), "{path}") }
+        assert!(!opens_a_page("file.create", &serde_json::json!({ "path": "Desktop/a.html" })));
     }
 
     #[test]

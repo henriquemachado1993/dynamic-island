@@ -71,6 +71,7 @@ impl Mind for Codex {
             Heard::Answer(Ok(_)) => None,
             Heard::News { method, params } => match method.as_str() {
                 "item/started" if !ONLY_TALK.contains(&params["item"]["type"].as_str().unwrap_or_default()) => { trouble::note(&format!("it used {}", params["item"]["type"])); Some(Err(Fail::Meddled)) }
+                "item/agentMessage/delta" => { stop.is_writing(); None }
                 "item/completed" if params["item"]["type"] == "agentMessage" => { said = params["item"]["text"].as_str().unwrap_or_default().into(); None }
                 "turn/completed" if params["turn"]["status"] == "completed" => Some(Ok(())),
                 "turn/completed" => Some(Err(why(&params["turn"]["error"]))),

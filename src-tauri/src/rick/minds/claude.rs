@@ -15,7 +15,7 @@ struct Claude(LineProgram);
 fn open(model: &str, rules: &Rules) -> Result<Box<dyn Mind>, Fail> {
     let schema = rules.schema.to_string();
     let command = command(&[
-        "-p", "--restricted", "--strict-mcp-config", "--tools", "", "--disable-slash-commands", "--no-session-persistence", "--effort", "low", "--verbose",
+        "-p", "--restricted", "--strict-mcp-config", "--tools", "", "--disable-slash-commands", "--no-session-persistence", "--effort", "low", "--verbose", "--include-partial-messages",
         "--input-format", "stream-json", "--output-format", "stream-json", "--model", if model.is_empty() { USUAL_MODEL } else { model }, "--system-prompt", &rules.system, "--json-schema", &schema,
     ]).ok_or(Fail::Missing)?;
     Ok(Box::new(Claude(LineProgram::start(command)?)))
@@ -35,7 +35,7 @@ fn read_result(line: &Value) -> Result<Value, Fail> {
 impl Mind for Claude {
     fn say(&mut self, text: &str, stop: &Stop) -> Result<Value, Fail> {
         self.0.write(&json!({ "type": "user", "message": { "role": "user", "content": text } }))?;
-        self.0.wait_for(stop, |line| (line["type"] == "result").then(|| read_result(&line)))?
+        self.0.wait_for(stop, |line| { if line["type"] == "stream_event" { stop.is_writing() } (line["type"] == "result").then(|| read_result(&line)) })?
     }
 }
 

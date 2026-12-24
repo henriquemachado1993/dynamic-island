@@ -9,8 +9,8 @@ use std::time::Duration;
 const LOOKS_EVERY: Duration = Duration::from_millis(50);
 /// A list is only worth a short wait: without it there is still the usual model.
 pub const LISTS_WITHIN: Duration = Duration::from_secs(8);
-/// Enough for the longest answer of the catalog, thinking included.
-pub const MOST_WRITTEN: u32 = 8000;
+/// Enough for the longest file he writes, thinking included.
+pub const MOST_WRITTEN: u32 = 16_000;
 
 /// Waits here, but not longer than the user wants to. Giving up closes the connection.
 pub fn wait<T: Send + 'static>(stop: &Stop, work: impl Future<Output = T> + Send + 'static) -> Result<T, Fail> {

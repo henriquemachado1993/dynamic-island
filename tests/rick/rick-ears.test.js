@@ -10,7 +10,7 @@ function load({ ready = true, isHere = true, mic = null, orders = {} } = {}) {
     WHEN_CLOSED: [], isl: { matches: () => false }, typing: () => false, typeIn() {}, close() { known.S.exp = null }, clearTimeout() {}, question: '', hearLoudness() {}, speechChosen: () => ({ maker: 'pocket', voice: 'alba' }), speechSpeed: () => 1, woken, wakeRick: () => woken.push(1), rickWords: ({ say }) => say,
     A: { rickanswer: choice => answers.push(choice), rickstop: () => answers.push('stop'), tab() {} }, V: {}, SUB: {}, HEARD: {}, summary: {}, TAB_SHOWN: {}, opened: [], openRickPart: page => known.opened.push(page), S: { exp: null, covered: false }, sys: { mic_app: mic }, cfg: { rick: { on: true } }, rickTalk: null, RICK_LOOKS: {},
     ISLAND_ACTIONS: { 'volume.set': { icon: 'vol', says: ({ percent }) => ['Volume', percent + '%'], run: () => () => {} }, 'radio.switch': {}, 'reminder.create': { icon: 'bell', says: () => ['Reminder', ''], run: () => () => {} } }, saveRick: change => Object.assign(known.cfg.rick, change), load: (name, usual) => usual, store() {}, draw() {}, C: String, I: String, bt: String, esc: String, locale: () => 'pt-BR', console: { error() {} }, later: [], setTimeout: act => known.later.push(act),
-    plainWord: word => word.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join(' ') : ''), lookOf: ({ name }) => ({ what: name, detail: '', rows: [['a.pdf']] }), listen: (event, act) => { heard[event] = act }, readCommand: text => orders[text] ?? null, whyNot: () => '', rickReady: () => ready, askRick: (text, isSpoken) => asked.push([text, isSpoken]),
+    plainWord: word => word.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join(' ') : ''), lookOf: ({ name, whole = '' }) => ({ what: name, detail: '', whole, rows: [['a.pdf']] }), listen: (event, act) => { heard[event] = act }, readCommand: text => orders[text] ?? null, whyNot: () => '', rickReady: () => ready, askRick: (text, isSpoken) => asked.push([text, isSpoken]),
     answerRick: isYes => answers.push(`7,${isYes ? 'allow' : 'deny'} at once`), rickBusy: () => !!known.busy, invoke: async (command, given) => { sent.push([command, given]); if (command === 'rick_say' && known.saying) await known.saying; if (command === 'rick_deaf') await known.closing; return command === 'rick_voice' ? { is_here: isHere, speaks: known.speaks, megabytes: 425 } : command === 'rick_listen' ? true : command === 'rick_say' ? 200 : command === 'rick_join' ? !known.isLate : undefined }
   };
   // What is shared changes while the test runs, as it does in the page.
@@ -301,4 +301,12 @@ test('closed before its turn came, the microphone does not open', async () => {
   for (let click = 0; click < 3; click++) await ears.A.rickears();
   closed(); await tick();
   assert.deepEqual([ears.names().filter(name => name === 'rick_listen').length, ears.getEars()], [1, null]);
+});
+
+test('under a full screen the text of a file is not said, so a yes to it waits for the eyes', async () => {
+  const ears = load();
+  await ears.talkByKeys(); await tick(); await ears.hear('ready', { took: 100 });
+  ears.S.covered = true; ears.talk({ ...asking(), ask: { ...asking().ask, items: [{ name: 'file.create', whole: '<h1>' }] } });
+  await ears.askAloud(ears.talk().ask); await ears.say('Sim');
+  assert.deepEqual(ears.answers, []);
 });

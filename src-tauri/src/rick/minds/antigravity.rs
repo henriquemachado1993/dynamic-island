@@ -71,7 +71,7 @@ impl Mind for Antigravity {
     fn say(&mut self, text: &str, stop: &Stop) -> Result<Value, Fail> {
         let content = std::mem::take(&mut self.rules) + text;
         let told = self.program.write(&json!({ "event": "user", "message": { "content": content } }));
-        let heard = told.and_then(|()| self.program.wait_for(stop, |line| read_event(&line)));
+        let heard = told.and_then(|()| self.program.wait_for(stop, |line| { if line["step_update"]["text_delta"].is_string() { stop.is_writing() } read_event(&line) }));
         // It ends without an answer when it is signed out or does not know something it was given.
         heard.map_err(|fail| if fail == Fail::Offline { why(&self.program.complaints()) } else { fail })?
     }
