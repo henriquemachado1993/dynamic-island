@@ -9,6 +9,7 @@ use std::os::windows::process::CommandExt;
 use std::path::Path;
 use std::process::{Command, Stdio};
 use std::sync::mpsc::{channel, Sender};
+use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 use windows::Win32::System::Threading::CREATE_NO_WINDOW;
 
@@ -88,8 +89,14 @@ fn open(folder: &Path, voice: &str, language: &str) -> Result<Box<dyn Mouth>, St
 fn away<T: Send + 'static>(work: impl std::future::Future<Output = T> + Send + 'static) -> std::thread::JoinHandle<T> {
     std::thread::spawn(move || tauri::async_runtime::block_on(work))
 }
+/// The program is on this computer: a proxy of the network would look for it somewhere else.
+fn without_proxy(client: reqwest::ClientBuilder) -> reqwest::Client { client.no_proxy().build().unwrap_or_default() }
+fn client() -> &'static reqwest::Client {
+    static CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
+    CLIENT.get_or_init(|| without_proxy(reqwest::Client::builder()))
+}
 fn is_ready(address: &str) -> bool {
-    let health = reqwest::Client::new().get(format!("{address}/health")).timeout(Duration::from_secs(1));
+    let health = client().get(format!("{address}/health")).timeout(Duration::from_secs(1));
     away(async move { health.send().await.is_ok_and(|answer| answer.status().is_success()) }).join().unwrap_or(false)
 }
 /// As a form of a page writes it.
@@ -111,7 +118,7 @@ impl Samples {
 }
 
 async fn fetch(address: String, text: String, tell: Sender<Vec<u8>>) -> Result<(), String> {
-    let request = reqwest::Client::new().post(format!("{address}/tts")).header("content-type", "application/x-www-form-urlencoded").body(format!("text={}", in_form(&text)));
+    let request = client().post(format!("{address}/tts")).header("content-type", "application/x-www-form-urlencoded").body(format!("text={}", in_form(&text)));
     let mut answer = request.send().await.and_then(|answer| answer.error_for_status()).map_err(|error| error.without_url().to_string())?;
     while let Some(bytes) = answer.chunk().await.map_err(|error| error.without_url().to_string())? {
         // Nobody listens any more. Leaving closes the connection, and the program stops there.
@@ -154,6 +161,29 @@ mod tests {
 
     #[test]
     fn text_goes_whole_in_the_form() { assert_eq!(in_form("Olá & até=9"), "Ol%C3%A1%20%26%20at%C3%A9%3D9") }
+
+    #[test]
+    fn a_proxy_does_not_come_between_the_island_and_the_voice() {
+        use std::io::{Read, Write};
+        let (voice, proxy) = (TcpListener::bind("127.0.0.1:0").unwrap(), TcpListener::bind("127.0.0.1:0").unwrap());
+        let address = |of: &TcpListener| format!("http://{}", of.local_addr().unwrap());
+        let client = without_proxy(reqwest::Client::builder().proxy(reqwest::Proxy::all(address(&proxy)).unwrap()));
+        let asked = client.get(address(&voice)).timeout(Duration::from_secs(5));
+        proxy.set_nonblocking(true).unwrap();
+        voice.set_nonblocking(true).unwrap();
+        let asking = away(async move { asked.send().await.is_ok() });
+        let since = Instant::now();
+        let mut came = loop {
+            if let Ok((came, _)) = voice.accept() { break came }
+            assert!(proxy.accept().is_err(), "it went to the proxy");
+            assert!(since.elapsed() < Duration::from_secs(5));
+            std::thread::sleep(Duration::from_millis(5));
+        };
+        came.set_nonblocking(false).unwrap();
+        let _ = came.read(&mut [0; 1024]).unwrap();
+        came.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").unwrap();
+        assert!(asking.join().unwrap());
+    }
 
     #[test]
     fn each_language_has_all_of_its_files_and_the_same_voices() {
