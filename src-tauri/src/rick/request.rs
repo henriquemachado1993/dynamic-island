@@ -1,5 +1,6 @@
 //! What the page asks for, and how it is put to an AI: the rules it always gets and what goes with each request.
 
+use super::briefing::Instructions;
 use super::catalog;
 use super::gate::Mode;
 use super::minds::Rules;
@@ -23,6 +24,8 @@ pub struct Request {
     /// Whether what was meant for a local model may go to one on the internet when it fails.
     pub may_leave: bool,
     pub memories: Vec<Remembered>,
+    #[serde(default)]
+    pub instructions: Instructions,
 }
 
 /// Words from which a request shows its language.
@@ -70,7 +73,7 @@ mod tests {
     fn choice(id: &str) -> Choice { Choice { id: id.into(), model: String::new() } }
     fn request() -> Request {
         Request { text: "oi".into(), now: "2026-12-23T15:00, Wednesday".into(), language: "pt".into(), mode: Mode::Auto, choices: vec![], may_leave: false,
-            memories: vec![Remembered { id: "1".into(), text: "likes tea".into(), is_only_here: false }, Remembered { id: "2".into(), text: "secret plan".into(), is_only_here: true }] }
+            instructions: Instructions::default(), memories: vec![Remembered { id: "1".into(), text: "likes tea".into(), is_only_here: false }, Remembered { id: "2".into(), text: "secret plan".into(), is_only_here: true }] }
     }
 
     #[test]

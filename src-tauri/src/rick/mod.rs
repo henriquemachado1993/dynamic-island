@@ -2,6 +2,7 @@
 //! may do, and whether the user has to be asked, is decided here.
 
 mod actions;
+mod briefing;
 mod catalog;
 mod gate;
 mod joining;
@@ -13,6 +14,7 @@ mod turn;
 pub mod voice;
 
 use actions::undo::Undos;
+use briefing::briefing;
 use catalog::More;
 use gate::Mode;
 use joining::Joining;
@@ -88,7 +90,9 @@ fn answer(app: &AppHandle, rick: &Rick, request: &Request, stop: &Stop) -> Told 
         let _ = app.emit("rick", json!({ "kind": "thinking", "details": choice.id }));
         let mut talk = match talk_with(rick, choice) { Ok(talk) => talk, Err(fail) => { last = broke(fail, &choice.id, false); continue } };
         let page = Page::new(app, &rick.tickets, &rick.undos, &rick.joining, stop);
-        match talk.answer(&composed(request, is_local(&choice.id)), rick.mode(request.mode), &page, stop) {
+        let is_here = is_local(&choice.id);
+        let message = talk.brief(briefing(&request.instructions, "", is_here)) + &composed(request, is_here);
+        match talk.answer(&message, rick.mode(request.mode), &page, stop) {
             Ok(ending) => { keep(app, talk, choice); return Told { say: ending.say, language: ending.language, more: ending.more, by: choice.id.clone(), refused: ending.was_refused, ..Told::default() } }
             Err(broken) => {
                 last = broke(broken.fail, &choice.id, broken.has_acted);
@@ -223,9 +227,9 @@ mod tests {
     const A_WEDNESDAY: &str = "2026-12-23T15:00, Wednesday. Next days: Thursday 2026-12-24, Friday 2026-12-25, Saturday 2026-12-26, Sunday 2026-12-27, Monday 2026-12-28, Tuesday 2026-12-29, Wednesday 2026-12-30";
 
     /// What the AI does first with a phrase, when it is not what was expected.
-    fn slip(mind: &mut dyn minds::Mind, phrase: &Phrase) -> Option<String> {
+    fn slip(mind: &mut dyn minds::Mind, told_before: &str, phrase: &Phrase) -> Option<String> {
         let request = request::framed(A_WEDNESDAY, "Português", "", &phrase.ask);
-        let said = match mind.say(&request, &Stop::default()) { Ok(said) => said, Err(fail) => return Some(format!("{fail:?}")) };
+        let said = match mind.say(&(told_before.to_string() + &request), &Stop::default()) { Ok(said) => said, Err(fail) => return Some(format!("{fail:?}")) };
         let Ok(answer) = catalog::read_answer(&said) else { return Some(format!("refused: {said}")) };
         if answer.language != phrase.language { println!("answered in \"{}\": {} -> \"{}\"", answer.language, phrase.ask, answer.say) }
         let (name, input) = answer.wanted.first().map_or(("", Value::Null), |one| (one.action.name, one.input.clone()));
@@ -235,17 +239,21 @@ mod tests {
 
     /// Asks a real AI the phrases of phrases.json, so it takes part of the user's plan. RICK_MIND is "claude" or
     /// "ollama:qwen3:4b": `cargo test real_phrases -- --ignored --nocapture`.
-    /// RICK_PHRASES is another file of phrases, such as those heard in a recording.
+    /// RICK_PHRASES is another file of phrases, such as those heard in a recording. RICK_INSTRUCTIONS are told first.
     #[test]
     #[ignore]
     fn real_phrases() {
         let named = std::env::var("RICK_MIND").unwrap_or("claude".into());
         let (id, model) = named.split_once(':').unwrap_or((&named, ""));
         let phrases: Vec<Phrase> = serde_json::from_str(&std::env::var("RICK_PHRASES").map_or_else(|_| include_str!("phrases.json").into(), |file| std::fs::read_to_string(file).unwrap())).unwrap();
+        struct NoMind;
+        impl minds::Mind for NoMind { fn say(&mut self, _: &str, _: &Stop) -> Result<Value, Fail> { Err(Fail::Offline) } }
+        let told_first = Talk::new(Box::new(NoMind)).brief(briefing(&briefing::Instructions { text: std::env::var("RICK_INSTRUCTIONS").unwrap_or_default(), ..Default::default() }, "", false));
         let started = Instant::now();
         let ask_all = |group: &[Phrase]| {
             let mut mind = (minds::maker(id).unwrap().open)(model, &rules()).unwrap();
-            group.iter().filter_map(|phrase| Some(format!("{} -> {}", phrase.ask, slip(mind.as_mut(), phrase)?))).collect::<Vec<_>>()
+            let mut instructions = told_first.as_str();
+            group.iter().filter_map(|phrase| Some(format!("{} -> {}", phrase.ask, slip(mind.as_mut(), std::mem::take(&mut instructions), phrase)?))).collect::<Vec<_>>()
         };
         let groups = phrases.chunks(phrases.len().div_ceil(GROUPS));
         // The graphics card answers one at a time, as it does for the user.

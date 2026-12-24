@@ -40,7 +40,8 @@ impl Fail {
 #[derive(Clone)]
 pub struct Stop { asked: Arc<AtomicBool>, until: Arc<std::sync::Mutex<Instant>> }
 
-const PATIENCE: Duration = Duration::from_secs(60);
+/// Enough for a routine that goes through several systems. The user can stop it at any moment.
+const PATIENCE: Duration = Duration::from_secs(120);
 
 impl Default for Stop {
     fn default() -> Self { Stop { asked: Arc::default(), until: Arc::new(std::sync::Mutex::new(Instant::now() + PATIENCE)) } }

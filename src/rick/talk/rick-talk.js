@@ -18,7 +18,7 @@ async function askRick(text, isSpoken = false) {
   await readRadios();
   const askedAt = Date.now(), told = await invoke('rick_ask', { request: {
     text: talk.text, now: nowForRick(), language: tr('language.name'),
-    mode: cfg.rick.mode, choices: mindsInUse(), may_leave: cfg.rick.leaves, memories: memoriesToTell()
+    mode: cfg.rick.mode, choices: mindsInUse(), may_leave: cfg.rick.leaves, memories: memoriesToTell(), instructions: instructionsToTell()
   } });
   talk.told = told ?? { say: '', by: talk.by, refused: false, fail: 'offline' };
   talk.aiTook = Date.now() - askedAt; talk.stage = 'done'; talk.ask = null; talk.doneAt = Date.now();

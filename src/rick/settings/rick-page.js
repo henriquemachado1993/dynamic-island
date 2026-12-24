@@ -2,7 +2,7 @@
    drawn by its own file, which adds { draw, opens, isMissing } to RICK_PARTS; `opens` reads what it shows. */
 
 const RICK_PARTS = {};
-const RICK_MENU = { rick: ['rick', 'rick.part_start'], rickai: ['agent', 'rick.part_ai'], rickhear: ['mic', 'rick.part_hear'], rickspeak: ['vol', 'rick.part_speak'], rickask: ['lock', 'rick.part_ask'], rickmemory: ['memory', 'rick.part_memory'] };
+const RICK_MENU = { rick: ['rick', 'rick.part_start'], rickai: ['agent', 'rick.part_ai'], rickhear: ['mic', 'rick.part_hear'], rickspeak: ['vol', 'rick.part_speak'], rickask: ['lock', 'rick.part_ask'], rickrules: ['lines', 'rick.part_rules'], rickmemory: ['memory', 'rick.part_memory'] };
 const isRickPage = page => Object.hasOwn(RICK_MENU, page);
 TAB_WIDTHS.set = () => isRickPage(S.sub) ? CARD_WIDTH : 460;
 

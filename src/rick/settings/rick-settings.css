@@ -8,13 +8,18 @@
 .pane.enter>.rick-settings{animation:none}.pane.enter .rick-part>*{animation:enter .28s cubic-bezier(.25,1,.5,1)}
 .rick-menu{position:sticky;top:0;height:var(--tall);display:flex;flex-direction:column;gap:2px;text-align:left;font-size:14px}
 .menu-back{display:flex;align-items:center;gap:8px;min-height:34px;padding:0 10px;margin-bottom:6px;border-radius:12px;color:#ffffffa8}.menu-back:hover{background:#ffffff1a;color:#fff}.menu-back svg.i{width:16px;height:16px}
-.part-link{display:flex;align-items:center;gap:10px;min-height:38px;padding:0 10px;border-radius:12px;text-align:left;color:#ffffffc4}.part-link:not(:disabled):hover{background:#ffffff14;color:#fff}.part-link[aria-current=page]{background:#ffffff26!important;color:#fff;font-weight:600}.part-link:disabled{opacity:.4;cursor:default}
+.part-link{display:flex;align-items:center;gap:10px;min-height:36px;padding:0 10px;border-radius:12px;text-align:left;color:#ffffffc4}.part-link:not(:disabled):hover{background:#ffffff14;color:#fff}.part-link[aria-current=page]{background:#ffffff26!important;color:#fff;font-weight:600}.part-link:disabled{opacity:.4;cursor:default}
 .part-link svg.i{width:18px;height:18px}.part-link .warned svg.i{width:16px;height:16px}.rick-settings .warned{color:#ffb02e;display:grid}.rick-settings .fine{color:#4ade80;display:grid}
 .rick-power{margin-top:auto;display:flex;align-items:center;gap:8px;padding:10px;border-radius:12px;background:#ffffff14}
 .rick-part{display:flex;flex-direction:column;gap:8px;min-height:var(--tall);text-align:left}.rick-part>.hint{padding-inline:12px}
 .part-title{padding:4px 2px 6px}.part-title b{display:block;font-size:17px;font-weight:600;line-height:1.3}.part-title small{display:block;font-size:13px;line-height:1.35;color:#ffffffc4;white-space:normal;text-wrap:pretty}
 .rick-part .card>.row{min-height:42px;padding-block:6px}.rick-part .card>*+.row{box-shadow:inset 0 1px #ffffff12}.rick-part .row small{display:block}.rick-part .row .g{line-height:1.35}.rick-part .seg{flex:none}.rick-part .seg button{white-space:nowrap}
 .rick-is-off{margin:auto;display:grid;justify-items:center;gap:10px;text-align:center}.rick-is-off b{font-size:17px}.rick-is-off small{max-width:38ch;font-size:14px;line-height:1.4;color:#ffffffc4;white-space:normal}
+/* what the user writes for him */
+.rules-text{height:140px;resize:none;font-size:14px;line-height:1.5;flex:none}.rick-part>.rules-left{margin-top:-4px}
+.group-name{padding:6px 12px 0;font-size:13px;font-weight:600;color:#ffffffa8}
+.part-head{display:flex;align-items:center;gap:8px}.part-head .part-title{flex:1;min-width:0}
+.form-line{display:grid;grid-template-columns:104px minmax(0,1fr);align-items:center;gap:10px;font-size:14px}.form-line .field{min-height:36px;font-size:14px}.form-line .seg{justify-self:start}
 /* the first part */
 .rick-start{display:flex;align-items:center;gap:14px;padding:2px 2px 6px}.rick-start b{display:block;font-size:17px;line-height:1.3}.rick-start small{display:block;font-size:14px;line-height:1.4;color:#ffffffc4;white-space:normal}
 /* what opens under its row */
