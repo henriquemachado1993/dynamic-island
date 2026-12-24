@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Uso da ilha</title>
+<style>
+/* A study, apart from the app. Sizes, colours and icons are those of src/style.css and src/core/app.js. */
+:root{--acc:#ff8a66;--rick:#7cc4ff;--spring:linear(0,.009,.035 2.1%,.141,.281 6.7%,.723 12.9%,.938 16.7%,1.017,1.061 21.4%,1.077 24.4%,1.074 27.2%,1.035 35.1%,1.008 42.2%,.996 50%,1)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#1d2229;color:#fff;font:15px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+button,input{font:inherit;color:inherit;border:0;background:none;padding:0}button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+main{max-width:860px;margin:0 auto;padding:28px 24px 64px}
+h1{font-size:24px;line-height:1.25;font-weight:600;margin:0 0 6px}h2{font-size:18px;font-weight:600;margin:32px 0 10px}
+.lead{margin:0 0 18px;color:#ffffffc4;max-width:68ch}
+.choices{display:flex;flex-wrap:wrap;gap:10px 28px;margin:0 0 14px}.choices>div{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:14px;color:#ffffffc4}
+.desk{position:relative;height:540px;border-radius:18px;background:#56657a;overflow:hidden}
+.reading{margin:10px 2px 0;font-size:14px;color:#ffffffc4}
+ul.plain{margin:0;padding-left:20px;max-width:72ch}ul.plain li{margin:6px 0}
+
+#isl{position:absolute;left:50%;top:8px;translate:-50% 0;width:520px;max-width:calc(100% - 16px);border-radius:26px;background:#000;box-shadow:inset 0 0 0 1px #ffffff17,0 4px 14px #0007;overflow:hidden;transition:height .5s var(--spring)}
+.x{padding:18px}
+.tabs{display:flex;gap:4px;max-width:432px;margin:-4px auto 14px}.tabs span{flex:1;min-height:36px;border-radius:18px;color:#ffffffa8;display:grid;place-items:center}.tabs svg.i{width:18px;height:18px}.tabs .now{background:#ffffff24;color:#fff}
+.pane{display:flex;flex-direction:column;gap:8px;max-height:424px;overflow-y:auto;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#ffffff40 #0000;margin-right:-14px;padding-right:4px}.row.back{position:sticky;top:0;z-index:1;box-shadow:0 0 0 8px #000}.row.back small{font-size:13px}.pane>*{flex:none}
+.pane.enter>:not(.sys-pages,.back){animation:enter .28s cubic-bezier(.25,1,.5,1)}@keyframes enter{from{opacity:0;transform:translateY(6px)}}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:6px 10px 6px 12px;border-radius:14px;background:#ffffff14;text-align:left;font-size:14px}
+button.row:hover{background:#ffffff26}.g{flex:1}.row small{display:block;font-size:13px;line-height:1.35;color:#ffffffa8}
+.row.back{background:#262626}.row.back:hover{background:#303030}.row.back b{font-weight:600}
+.card{display:flex;flex-direction:column;border-radius:14px;background:#ffffff14;padding:4px 0;overflow:hidden}.card .row{background:none;border-radius:0;min-height:38px;padding-block:2px}.card button.row:hover{background:#ffffff12}
+.k{width:92px;flex:none}.track{height:6px;border-radius:3px;background:#ffffff2e;overflow:hidden;flex:1}.track i{display:block;height:100%;border-radius:3px;background:var(--acc)}
+.lvl{width:44px;text-align:right;flex:none;font-variant-numeric:tabular-nums}
+.seg{display:flex;gap:2px;padding:2px;border-radius:19px;background:#ffffff17}.seg button,.seg span{min-height:30px;padding:0 11px;border-radius:15px;font-size:13px;white-space:nowrap;display:grid;place-items:center}.seg button:hover{background:#ffffff1f}.seg [aria-pressed=true]{background:#fff;color:#000;font-weight:600}
+.sys-pages{position:sticky;top:0;z-index:1;background:#1c1c1c;box-shadow:0 0 0 8px #000}.sys-pages>*{flex:1}
+.vol{height:8px;border-radius:4px;flex:1;background:linear-gradient(90deg,#fff 42%,#ffffff33 0)}
+.tog{width:44px;height:24px;border-radius:12px;background:var(--acc);position:relative;flex:none}.tog::after{content:"";position:absolute;left:24px;top:4px;width:16px;height:16px;border-radius:50%;background:#fff}
+.p{min-height:32px;padding:0 13px;border-radius:16px;background:#ffffff26;font-weight:600;font-size:13px;flex:none;white-space:nowrap}.p:hover{background:#ffffff38}
+
+/* the way in: quieter than any row, still easy to hit */
+.way{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:34px;padding:0 10px 0 12px;border-radius:12px;font-size:13px;color:#ffffffa8;text-align:left}.way:hover{background:#ffffff14;color:#fff}.way svg.i{width:16px;height:16px}
+
+/* the page */
+.sum{border-radius:14px;background:#ffffff14;padding:12px 12px 11px}
+.sum .big{display:flex;align-items:baseline;gap:8px}.sum .big b{font-size:24px;line-height:1.2;font-weight:600;font-variant-numeric:tabular-nums}.sum .big span{font-size:14px;color:#ffffffc4}
+.whole{display:flex;gap:2px;height:8px;margin:10px 0 9px;border-radius:4px;background:#ffffff1f;overflow:hidden}.whole i{min-width:3px;transition:width .5s}.isle{background:var(--acc)}.rick{background:var(--rick)}.rest{background:#ffffff61}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:#ffffffc4}.key span::before,.dot{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;background:var(--c)}
+.use{display:grid;grid-template-columns:1fr 84px 72px 16px;align-items:center;column-gap:8px;width:100%;min-height:38px;padding:4px 10px 4px 12px;font-size:14px;text-align:left}
+button.use:hover{background:#ffffff12}.use .n{text-align:right;font-variant-numeric:tabular-nums}.use svg.i{width:16px;height:16px;color:#ffffffa8;transition:rotate .2s}.use[aria-expanded=true] svg.i{rotate:90deg}
+.use small{display:block;font-size:13px;line-height:1.35;color:#ffffffa8}.use.head{min-height:28px;font-size:13px;color:#ffffffa8}.use.top{font-weight:600}.use.top+.use.top,.use.in+.use.top,.use.act+.use.top{box-shadow:inset 0 1px #ffffff12}
+.use.in{min-height:32px;padding-left:27px;color:#ffffffd9}.use.in .n{color:#ffffffc4}
+.act{display:flex;align-items:center;gap:12px;padding:4px 10px 8px 27px;font-size:13px;color:#ffffffa8}.act span{flex:1}
+.hint{font-size:13px;color:#ffffffa8;padding:2px 6px}
+@media(max-width:560px){.choices .seg{flex-wrap:wrap}main{padding-inline:14px}.use{grid-template-columns:1fr 74px 58px 14px}.tabs{gap:0}.sys-pages>*{padding:0 4px!important}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>Uso da ilha</h1>
+<p class="lead">Quanto a ilha e o Rick usam do computador. Clique na aba “Ilha” para abrir. O app não mudou, e as linhas abrem e fecham.</p>
+<div class="choices"><div>Entrada<div class="seg" id="places"></div></div><div>Situação<div class="seg" id="cases"></div></div></div>
+<div class="desk"><div id="isl"><div class="x" id="view"></div></div></div>
+<p class="reading" id="reading" role="status"></p>
+<h2>De onde vêm os números</h2>
+<ul class="plain">
+<li><b>Medido hoje:</b> a ilha parada, em uma cópia de teste (107 MB, quase tudo do navegador interno), e os arquivos em disco (1,1 GB).</li>
+<li><b>Medido antes, no projeto:</b> ouvir (cerca de 570 MB) e a voz (250 a 325 MB).</li>
+<li><b>Exemplo inventado:</b> o que Claude Code e Ollama ocupam, o processador durante a conversa e a memória dos outros programas.</li>
+</ul>
+</main>
+<script>
+const P={more:'<path d="M9.500 6l6 6-6 6"/>',back:'<path d="M14.500 6l-6 6 6 6"/>',home:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',cloud:'<path d="M7 18.500a4 4 0 0 1 0-8 5.500 5.500 0 0 1 10.500 1.200A3.500 3.500 0 0 1 17 18.500z"/>',timer:'<circle cx="12" cy="13.500" r="7.500"/><path d="M12 9.500v4l2.500 1.500M9.500 2.500h5"/>',bell:'<path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15zM10 20.500h4"/>',note:'<path d="M5 4h14v10l-6 6H5zM13 20v-6h6M8.500 8.500h7M8.500 12h4"/>',agent:'<rect x="4.500" y="8" width="15" height="11.500" rx="3.500"/><path d="M12 8V4M9.300 12.700v2M14.700 12.700v2M2 12.500v2.500M22 12.500v2.500"/>',tray:'<path d="M4 13l2.500-8h11L20 13v6H4zM4 13h5l1 2.500h4l1-2.500h5"/>',copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/>',chart:'<path d="M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-3"/>',vol:'<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>',
+gear:'<path d="M10.4 5.3L10.5 2.8L13.5 2.8L13.6 5.3L15.7 6.1L17.5 4.5L19.5 6.5L17.9 8.3L18.7 10.4L21.2 10.5L21.2 13.5L18.7 13.6L17.9 15.7L19.5 17.5L17.5 19.5L15.7 17.9L13.6 18.7L13.5 21.2L10.5 21.2L10.4 18.7L8.3 17.9L6.5 19.5L4.5 17.5L6.1 15.7L5.3 13.6L2.8 13.5L2.8 10.5L5.3 10.4L6.1 8.3L4.5 6.5L6.5 4.5L8.3 6.1z"/><circle cx="12" cy="12" r="2.800"/>'};
+const I=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+const PLACES=[['tab','Aba nova'],['line','Linha no Resumo']],CASES=[['idle','Ilha parada'],['voice','Conversando por voz'],['local','Com IA deste computador']];
+/* [name, detail, MB, % of the processor] */
+const EARS=['Ouvir você','',570,1.2],MOUTH=['Voz','',290,2.4];
+const RICK={idle:[],voice:[EARS,MOUTH,['Claude Code','',310,1.6]],local:[EARS,MOUTH,['qwen3:8b','Ollama · mais 5,9 GB na placa de vídeo',640,3.1]]};
+const TOTAL=32*1024,OTHERS=13.4*1024;
+const S={place:'tab',kase:'voice',open:false,isle:false,rick:true,freed:false,readings:0,wobble:0};
+const size=mb=>mb>=1000?(mb/1024).toFixed(1).replace('.',',')+' GB':Math.round(mb)+' MB';
+const share=n=>S.readings<2?'…':(n<.1?'0':n.toFixed(1).replace('.',','))+'%';
+const isle=()=>[['Tela','',98+S.wobble,.1],['Programa','',9,0]];
+const rick=()=>RICK[S.kase].filter(([name])=>!(S.freed&&name==='qwen3:8b')).map(([n,d,mb,cpu],i)=>[n,d,mb+S.wobble*(i+1),cpu?Math.max(.1,cpu+S.wobble*.12):0]);
+const sum=(list,at)=>list.reduce((all,x)=>all+x[at],0);
+const part=([name,detail,mb,cpu])=>`<div class="use in"><span>${name}${detail?`<small>${detail}</small>`:''}</span><span class="n">${share(cpu)}</span><span class="n">${size(mb)}</span></div>`;
+function group(key,name,color,list){
+  if(!list.length)return `<div class="use top"><span><i class="dot" style="--c:var(${color})"></i>${name}</span><span class="n" style="grid-column:2/4;font-weight:400;color:#ffffffa8">Nada aberto</span></div>`;
+  return `<button class="use top" data-do="fold:${key}" aria-expanded="${S[key]}"><span><i class="dot" style="--c:var(${color})"></i>${name}</span><span class="n">${share(sum(list,3))}</span><span class="n">${size(sum(list,2))}</span>${I('more')}</button>`+(S[key]?list.map(part).join(''):'');
+}
+const free=()=>S.kase==='local'&&S.rick&&!S.freed?`<div class="act"><span>O modelo sai sozinho depois de 5 min sem uso</span><button class="p" data-do="free">Liberar agora</button></div>`:'';
+function usage(){
+  const a=isle(),r=rick(),mine=sum(a,2)+sum(r,2),wide=mb=>`width:${mb/TOTAL*100}%`;
+  return `${S.place==='tab'?pages('Ilha'):`<button class="row back" data-do="close">${I('back')}<b class="g">Uso da ilha</b><small>Mede só com esta tela aberta</small></button>`}
+  <div class="sum"><div class="big"><b>${size(mine)}</b><span>de memória, de 32 GB</span></div>
+    <div class="whole" aria-hidden="true"><i class="isle" style="${wide(sum(a,2))}"></i>${r.length?`<i class="rick" style="${wide(sum(r,2))}"></i>`:''}<i class="rest" style="${wide(OTHERS)}"></i></div>
+    <div class="key"><span style="--c:var(--acc)">Ilha</span>${r.length?'<span style="--c:var(--rick)">Rick</span>':''}<span style="--c:#ffffff61">Outros programas</span></div></div>
+  <div class="card"><div class="use head"><span>Parte</span><span class="n">Processador</span><span class="n">Memória</span></div>${group('isle','Ilha','--acc',a)}${group('rick','Rick','--rick',r)}${free()}</div>
+  <div class="row"><span class="g">Espaço em disco, com os modelos de voz</span><span>1,1 GB</span></div>`;
+}
+const way=`<button class="way" data-do="open">Uso da ilha${I('more')}</button>`;
+const meter=(name,n,text=n+'%')=>`<div class="row"><span class="k">${name}</span><div class="track"><i style="width:${n}%"></i></div><span class="lvl"${text.length>4?' style="width:auto;font-size:13px;color:#ffffffa8"':''}>${text}</span></div>`;
+const GOES={Resumo:'close',Ilha:'open'};
+const pages=now=>`<div class="seg sys-pages">${['Resumo','Internet','Aparelhos','Portas',...(S.place==='tab'?['Ilha']:[])].map(n=>GOES[n]?`<button data-do="${GOES[n]}" aria-pressed="${n===now}">${n}</button>`:`<span>${n}</span>`).join('')}</div>`;
+const system=()=>`${pages('Resumo')}<div class="card">${meter('CPU',12)}${meter('Memória',46)}${meter('Vídeo',8)}${meter('Mem. vídeo',18,'2,1 / 12 GB')}</div><div class="card"><div class="row">${I('vol')}<div class="vol"></div><span class="lvl">42%</span></div></div>${S.place==='line'?way:''}`;
+const TABS=['home','cloud','timer','bell','note','agent','tray','copy','chart','gear'];
+const seg=(act,list,now)=>list.map(([v,n])=>`<button data-do="${act}:${v}" aria-pressed="${v===now}">${n}</button>`).join('');
+const $=id=>document.getElementById(id);
+function draw(enters){
+  const at=enters?0:document.querySelector('.pane')?.scrollTop??0;
+  const active=document.activeElement?.dataset?.do;
+  $('places').innerHTML=seg('place',PLACES,S.place);$('cases').innerHTML=seg('kase',CASES,S.kase);
+  $('view').innerHTML=`<div class="tabs">${TABS.map(t=>`<span class="${t==='chart'?'now':''}">${I(t)}</span>`).join('')}</div><div class="pane${enters?' enter':''}">${S.open?usage():system()}</div>`;
+  document.querySelector('.pane').scrollTop=at;
+  $('isl').style.height=$('view').offsetHeight+'px';
+  $('reading').textContent=S.open?'Medindo a cada 2 segundos.':'Nada está sendo medido para esta tela.';
+  if(active)document.querySelector(`[data-do="${active}"]`)?.focus();
+}
+/* the processor needs two readings to be known, so the first second shows dots */
+let clock;
+const read=()=>{S.readings++;S.wobble=S.readings%3-1;draw()};
+function measure(on){clearInterval(clock);clearTimeout(measure.first);S.readings=on?1:0;S.wobble=0;if(on){measure.first=setTimeout(read,1000);clock=setInterval(read,2000)}}
+const A={place(v){S.place=v;S.open=false;measure(false)},kase(v){S.kase=v;S.freed=false;S.rick=true},open(){if(!S.open){S.open=true;measure(true)}},close(){S.open=false;measure(false)},fold(k){S[k]=!S[k]},free(){S.freed=true}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(!b)return;const [act,v]=b.dataset.do.split(':');A[act](v);draw(['open','close','place'].includes(act))});
+addEventListener('resize',()=>draw());draw();
+</script>
+</body>
+</html>
