@@ -115,10 +115,10 @@ fn answer(app: &AppHandle, rick: &Rick, request: &Request, stop: &Stop) -> Told 
         let mut talk = match talk_with(rick, choice) { Ok(talk) => talk, Err(fail) => { last = broke(fail, &choice.id, false); continue } };
         // Given up while it opened. It stays open, for the next request.
         if stop.is_asked() { keep(app, talk, choice); return broke(Fail::Stopped, &choice.id, false) }
-        let is_here = is_local(&choice.id);
-        let page = Page::new(app, &rick.tickets, &rick.undos, &rick.joining, &rick.hub, stop, is_here);
+        let (is_here, mode) = (is_local(&choice.id), rick.mode(request.mode));
+        let page = Page::new(app, &rick.tickets, &rick.undos, &rick.joining, &rick.hub, stop, is_here, mode);
         let message = talk.brief(briefing(&request.instructions, &rick.hub.told(is_here), is_here)) + &composed(request, is_here);
-        match talk.answer(&message, rick.mode(request.mode), &page, stop) {
+        match talk.answer(&message, mode, &page, stop) {
             Ok(ending) => { keep(app, talk, choice); return Told { say: ending.say, language: ending.language, more: ending.more, by: choice.id.clone(), refused: ending.was_refused, ..Told::default() } }
             Err(broken) => {
                 last = broke(broken.fail, &choice.id, broken.has_acted);
@@ -185,7 +185,7 @@ pub fn rick_undo(rick: State<Rick>, number: u64) -> bool {
     rick.undos.take_back(number).inspect_err(|why| crate::problem_log::note("rick", || why.clone())).is_ok()
 }
 
-/// Turns on the mode without questions, for the time the user chose. Returns how much is left.
+/// Turns on the mode without limits, for the time the user chose. Returns how much is left.
 #[tauri::command]
 pub fn rick_free_on(rick: State<Rick>, lasts: Lasts) -> Left {
     rick.free.turn_on(lasts);
@@ -197,7 +197,11 @@ pub fn rick_free_off(rick: State<Rick>) { rick.free.turn_off() }
 pub fn rick_free_left(rick: State<Rick>) -> Left { rick.free.left() }
 /// The island opened.
 pub fn start(app: &AppHandle) {
-    if let Ok(folder) = app.path().app_local_data_dir() { app.state::<Rick>().free.restore(folder.join("rick-free.json")) }
+    if let Ok(folder) = app.path().app_local_data_dir() { 
+        // The mode without questions of before allowed less, so whoever left it on accepts this one again.
+        let _ = std::fs::remove_file(folder.join("rick-free.json"));
+        app.state::<Rick>().free.restore(folder.join("rick-unlimited.json"));
+    }
 }
 
 #[tauri::command(async)]

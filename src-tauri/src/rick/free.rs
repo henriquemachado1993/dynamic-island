@@ -1,4 +1,4 @@
-//! The mode without questions: for how long the user turned it on. The page asks for it apart from any request, and the
+//! The mode without limits: for how long the user turned it on. The page asks for it apart from any request, and the
 //! time is kept here, never there. A short one ends with the island. A day, or no end, goes on after it opens again, or
 //! the first restart of the computer would turn it off.
 

@@ -13,7 +13,7 @@ pub enum Mode {
     Files,
     /// Shows every step first, and one yes starts them.
     Plan,
-    /// Asks nothing. Never comes from the page: it is turned on apart and lasts some minutes (`Free`).
+    /// Asks only before deleting, and scripts exist only here. Never comes from the page: it is turned on apart and lasts some minutes (`Free`).
     #[serde(skip)]
     Free,
 }
@@ -34,7 +34,6 @@ pub fn verdict(mode: Mode, kind: Kind, heard: Source) -> Verdict {
     let is_suspect = heard == Source::Texts;
     match (kind, mode) {
         (Kind::See, _) => Verdict::Do,
-        (Kind::Delete, Mode::Free) if !is_suspect => Verdict::Do,
         (Kind::Delete, _) => Verdict::Confirm,
         (Kind::Power, Mode::Free) if !is_suspect => Verdict::Countdown,
         (Kind::Power, _) => Verdict::Ask,
@@ -90,19 +89,17 @@ mod tests {
     const HEARD: [Source; 3] = [Source::Own, Source::Names, Source::Texts];
 
     #[test]
-    fn deleting_is_confirmed_in_every_mode_that_asks() {
-        for mode in [Mode::Auto, Mode::Manual, Mode::Files, Mode::Plan] {
+    fn deleting_is_confirmed_in_every_mode() {
+        for mode in [Mode::Auto, Mode::Manual, Mode::Files, Mode::Plan, Mode::Free] {
             for heard in HEARD { assert_eq!(verdict(mode, Kind::Delete, heard), Verdict::Confirm, "{mode:?}") }
         }
     }
 
     #[test]
-    fn without_questions_only_deleting_after_reading_a_text_is_confirmed() {
-        for kind in [Kind::See, Kind::Do, Kind::File, Kind::Sensitive, Kind::Delete] {
-            for heard in [Source::Own, Source::Names] { assert_eq!(verdict(Mode::Free, kind, heard), Verdict::Do, "{kind:?}") }
+    fn without_limits_only_deleting_waits_for_a_click() {
+        for kind in [Kind::See, Kind::Do, Kind::File, Kind::Sensitive] {
+            for heard in HEARD { assert_eq!(verdict(Mode::Free, kind, heard), Verdict::Do, "{kind:?}") }
         }
-        assert_eq!(verdict(Mode::Free, Kind::Delete, Source::Texts), Verdict::Confirm);
-        assert_eq!(verdict(Mode::Free, Kind::Sensitive, Source::Texts), Verdict::Do);
     }
 
     #[test]
@@ -141,7 +138,7 @@ mod tests {
     }
 
     /// What the user reads in the settings is what this door does. The columns are in the order of `RICK_MODES`,
-    /// and then without questions.
+    /// and then without limits. Writing a script is of the kind `File`, and `Places` refuses it in the other modes.
     #[test]
     fn the_table_of_the_settings_is_true() {
         let page = include_str!("../../../src/rick/settings/mode-table.js");

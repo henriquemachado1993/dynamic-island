@@ -16,11 +16,14 @@ function rickAskItem(asked) {
 const idsIn = facts => { const names = (facts?.rows ?? []).map(({ name }) => name).filter(asksForId); return Math.max(1, ...names.map(name => names.filter(other => other === name).length)) };
 const askedFor = items => items.reduce((sum, { facts }) => sum + (facts?.items?.length ?? idsIn(facts)), 0);
 const isElsewhere = items => items.some(({ name }) => name === 'connection.use');
-function rickAskCard({ ticket, items, isDeleting, hasReadOutside, startsAt }) {
+/* what is asked, under it, and the button */
+const askWords = ({ items, isDeleting }) => isDeleting ? [tr('rick.may_delete'), tr(isElsewhere(items) ? 'connect.no_undo' : 'rick.delete_hint'), tr('rick.delete_items', { n: askedFor(items) })] : [tr('rick.may_do'), tr('rick.do_hint'), tr('rick.do')];
+function rickAskCard(ask) {
+  const { ticket, items, hasReadOutside, startsAt } = ask, [title, hint, yes] = askWords(ask);
   const button = (verdict, name, look) => `<button class="${look}" data-do="rickanswer:${ticket},${verdict}"${verdict === 'allow' ? ' disabled' : ''}>${name}</button>`;
-  return `<div data-asking="${rickAskId(ticket)}"><div class="r"><span class="hand">${I('hand')}</span><div class="g"><b>${startsAt ? tr('rick.starts_in', { n: secondsLeft({ startsAt }) }) : tr(isDeleting ? 'rick.may_delete' : 'rick.may_do')}</b><small>${tr(!isDeleting ? 'rick.do_hint' : isElsewhere(items) ? 'connect.no_undo' : 'rick.delete_hint')}</small></div></div>
+  return `<div data-asking="${rickAskId(ticket)}"><div class="r"><span class="hand">${I('hand')}</span><div class="g"><b>${startsAt ? tr('rick.starts_in', { n: secondsLeft({ startsAt }) }) : title}</b><small>${hint}</small></div></div>
     <div class="ask-whole"><div class="cmd ask-text">${items.map(rickAskItem).join('')}</div><button class="ask-more" data-do="askmore:${rickAskId(ticket)}" hidden></button></div>${hasReadOutside ? `<div class="hint warned">${tr('rick.suspect')}</div>` : ''}
-    <div class="r answers">${button('allow', isDeleting ? tr('rick.delete_items', { n: askedFor(items) }) : tr('rick.do'), 'p a')}${button('deny', tr('check.cancel'), 'p')}</div></div>`;
+    <div class="r answers">${button('allow', yes, 'p a')}${button('deny', tr('check.cancel'), 'p')}</div></div>`;
 }
 const rickAct = ({ icon, what, detail, undo, isUndone, isStuck }, at) => `<div class="row rick-act${isUndone ? ' undone' : ''}" data-step="act${at}">${I(icon)}<span class="g"><b>${esc(what)}</b><small>${esc(isUndone ? tr('rick.undone') : isStuck ? tr('rick.stuck') : detail)}</small></span>${undo ? `<button class="p fix" data-do="rickundo:${at}">${tr('common.undo')}</button>` : isUndone ? '' : `<span class="did">${I('ok')}</span>`}</div>`;
 const rickWords = ({ say, refused, fail }) => refused ? tr('rick.refused') : fail ? tr('rick.fail_' + fail) : say || tr('rick.done');
@@ -50,6 +53,6 @@ V['x-rick'] = () => {
   return rickView(width, rickHead(esc(text), 'before', voiceTools()) + says + toSignIn(told) + moreOf(told) + done + (rickEars ? earsLine() : '') + lookedAtLine(rickTalk) + byAnother(told));
 };
 N.rickdone = () => [I(rickTalk.told.fail ? 'alert' : 'ok'), 'Rick', rickSays(rickTalk.told), `<button class="p fix" data-do="seerick">${tr('common.view')}</button>`, 440];
-N.rickask = () => [I('hand'), tr('rick.waits'), rickTalk.ask ? tr(rickTalk.ask.isDeleting ? 'rick.may_delete' : 'rick.may_do') : '', `<button class="p a fix" data-do="seerick">${tr('common.view')}</button>`, 400];
+N.rickask = () => [I('hand'), tr('rick.waits'), rickTalk.ask ? askWords(rickTalk.ask)[0] : '', `<button class="p a fix" data-do="seerick">${tr('common.view')}</button>`, 400];
 A.seerick = () => { isRickTyped = false; S.exp = 'rick'; foldLater(); next() };
 A.ricksettings = () => openRickPart('rickai');

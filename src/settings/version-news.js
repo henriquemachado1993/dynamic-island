@@ -8,6 +8,7 @@ const VERSION_NEWS = [
       news: [
         ['O Rick cria páginas HTML e arquivos maiores', 'Peça “cria uma página com a minha lista de compras”. Também CSS, SVG, JSON, XML e YAML'],
         ['O Rick edita arquivos de texto e páginas', 'Mostra o antes e o depois, com Desfazer. A versão antiga vai para a Lixeira'],
+        ['O Sem perguntas virou Sem restrições', 'O Rick também cria scripts. Apagar agora sempre pede um clique. Libere de novo em Ajustes › Rick › Permissões'],
         ['Veja o que cada modo do Rick permite', 'Em Ajustes › Rick › Permissões, no fim da página']
       ],
       fixed: []
@@ -16,6 +17,7 @@ const VERSION_NEWS = [
       news: [
         ['Rick makes HTML pages and bigger files', 'Ask “make a page with my shopping list”. CSS, SVG, JSON, XML and YAML too'],
         ['Rick edits text files and pages', 'He shows the before and after, with Undo. The old version goes to the Recycle Bin'],
+        ['No questions is now Unrestricted', 'Rick also writes scripts. Deleting now always needs a click. Unlock it again in Settings › Rick › Permissions'],
         ['See what each mode of Rick allows', 'In Settings › Rick › Permissions, at the end of the page']
       ],
       fixed: []

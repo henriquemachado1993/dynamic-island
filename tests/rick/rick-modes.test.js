@@ -4,10 +4,10 @@ const { loadScripts } = require('../load-scripts.js');
 
 const tick = () => new Promise(setImmediate);
 const SECONDS = { '15m': 900, '30m': 1800, '1h': 3600, '1d': 86400, always: null };
-async function load({ rick = { mode: 'auto', mayFree: true }, left = { is_on: false, seconds: null } } = {}) {
+async function load({ rick = { mode: 'auto', mayUnlimited: true }, left = { is_on: false, seconds: null } } = {}) {
   const sent = [], flashed = [], waits = [];
   const known = {
-    A: {}, N: {}, S: { note: null }, RICK_PARTS: {}, cfg: { rick }, saveRick: change => Object.assign(rick, change), draw() {}, next() { known.S.note = null }, clearTimeout() {},
+    openRickPart: page => { known.opened = page }, A: {}, N: {}, S: { note: null }, RICK_PARTS: {}, cfg: { rick }, saveRick: change => Object.assign(rick, change), draw() {}, next() { known.S.note = null }, clearTimeout() {},
     setTimeout: (act, ms) => waits.push([act, ms]), flash: kind => flashed.push(kind), tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join(' ') : ''), I: String,
     orb: mode => `(${mode})`, choiceOf: (act, options, chosen) => options.map(([value]) => `[${act}:${value}${value === chosen ? ' chosen' : ''}]`).join(''), rowSaying: (...texts) => texts.join(' '), fix: act => act, fixButton: act => `[${act}]`, partTitle: () => '', inCard: String, foldRow: (name, title) => `[${name}] ${title}`,
     async invoke(command, given) {
@@ -19,16 +19,16 @@ async function load({ rick = { mode: 'auto', mayFree: true }, left = { is_on: fa
   };
   const loaded = loadScripts(['mode-colors.js', 'rick-modes.js', 'mode-table.js'], known, ['isFree', 'modeTable', 'MODE_ANSWERS']);
   await tick(); sent.length = 0;
-  return { ...known, ...loaded, rick, sent, flashed, waits, page: () => known.RICK_PARTS.rickask.draw(), ends() { left = { is_on: false, seconds: null } } };
+  return { ...known, ...loaded, known, rick, sent, flashed, waits, page: () => known.RICK_PARTS.rickask.draw(), ends() { left = { is_on: false, seconds: null } } };
 }
 
 test('the first time comes with a warning, and lasts fifteen minutes', async () => {
-  const { A, rick, sent, page, isFree } = await load({ rick: { mode: 'auto', mayFree: false } });
+  const { A, rick, sent, page, isFree } = await load({ rick: { mode: 'auto', mayUnlimited: false } });
   assert.doesNotMatch(page(), /rickmode:free|freefor/);
   A.freewarn();
   assert.match(page(), /rick\.free_title/);
   A.freeyes(); await tick();
-  assert.deepEqual([rick.mayFree, isFree(), ...sent], [true, true, 'rick_free_on 15m']);
+  assert.deepEqual([rick.mayUnlimited, isFree(), ...sent], [true, true, 'rick_free_on 15m']);
   assert.match(page(), /rick\.free_left 15/);
 });
 
@@ -83,4 +83,14 @@ test('what each mode allows is folded under the modes, with an answer for each o
   assert.match(modeTable(), /class="in-use">rick\.mode_auto/);
   const { LANGUAGES } = loadScripts(['i18n.js', 'pt.js', 'en.js'], { cfg: {}, navigator: { languages: [] } }, ['LANGUAGES']);
   for (const [, key] of modeTable().matchAll(/(rick\.\w+)/g)) for (const texts of Object.values(LANGUAGES)) assert.ok(texts[key], key);
+});
+
+test('whoever had the mode without questions is told once of the new one, and accepts it again', async () => {
+  const { rick, flashed, page, A, known } = await load({ rick: { mode: 'auto', mayFree: true, mayUnlimited: false } });
+  assert.deepEqual([[...flashed], rick.mayFree], [['freechanged'], undefined]);
+  assert.doesNotMatch(page(), /rickmode:free/);
+  assert.match(page(), /\[freewarn\]/);
+  A.seemodes();
+  assert.equal(known.opened, 'rickask');
+  assert.equal((await load()).flashed.length, 0);
 });

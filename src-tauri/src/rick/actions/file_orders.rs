@@ -88,7 +88,7 @@ pub fn recycle_unchanged(made: Vec<Seen>) -> Result<(), String> {
 
 fn send(input: &Value, places: Places, is_copy: bool) -> Result<Prepared, String> {
     let seen = chosen(input, |spoken| if is_copy { places.existing(spoken) } else { places.movable(spoken) })?;
-    if seen.iter().any(|one| !one.is_folder && is_runnable(&one.path)) { return Err(RUNS.into()) }
+    if seen.iter().any(|one| !one.is_folder && places.leaves_alone(&one.path)) { return Err(RUNS.into()) }
     let folder = places.wished(text(input, "folder"))?;
     if folder.is_file() { return Err("the destination is a file, not a folder".into()) }
     if seen.iter().any(|one| folder.starts_with(&one.path)) { return Err("a folder cannot go inside itself".into()) }
@@ -114,7 +114,7 @@ fn send(input: &Value, places: Places, is_copy: bool) -> Result<Prepared, String
 pub fn relocate(input: &Value, places: Places) -> Result<Prepared, String> { send(input, places, false) }
 pub fn copy(input: &Value, places: Places) -> Result<Prepared, String> { send(input, places, true) }
 
-/// The kind of a file does not change with its name, so a text never becomes something that runs.
+/// The kind of a file does not change with its name, so a text becomes a script only in the mode without limits.
 fn new_name(path: &Path, asked: &str, places: &Places) -> Result<String, String> {
     check_name(asked)?;
     let kind_of = |path: &Path| path.extension().map(|kind| kind.to_string_lossy().to_lowercase());
@@ -126,7 +126,7 @@ fn new_name(path: &Path, asked: &str, places: &Places) -> Result<String, String>
 }
 pub fn rename(input: &Value, places: Places) -> Result<Prepared, String> {
     let path = places.movable(text(input, "path"))?;
-    if path.is_file() && is_runnable(&path) { return Err(RUNS.into()) }
+    if path.is_file() && places.leaves_alone(&path) { return Err(RUNS.into()) }
     let name = new_name(&path, text(input, "name"), &places)?;
     let target = path.with_file_name(&name);
     if !places.is_open(&target) { return Err(NOT_ALLOWED.into()) }
@@ -209,6 +209,19 @@ mod tests {
         assert_eq!(done.result, json!({ "now_at": ["Documents/A.pdf"] }));
         run(to("Documents/a.pdf", "luz")).unwrap().undo.unwrap()().unwrap();
         assert!(!has(&computer, "Documents/luz.pdf") && has(&computer, "Documents/a.pdf"));
+    }
+
+    #[test]
+    fn without_limits_a_script_is_moved_and_renamed_but_never_opened() {
+        let computer = Computer::new("scripts-moved");
+        for file in ["Documents/a.py", "Documents/b.txt", "Documents/c.exe"] { computer.put(file, "x"); }
+        let free = || again(&computer).with_scripts(true);
+        assert!(relocate(&json!({ "paths": ["Documents/a.py"], "folder": "Desktop" }), again(&computer)).is_err());
+        run(relocate(&json!({ "paths": ["Documents/a.py"], "folder": "Desktop" }), free())).unwrap();
+        assert_eq!(rename(&json!({ "path": "Documents/b.txt", "name": "b.bat" }), again(&computer)).unwrap().facts["name"], "b.bat.txt");
+        assert_eq!(rename(&json!({ "path": "Documents/b.txt", "name": "b.bat" }), free()).unwrap().facts["name"], "b.bat");
+        assert!(open(&json!({ "path": "Desktop/a.py" }), free()).is_err());
+        assert!(relocate(&json!({ "paths": ["Documents/c.exe"], "folder": "Desktop" }), free()).is_err());
     }
 
     #[test]

@@ -1,7 +1,7 @@
 /* What each mode lets Rick do, folded under the modes for whoever wants to know. A test in gate.rs reads the lines below
    and compares them with what the door really does, so this page cannot promise something else. */
 
-/* in the order of RICK_MODES, and then without questions */
+/* in the order of RICK_MODES, and then without limits */
 const MODE_ANSWERS = {
   see: 'does does does does does',
   act: 'asks asks does does does',
@@ -9,7 +9,8 @@ const MODE_ANSWERS = {
   read: 'asks asks asks asks does',
   sensitive: 'asks asks asks asks does',
   power: 'asks asks asks asks waits',
-  delete: 'confirms confirms confirms confirms does'
+  delete: 'confirms confirms confirms confirms confirms',
+  script: 'never never never never does'
 };
 const modeColumns = () => [...RICK_MODES, 'free'];
 const modeHead = mode => `<th scope="col" style="--tint:${MODE_COLORS[mode].tint}"${modeInUse() === mode ? ' class="in-use"' : ''}>${tr('rick.mode_' + mode)}</th>`;

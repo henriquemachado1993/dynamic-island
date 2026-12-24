@@ -1,4 +1,4 @@
-/* How much Rick asks. Without questions is apart from the others: Rust keeps its time (free.rs), and this only shows it. */
+/* How much Rick asks. The mode without limits is apart from the others: Rust keeps its time (free.rs), and this only shows it. */
 
 /* what is left of it: { isOn, endsAt }, with no `endsAt` when it has no end */
 let freeLeft = { isOn: false, endsAt: 0 }, freeTimer = 0;
@@ -23,7 +23,14 @@ async function freeRanOut() {
 }
 async function turnFreeOn() { takeFreeLeft(await invoke('rick_free_on', { lasts: freeTime() })) }
 async function turnFreeOff() { await invoke('rick_free_off'); takeFreeLeft() }
-invoke('rick_free_left').then(takeFreeLeft);
+/* whoever had the mode before this one is told that it is another now, once, and accepts it again */
+function tellOfUnlimited() {
+  if (!cfg.rick.mayFree) return;
+  saveRick({ mayFree: undefined });
+  flash('freechanged', 15000);
+}
+invoke('rick_free_left').then(left => { takeFreeLeft(left); tellOfUnlimited() });
+N.freechanged = () => [I('alert'), tr('rick.free_changed'), tr('rick.free_changed_hint'), `<button class="p fix" data-do="seemodes">${tr('common.view')}</button>`, 460];
 /* nobody was told that it asks again, and the next order could wait unseen */
 N.freeover = () => [I('lock'), tr('rick.free_over'), tr('rick.free_over_hint'), `<button class="p fix" data-do="freeagain">${tr('rick.free_again')}</button>`, 440];
 
@@ -42,9 +49,9 @@ function freeLeftText() {
 const RICK_MODES = ['manual', 'plan', 'auto', 'files'];
 const modeRow = (mode, isOn) => `<button class="row" role="radio" aria-checked="${isOn}" data-do="rickmode:${mode}" style="--tint:${MODE_COLORS[mode].tint}"><span class="radio"></span>${orb(mode)}<span class="g">${tr('rick.mode_' + mode)}<small class="wrap">${mode === 'free' && isOn ? freeLeftText() : tr(`rick.mode_${mode}_hint`)}</small></span></button>`;
 const freeTimeRow = () => `<div class="row models free-time"><span class="g">${tr('rick.free_for')}</span>${choiceOf('freefor', FREE_TIMES.map(time => [time, tr('rick.free_' + time)]), freeTime())}</div>`;
-const modeRows = () => `<div class="card" role="radiogroup" aria-label="${tr('rick.part_ask')}">${RICK_MODES.map(mode => modeRow(mode, !isFree() && cfg.rick.mode === mode)).join('')}${cfg.rick.mayFree ? modeRow('free', isFree()) + (isFree() ? freeTimeRow() : '') : ''}</div>`;
+const modeRows = () => `<div class="card" role="radiogroup" aria-label="${tr('rick.part_ask')}">${RICK_MODES.map(mode => modeRow(mode, !isFree() && cfg.rick.mode === mode)).join('')}${cfg.rick.mayUnlimited ? modeRow('free', isFree()) + (isFree() ? freeTimeRow() : '') : ''}</div>`;
 /* it is unlocked here, once, and never offered anywhere else */
-const freeOffer = () => freeWarningShown ? freeWarning() : cfg.rick.mayFree ? '' : `<div class="card">${rowSaying(tr('rick.mode_free'), tr('rick.mode_free_hint'), fixButton(fix('freewarn', tr('rick.free_unlock'))), I('alert'))}</div>`;
+const freeOffer = () => freeWarningShown ? freeWarning() : cfg.rick.mayUnlimited ? '' : `<div class="card">${rowSaying(tr('rick.mode_free'), tr('rick.mode_free_hint'), fixButton(fix('freewarn', tr('rick.free_unlock'))), I('alert'))}</div>`;
 RICK_PARTS.rickask = { opens() { freeWarningShown = '' }, draw: () => partTitle(tr('rick.part_ask'), tr('rick.ask_hint')) + modeRows() + freeOffer() + modeTableFold() };
 
 /* on already, the new time counts from now */
@@ -53,8 +60,9 @@ Object.assign(A, {
   rickmode(mode) { if (mode === 'free') return void turnFreeOn(); saveRick({ mode }); if (isFree()) turnFreeOff() },
   freefor(time) { if (time === freeTime()) return; if (time === 'always') freeWarningShown = 'always'; else { freeWarningShown = ''; chooseFreeTime(time) } },
   freealways() { freeWarningShown = ''; saveRick({ freeFor: 'always' }); turnFreeOn() },
+  seemodes() { if (S.note?.k === 'freechanged') next(); openRickPart('rickask') },
   freewarn() { freeWarningShown = 'unlock' },
   freenot() { freeWarningShown = '' },
-  freeyes() { freeWarningShown = ''; saveRick({ mayFree: true }); turnFreeOn() },
-  freeagain() { if (S.note?.k === 'freeover') next(); if (cfg.rick.mayFree) turnFreeOn() }
+  freeyes() { freeWarningShown = ''; saveRick({ mayUnlimited: true }); turnFreeOn() },
+  freeagain() { if (S.note?.k === 'freeover') next(); if (cfg.rick.mayUnlimited) turnFreeOn() }
 });

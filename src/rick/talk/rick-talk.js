@@ -62,7 +62,7 @@ function answerRick(isYes) {
   invoke('rick_reply', { ticket, value: isYes });
 }
 
-/* without questions, the computer still waits some seconds before it turns off */
+/* without limits, the computer still waits some seconds before it turns off */
 const secondsLeft = ({ startsAt }) => Math.max(0, Math.ceil((startsAt - Date.now()) / 1000));
 function countDownRick(ticket) {
   setTimeout(() => {

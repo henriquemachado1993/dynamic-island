@@ -81,6 +81,12 @@ pub fn read(input: &Value, places: Places) -> Result<Prepared, String> {
     Ok(Prepared::new(facts, move |_| Ok(Done::telling(json!({ "text": told, "goes_on_from": goes_on_from })))))
 }
 
+/// Without this mark at the start, the PowerShell of Windows reads accents wrongly.
+fn as_saved(path: &Path, words: &str) -> String {
+    let needs_mark = path.extension().is_some_and(|kind| kind.eq_ignore_ascii_case("ps1")) && !words.is_ascii() && !words.starts_with('\u{feff}');
+    if needs_mark { format!("\u{feff}{words}") } else { words.into() }
+}
+
 pub fn create(input: &Value, places: Places) -> Result<Prepared, String> {
     let mut path = places.wished(text(input, "path"))?;
     if path.extension().is_none() { path.as_mut_os_string().push(".txt") }
@@ -88,7 +94,7 @@ pub fn create(input: &Value, places: Places) -> Result<Prepared, String> {
     if !places.is_open(&path) { return Err(NOT_ALLOWED.into()) }
     if path.exists() { return Err("a file with that name is already there, and nothing is ever written over. Use another name".into()) }
     let folder = path.parent().ok_or(NOT_ALLOWED)?.to_path_buf();
-    let (made, spoken, words) = (missing_folders(&folder), places.spoken(&path), text(input, "text").to_string());
+    let (made, spoken, words) = (missing_folders(&folder), places.spoken(&path), as_saved(&path, text(input, "text")));
     Ok(Prepared::new(json!({ "to": spoken, "bytes": words.len() }), move |_| {
         make_folders(&made)?;
         let written = OpenOptions::new().write(true).create_new(true).open(&path).and_then(|mut file| file.write_all(words.as_bytes()));
@@ -154,6 +160,17 @@ mod tests {
             (prepared.act)(&Stop::default()).unwrap();
             assert_eq!(std::fs::read_to_string(computer.home().join("Desktop").join(name)).unwrap(), page);
         }
+    }
+
+    #[test]
+    fn a_script_is_written_only_without_limits_and_with_its_accents() {
+        let computer = Computer::new("write-script");
+        let make = |path: &str, may: bool| create(&json!({ "path": path, "text": "Write-Output 'ação'" }), again(&computer).with_scripts(may)).and_then(|one| (one.act)(&Stop::default()));
+        assert!(make("Desktop/a.ps1", false).err().unwrap().contains("Unrestricted"));
+        for name in ["a.ps1", "a.bat", "a.cmd", "a.py", "a.js"] { make(&format!("Desktop/{name}"), true).unwrap(); }
+        assert!(std::fs::read_to_string(computer.home().join("Desktop/a.ps1")).unwrap().starts_with('\u{feff}'));
+        assert!(!std::fs::read_to_string(computer.home().join("Desktop/a.py")).unwrap().starts_with('\u{feff}'));
+        for name in ["Desktop/a.vbs", "Desktop/a.reg", "Desktop/a.lnk", "Desktop/a.exe", "Desktop/a.hta", "Documents/PowerShell/profile.ps1", "Home/AppData/Roaming/a.bat"] { assert!(make(name, true).is_err(), "{name}") }
     }
 
     #[test]

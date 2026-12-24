@@ -5,7 +5,7 @@ use super::actions::undo::Undos;
 use super::actions::{has_secret, prepare, too_long, Prepared};
 use super::catalog::{Kind, Wanted};
 use super::connections::Hub;
-use super::gate::Nature;
+use super::gate::{Mode, Nature};
 use super::joining::Joining;
 use super::minds::Stop;
 use super::passwords::without_passwords;
@@ -21,7 +21,7 @@ use super::voice::hear_while_asking;
 use tauri::{AppHandle, Emitter};
 
 const ANSWER_WITHIN: Duration = Duration::from_secs(180);
-/// Seconds to say no before the computer turns off, in the mode without questions. The page counts them and answers.
+/// Seconds to say no before the computer turns off, in the mode without limits. The page counts them and answers.
 const STARTS_ALONE_IN: u64 = 10;
 const ACTS_WITHIN: Duration = Duration::from_secs(15);
 const LOOKS_EVERY: Duration = Duration::from_millis(100);
@@ -52,13 +52,14 @@ pub struct Page<'a> {
     stop: &'a Stop,
     /// The AI runs on this computer.
     is_local: bool,
+    mode: Mode,
     /// What was checked and shown is what is done, by the order that asked for it.
     prepared: RefCell<HashMap<String, Prepared>>,
 }
 
 impl<'a> Page<'a> {
-    pub fn new(app: &'a AppHandle, tickets: &'a Tickets, undos: &'a Undos, joining: &'a Joining, hub: &'a Hub, stop: &'a Stop, is_local: bool) -> Self {
-        Page { app, tickets, undos, joining, hub, stop, is_local, prepared: RefCell::default() }
+    pub fn new(app: &'a AppHandle, tickets: &'a Tickets, undos: &'a Undos, joining: &'a Joining, hub: &'a Hub, stop: &'a Stop, is_local: bool, mode: Mode) -> Self {
+        Page { app, tickets, undos, joining, hub, stop, is_local, mode, prepared: RefCell::default() }
     }
 
     fn tell(&self, kind: &str, details: Value) {
@@ -88,7 +89,7 @@ impl<'a> Page<'a> {
             "connection.use" => Some(self.hub.prepare(named, &one.input["fields"])),
             // It would go with every request from then on.
             "memory.keep" if one.input["text"].as_str().is_some_and(has_secret) => Some(Err("it has what looks like a password, and those are never remembered. Tell the user".into())),
-            name => { let written = one.input[if name == "file.change" { "new" } else { "text" }].as_str().filter(|_| name.starts_with("file.")); written.and_then(|text| too_long(text, self.is_local)).map(Err).or_else(|| prepare(name, &one.input)) }
+            name => { let written = one.input[if name == "file.change" { "new" } else { "text" }].as_str().filter(|_| name.starts_with("file.")); written.and_then(|text| too_long(text, self.is_local)).map(Err).or_else(|| prepare(name, &one.input, self.mode == Mode::Free)) }
         }
     }
 

@@ -27,6 +27,10 @@ const RUNNABLE: &[&str] = &[
     "pyc", "pyo", "pyzw", "jnlp", "wsb", "deskthemepack",
 ];
 
+/// Those he may write in the mode without limits.
+const SCRIPTS: &[&str] = &["js", "py", "ps1", "bat", "cmd"];
+const NEEDS_NO_LIMITS: &str = "scripts are only for the mode called Unrestricted (Sem restrições), which the user turns on in Settings, Rick, Permissions. Tell the user, without doing it another way";
+
 pub const NOT_ALLOWED: &str = "this place is closed to you: it belongs to Windows, to a program or to passwords. Tell the user";
 const NOT_FOUND: &str = "there is no such file or folder: look it up with files.find first";
 const WRONG_PATH: &str = "write the path as given by files.find, such as Downloads/report.pdf or D:/photos";
@@ -37,6 +41,8 @@ pub struct Places {
     named: Vec<(&'static str, PathBuf)>,
     /// Where a search goes, besides the named ones.
     pub drives: Vec<PathBuf>,
+    /// The mode without limits.
+    may_script: bool,
 }
 
 fn known(id: &GUID) -> Option<PathBuf> {
@@ -81,6 +87,7 @@ pub fn check_name(name: &str) -> Result<(), String> {
 fn extension(path: &Path) -> String {
     path.extension().unwrap_or_default().to_string_lossy().to_lowercase()
 }
+fn is_script(path: &Path) -> bool { SCRIPTS.contains(&extension(path).as_str()) }
 /// Opening it would run something. A name without an extension may be anything.
 pub fn is_runnable(path: &Path) -> bool {
     let extension = extension(path);
@@ -94,7 +101,7 @@ impl Places {
         let named = [("Desktop", FOLDERID_Desktop), ("Documents", FOLDERID_Documents), ("Downloads", FOLDERID_Downloads), ("Pictures", FOLDERID_Pictures), ("Music", FOLDERID_Music), ("Videos", FOLDERID_Videos), ("Home", FOLDERID_Profile)];
         let named: Vec<_> = named.iter().filter_map(|(name, id)| Some((*name, real(&known(id)?).ok()?))).collect();
         let home = named.iter().find(|(name, _)| *name == "Home").map(|(_, path)| path.clone()).ok_or("the folders of the user were not found")?;
-        Ok(Places { home, named, drives: drives() })
+        Ok(Places { home, named, drives: drives(), may_script: false })
     }
 
     /// The same rules over a folder that stands for the one of the user, for the tests.
@@ -102,11 +109,15 @@ impl Places {
     pub fn under(home: &Path) -> Result<Self, String> {
         let home = real(home)?;
         let named = ["Desktop", "Documents", "Downloads", "Pictures", "Music", "Videos"].into_iter().map(|name| (name, home.join(name))).filter(|(_, path)| path.is_dir()).chain([("Home", home.clone())]).collect();
-        Ok(Places { named, drives: vec![home.clone()], home })
+        Ok(Places { named, drives: vec![home.clone()], home, may_script: false })
     }
 
+    pub fn with_scripts(self, may_script: bool) -> Self { Places { may_script, ..self } }
+    /// Whether a file that runs is to be left alone. Opening one is never allowed: that is asked with `is_runnable`.
+    pub fn leaves_alone(&self, path: &Path) -> bool { is_runnable(path) && !(self.may_script && is_script(path)) }
     /// Whether he may write what is in a file of this kind.
     pub fn may_write(&self, path: &Path) -> Result<(), String> {
+        if is_script(path) { return if self.may_script { Ok(()) } else { Err(NEEDS_NO_LIMITS.into()) } }
         if WRITABLE.contains(&extension(path).as_str()) { Ok(()) } else { Err(format!("only files of text can be written: {}", WRITABLE.join(", "))) }
     }
 
