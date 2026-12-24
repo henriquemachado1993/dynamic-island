@@ -98,7 +98,8 @@ impl Talk {
                 Err(_) if has_slipped => return Err(Broken { fail: Fail::Format, has_acted }),
                 Err(why) => {
                     has_slipped = true;
-                    message = format!("Nothing was done, your answer was refused: {why}. Answer the request again.");
+                    // Asked for the whole request again, it would do twice what is already done.
+                    message = if has_acted { format!("What you did before in this request is done, and is not to be done again. Only your last answer was refused, and nothing in it was done: {why}. Answer again with only what is left.") } else { format!("Nothing was done, your answer was refused: {why}. Answer the request again.") };
                     continue;
                 }
             };
@@ -375,6 +376,13 @@ mod tests {
         assert!(heard.lock().unwrap()[1].contains("shell.run"));
         let (mut second, _) = talk(vec![wrong(), wrong()]);
         assert_eq!(second.answer("x", Mode::Free, &FakeIsland::default(), &Stop::default()), Err(Broken { fail: Fail::Format, has_acted: false }));
+    }
+
+    #[test]
+    fn a_wrong_answer_after_acting_does_not_ask_for_all_of_it_again() {
+        let (mut talk, heard) = talk(vec![Ok(json!({ "say": "", "done": false, "actions": [{ "name": "note.create", "input": { "text": "x" } }] })), Ok(json!({ "oops": 1 })), says(&[])]);
+        talk.answer("x", Mode::Auto, &FakeIsland::default(), &Stop::default()).unwrap();
+        assert!(heard.lock().unwrap()[2].contains("not to be done again") && !heard.lock().unwrap()[2].starts_with("Nothing was done"));
     }
 
     #[test]
