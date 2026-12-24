@@ -39,7 +39,7 @@ const MOST_USES: usize = 60;
 const DEEPEST: usize = 12;
 /// A list of choices under one of these names says what is done, not to what.
 const SAYS_WHAT_IS_DONE: &[&str] = &["operation", "action", "op", "command", "method", "acao", "operacao"];
-const MOST_CHOICES: usize = 12;
+const MOST_CHOICES: usize = 40;
 
 const DELETES: &[&str] = &["delete", "erase", "destroy", "purge", "trash", "drop", "wipe", "excluir", "apagar", "deletar", "eliminar", "borrar"];
 /// Alone they delete. With something after them, as in "remove_due_date", they only change.
@@ -87,6 +87,20 @@ fn does_of(tool: &Value, parts: &[String]) -> (Does, bool) {
     (does, false)
 }
 
+/// Whether something in it can still ask to delete: a choice left to the AI, wherever it is. `seen` are the shared pieces
+/// already looked at, which may point to themselves.
+fn may_delete<'a>(root: &'a Value, schema: &'a Value, seen: &mut Vec<&'a str>, deep: usize) -> bool {
+    if deep > DEEPEST { return false }
+    if let Some(to) = schema["$ref"].as_str() {
+        if seen.contains(&to) { return false }
+        seen.push(to);
+        return may_delete(root, resolved(root, schema), seen, deep + 1);
+    }
+    let deletes = |value: &Value| value.as_str().is_some_and(|text| does_by_words(text) == Does::Delete);
+    let is_said_here = fields(schema).any(|(name, field)| only_value(field).is_some_and(deletes) || (SAYS_WHAT_IS_DONE.contains(&name.to_lowercase().as_str()) && field["enum"].as_array().is_some_and(|choices| choices.iter().any(deletes))));
+    is_said_here || fields(schema).map(|(_, field)| field).chain(options(schema).into_iter().flatten()).chain(schema.get("items").filter(|items| items.is_object())).any(|inside| may_delete(root, inside, seen, deep + 1))
+}
+
 fn only_value(field: &Value) -> Option<&Value> {
     field.get("const").or_else(|| field["enum"].as_array().filter(|choices| choices.len() == 1).and_then(|choices| choices.first()))
 }
@@ -98,6 +112,18 @@ fn fields(schema: &Value) -> impl Iterator<Item = (&String, &Value)> {
 }
 fn has_name_of_its_own(option: &Value) -> bool {
     fields(option).any(|(_, field)| only_value(field).is_some_and(Value::is_string) || options(field).is_some_and(|inside| inside.iter().all(has_name_of_its_own)))
+}
+
+fn need(schema: &mut Value, name: &str) {
+    if is_needed(schema, name) { return }
+    match schema["required"].as_array_mut() { Some(needed) => needed.push(name.into()), None => schema["required"] = json!([name]) }
+}
+/// What tells an option from the others is always sent, even when the system takes it as optional: left out, nobody would
+/// know what was asked for.
+fn needs_its_name(mut option: Value) -> Value {
+    let names: Vec<_> = fields(&option).filter(|(_, field)| only_value(field).is_some_and(Value::is_string)).map(|(name, _)| name.clone()).collect();
+    if !names.iter().any(|name| is_needed(&option, name)) { for name in &names { need(&mut option, name) } }
+    option
 }
 
 /// One schema for each thing that can be done, told apart by a value that cannot be another.
@@ -118,7 +144,7 @@ fn split(schema: &Value, deep: usize) -> Vec<Value> {
             }
             Value::Object(whole)
         };
-        return options.iter().flat_map(|option| split(&joined(option), deep + 1)).collect();
+        return options.iter().flat_map(|option| split(&needs_its_name(joined(option)), deep + 1)).collect();
     }
     let mut found = vec![schema.clone()];
     for (name, field) in fields(schema) {
@@ -126,7 +152,7 @@ fn split(schema: &Value, deep: usize) -> Vec<Value> {
         let inside: Vec<Value> = choices.map_or_else(|| split(field, deep + 1), |choices| choices.iter().map(|choice| json!({ "const": choice })).collect());
         // A single choice is no choice, but what it does may be written inside it.
         if matches!(inside.as_slice(), [only] if only == field) { continue }
-        found = found.iter().flat_map(|schema| inside.iter().map(|field| { let mut one = schema.clone(); one["properties"][name] = field.clone(); one })).collect();
+        found = found.iter().flat_map(|schema| inside.iter().map(|field| { let mut one = schema.clone(); one["properties"][name] = field.clone(); if inside.len() > 1 { need(&mut one, name) } one })).collect();
         if found.len() > MOST_USES { return vec![schema.clone()] }
     }
     found
@@ -168,7 +194,7 @@ pub fn uses_of(tool: &Value) -> Vec<Use> {
         let (mut fixed, mut once) = (vec![], vec![]);
         walk(&schema, &vec![], false, &mut fixed, &mut once);
         let parts: Vec<String> = if is_split { fixed.iter().filter_map(|(_, value)| value.as_str().map(String::from)).collect() } else { vec![] };
-        let (does, is_sure) = does_of(tool, &parts);
+        let (does, is_sure) = match does_of(tool, &parts) { (_, false) if may_delete(&schema, &schema, &mut vec![], 0) => (Does::Delete, false), told => told };
         if does == Does::Delete { fixed.clear(); once.clear(); walk(&schema, &vec![], true, &mut fixed, &mut once) }
         let mut id = [&[name.to_string()], parts.as_slice()].concat().join("/");
         while found.iter().any(|other| other.id == id) { id.push('+') }
@@ -325,6 +351,24 @@ mod tests {
         let tool = |name: &str| json!({ "name": name, "annotations": { "destructiveHint": false }, "inputSchema": { "anyOf": [option, other] } });
         let kinds = |name: &str| uses_of(&tool(name)).iter().map(|one| (one.parts.join("/"), one.does)).collect::<Vec<_>>();
         assert_eq!(kinds("clone_month"), [("people/delete".into(), Does::Delete), ("incomes".into(), Does::Change)]);
+    }
+
+    #[test]
+    fn deleting_is_never_taken_for_a_change() {
+        let tool = |schema: Value| json!({ "name": "update_item", "inputSchema": schema });
+        let kinds = |schema: Value| uses_of(&tool(schema)).iter().map(|one| (one.id.clone(), one.does)).collect::<Vec<_>>();
+        let two = [("update_item/rename".to_string(), Does::Change), ("update_item/delete".to_string(), Does::Delete)];
+        // The system does not say that the operation is needed.
+        let left_out = json!({ "type": "object", "properties": { "action": { "enum": ["rename", "delete"] }, "title": { "type": "string" } } });
+        assert_eq!(kinds(left_out.clone()), two);
+        assert_eq!(kinds(json!({ "type": "object", "anyOf": (["rename", "delete"].map(|action| json!({ "type": "object", "properties": { "action": { "const": action } } }))) })), two);
+        assert_eq!(kinds(json!({ "type": "object", "properties": { "data": left_out } })), two);
+        assert_eq!(uses_of(&tool(left_out))[1].filled(&json!({}), "").unwrap()["action"], "delete");
+        // Too many choices, or a list of them, stay in one use, which then deletes.
+        let many: Vec<_> = (0..MOST_CHOICES).map(|i| format!("op{i}")).chain(["delete".into()]).collect();
+        let step = json!({ "type": "object", "properties": { "op": { "enum": ["add", "delete"] }, "next": { "$ref": "#/$defs/step" } } });
+        for schema in [json!({ "properties": { "action": { "enum": many } } }), json!({ "properties": { "steps": { "type": "array", "items": { "$ref": "#/$defs/step" } } }, "$defs": { "step": step } })] { assert_eq!(kinds(schema), [("update_item".to_string(), Does::Delete)]) }
+        assert_eq!(kinds(json!({ "properties": { "status": { "enum": ["open", "delete"] } } })), [("update_item".to_string(), Does::Change)]);
     }
 
     #[test]

@@ -96,6 +96,8 @@ Alguns sistemas põem criar, alterar e excluir na mesma ferramenta, e a marca de
 
 Por isso a ilha **separa a ferramenta em usos**. Quando os campos vêm em alternativas (`anyOf` ou `oneOf`) com valores fixos, como `operation: "delete"`, cada alternativa vira uma linha na lista, com grupo e nível próprios: "Criar despesa", "Alterar despesa", "Excluir despesa".
 
+- **O valor que separa os usos vai sempre no pedido,** mesmo que o sistema o declare opcional.
+- **Se ainda sobra um jeito de excluir** dentro de um uso, como em uma lista de operações, ele inteiro vira Excluir (`may_delete`). Uma conexão antiga marcada errado é corrigida ao reler o sistema, a não ser que o usuário tenha escolhido o grupo.
 - **O grupo sai do valor fixo:** `delete`, `remove` e parecidos vão para Excluir. Na dúvida, "Não dá para saber o que faz".
 - **O nível é conferido no pedido pronto,** e não no que a IA diz que vai fazer. Se os campos não couberem em exatamente um uso ligado, a ilha recusa.
 - **Várias coisas de uma vez** (`ids` com muitos itens): a pergunta mostra todos, como já é com arquivos.

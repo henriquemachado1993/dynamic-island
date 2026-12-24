@@ -16,7 +16,9 @@ function mergedUses(found, before) {
   return found.map(({ is_sure, ...use }) => {
     const old = known.get(use.id);
     if (!old) return { ...use, told: use.does, isOn: !before && use.does === 'see' && is_sure, isDirect: use.does === 'see', news: before ? 'new' : '' };
-    const kept = { ...use, told: use.does, does: old.does, isOn: old.isOn, isDirect: old.isDirect, news: old.news };
+    // Now known to delete, and nobody chose otherwise: it is confirmed as what deletes is.
+    const isFoundToDelete = use.does === 'delete' && old.does !== 'delete' && old.does === old.told;
+    const kept = { ...use, told: use.does, does: isFoundToDelete ? 'delete' : old.does, isOn: old.isOn, isDirect: !isFoundToDelete && old.isDirect, news: old.news };
     if (old.mark === use.mark) return kept;
     return { ...kept, news: old.isOn ? 'changed' : old.news };
   });

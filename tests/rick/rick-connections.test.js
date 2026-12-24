@@ -102,6 +102,14 @@ test('what changed waits for the user, what is new comes turned off, and the cho
   assert.equal(isOn(bank, 'forecast'), false);
 });
 
+test('what is now known to delete is confirmed, unless the user had chosen otherwise', async () => {
+  let does = 'change'; const bank = load({ look: () => ({ uses: [use('tidy', does), use('clean', does)] }) }); await bank.add();
+  const of = id => { const { does, isDirect } = bank.connections.all()[0].uses.find(one => one.id === id); return [does, isDirect] };
+  bank.A.connection('c1'); bank.A.usedirect('tidy|yes'); bank.A.riskyes(); bank.A.usedoes('clean|see'); bank.A.riskyes();
+  does = 'delete'; await bank.lookAtConnection('c1');
+  assert.deepEqual([of('tidy'), of('clean')], [['delete', false], ['see', true]]);
+});
+
 test('a system out of reach keeps every choice', async () => {
   let isDown = false; const bank = load({ look: () => isDown ? { fail: 'offline', words: '' } : { uses: USES } }); await bank.add();
   const before = plain(bank.connections.all()); isDown = true;
