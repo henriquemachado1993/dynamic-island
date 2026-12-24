@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use std::process::Command;
 use std::time::Duration;
 
-pub const MAKER: Maker = Maker { id: "grok", is_local: false, is_proven: false, open, program: find_grok, models };
+pub const MAKER: Maker = Maker { id: "grok", is_local: false, is_proven: false, open, needs_key: false, program: find_grok, models };
 const LISTS_IN: Duration = Duration::from_secs(20);
 
 /// A profile with no tools at all is refused, and one with an unknown name gets every tool back. So it has the one that

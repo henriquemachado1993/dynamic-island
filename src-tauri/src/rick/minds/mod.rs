@@ -2,15 +2,20 @@
 //! loop, the permissions and the actions are the same for all of them. A new AI is one more file and one more `Maker`.
 
 mod acp;
+mod anthropic_key;
 mod antigravity;
 mod claude;
 mod codex;
 mod copilot;
+mod gemini;
 mod grok;
+pub mod key_vault;
 mod line_program;
 mod ollama;
+mod openai;
 mod rpc;
 pub mod trouble;
+mod web;
 
 use serde_json::Value;
 use std::path::PathBuf;
@@ -65,7 +70,7 @@ const AUTOMATIC: &str = "auto";
 pub struct Rules { pub system: String, pub schema: Value }
 
 #[derive(serde::Serialize)]
-pub struct Found { id: &'static str, is_here: bool, is_local: bool, is_proven: bool, models: Vec<String> }
+pub struct Found { id: &'static str, is_here: bool, is_local: bool, is_proven: bool, needs_key: bool, models: Vec<String> }
 
 pub struct Maker {
     pub id: &'static str,
@@ -74,18 +79,20 @@ pub struct Maker {
     pub open: fn(model: &str, rules: &Rules) -> Result<Box<dyn Mind>, Fail>,
     /// Tried for real by whoever wrote it. The others are turned on only after passing the test on the computer they run.
     pub is_proven: bool,
+    /// Reached over the internet with a key the user pastes, instead of through a program.
+    pub needs_key: bool,
     pub program: fn() -> Option<PathBuf>,
     models: fn() -> Vec<String>,
 }
 
-pub const MAKERS: &[Maker] = &[claude::MAKER, codex::MAKER, copilot::MAKER, grok::MAKER, antigravity::MAKER, ollama::MAKER];
+pub const MAKERS: &[Maker] = &[claude::MAKER, codex::MAKER, copilot::MAKER, grok::MAKER, antigravity::MAKER, ollama::MAKER, anthropic_key::MAKER, openai::MAKER, gemini::MAKER];
 
 pub fn maker(id: &str) -> Option<&'static Maker> {
     MAKERS.iter().find(|maker| maker.id == id)
 }
 
 pub fn found() -> Vec<Found> {
-    let find = |maker: &Maker| { let is_here = (maker.program)().is_some(); Found { id: maker.id, is_here, is_local: maker.is_local, is_proven: maker.is_proven, models: if is_here { (maker.models)() } else { vec![] } } };
+    let find = |maker: &Maker| { let is_here = if maker.needs_key { key_vault::read(maker.id).is_some() } else { (maker.program)().is_some() }; Found { id: maker.id, is_here, is_local: maker.is_local, is_proven: maker.is_proven, needs_key: maker.needs_key, models: if is_here { (maker.models)() } else { vec![] } } };
     // Some have to start their program to say which models they have, so all are asked at once.
     std::thread::scope(|scope| MAKERS.iter().map(|maker| scope.spawn(move || find(maker))).collect::<Vec<_>>().into_iter().filter_map(|asked| asked.join().ok()).collect())
 }
@@ -122,5 +129,20 @@ mod tests {
         assert_eq!(stop.reason(), Some(Fail::Slow));
         stop.ask();
         assert_eq!(stop.reason(), Some(Fail::Stopped));
+    }
+
+    /// Asks the real services with a key that was made up, so nothing is spent: `cargo test a_made_up_key -- --ignored`.
+    #[test]
+    #[ignore]
+    fn a_made_up_key_is_refused_by_every_service() {
+        for maker in MAKERS.iter().filter(|maker| maker.needs_key) {
+            assert!(key_vault::keep(maker.id, "made-up-key-that-does-not-exist-0000"));
+            trouble::take();
+            let rules = Rules { system: "Answer in JSON.".into(), schema: serde_json::json!({ "type": "object" }) };
+            let said = (maker.open)("", &rules).and_then(|mut mind| mind.say("hi", &Stop::default()));
+            println!("{}: {said:?}, models {:?}, {}", maker.id, (maker.models)(), trouble::take());
+            key_vault::forget(maker.id);
+            assert_eq!(said, Err(Fail::SignedOut), "{}", maker.id);
+        }
     }
 }

@@ -1081,5 +1081,16 @@ LANGUAGES.pt = {
   'rick.voice_minutes': 'Fecha após {n} min de silêncio',
   'rick.voice_speaks': 'Responder em voz alta',
   'rick.voice_no_voice': 'O Windows não tem uma voz em {language}. Adicione uma em Fala, sem custo',
-  'rick.voice_add': 'Adicionar'
+  'rick.voice_add': 'Adicionar',
+  'rick.keys': 'Chaves de API',
+  'rick.keys_none': 'Nenhuma',
+  'rick.keys_hint': 'Para usar uma IA sem instalar o programa dela. A chave fica no cofre de senhas do Windows, só neste computador, e não aparece de novo aqui.',
+  'rick.key_paste': 'Cole a chave aqui',
+  'rick.key_save': 'Guardar',
+  'rick.key_make': 'Criar uma chave no site',
+  'rick.key_forget': 'Apagar a chave deste computador',
+  'rick.key_here': 'Chave guardada',
+  'rick.key_odd': 'Isso não parece uma chave. Copie de novo, inteira',
+  'rick.key_paid': 'Cobrado por uso, na conta dona da chave',
+  'rick.key_gemini': 'Cobrado por uso. No plano grátis, o Google pode usar os seus pedidos para melhorar os produtos dele'
 };

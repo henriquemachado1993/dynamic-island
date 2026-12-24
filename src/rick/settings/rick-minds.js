@@ -1,7 +1,8 @@
 /* The AIs Rick may use: which are on this computer, their order, their models, and a test of each. */
 
 P.local = '<rect x="3.500" y="5" width="17" height="11.500" rx="2"/><path d="M9 20h6M12 16.500V20"/>';
-const MIND_NAMES = { ollama: 'Ollama' };
+P.key = '<circle cx="8" cy="15.500" r="4"/><path d="M11 12.500l8.500-8.500M16 7.500l3 3"/>';
+const MIND_NAMES = { ollama: 'Ollama', anthropic: 'Anthropic API', openai: 'OpenAI API', gemini: 'Gemini API' };
 const mindName = id => MIND_NAMES[id] ?? BRAND_NAMES[id] ?? id;
 /* the main one first */
 const mindsInUse = () => cfg.rick.minds.filter(({ on }) => on).map(({ id, model }) => ({ id, model }));
@@ -23,7 +24,7 @@ const mindUsable = id => { const found = foundMind(id); return !!found?.is_here 
 
 /* one that nobody here has tried is turned on only after passing its test on this computer */
 const needsTest = id => foundMind(id)?.is_proven === false && !cfg.rick.minds.find(mind => mind.id === id)?.passed;
-const ABOUT_MINDS = { ollama: 'rick.is_local', copilot: 'rick.needs_gh' };
+const ABOUT_MINDS = { ollama: 'rick.is_local', copilot: 'rick.needs_gh', anthropic: 'rick.key_paid', openai: 'rick.key_paid', gemini: 'rick.key_gemini' };
 function mindState({ id, on }, place) {
   const found = foundMind(id), test = mindTests[id];
   if (!found) return tr('rick.looking');
@@ -43,7 +44,7 @@ const modelButtons = mind => foundMind(mind.id).models.length <= MODELS_IN_SIGHT
   : `<button class="row" data-do="mindmodels:${mind.id}"><span class="g">${tr('rick.model', { name: modelName(mind.model) })}</span>${I('more')}</button>`;
 const copyTest = ({ id }) => mindTests[id]?.report ? `<button class="row" data-do="mindcopy:${id}">${I('copy')}<span class="g">${tr('rick.copy_test')}</span></button>` : '';
 function mindCard(mind) {
-  const { id, on } = mind, place = mindsInUse().findIndex(other => other.id === id), logo = BRAND_NAMES[id] ? brandLogo(id, 'inline') : I('local'), usable = mindUsable(id);
+  const { id, on } = mind, place = mindsInUse().findIndex(other => other.id === id), logo = BRAND_NAMES[id] ? brandLogo(id, 'inline') : I(foundMind(id)?.needs_key ? 'key' : 'local'), usable = mindUsable(id);
   const testButton = usable && (on || needsTest(id)) ? `<button class="p fix" data-do="mindtest:${id}"${mindTests[id]?.isGoing ? ' disabled' : ''}>${tr('rick.test')}</button>` : '';
   const first = place > 0 ? bt('mindfirst:' + id, 'up', tr('rick.make_main'), 'n sm') : '';
   const power = `<button class="tog" role="switch" aria-checked="${on}" data-do="mind:${id}" aria-label="${mindName(id)}"${on || (usable && !needsTest(id)) ? '' : ' disabled'}></button>`;

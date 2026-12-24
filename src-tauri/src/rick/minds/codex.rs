@@ -8,7 +8,7 @@ use serde_json::{json, Map, Value};
 use std::path::PathBuf;
 use std::process::Command;
 
-pub const MAKER: Maker = Maker { id: "codex", is_local: false, open, is_proven: true, program: find_codex, models };
+pub const MAKER: Maker = Maker { id: "codex", is_local: false, open, is_proven: true, needs_key: false, program: find_codex, models };
 
 /// What would let it act by itself, or makes it slower to answer. An unknown name is ignored by other versions.
 const TURNED_OFF: &[&str] = &[

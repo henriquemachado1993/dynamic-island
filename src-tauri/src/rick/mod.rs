@@ -146,6 +146,19 @@ pub fn rick_minds() -> Vec<Found> {
     minds::found()
 }
 
+/// Keeps the key of an AI, or forgets it when there is none. Says whether it worked. The key never comes back.
+#[tauri::command(async)]
+pub fn rick_key(rick: State<Rick>, id: String, key: Option<String>) -> bool {
+    if !minds::maker(&id).is_some_and(|maker| maker.needs_key) { return false }
+    // The conversation still open has the old one.
+    *rick.kept.lock().unwrap() = None;
+    key.map_or_else(|| minds::key_vault::forget(&id), |key| minds::key_vault::keep(&id, &key))
+}
+/// For the uninstaller.
+pub fn forget_keys() {
+    for maker in minds::MAKERS.iter().filter(|maker| maker.needs_key) { minds::key_vault::forget(maker.id); }
+}
+
 #[tauri::command(async)]
 pub fn rick_test(app: AppHandle, choice: Choice) -> trial::Trial {
     trial::try_out(&choice, &app.package_info().version.to_string())

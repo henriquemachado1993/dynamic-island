@@ -33,6 +33,7 @@ fn tried(maker: &Maker, model: &str) -> Result<u64, Fail> {
 }
 
 fn version_of(maker: &Maker) -> String {
+    if maker.needs_key { return "with a key".into() }
     let said = (maker.program)().and_then(|program| { let mut command = Command::new(program); command.arg("--version"); run_quietly(command, VERSION_WITHIN) });
     said.and_then(|said| said.out.lines().next().map(|line| line.trim().to_string())).unwrap_or_else(|| "unknown".into())
 }

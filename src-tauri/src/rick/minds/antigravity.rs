@@ -11,7 +11,7 @@ use std::path::PathBuf;
 use std::process::Command;
 use std::time::Duration;
 
-pub const MAKER: Maker = Maker { id: "antigravity", is_local: false, is_proven: false, open, program: find_agy, models };
+pub const MAKER: Maker = Maker { id: "antigravity", is_local: false, is_proven: false, open, needs_key: false, program: find_agy, models };
 const LISTS_IN: Duration = Duration::from_secs(20);
 /// Every kind of action it has. For Antigravity a denial always wins, whatever the user allowed before.
 const DENIED: &[&str] = &["read_file(*)", "write_file(*)", "read_url(*)", "execute_url(*)", "download_url(*)", "command(*)", "unsandboxed(*)", "mcp(*)"];

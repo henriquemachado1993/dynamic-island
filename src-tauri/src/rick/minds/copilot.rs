@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
 
-pub const MAKER: Maker = Maker { id: "copilot", is_local: false, open, is_proven: true, program: find_copilot, models };
+pub const MAKER: Maker = Maker { id: "copilot", is_local: false, open, is_proven: true, needs_key: false, program: find_copilot, models };
 const CONVERSATIONS: &str = "session-state";
 const FORGOTTEN_AFTER: Duration = Duration::from_secs(3600);
 const HELPS_IN: Duration = Duration::from_secs(20);

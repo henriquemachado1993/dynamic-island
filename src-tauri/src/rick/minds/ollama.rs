@@ -6,7 +6,7 @@ use std::io::{ErrorKind, Read, Write};
 use std::net::{SocketAddr, TcpStream};
 use std::time::Duration;
 
-pub const MAKER: Maker = Maker { id: "ollama", is_local: true, open, is_proven: true, program: || crate::installed::find_program(&["ollama.exe"]), models };
+pub const MAKER: Maker = Maker { id: "ollama", is_local: true, open, is_proven: true, needs_key: false, program: || crate::installed::find_program(&["ollama.exe"]), models };
 const ADDRESS: ([u8; 4], u16) = ([127, 0, 0, 1], 11434);
 const CONNECTS_IN: Duration = Duration::from_millis(400);
 const LOOKS_EVERY: Duration = Duration::from_millis(100);

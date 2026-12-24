@@ -1081,5 +1081,16 @@ LANGUAGES.en = {
   'rick.voice_minutes': 'Closes after {n} min of silence',
   'rick.voice_speaks': 'Answer aloud',
   'rick.voice_no_voice': 'Windows has no voice in {language}. Add one in Speech, at no cost',
-  'rick.voice_add': 'Add'
+  'rick.voice_add': 'Add',
+  'rick.keys': 'API keys',
+  'rick.keys_none': 'None',
+  'rick.keys_hint': 'To use an AI without installing its program. The key stays in the password vault of Windows, only on this computer, and is not shown here again.',
+  'rick.key_paste': 'Paste the key here',
+  'rick.key_save': 'Keep',
+  'rick.key_make': 'Make a key on the site',
+  'rick.key_forget': 'Delete the key from this computer',
+  'rick.key_here': 'Key kept',
+  'rick.key_odd': 'That does not look like a key. Copy it again, whole',
+  'rick.key_paid': 'Charged by use, to the account of the key',
+  'rick.key_gemini': 'Charged by use. On the free plan, Google may use your requests to improve its products'
 };
