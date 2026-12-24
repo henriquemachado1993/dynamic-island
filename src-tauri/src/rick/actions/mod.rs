@@ -8,11 +8,15 @@ mod documents;
 mod file_orders;
 mod file_search;
 mod found_files;
+mod open_windows;
 mod places;
 mod plain_words;
+mod power;
+mod programs;
 mod recycle_bin;
 mod secrets;
 mod shell_move;
+mod sites;
 pub mod undo;
 
 pub use file_search::KINDS;
@@ -54,6 +58,15 @@ const PREPARERS: &[(&str, Prepare)] = &[
     ("file.copy", file_orders::copy),
     ("file.rename", file_orders::rename),
     ("file.delete", file_orders::delete),
+    ("site.open", sites::open),
+    ("program.open", programs::open),
+    ("windows.list", open_windows::list),
+    ("program.show", open_windows::show),
+    ("program.minimize", open_windows::minimize),
+    ("program.close", open_windows::close),
+    ("computer.sleep", power::sleep),
+    ("computer.restart", power::restart),
+    ("computer.shutdown", power::shut_down),
 ];
 
 /// None for what the page does.
@@ -69,6 +82,10 @@ fn texts(input: &Value, field: &str) -> Vec<String> {
     input[field].as_array().into_iter().flatten().filter_map(|one| one.as_str().map(String::from)).collect()
 }
 
+/// While trying the island in a folder that stands for the user's, the computer is not really turned off.
+fn is_rehearsal() -> bool {
+    cfg!(debug_assertions) && std::env::var_os("ISLAND_TEST_HOME").is_some()
+}
 
 #[cfg(test)]
 mod tests {

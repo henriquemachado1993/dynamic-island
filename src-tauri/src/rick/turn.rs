@@ -175,9 +175,9 @@ mod tests {
     }
 
     #[test]
-    fn names_of_files_do_not_stop_what_is_harmless() {
+    fn names_of_files_do_not_stop_what_is_harmless_but_no_address_goes_out() {
         let find = || ("files.find", json!({ "words": "x" }));
-        for (action, asked) in [(volume(), false), (("file.move", json!({ "paths": ["Downloads/a"], "folder": "Documents" })), false)] {
+        for (action, asked) in [(volume(), false), (("site.open", json!({ "address": "https://a.com" })), true), (("file.move", json!({ "paths": ["Downloads/a"], "folder": "Documents" })), false)] {
             let (mut talk, _) = talk(vec![says(&[find()]), says(&[action])]);
             let island = FakeIsland::default();
             talk.answer("x", Mode::Files, &island, &Stop::default()).unwrap();

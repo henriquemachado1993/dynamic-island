@@ -53,6 +53,12 @@ fn file_of(process: HANDLE) -> Option<String> {
     Some(String::from_utf16_lossy(&path[..size as usize]))
 }
 
+/// The file of a running program, or None when Windows does not let it be asked for.
+pub fn file_of_process(id: u32) -> Option<String> {
+    let process = unsafe { Owned::new(OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, id).ok()?) };
+    file_of(*process)
+}
+
 /// Follows one game from when it is first in front until it closes.
 #[derive(Default)]
 pub struct GameWatch { front: isize, playing: Option<Owned<HANDLE>> }

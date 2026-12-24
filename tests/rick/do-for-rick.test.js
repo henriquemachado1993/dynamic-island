@@ -22,7 +22,7 @@ test('the page and Rust have the same actions, with the same permission', () => 
   const LEVELS = { See: 0, Do: 1, File: 2, Sensitive: 2, Power: 2, Delete: 3 };
   const inRust = Object.fromEntries([...catalog.matchAll(/^ {4}(?:action|names|texts)\("([\w.]+)", Kind::(\w+)/gm)].map(([, name, kind]) => [name, LEVELS[kind]]));
   const inPage = Object.fromEntries([...Object.keys(RICK_LOOKS).map(name => [name, 0]), ...Object.entries({ ...ISLAND_ACTIONS, ...COMPUTER_ACTIONS }).map(([name, { level }]) => [name, level])]);
-  assert.ok(Object.keys(inRust).length > 30);
+  assert.ok(Object.keys(inRust).length > 40);
   assert.deepEqual(Object.fromEntries(Object.entries(inPage).sort()), Object.fromEntries(Object.entries(inRust).sort()));
 });
 
@@ -83,9 +83,10 @@ test('each file to be deleted or moved has a line with its folder and size', () 
   assert.equal(lookOf({ name: 'file.move', input: {}, facts: { items: [file, folder], to: 'Documents/new', is_new: true } }).detail, 'rick.to_new rick.folder_documents/new');
 });
 
-test('reading a file says where its text goes', () => {
+test('reading a file says where its text goes, and a site shows its whole address', () => {
   const { lookOf } = load();
   assert.match(lookOf({ name: 'file.read', input: {}, facts: { items: [file] } }).detail, /rick\.text_goes claude/);
+  assert.equal(lookOf({ name: 'site.open', input: {}, facts: { address: 'https://a.com/?q=1' } }).detail, 'https://a.com/?q=1');
 });
 
 test('every action of the computer can be shown', () => {

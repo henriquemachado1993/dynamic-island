@@ -20,12 +20,21 @@ const manyWindows = ({ windows }) => windows > 1 ? tr('rick.n_windows', { n: win
 
 const COMPUTER_ACTIONS = {
   'files.find': { level: 0 },
+  'windows.list': { level: 0 },
   'file.open': { level: 1, icon: 'file', says: (_, { items: [{ name, folder }] }) => [tr('rick.opens', { name }), folderText(folder)] },
+  'program.open': { level: 1, icon: 'window', says: (_, { name }) => [tr('rick.opens', { name }), ''] },
+  'site.open': { level: 1, icon: 'globe', says: (_, { address }) => [tr('rick.opens_site'), address] },
+  'program.show': { level: 1, icon: 'window', says: (_, { name }) => [tr('rick.shows', { name }), ''] },
+  'program.minimize': { level: 1, icon: 'window', says: (_, facts) => [facts.name ? tr('rick.minimizes', { name: facts.name }) : tr('rick.minimizes_all'), manyWindows(facts)] },
   'folder.create': { level: 2, icon: 'folder', says: (_, { to }) => [tr('rick.makes_folder'), folderText(to)] },
   'file.create': { level: 2, icon: 'file', says: ({ text }, { to }) => [tr('rick.makes_file', { name: folderText(to) }), text] },
   'file.move': { level: 2, icon: 'folder', says: (_, facts) => [tr('rick.moves', { what: allNamed(facts) }), goesTo(facts)], rows: fileRows },
   'file.copy': { level: 2, icon: 'folder', says: (_, facts) => [tr('rick.copies', { what: allNamed(facts) }), goesTo(facts)], rows: fileRows },
   'file.rename': { level: 2, icon: 'file', says: (_, { items: [item], name }) => [tr('rick.renames', { name: item.name }), tr('rick.becomes', { what: name })] },
   'file.read': { level: 2, icon: 'file', says: (_, { items: [item] }) => [tr('rick.reads', { name: item.name }), [folderText(item.folder), tr('rick.text_goes', { ai: mindName(rickTalk.by) })].join('. ')] },
+  'program.close': { level: 2, icon: 'window', says: (_, facts) => [tr('rick.closes', { name: facts.name }), [manyWindows(facts), tr('rick.closes_hint')].filter(Boolean).join('. ')] },
+  'computer.sleep': { level: 2, icon: 'off', says: () => [tr('rick.sleeps'), ''] },
+  'computer.restart': { level: 2, icon: 'off', says: () => [tr('rick.restarts'), tr('rick.closes_all')] },
+  'computer.shutdown': { level: 2, icon: 'off', says: () => [tr('rick.shuts_down'), tr('rick.closes_all')] },
   'file.delete': { level: 3, icon: 'trash', says: (_, { items }) => [tr('rick.recycles', { n: items.length }), ''], rows: fileRows }
 };
