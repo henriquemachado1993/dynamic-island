@@ -17,23 +17,26 @@ const SPEEDS: std::ops::RangeInclusive<f32> = 0.7..=1.5;
 
 struct Kept { chosen: Chosen, language: String, mouth: Box<dyn Mouth> }
 
+/// `kept`: one voice for each language spoken in the conversation, so that going from one to the other does not wait.
 #[derive(Default)]
-pub struct Speaker { kept: Mutex<Option<Kept>>, is_cut: AtomicBool, is_paused: AtomicBool }
+pub struct Speaker { kept: Mutex<Vec<Kept>>, is_cut: AtomicBool, is_paused: AtomicBool }
 
 /// What one voice needs to be opened.
 pub struct Wanted<'a> { pub maker: &'a Maker, pub folder: &'a Path, pub chosen: &'a Chosen, pub language: &'a str }
 
 impl Speaker {
     /// Opens the voice before it is needed, because some take a second.
-    pub fn get_ready(&self, wanted: &Wanted) -> Result<(), String> { self.ready(&mut self.kept.lock().unwrap(), wanted) }
+    pub fn get_ready(&self, wanted: &Wanted) -> Result<(), String> { self.ready(&mut self.kept.lock().unwrap(), wanted).map(|_| ()) }
 
-    fn ready(&self, kept: &mut Option<Kept>, wanted: &Wanted) -> Result<(), String> {
-        if kept.as_ref().is_some_and(|kept| kept.chosen == *wanted.chosen && kept.language == wanted.language) { return Ok(()) }
-        // The one before leaves first, or both would be in memory.
-        *kept = None;
+    /// Returns where it is among those kept.
+    fn ready(&self, kept: &mut Vec<Kept>, wanted: &Wanted) -> Result<usize, String> {
+        if let Some(at) = kept.iter().position(|kept| kept.chosen == *wanted.chosen && kept.language == wanted.language) { return Ok(at) }
+        // The one it takes the place of leaves first, or both would be in memory. So does the same model in another language.
+        let is_same_model = |kept: &Kept| wanted.maker.packs.is_empty() && kept.chosen.maker == wanted.chosen.maker;
+        kept.retain(|kept| kept.language != wanted.language && !is_same_model(kept));
         let mouth = (wanted.maker.open)(wanted.folder, &wanted.chosen.voice, wanted.language)?;
-        *kept = Some(Kept { chosen: wanted.chosen.clone(), language: wanted.language.into(), mouth });
-        Ok(())
+        kept.push(Kept { chosen: wanted.chosen.clone(), language: wanted.language.into(), mouth });
+        Ok(kept.len() - 1)
     }
 
     /// Returns when he finished, or was cut, with how long he took to begin.
@@ -42,12 +45,11 @@ impl Speaker {
         let mut kept = self.kept.lock().unwrap();
         self.is_cut.store(false, Ordering::Relaxed);
         self.is_paused.store(false, Ordering::Relaxed);
-        self.ready(&mut kept, wanted)?;
-        let Some(open) = kept.as_mut() else { return Ok(None) };
+        let at = self.ready(&mut kept, wanted)?;
         let opening = asked.elapsed();
-        let spoken = speak(open.mouth.as_mut(), text, speed, self);
+        let spoken = speak(kept[at].mouth.as_mut(), text, speed, self);
         // Broken once, it is opened again the next time.
-        if spoken.is_err() { *kept = None }
+        if spoken.is_err() { kept.remove(at); }
         spoken.map(|began| began.map(|began| opening + began))
     }
 
@@ -67,7 +69,7 @@ impl Speaker {
     pub fn pause(&self, is_paused: bool) { self.is_paused.store(is_paused, Ordering::Relaxed) }
     pub fn be_quiet(&self) { self.is_cut.store(true, Ordering::Relaxed) }
     /// The conversation ended, and the memory of the voice is given back.
-    pub fn close(&self) { self.be_quiet(); *self.kept.lock().unwrap() = None }
+    pub fn close(&self) { self.be_quiet(); self.kept.lock().unwrap().clear() }
 }
 
 /// The voice makes the sound in a thread, so that it is heard while the rest is made, and may be cut at any moment.
@@ -109,7 +111,7 @@ mod tests {
         fn speak(&mut self, _: &str, _: &mut dyn FnMut(&[f32]) -> bool) -> Result<(), String> { if self.breaks { Err("broken".into()) } else { Ok(()) } }
     }
     fn wanted<'a>(maker: &'a Maker, chosen: &'a Chosen) -> Wanted<'a> { Wanted { maker, folder: Path::new(""), chosen, language: "xx-XX" } }
-    fn maker(open: fn(&Path, &str, &str) -> Result<Box<dyn Mouth>, String>) -> Maker { Maker { id: "fake", parts: &[], voices: |_| vec![], open } }
+    fn maker(open: fn(&Path, &str, &str) -> Result<Box<dyn Mouth>, String>) -> Maker { Maker { id: "fake", parts: &[], packs: &[], voices: |_| vec![], open } }
 
     #[test]
     fn a_voice_is_opened_once_for_the_whole_conversation() {
@@ -119,7 +121,20 @@ mod tests {
         for chosen in [&one, &one, &other] { speaker.get_ready(&wanted(&maker, chosen)).unwrap() }
         assert_eq!(OPENED.load(Ordering::Relaxed), 2);
         speaker.close();
-        assert!(speaker.kept.lock().unwrap().is_none());
+        assert!(speaker.kept.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn two_languages_stay_open_only_when_each_one_is_another_model() {
+        const PACKS: &[super::super::Pack] = &[super::super::Pack { language: "pt", parts: &[] }, super::super::Pack { language: "en", parts: &[] }];
+        let one_model = maker(|_, _, _| Ok(Box::new(FakeMouth { breaks: false })));
+        let (chosen, open) = (Chosen { maker: "fake".into(), voice: "a".into() }, one_model.open);
+        let of_each = Maker { packs: PACKS, open, ..maker(open) };
+        for (maker, stay) in [(&one_model, 1), (&of_each, 2)] {
+            let speaker = Speaker::default();
+            for language in ["pt-BR", "en-US", "pt-BR"] { speaker.get_ready(&Wanted { language, ..wanted(maker, &chosen) }).unwrap() }
+            assert_eq!(speaker.kept.lock().unwrap().len(), stay);
+        }
     }
 
     #[test]
@@ -134,11 +149,11 @@ mod tests {
     #[ignore]
     fn says_hello_until_the_end() {
         let root = std::path::PathBuf::from(std::env::var_os("SPEECH").unwrap());
-        for maker in super::super::MAKERS.iter().filter(|maker| maker.id != "supertonic") {
+        for (maker, language, text) in super::super::MAKERS.iter().filter(|maker| maker.id != "supertonic").flat_map(|maker| [(maker, "pt-BR", "Oi, eu sou o Rick. Tudo bem?"), (maker, "en-US", "Hi, I am Rick. How are you?")]) {
             let (speaker, chosen, folder) = (Speaker::default(), Chosen { maker: maker.id.into(), voice: String::new() }, root.join(maker.id));
             let since = Instant::now();
-            let began = speaker.say(&Wanted { maker, folder: &folder, chosen: &chosen, language: "pt-BR" }, "Oi, eu sou o Rick. Tudo bem?", 1.0).unwrap();
-            println!("{}: began in {began:?}, ended in {:?}", maker.id, since.elapsed());
+            let began = speaker.say(&Wanted { maker, folder: &folder, chosen: &chosen, language }, text, 1.0).unwrap();
+            println!("{} {language}: began in {began:?}, ended in {:?}", maker.id, since.elapsed());
             assert!(began.is_some() && since.elapsed() > Duration::from_millis(900));
         }
     }

@@ -12,7 +12,7 @@ use std::path::Path;
 use std::process::{ChildStdin, ChildStdout, Command, Stdio};
 use windows::Win32::System::Threading::CREATE_NO_WINDOW;
 
-pub const MAKER: Maker = Maker { id: "supertonic", parts: PARTS, voices, open };
+pub const MAKER: Maker = Maker { id: "supertonic", parts: PARTS, packs: &[], voices, open };
 pub const MOUTH_FLAG: &str = "--rick-mouth";
 const LANGUAGES: [&str; 2] = ["pt", "en"];
 /// In the order of `voice.bin`.

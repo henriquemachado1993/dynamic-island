@@ -1,20 +1,23 @@
 //! What the page asks of the voices Rick speaks with: to list, download, try, use and take away.
 
 use super::speaker::Wanted;
-use super::{folder, maker, Chosen, Maker, Voice, MAKERS, RESERVE};
+use super::{folder, maker, Chosen, Maker, Pack, Voice, MAKERS, RESERVE};
 use crate::rick::voice::{download, hold_while, Voice as Conversation};
 use std::path::PathBuf;
 use tauri::{AppHandle, Manager, State};
 
 #[derive(serde::Serialize)]
-pub struct Found { id: &'static str, megabytes: u64, is_here: bool, voices: Vec<Voice> }
+pub struct FoundPack { language: &'static str, megabytes: u64, is_here: bool }
+/// `megabytes` is what any language needs, and each of the `packs` adds its own.
+#[derive(serde::Serialize)]
+pub struct Found { id: &'static str, megabytes: u64, is_here: bool, packs: Vec<FoundPack>, voices: Vec<Voice> }
 
-fn is_here(app: &AppHandle, maker: &Maker) -> bool { maker.parts.is_empty() || folder(app, maker).is_some_and(|folder| download::is_whole(&folder, maker.parts)) }
+fn is_here(app: &AppHandle, maker: &Maker, language: &str) -> bool { folder(app, maker).is_some_and(|folder| maker.is_here(&folder, language)) }
 fn note(why: &str) { crate::problem_log::note("rick speech", || why.into()) }
 
 /// The one the user chose, or the reserve if it is not here or does not speak this language.
 fn usable<'a>(app: &AppHandle, chosen: &'a Chosen, language: &str) -> (&'static Maker, PathBuf, std::borrow::Cow<'a, Chosen>) {
-    let picked = maker(&chosen.maker).filter(|maker| is_here(app, maker) && !(maker.voices)(language).is_empty());
+    let picked = maker(&chosen.maker).filter(|maker| is_here(app, maker, language) && !(maker.voices)(language).is_empty());
     let chosen = if picked.is_some() { std::borrow::Cow::Borrowed(chosen) } else { std::borrow::Cow::Owned(Chosen { maker: RESERVE.id.into(), voice: String::new() }) };
     let maker = picked.unwrap_or(RESERVE);
     (maker, folder(app, maker).unwrap_or_default(), chosen)
@@ -33,23 +36,32 @@ pub fn get_ready(app: &AppHandle, chosen: Chosen, language: String) {
 
 #[tauri::command(async)]
 pub fn rick_speech(app: AppHandle, language: String) -> Vec<Found> {
-    MAKERS.iter().map(|maker| Found { id: maker.id, megabytes: download::megabytes(maker.parts), is_here: is_here(&app, maker), voices: (maker.voices)(&language) }).collect()
+    MAKERS.iter().map(|maker| {
+        let packs: Vec<_> = maker.packs.iter().map(|pack| FoundPack { language: pack.language, megabytes: download::megabytes(pack.parts), is_here: is_here(&app, maker, pack.language) }).collect();
+        let is_here = if packs.is_empty() { is_here(&app, maker, &language) } else { packs.iter().any(|pack| pack.is_here) };
+        Found { id: maker.id, megabytes: download::megabytes(maker.parts), is_here, packs, voices: (maker.voices)(&language) }
+    }).collect()
 }
-/// Returns why it could not be downloaded, or nothing.
+/// `languages` as "pt". Returns why it could not be downloaded, or nothing.
 #[tauri::command]
-pub async fn rick_speech_get(app: AppHandle, id: String) -> Option<String> {
+pub async fn rick_speech_get(app: AppHandle, id: String, languages: Vec<String>) -> Option<String> {
     let Some(maker) = maker(&id) else { return Some("unknown".into()) };
-    download::get(&app, maker.id, folder(&app, maker), maker.parts).await.inspect(|why| note(why))
+    let parts: Vec<_> = maker.needs(&languages.iter().map(String::as_str).collect::<Vec<_>>()).collect();
+    download::get(&app, maker.id, folder(&app, maker), parts).await.inspect(|why| note(why))
 }
+/// Without a `language`, or with the last one, everything of this maker goes.
 #[tauri::command(async)]
-pub fn rick_speech_remove(app: AppHandle, voice: State<Conversation>, id: String) -> bool {
+pub fn rick_speech_remove(app: AppHandle, voice: State<Conversation>, id: String, language: Option<String>) -> bool {
     voice.speaker.close();
-    maker(&id).filter(|maker| !maker.parts.is_empty()).and_then(|maker| folder(&app, maker)).is_some_and(|folder| download::remove(&folder))
+    let Some((maker, folder)) = maker(&id).filter(|maker| !maker.parts.is_empty()).and_then(|maker| Some((maker, folder(&app, maker)?))) else { return false };
+    let pack = language.and_then(|language| maker.pack(&language));
+    let stays = |other: &Pack| pack.is_some_and(|pack| pack.language != other.language) && maker.is_here(&folder, other.language);
+    match pack { Some(pack) if maker.packs.iter().any(stays) => download::remove_parts(&folder, pack.parts), _ => download::remove(&folder) }
 }
 /// Speaks with this voice and no other. Says whether it works on this computer.
 #[tauri::command(async)]
 pub fn rick_speech_try(app: AppHandle, voice: State<Conversation>, text: String, language: String, chosen: Chosen, speed: f32) -> bool {
-    let Some(maker) = maker(&chosen.maker).filter(|maker| is_here(&app, maker)) else { return false };
+    let Some(maker) = maker(&chosen.maker).filter(|maker| is_here(&app, maker, &language)) else { return false };
     let folder = folder(&app, maker).unwrap_or_default();
     let tried = hold_while(&voice, false, || voice.speaker.say(&Wanted { maker, folder: &folder, chosen: &chosen, language: &language }, &text, speed));
     if !voice.is_open() { voice.speaker.close() }

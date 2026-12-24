@@ -7,7 +7,8 @@ const SUGGESTED_SPEECH = 'pocket';
 const SPEECH_RULES = { pocket: 'https://huggingface.co/kyutai/pocket-tts', supertonic: 'https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE' };
 cfg.rick.voice = { maker: 'windows', voice: '', speed: 'usual', ...cfg.rick.voice };
 
-/* [{ id, megabytes, is_here, voices: [{ id, name, kind }] }], or null before they are read */
+/* [{ id, megabytes, is_here, packs: [{ language, megabytes, is_here }], voices: [{ id, name, kind }] }], or null before
+   they are read. What needs no pack speaks all of its languages with one download. */
 let speeches = null;
 /* { id, percent } of the one being downloaded, and { id, why } of the one that failed */
 let speechFetching = null, speechFailed = null;
@@ -15,6 +16,9 @@ let speechFetching = null, speechFailed = null;
 let speechWanted = null;
 /* the one whose voices are on the page; empty for the one in use */
 let speechLookedAt = '';
+/* what is heard, and downloaded when nothing is here: a language, all of them, or, when empty, the one of the island */
+const ALL_LANGUAGES = 'all';
+let speechLanguage = '';
 HEARD_FROM_EARS.fetching = (next => told => { if (speechFetching?.id === told.what) speechFetching.percent = told.percent; else if (told.what === 'hearing') next(told) })(HEARD_FROM_EARS.fetching);
 
 async function readSpeeches() { speeches = await invoke('rick_speech', { language: locale() }) ?? null; draw() }
@@ -32,31 +36,55 @@ const speechSummary = () => { const speech = speechInUse(), voice = voiceInUse(s
 
 const speakingSummary = () => !cfg.rick.voice.speaks ? tr('rick.only_written') : lacksVoice() ? tr('rick.voice_missing') : speechSummary();
 
-const tryVoice = (maker, voice) => invoke('rick_speech_try', { text: tr('speech.sample'), language: locale(), chosen: { maker, voice }, speed: speechSpeed() });
+const tryVoice = (maker, voice, language) => invoke('rick_speech_try', { text: LANGUAGES[language]['speech.sample'], language: localeOf(language), chosen: { maker, voice }, speed: speechSpeed() });
 
-const speechTerms = ({ id, megabytes }) => ({ helper: 'speech-' + id, text: `${tr('speech.terms', { n: megabytes })} <button class="text-link" data-do="speechrules:${id}">${tr('speech.rules')}</button>`, act: 'speechget:' + id, name: tr('rick.voice_download') });
+/* ---------- its languages ---------- */
+const languageName = code => LANGUAGES[code]['language.name'];
+const languageHeard = () => LANGUAGES[speechLanguage] ? speechLanguage : languageInUse();
+const mayChoosePacks = ({ packs, is_here }) => packs.length > 1 && !is_here;
+const packsWanted = ({ packs }) => speechLanguage === ALL_LANGUAGES ? packs : packs.filter(({ language }) => language === languageHeard());
+/* what every language needs comes with the first one */
+const megabytesOf = ({ is_here, megabytes }, packs) => packs.reduce((all, pack) => all + pack.megabytes, is_here ? 0 : megabytes);
+const codesOf = packs => packs.map(({ language }) => language).join('+');
+const languageOptions = () => Object.keys(LANGUAGES).map(code => [code, languageName(code)]);
+const packsRow = ({ packs }) => rowSaying(tr('speech.languages'), '', choiceOf('speechlanguage', [...packs.map(({ language }) => [language, languageName(language)]), [ALL_LANGUAGES, tr('speech.both')]], speechLanguage || languageInUse()));
+const hearsRow = () => rowSaying(tr('speech.hear_in'), '', choiceOf('speechlanguage', languageOptions(), languageHeard()));
+
+const speechTerms = ({ id }, megabytes, packs, helper) => ({ helper, text: `${tr('speech.terms', { n: megabytes })} <button class="text-link" data-do="speechrules:${id}">${tr('speech.rules')}</button>`, act: `speechget:${id},${codesOf(packs)}`, name: tr('rick.voice_download') });
 const quietRow = (text, control) => `<div class="row"><span class="g wrap"><small class="wrap">${text}</small></span>${control}</div>`;
-/* the one step that a maker of voices has now: adding, downloading, stopping or deleting */
+/* One download at a time: they are stopped together. */
+const isFetchingVoice = () => !!speechFetching || voicePercent != null;
+function speechDownloadRow(speech, packs, helper, text) {
+  const megabytes = megabytesOf(speech, packs);
+  return confirmsFor(speechTerms(speech, megabytes, packs, helper)) || text(isFetchingVoice() ? '' : fixButton(fix('confirm:install-' + helper, tr('speech.download', { n: megabytes })), 'a'));
+}
+/* each language that is here, or could be, once there is one */
+function packRow(speech, pack) {
+  const what = `speech-${speech.id}-${pack.language}`, name = languageName(pack.language);
+  if (isDeleting(what)) return deleteRow(`speechremove:${speech.id},${pack.language}`, tr('rick.delete_ask', { n: pack.megabytes }), name);
+  if (pack.is_here) return rowSaying(name, tr('speech.is_here'), deleteButton(what, tr('speech.remove', { n: pack.megabytes })));
+  return speechDownloadRow(speech, [pack], what, control => rowSaying(name, tr('speech.pack_missing'), control));
+}
+/* the step that a maker of voices has now: adding, downloading, stopping or deleting */
 function speechStep(speech) {
-  const { id, is_here, megabytes } = speech;
+  const { id, is_here, megabytes, packs } = speech;
   if (speechFetching?.id === id) return quietRow(`${tr('rick.voice_getting', { percent: speechFetching.percent })}<span class="bar"><i style="width:${speechFetching.percent}%"></i></span>`, fixButton(fix('voicestop', tr('check.cancel'))));
   if (!megabytes) return quietRow(tr('speech.more_in_windows'), fixButton(fix('voiceadd', tr('rick.voice_add'))));
   if (isDeleting('speech-' + id)) return deleteRow('speechremove:' + id, tr('rick.delete_ask', { n: megabytes }));
   const failed = speechFailed?.id !== id ? '' : tr(speechFailed.why === 'broken' ? 'speech.broken' : 'rick.voice_get_failed');
+  if (is_here && packs.length) return (failed ? quietRow(failed, '') : '') + packs.map(pack => packRow(speech, pack)).join('');
   if (is_here) return quietRow(failed || tr('speech.is_here'), deleteButton('speech-' + id, tr('speech.remove', { n: megabytes })));
-  // One download at a time: they are stopped together.
-  const isBusy = speechFetching || voicePercent != null;
-  return confirmsFor(speechTerms(speech)) || quietRow(failed || tr('speech.try_first'), isBusy ? '' : fixButton(fix('confirm:install-speech-' + id, tr('speech.download', { n: megabytes })), 'a'));
+  return speechDownloadRow(speech, packsWanted(speech), 'speech-' + id, control => quietRow(failed || tr('speech.try_first'), control));
 }
 const voiceKind = kind => kind ? tr('speech.kind_' + kind) : '';
 const voiceOption = (speech, voice) => `<div class="voice-option">${bt(`speechhear:${speech.id},${esc(voice.id)}`, isSampleHeard(speech.id, voice.id) ? 'pause' : 'play', tr('speech.hear', { voice: esc(voice.name) }), 'sm')}<button class="g" data-do="speechuse:${speech.id},${esc(voice.id)}" aria-pressed="${isVoiceInUse(speech, voice)}"><b>${esc(voice.name)}</b><small>${voiceKind(voice.kind)}</small>${isVoiceInUse(speech, voice) ? I('ok') : ''}</button></div>`;
-const speechCard = speech => `<div class="card speech"><ul class="for-and-against"><li class="pro">${tr(`speech.${speech.id}_good`)}</li><li class="con">${tr(`speech.${speech.id}_bad`)}</li></ul>${speechStep(speech)}
+const speechCard = speech => `<div class="card speech"><ul class="for-and-against"><li class="pro">${tr(`speech.${speech.id}_good`)}</li><li class="con">${tr(`speech.${speech.id}_bad`)}</li></ul>${mayChoosePacks(speech) ? packsRow(speech) : ''}${speechStep(speech)}${speech.megabytes && !mayChoosePacks(speech) ? hearsRow() : ''}
   <div class="voice-options">${speech.voices.map(voice => voiceOption(speech, voice)).join('')}</div></div>`;
 
 /* the makers side by side, to compare at a glance */
 const speechInSight = () => { const offered = speechesOffered(); return offered.find(({ id }) => id === speechLookedAt) ?? offered.find(speech => speech === speechInUse()) ?? offered[0] };
 function speechState(speech) {
-  const { id, is_here, megabytes } = speech;
+  const { id, is_here } = speech, megabytes = megabytesOf(speech, packsWanted(speech));
   if (speechFetching?.id === id) return tr('rick.voice_getting', { percent: speechFetching.percent });
   if (is_here) return tr(speech === speechInUse() ? 'speech.in_use' : 'speech.ready');
   return id === SUGGESTED_SPEECH ? `<span class="suggested">${tr('speech.suggested', { n: megabytes })}</span>` : megabytes + ' MB';
@@ -69,7 +97,7 @@ const noVoiceRow = () => lacksVoice() ? rowSaying(tr('rick.voice_no_voice', { la
 const speechSpeedRow = () => rowSaying(tr('speech.speed'), '', choiceOf('speechspeed', Object.keys(SPEECH_SPEEDS).map(speed => [speed, tr('speech.speed_' + speed)]), cfg.rick.voice.speed));
 RICK_PARTS.rickspeak = {
   isMissing: () => cfg.rick.voice.speaks && lacksVoice(),
-  opens() { stopSample(); speechLookedAt = ''; speechWanted = null; readRickVoice(); readSpeeches() },
+  opens() { stopSample(); speechLookedAt = speechLanguage = ''; speechWanted = null; readRickVoice(); readSpeeches() },
   draw: () => partTitle(tr('rick.part_speak'), tr('speech.hint')) + (cfg.rick.voice.speaks ? `<div class="card">${speaksRow()}${noVoiceRow()}${speechSpeedRow()}</div>${speeches ? speechTiles() : ''}` : `<div class="card">${speaksRow()}</div>`)
 };
 
@@ -78,33 +106,39 @@ Object.assign(A, {
   voicespeaks() { saveRickVoice({ speaks: !cfg.rick.voice.speaks }) },
   voiceadd() { invoke('open_voices') },
   speechlook(maker) { speechLookedAt = maker; speechWanted = null; S.confirming = '' },
-  speechhear(given) { const [maker, voice] = twoOf(given); return hearSample(maker, voice, speechOf(maker).megabytes ? null : () => tryVoice(maker, voice)) },
+  speechlanguage(code) { stopSample(); speechLanguage = code; S.confirming = '' },
+  speechhear(given) { const [maker, voice] = twoOf(given); return hearSample(maker, voice, languageHeard(), speechOf(maker).megabytes ? null : () => tryVoice(maker, voice, languageInUse())) },
   /* one that is not here yet is chosen by downloading it */
   speechuse(given) {
     const [maker, voice] = twoOf(given);
     if (speechOf(maker).is_here) { saveRickVoice({ maker, voice }); return readRickVoice() }
-    if (speechFetching || voicePercent != null) return;
+    if (isFetchingVoice()) return;
     speechLookedAt = maker; speechWanted = { maker, voice }; S.confirming = 'install-speech-' + maker;
   },
-  async speechget(maker) {
+  /* "pocket,pt+en"; no language when one download has them all */
+  async speechget(given) {
+    const [maker, codes] = twoOf(given), languages = codes.split('+').filter(Boolean);
     S.confirming = ''; speechFailed = null; speechLookedAt = maker;
-    const voice = speechWanted?.maker === maker ? speechWanted.voice : speechOf(maker).voices[0].id;
+    const voice = speechWanted?.maker === maker ? speechWanted.voice : cfg.rick.voice.maker === maker ? voiceInUse(speechOf(maker)).id : speechOf(maker).voices[0].id;
     speechFetching = { id: maker, percent: 0 }; draw();
-    const why = await invoke('rick_speech_get', { id: maker });
+    const why = await invoke('rick_speech_get', { id: maker, languages });
     speechFetching = null;
     if (why && why !== 'stopped') speechFailed = { id: maker, why: 'download' };
     await readSpeeches();
     if (why) return;
     // Heard at once, which is also how it is known to work on this computer.
-    if (await tryVoice(maker, voice)) { saveRickVoice({ maker, voice }); readRickVoice() } else { speechFailed = { id: maker, why: 'broken' }; draw() }
+    if (await tryVoice(maker, voice, languages.length && !languages.includes(languageInUse()) ? languages[0] : languageInUse())) { saveRickVoice({ maker, voice }); readRickVoice() } else { speechFailed = { id: maker, why: 'broken' }; draw() }
   },
-  async speechremove(maker) {
+  /* without a language, everything of this maker */
+  async speechremove(given) {
+    const [maker, language] = given.split(',');
     S.confirming = ''; speechLookedAt = maker;
     if (rickEars) closeEars();
     stopSample();
-    await invoke('rick_speech_remove', { id: maker });
-    if (cfg.rick.voice.maker === maker) saveRickVoice({ maker: 'windows', voice: '' });
-    await readSpeeches(); readRickVoice();
+    await invoke('rick_speech_remove', { id: maker, language: language ?? null });
+    await readSpeeches();
+    if (cfg.rick.voice.maker === maker && !speechOf(maker).is_here) saveRickVoice({ maker: 'windows', voice: '' });
+    readRickVoice();
   },
   speechspeed(speed) { saveRickVoice({ speed }) },
   speechrules(id) { invoke('open_link', { address: SPEECH_RULES[id] }) }

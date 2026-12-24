@@ -1,20 +1,5 @@
-weights_path: '{folder}/model.safetensors'
-weights_path_without_voice_cloning: '{folder}/model.safetensors'
-
-replace_characters:
-  '"': ''
-  '“': ''
-  '”': ''
-  '„': ''
-  '«': ''
-  '»': ''
-  '’': ''''
-  '‘': ''''
-  '(': ''
-  ')': ''
-  '[': ''
-  ']': ''
-  '–': ','
+weights_path: '{model}'
+weights_path_without_voice_cloning: '{model}'
 
 flow_lm:
   insert_bos_before_voice: true
@@ -32,7 +17,7 @@ flow_lm:
     dim: 1024
     n_bins: 4000
     tokenizer: tokenizers
-    tokenizer_path: '{folder}/tokenizer.json'
+    tokenizer_path: '{tokenizer}'
 
 mimi:
   dtype: float32

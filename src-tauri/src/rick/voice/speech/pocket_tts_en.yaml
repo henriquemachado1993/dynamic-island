@@ -1,0 +1,9 @@
+# Its makers found that it sounds better with less variety.
+default_temperature: 0.3
+
+replace_characters:
+  '’': ''''
+  '‘': ''''
+  '“': '"'
+  '”': '"'
+

@@ -56,7 +56,7 @@ Click his ball of light, say what you want, and he does it, on the island or on 
 2. In **AI**, turn one on. What is missing has a button there: **Install**, through Microsoft's winget, **Sign in** or **Prepare**. Press **Test** to see it answer.
 3. In **Hearing**, press **Download** (434 MB, once). It works without a graphics card. Without it, you can still type.
 4. In **Start**, give him a shortcut. `Alt + Win + A` is suggested, and it works even with a game in full screen, with sounds in place of the screen.
-5. In **Speaking**, hear a sample of each voice and pick one. Pocket TTS sounds the most natural and speaks Portuguese for now, Supertonic is a smaller download, and those of Windows need none. All of them are free and work without internet.
+5. In **Speaking**, hear a sample of each voice and pick one. Pocket TTS sounds the most natural, and you download Portuguese, English or both; Supertonic is a smaller download with the two, and those of Windows need none. All of them are free and work without internet. Rick answers in the language you speak to him.
 
 ![Rick's settings: what is ready, the AIs with their models, and the voices to choose from](docs/images/rick-settings.png)
 

@@ -117,7 +117,7 @@ As 86 frases (43 em português, 43 em inglês), em 23/12/2026, já com as açõe
 | Claude Code, Sonnet | **86 de 86** | 1 a 3 s por pedido na ilha; 4 a 5 s quando procura um arquivo antes |
 | Codex, `gpt-6-luna` | **85 de 86** | 1 a 2 s por pedido, sem as ferramentas dele |
 | Copilot, automático | **86 de 86** | 2 a 3 s por pedido; ele escolheu `mai-code-2-flash` |
-| Ollama, `qwen3:8b` | 51 de 60 | Antes das ações do computador; ❓ falta repetir com as 86. Abaixo da meta de 90%: erra contas de tempo e inventa ids |
+| Ollama, `qwen3:8b` | 75 de 86 | Repetido em 24/12/2026, com o idioma na resposta. Abaixo da meta de 90%: erra contas de tempo e inventa ids |
 | Ollama, `qwen3:4b` | 48 de 60 | 4 das falhas foram quedas do próprio Ollama |
 
 Isso conta só a **primeira resposta**. No uso real, id inventado e formato errado voltam para a IA corrigir antes de qualquer pergunta. Por enquanto, o Ollama serve melhor como reserva ou para quem não quer enviar nada.
@@ -156,8 +156,9 @@ Quando um resultado "ok" chegar, rode as 86 frases com aquela pessoa, ou ao meno
 - **Do fim da fala à resposta** (24/12/2026, Claude Sonnet, primeiro pedido, 3 a 4 rodadas alternadas): de cerca de 4,5 s para 2,8 s. Abrir a IA junto com o microfone tirou uns 1,5 s; escrever durante a pausa, 0,2 s. Do que resta, 1 s é a espera do silêncio. Compare versões com a mesma pasta de usuário: sem o login da IA, a falha volta em 0,6 s e parece rapidez.
 - **Smart Turn no próprio Windows** (24/12/2026): o Windows 11 já traz o que roda o modelo (Windows ML), então só se baixam 8,7 MB. O arquivo se declara mais novo do que o Windows aceita, sem usar nada novo: `sentence_end.rs` baixa dois números na memória. Um Windows mais antigo não o abre, e a pausa volta a ser fixa. Ele acerta mais com 0,2 s de silêncio no fim. Com as vozes do Windows, todas as frases cortadas foram percebidas, pelo tom ou pela palavra; já pedidos curtos, como "Abre o Spotify", às vezes parecem incompletos, e por isso a espera na dúvida é curta. ❓ Falta medir com vozes de pessoas.
 - **Vozes, medidas aqui** (24/12/2026): o Pocket TTS começa a falar em cerca de 0,05 s, abre em 0,4 s e ocupa uns 250 a 325 MB; o Supertonic, em 0,4 a 1 s, com uns 450 MB. Os dois só ficam na memória enquanto o microfone está aberto. O Rick entendeu o que os dois falam, mas o Pocket TTS errou "downloads".
-- **Sotaque** (o usuário ouviu e achou de Portugal): nem a Kyutai nem a Supertone dizem de que país é o português delas. As quatro vozes do Pocket TTS vêm de gravações em inglês, e a voz imita a gravação de origem. ❓ Caminho a testar: criar vozes brasileiras para ele com gravações livres (CC0) de brasileiros, as mesmas de "faber", "cadu" e "jeff" do Piper. Isso pede o modelo completo da Kyutai, que só se baixa com conta e aceitando os termos.
-- **Pocket TTS** é um programa à parte (`serve`), que só atende este computador, em uma porta sorteada, e termina com a ilha mesmo se ela quebrar (`tied_program.rs`). Precisa de um processador com AVX2. Cada idioma é outro modelo, e só o português foi testado: em inglês ele não aparece na lista.
+- **Sotaque** (o usuário ouviu e achou de Portugal): nem a Kyutai nem a Supertone dizem de que país é o português delas. As quatro vozes do Pocket TTS vêm de gravações em inglês, e a voz imita a gravação de origem. ❓ Caminho a testar: criar vozes brasileiras para ele com gravações livres (CC0) de brasileiros, as mesmas de "faber", "cadu" e "jeff" do Piper. Isso pede o modelo completo da Kyutai, que só se baixa com conta e aceitando os termos. Em inglês, as gravações de origem já são nesse idioma.
+- **Pocket TTS** é um programa à parte (`serve`), que só atende este computador, em uma porta sorteada, e termina com a ilha mesmo se ela quebrar (`tied_program.rs`). Precisa de um processador com AVX2. Cada idioma é outro modelo, baixado e apagado à parte (`packs`, em `voice/speech/mod.rs`); os arquivos do inglês começam com `en-`. Medido em inglês (24/12/2026): abre em 0,3 a 0,9 s, começa a falar em 0,04 a 0,06 s e ocupa uns 290 MB.
+- **Idioma da voz** (24/12/2026): a IA diz em `language` em que idioma escreveu o `say`, e a voz segue esse idioma, não o da ilha. Se ela não disser, vale o da ilha, como nos textos da própria ilha. O idioma da ilha só vai no pedido de uma palavra, como "ok": quando ia em todos, o `qwen3:8b` respondia em português a quase todo pedido em inglês. ❓ Ele ainda faz isso às vezes, no meio de uma conversa em português; a voz acompanha o que ele escreveu, então a pronúncia sai certa. O Claude acertou 14 de 14, com os dois idiomas misturados; ❓ falta repetir as 86 no Claude, no Codex e no Copilot com esta instrução. Sem o idioma baixado, fala a voz do Windows; se ela também faltar, a resposta fica só escrita. O segundo idioma abre na primeira resposta que o usa (0,6 s) e fica aberto até o microfone fechar. No Supertonic, um modelo fala os dois, então só um fica aberto por vez.
 - **Supertonic** roda no Windows ML, em um processo à parte (`--rick-mouth`). O arquivo compacto vem de terceiros (`csukuangfj2`), porque a Supertone só publica o grande; o código oficial não recebe mais correções. Na placa de vídeo, pelo Windows, ele falha.
 - **Regras de uso dos modelos:** a página avisa antes de baixar e leva às regras. A licença do Supertonic (OpenRAIL-M) exige que elas sejam repassadas a quem usa.
 - **O fone nem sempre é reconhecido:** o Windows diz o tipo da saída, mas programas como FxSound e NVIDIA Broadcast ficam no meio e aparecem como caixa de som. Nesse caso, a pessoa escolhe Sempre. Testado no app com uma gravação no lugar do microfone, sem som de verdade voltando por ele.
@@ -249,6 +250,7 @@ Todas respondem neste formato, e nada fora dele é aceito:
 
 ```json
 {
+  "language": "pt",
   "say": "Lembrete criado e volume em 20%.",
   "actions": [
     { "name": "reminder.create", "input": { "title": "Luz", "when": "2026-12-24T09:00" } },
@@ -487,7 +489,7 @@ Combinado com o usuário. Uma fase por vez, com teste, e ele experimenta antes d
 3. **Vozes à escolha** ✅ no código: Pocket TTS (sugerida), Supertonic e Windows, com exemplo gravado de cada voz para ouvir antes de baixar, prós e contras, tamanho e velocidade da fala. Grátis, e baixadas só se a pessoa quiser. A voz "Rafael" do Pocket TTS fica de fora enquanto a origem dela não for esclarecida (issue 470 do projeto); "Cosette" e "Jean", porque a gravação não permite uso comercial.
 4. **Interromper o Rick** ✅ no código: falar por cima, com Nunca, Com fone (padrão) ou Sempre nos ajustes. ❓ Falta tirar o eco da caixa de som, para funcionar bem sem fone.
 
-**Para acrescentar uma voz:** um arquivo em `voice/speech/` com o seu `MAKER` (o que baixar, que vozes tem em cada idioma, como abrir), uma linha em `MAKERS`, os textos `speech.<id>_name`, `_quality`, `_good` e `_bad` nos idiomas, o endereço das regras em `SPEECH_RULES` e um exemplo por voz em `src/voices/<id>-<voz>-<idioma>.webm`. Download, escolha e página são os mesmos para todas, e um teste avisa se faltar texto ou exemplo.
+**Para acrescentar uma voz:** um arquivo em `voice/speech/` com o seu `MAKER` (o que baixar para todos os idiomas em `parts` e para cada um em `packs`, que vozes tem em cada idioma, como abrir), uma linha em `MAKERS`, os textos `speech.<id>_name`, `_quality`, `_good` e `_bad` nos idiomas, o endereço das regras em `SPEECH_RULES` e um exemplo por voz em `src/voices/<id>-<voz>-<idioma>.webm`. Download, escolha e página são os mesmos para todas, e um teste avisa se faltar texto ou exemplo.
 
 **Só ideia, para conversar depois: usar a placa de vídeo.** Quem tem uma placa potente e limita os FPS do jogo tem folga nela. Seria uma escolha (processador ou placa), com o processador como padrão.
 
@@ -542,16 +544,14 @@ Cada uma já é útil sozinha e só avança se passar.
 
 ## Próximo passo
 
-### ⏳ PENDENTE: vozes em português do Brasil
+### Vozes em português do Brasil (adiado)
 
-Pedido do usuário (24/12/2026): as vozes do Pocket TTS e do Supertonic soam como português de Portugal, e devem ser do Brasil. Só as do Windows (Maria e Daniel) são pt-BR com certeza.
+O usuário achou que as vozes do Pocket TTS e do Supertonic soam como português de Portugal. Em 24/12/2026, decidiu manter o Pocket TTS assim mesmo e só acrescentar o inglês. O que a pesquisa achou, se voltarmos a isso (nada foi testado aqui):
 
-1. **O usuário** entra na conta dele em huggingface.co/kyutai/pocket-tts, aceita os termos se concordar e baixa `languages/portuguese/model.safetensors` (219 MB). O agente não aceita termos nem usa a conta por ele, e não procura cópias que evitem os termos.
-2. Buscar gravações de brasileiros com licença CC0 em `OHF-Voice/voice-datasets`, pasta `pt_BR` (as de "faber", "cadu" e "jeff" do Piper). Conferir a licença de cada uma, e mostrar tamanho e origem antes de baixar.
-3. Criar cada voz com `pocket-tts export-voice` (até 30 s de gravação) e o modelo completo.
-4. **O usuário ouve e aprova o sotaque** antes de qualquer mudança no código. Não é certo que dê certo: o sotaque tende a seguir a gravação, mas isso não foi testado.
-5. Se aprovar: decidir onde publicar os arquivos (cada voz tem uns 6 MB), trocar `PARTS` e `VOICES` em `pocket_tts.rs`, refazer os exemplos em `src/voices/`, tirar o aviso de sotaque de `speech.pocket_bad` nos dois idiomas e atualizar os créditos no README.
-6. **Supertonic:** nenhum caminho livre encontrado. Se continuar soando de Portugal, manter o aviso ou tirar a voz da lista em português.
+- **[Canora](https://huggingface.co/empiriolabsai/canora-portuguese)** (Apache 2.0): feito para o português do Brasil, vozes Beatriz e Rafael, 164 MB. É a mais natural nos testes dos próprios autores. Precisa do espeak-ng (GPL-3.0, programa à parte) para transformar texto em sons, e cria a frase inteira antes de tocar.
+- **[Paradee](https://huggingface.co/eraldohug/Paradee-8M-PtBr)** (Apache 2.0): 8,5 MB por voz, cópia reduzida do Kokoro.
+- **Vozes brasileiras no Pocket TTS**, com as gravações CC0 de "faber", "cadu" e "jeff" (`OHF-Voice/voice-datasets`) e `pocket-tts export-voice`. Pede o modelo completo da Kyutai: só **o usuário** o baixa, com a conta dele e aceitando os termos. O agente não faz isso por ele nem procura cópias que evitem os termos, que também proíbem copiar uma voz sem consentimento.
+- **Fora pela licença:** "miro" e "dii", do Piper (sem uso comercial).
 
 ### Também falta
 

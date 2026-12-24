@@ -17,8 +17,8 @@ impl Part {
 static IS_STOPPED: AtomicBool = AtomicBool::new(false);
 static IS_FETCHING: AtomicBool = AtomicBool::new(false);
 
-pub fn missing(folder: &Path, parts: &'static [Part]) -> impl Iterator<Item = &'static Part> { let folder = folder.to_path_buf(); parts.iter().filter(move |part| !folder.join(part.proof).is_file()) }
-pub fn is_whole(folder: &Path, parts: &'static [Part]) -> bool { missing(folder, parts).next().is_none() }
+pub fn missing(folder: &Path, parts: impl IntoIterator<Item = &'static Part>) -> impl Iterator<Item = &'static Part> { let folder = folder.to_path_buf(); parts.into_iter().filter(move |part| !folder.join(part.proof).is_file()) }
+pub fn is_whole(folder: &Path, parts: impl IntoIterator<Item = &'static Part>) -> bool { missing(folder, parts).next().is_none() }
 pub fn megabytes(parts: &[Part]) -> u64 { parts.iter().map(|part| part.bytes).sum::<u64>() / 1_000_000 }
 
 fn seal_of(path: &Path) -> std::io::Result<String> {
@@ -57,9 +57,9 @@ async fn fetch(part: &Part, folder: &Path, mut came: impl FnMut(u64)) -> Result<
 }
 
 /// `what` tells the page which of the downloads goes on.
-async fn fetch_all(app: &AppHandle, what: &str, folder: &Path, parts: &'static [Part]) -> Result<(), String> {
+async fn fetch_all(app: &AppHandle, what: &str, folder: &Path, parts: &[&'static Part]) -> Result<(), String> {
     std::fs::create_dir_all(folder).map_err(|error| error.to_string())?;
-    let missing: Vec<_> = missing(folder, parts).collect();
+    let missing: Vec<_> = missing(folder, parts.iter().copied()).collect();
     let (all, mut done, mut told) = (missing.iter().map(|part| part.bytes).sum::<u64>().max(1), 0, u64::MAX);
     let mut came = |bytes: u64| {
         done += bytes;
@@ -72,25 +72,30 @@ async fn fetch_all(app: &AppHandle, what: &str, folder: &Path, parts: &'static [
         unpack(&path, folder, is_kept)?;
         let _ = std::fs::remove_file(path);
     }
-    if is_whole(folder, parts) { Ok(()) } else { Err("something is missing".into()) }
+    if is_whole(folder, parts.iter().copied()) { Ok(()) } else { Err("something is missing".into()) }
 }
 
 /// One at a time. Returns why it failed, or nothing. What was already whole is not downloaded again.
-pub async fn get(app: &AppHandle, what: &str, folder: Option<PathBuf>, parts: &'static [Part]) -> Option<String> {
+pub async fn get(app: &AppHandle, what: &str, folder: Option<PathBuf>, parts: impl IntoIterator<Item = &'static Part>) -> Option<String> {
+    let parts: Vec<_> = parts.into_iter().collect();
     if IS_FETCHING.swap(true, Ordering::Relaxed) { return Some("already".into()) }
     IS_STOPPED.store(false, Ordering::Relaxed);
-    let got = match folder { Some(folder) => { let got = fetch_all(app, what, &folder, parts).await; if got.is_err() { forget_halves(&folder, parts) } got } None => Err("no folder".into()) };
+    let got = match folder { Some(folder) => { let got = fetch_all(app, what, &folder, &parts).await; if got.is_err() { forget_halves(&folder, &parts) } got } None => Err("no folder".into()) };
     IS_FETCHING.store(false, Ordering::Relaxed);
     got.err()
 }
 pub fn stop() { IS_STOPPED.store(true, Ordering::Relaxed) }
 
-fn forget_halves(folder: &Path, parts: &[Part]) {
+fn forget_halves(folder: &Path, parts: &[&Part]) {
     for part in parts { let _ = std::fs::remove_file(folder.join(format!("{}.part", part.name))); }
 }
 /// Only a folder of the voice, which nothing else uses.
 pub fn remove(folder: &Path) -> bool {
     std::fs::remove_dir_all(folder).is_ok() || !folder.exists()
+}
+/// Only some of the files, when the others are still used.
+pub fn remove_parts(folder: &Path, parts: &[Part]) -> bool {
+    parts.iter().map(|part| folder.join(part.proof)).all(|path| std::fs::remove_file(&path).is_ok() || !path.exists())
 }
 
 #[cfg(test)]
@@ -116,7 +121,7 @@ mod tests {
 
     #[test]
     fn every_part_comes_from_a_fixed_address_with_its_seal() {
-        let all = parts::PARTS.iter().chain(speech::MAKERS.iter().flat_map(|maker| maker.parts));
+        let all = parts::PARTS.iter().chain(speech::MAKERS.iter().flat_map(|maker| maker.every_part()));
         for part in all { assert!(part.address.starts_with("https://") && part.seal.len() == 64 && part.bytes > 0, "{}", part.name) }
     }
 }

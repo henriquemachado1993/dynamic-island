@@ -6,7 +6,7 @@ use windows::core::{Result, HSTRING};
 use windows::Media::SpeechSynthesis::{SpeechAppendedSilence, SpeechSynthesizer, VoiceGender, VoiceInformation};
 use windows::Storage::Streams::DataReader;
 
-pub const MAKER: Maker = Maker { id: "windows", parts: &[], voices, open };
+pub const MAKER: Maker = Maker { id: "windows", parts: &[], packs: &[], voices, open };
 const PIECE: usize = 4096;
 
 /// First the voices of that country, and then the others of the same language.

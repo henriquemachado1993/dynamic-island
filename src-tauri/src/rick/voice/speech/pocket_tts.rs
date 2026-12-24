@@ -3,7 +3,7 @@
 
 use super::super::download::Part;
 use super::tied_program::TiedProgram;
-use super::{main_part, Maker, Mouth, Voice};
+use super::{main_part, Maker, Mouth, Pack, Voice};
 use std::net::TcpListener;
 use std::os::windows::process::CommandExt;
 use std::path::Path;
@@ -12,49 +12,65 @@ use std::sync::mpsc::{channel, Sender};
 use std::time::{Duration, Instant};
 use windows::Win32::System::Threading::CREATE_NO_WINDOW;
 
-pub const MAKER: Maker = Maker { id: "pocket", parts: PARTS, voices, open };
+pub const MAKER: Maker = Maker { id: "pocket", parts: PROGRAM_PARTS, packs: PACKS, voices, open };
 const PROGRAM: &str = "pocket-tts.exe";
-/// Each language is another model. Only this one was tried.
-const LANGUAGE: &str = "pt";
 const RATE: u32 = 24_000;
 const WAV_HEADER: usize = 44;
 const OPENS_WITHIN: Duration = Duration::from_secs(20);
 const ASKS_EVERY: Duration = Duration::from_millis(50);
-/// What the program needs to know about the model, with the folder of the files to fill in.
+/// What the program needs to know about the model, with its files to fill in. The rest is of each language.
 const SETTINGS: &str = include_str!("pocket_tts.yaml");
+/// Each language is another model, with files and settings of its own. The names of its files begin with `mark`: the first
+/// one had none. `language`, `mark` and what is only in its settings.
+const TONGUES: [(&str, &str, &str); 2] = [("pt", "", include_str!("pocket_tts_pt.yaml")), ("en", "en-", include_str!("pocket_tts_en.yaml"))];
 
-macro_rules! model { ($file:literal) => { concat!("https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/portuguese/", $file) } }
-const PARTS: &[Part] = &[
+const PROGRAM_PARTS: &[Part] = &[
     Part { unpack: Some(|name| name == PROGRAM), proof: PROGRAM, ..Part::file("program.zip", "https://github.com/kyutai-labs/pocket-tts/releases/download/v4.0.1/pocket-tts-3.3.0-x86_64-pc-windows-msvc.zip", "98753041f2e65744b989776f87bccb93f1f574a08afe1890c5427ec94cd6309c", 7_914_990) },
-    Part::file("tokenizer.json", model!("tokenizer.json"), "b33e269f7f042a763080d71ba087d74d2f6759674b238a723c028e436b1a25ab", 247_014),
-    Part::file("alba.safetensors", model!("embeddings/alba.safetensors"), "494d52b7f3b91ed4ff3dec90b44a7f985194485cf5c46cf903867ae8fdc6d2aa", 6_244_152),
-    Part::file("vera.safetensors", model!("embeddings/vera.safetensors"), "8f802122e2970eb3ae7f193ba3b6604f8da3cc4d59f932e5b30a6fae995dfdeb", 6_686_520),
-    Part::file("charles.safetensors", model!("embeddings/charles.safetensors"), "26654297467c0a3541a37c8e64be9cbad7a78d86bc8f8b51e58874e7eecfd800", 6_195_000),
-    Part::file("marius.safetensors", model!("embeddings/marius.safetensors"), "9f6cc305d08f6652aa15ff0ac17c216bcd17a3fe50432afc0bcab6cd4573cbdd", 6_244_152),
-    Part::file("model.safetensors", model!("model.safetensors"), "28e20f32515ba8bd0eaec69671f11f8921414fcdc375aa072fa09f46cc1057c5", 219_029_196),
+];
+macro_rules! model { ($language:literal, $file:literal) => { concat!("https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/", $language, "/", $file) } }
+const PACKS: &[Pack] = &[Pack { language: "pt", parts: PORTUGUESE }, Pack { language: "en", parts: ENGLISH }];
+const PORTUGUESE: &[Part] = &[
+    Part::file("tokenizer.json", model!("portuguese", "tokenizer.json"), "b33e269f7f042a763080d71ba087d74d2f6759674b238a723c028e436b1a25ab", 247_014),
+    Part::file("alba.safetensors", model!("portuguese", "embeddings/alba.safetensors"), "494d52b7f3b91ed4ff3dec90b44a7f985194485cf5c46cf903867ae8fdc6d2aa", 6_244_152),
+    Part::file("vera.safetensors", model!("portuguese", "embeddings/vera.safetensors"), "8f802122e2970eb3ae7f193ba3b6604f8da3cc4d59f932e5b30a6fae995dfdeb", 6_686_520),
+    Part::file("charles.safetensors", model!("portuguese", "embeddings/charles.safetensors"), "26654297467c0a3541a37c8e64be9cbad7a78d86bc8f8b51e58874e7eecfd800", 6_195_000),
+    Part::file("marius.safetensors", model!("portuguese", "embeddings/marius.safetensors"), "9f6cc305d08f6652aa15ff0ac17c216bcd17a3fe50432afc0bcab6cd4573cbdd", 6_244_152),
+    Part::file("model.safetensors", model!("portuguese", "model.safetensors"), "28e20f32515ba8bd0eaec69671f11f8921414fcdc375aa072fa09f46cc1057c5", 219_029_196),
+];
+const ENGLISH: &[Part] = &[
+    Part::file("en-tokenizer.json", model!("english", "tokenizer.json"), "f498428e1eafee50492f7be13dc9bfafcfc12e508cd0eb1b01c92ecd5d8c6687", 245_020),
+    Part::file("en-alba.safetensors", model!("english", "embeddings/alba.safetensors"), "5850f417028fb2bf6de31e5e395e56ee7a21ac0e52ef31aebd4a6a2847d72e9c", 6_244_152),
+    Part::file("en-vera.safetensors", model!("english", "embeddings/vera.safetensors"), "fe136ebb9c88b65803e73ab8fc04fcc7faaa5aa790559bdab3d2382826eea44a", 6_686_520),
+    Part::file("en-charles.safetensors", model!("english", "embeddings/charles.safetensors"), "007c66f069aa3a564139974e5d4e1e1902ae95d91e76963bee64f4309a75cf8f", 6_195_000),
+    Part::file("en-marius.safetensors", model!("english", "embeddings/marius.safetensors"), "05621a1fa88bfe110063dd6fd206d0262891e374a36a04edc309317e961f14c9", 6_244_152),
+    Part::file("en-model.safetensors", model!("english", "model.safetensors"), "4c56cbd171c63e8a26ea61f5d48b8a0cd8f3c51f4652c0ab9a19bfcced8c931d", 219_029_196),
 ];
 /// Only recordings given for free use, also in what is sold. "Rafael", the usual one in Portuguese, has no known origin,
 /// and "Cosette" and "Jean" may not be used in what is sold.
 const VOICES: [(&str, &str, &str); 4] = [("alba", "Alba", "f"), ("vera", "Vera", "f"), ("charles", "Charles", "m"), ("marius", "Marius", "m")];
 
 fn voices(language: &str) -> Vec<Voice> {
-    if main_part(language) != LANGUAGE { return vec![] }
+    if MAKER.pack(language).is_none() { return vec![] }
     VOICES.iter().map(|(id, name, kind)| Voice { id: (*id).into(), name: (*name).into(), kind }).collect()
 }
 
 struct PocketMouth { _program: TiedProgram, address: String }
 
 /// Inside quotes in the settings, where only another quote would end them.
-fn settings_for(folder: &Path) -> String { SETTINGS.replace("{folder}", &folder.to_string_lossy().replace('\\', "/").replace('\'', "''")) }
+fn settings_for(folder: &Path, mark: &str, manners: &str) -> String {
+    let file = |name: &str| folder.join(format!("{mark}{name}")).to_string_lossy().replace('\\', "/").replace('\'', "''");
+    manners.to_string() + &SETTINGS.replace("{model}", &file("model.safetensors")).replace("{tokenizer}", &file("tokenizer.json"))
+}
 
-fn open(folder: &Path, voice: &str, _: &str) -> Result<Box<dyn Mouth>, String> {
+fn open(folder: &Path, voice: &str, language: &str) -> Result<Box<dyn Mouth>, String> {
+    let (_, mark, manners) = TONGUES.into_iter().find(|(tongue, ..)| *tongue == main_part(language)).ok_or("it does not speak this language")?;
     let voice = VOICES.iter().find(|(id, ..)| *id == voice).unwrap_or(&VOICES[0]).0;
-    let settings = folder.join("settings.yaml");
-    std::fs::write(&settings, settings_for(folder)).map_err(|error| error.to_string())?;
+    let settings = folder.join(format!("{mark}settings.yaml"));
+    std::fs::write(&settings, settings_for(folder, mark, manners)).map_err(|error| error.to_string())?;
     // Windows chooses a port that is free, and it is given back for the program to use.
     let port = TcpListener::bind("127.0.0.1:0").and_then(|free| free.local_addr()).map_err(|error| error.to_string())?.port();
     let mut command = Command::new(folder.join(PROGRAM));
-    command.args(["serve", "--quantize", "--host", "127.0.0.1", "--port"]).arg(port.to_string()).arg("--config").arg(settings).arg("--default-voice").arg(folder.join(format!("{voice}.safetensors")));
+    command.args(["serve", "--quantize", "--host", "127.0.0.1", "--port"]).arg(port.to_string()).arg("--config").arg(settings).arg("--default-voice").arg(folder.join(format!("{mark}{voice}.safetensors")));
     // Everything it needs is in the folder, so it has no reason to look for anything outside.
     command.env("HF_HUB_OFFLINE", "1").stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).creation_flags(CREATE_NO_WINDOW.0);
     let mut program = TiedProgram::start(&mut command)?;
@@ -131,17 +147,21 @@ mod tests {
 
     #[test]
     fn a_folder_with_quotes_and_accents_stays_whole_in_the_settings() {
-        let settings = settings_for(Path::new(r"C:\Users\João D'Ávila\speech\pocket"));
+        let settings = settings_for(Path::new(r"C:\Users\João D'Ávila\speech\pocket"), "", "");
         assert!(settings.contains("weights_path: 'C:/Users/João D''Ávila/speech/pocket/model.safetensors'"));
-        assert!(!settings.contains("hf://") && !settings.contains("{folder}"));
+        assert!(!settings.contains("hf://") && !settings.contains("{model}") && !settings.contains("{tokenizer}"));
     }
 
     #[test]
     fn text_goes_whole_in_the_form() { assert_eq!(in_form("Olá & até=9"), "Ol%C3%A1%20%26%20at%C3%A9%3D9") }
 
     #[test]
-    fn each_voice_has_its_file_and_only_portuguese_is_spoken() {
-        for (id, ..) in VOICES { assert!(PARTS.iter().any(|part| part.name == format!("{id}.safetensors"))) }
-        assert_eq!((voices("pt-BR").len(), voices("en-US").len()), (4, 0));
+    fn each_language_has_all_of_its_files_and_the_same_voices() {
+        for (language, mark, _) in TONGUES {
+            let has = |name: String| MAKER.pack(language).unwrap().parts.iter().any(|part| part.name == name);
+            for name in ["model.safetensors", "tokenizer.json"] { assert!(has(format!("{mark}{name}")), "{mark}{name}") }
+            for (id, ..) in VOICES { assert!(has(format!("{mark}{id}.safetensors")), "{language} {id}") }
+        }
+        assert_eq!((voices("pt-BR").len(), voices("en-US").len(), voices("es-ES").len()), (4, 4, 0));
     }
 }

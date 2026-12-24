@@ -5,7 +5,7 @@ const SAMPLE_FOLDER = 'voices/';
 let sampleHeard = null, sampleOutput = null;
 const sampleKey = (maker, voice) => `${maker}/${voice}`;
 const isSampleHeard = (maker, voice) => sampleHeard?.key === sampleKey(maker, voice);
-const sampleFile = (maker, voice) => `${SAMPLE_FOLDER}${maker}-${voice}-${languageInUse()}.webm`;
+const sampleFile = (maker, voice, language) => `${SAMPLE_FOLDER}${maker}-${voice}-${language}.webm`;
 
 function stopSample() {
   const heard = sampleHeard;
@@ -25,7 +25,7 @@ async function playRecording(key, address) {
   await new Promise(done => { source.onended = done });
 }
 /* `speaks` does it live, for voices that have no recording because they are already here */
-async function hearSample(maker, voice, speaks) {
+async function hearSample(maker, voice, language, speaks) {
   const key = sampleKey(maker, voice), wasHeard = isSampleHeard(maker, voice);
   stopSample();
   if (wasHeard) return draw();
@@ -33,6 +33,6 @@ async function hearSample(maker, voice, speaks) {
   if (rickEars) closeEars();
   sampleHeard = { key, stop: () => invoke('rick_quiet') };
   draw();
-  try { await (speaks ? speaks() : playRecording(key, sampleFile(maker, voice))) } catch (why) { console.error('voice sample', why) }
+  try { await (speaks ? speaks() : playRecording(key, sampleFile(maker, voice, language))) } catch (why) { console.error('voice sample', why) }
   if (sampleHeard?.key === key) { sampleHeard = null; draw() }
 }

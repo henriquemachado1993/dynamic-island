@@ -160,7 +160,7 @@ flowchart LR
 
 ## 6. Por dentro da voz
 
-Tudo em `src-tauri/src/rick/voice/speech/`. As três vozes cumprem o mesmo contrato, então o resto não precisa saber qual está falando.
+Tudo em `src-tauri/src/rick/voice/speech/`. As três vozes cumprem o mesmo contrato, então o resto não precisa saber qual está falando. A voz fala no idioma da resposta, que a IA informa junto com ela.
 
 ```mermaid
 flowchart LR
