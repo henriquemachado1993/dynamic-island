@@ -26,9 +26,10 @@ function voiceParts() {
     <button class="row" data-do="voiceremove">${I('trash')}<span class="g">${tr('rick.voice_remove', { n: rickVoice.megabytes })}</span></button></div>`;
 }
 const voiceMinutes = () => line(tr('rick.voice_silence'), `<div class="seg">${VOICE_MINUTES.map(minutes => `<button data-do="voiceminutes:${minutes}" aria-pressed="${cfg.rick.voice.minutes === minutes}">${minutes} min</button>`).join('')}</div>`);
+const voicePace = () => `<div class="row"><span class="g">${tr('rick.voice_pace')}<small class="wrap">${tr('rick.voice_pace_' + cfg.rick.voice.pace + '_hint')}</small></span><div class="seg">${VOICE_PACES.map(pace => `<button data-do="voicepace:${pace}" aria-pressed="${cfg.rick.voice.pace === pace}">${tr('rick.voice_pace_' + pace)}</button>`).join('')}</div></div>`;
 const voiceAnswers = () => rickVoice.can_speak ? toggle(tr('rick.voice_speaks'), cfg.rick.voice.speaks, 'voicespeaks')
   : `<div class="row"><span class="g">${tr('rick.voice_speaks')}<small class="wrap">${tr('rick.voice_no_voice', { language: tr('language.name') })}</small></span><button class="p fix" data-do="voiceadd">${tr('rick.voice_add')}</button></div>`;
-SUB.rickvoice = () => back(tr('rick.voice'), 'rick') + `<div class="hint">${tr('rick.voice_hint')}</div>` + (rickVoice ? voiceParts() + (rickVoice.is_here ? `<div class="card">${voiceMinutes()}${voiceAnswers()}</div>${lastTimes()}<div class="card">${shortcutRow('talk')}</div><div class="hint">${tr('rick.voice_keys')}</div>` : '') : '');
+SUB.rickvoice = () => back(tr('rick.voice'), 'rick') + `<div class="hint">${tr('rick.voice_hint')}</div>` + (rickVoice ? voiceParts() + (rickVoice.is_here ? `<div class="card">${voicePace()}${voiceMinutes()}${voiceAnswers()}</div>${lastTimes()}<div class="card">${shortcutRow('talk')}</div><div class="hint">${tr('rick.voice_keys')}</div>` : '') : '');
 
 Object.assign(A, {
   async voiceget() {
@@ -42,6 +43,7 @@ Object.assign(A, {
   voicetry() { voiceTook = null; voiceBroken = ''; invoke('rick_voice_try') },
   async voiceremove() { if (rickEars) closeEars(); await invoke('rick_voice_remove'); voiceTook = null; voiceBroken = ''; readRickVoice() },
   voiceminutes(minutes) { saveRickVoice({ minutes: +minutes }) },
+  voicepace(pace) { saveRickVoice({ pace }) },
   voicespeaks() { saveRickVoice({ speaks: !cfg.rick.voice.speaks }) },
   voiceadd() { invoke('open_voices') }
 });

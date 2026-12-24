@@ -10,12 +10,15 @@ use tauri::{AppHandle, Emitter, Manager};
 
 pub const MODEL: &str = "parakeet.bin";
 pub const DETECTOR: &str = "silero.bin";
+/// Tells whether a sentence ended. Without it he still hears, so it is not part of `is_here`.
+pub const TONE: &str = "smart-turn.onnx";
 const LIBRARIES: &str = "libraries.zip";
 
 struct Part { name: &'static str, address: &'static str, seal: &'static str, bytes: u64 }
 const PARTS: &[Part] = &[
     Part { name: LIBRARIES, address: "https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-bin-x64.zip", seal: "ecca07b277d943e9b9f4712856a144b857271a6b333104e511e1988e80db582b", bytes: 9_168_428 },
     Part { name: DETECTOR, address: "https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v6.2.0.bin", seal: "2aa269b785eeb53a82983a20501ddf7c1d9c48e33ab63a41391ac6c9f7fb6987", bytes: 885_098 },
+    Part { name: TONE, address: "https://huggingface.co/pipecat-ai/smart-turn-v3/resolve/f766f81d3cfdf7737ac64aad813d91bbfd56bf93/smart-turn-v3.2-cpu.onnx", seal: "2bb026316b14a660486a75b1733cd3fbab8c2fd0314dc9af7be49f8cca967e4f", bytes: 8_679_182 },
     Part { name: MODEL, address: "https://huggingface.co/ggml-org/parakeet-GGUF/resolve/main/ggml-parakeet-tdt-0.6b-v3-q4_k.bin", seal: "8b205b8b39c6535e153de6fb11c51db46125d45c4f16ba496fe41a0fe71b885e", bytes: 415_611_879 },
 ];
 /// Of all that comes with the libraries, only these are kept.
@@ -33,6 +36,11 @@ pub fn folder(app: &AppHandle) -> Option<PathBuf> {
 pub fn is_here(folder: &Path) -> bool {
     [MODEL, DETECTOR, "parakeet.dll"].iter().all(|name| folder.join(name).is_file())
 }
+/// A voice downloaded before a new part existed only lacks that one.
+fn missing(folder: &Path) -> Vec<&'static Part> {
+    PARTS.iter().filter(|part| !folder.join(if part.name == LIBRARIES { "parakeet.dll" } else { part.name }).is_file()).collect()
+}
+pub fn is_whole(folder: &Path) -> bool { missing(folder).is_empty() }
 pub fn size() -> u64 { PARTS.iter().map(|part| part.bytes).sum() }
 
 fn seal_of(path: &Path) -> std::io::Result<String> {
@@ -72,16 +80,19 @@ async fn fetch(part: &Part, folder: &Path, mut came: impl FnMut(u64)) -> Result<
 
 async fn fetch_all(app: &AppHandle, folder: &Path) -> Result<(), String> {
     std::fs::create_dir_all(folder).map_err(|error| error.to_string())?;
-    let (all, mut done, mut told) = (size(), 0, u64::MAX);
+    let missing = missing(folder);
+    let (all, mut done, mut told) = (missing.iter().map(|part| part.bytes).sum::<u64>().max(1), 0, u64::MAX);
     let mut came = |bytes: u64| {
         done += bytes;
         let percent = (done * 100 / all).min(100);
         if percent != told { told = percent; let _ = app.emit("rick-voice", serde_json::json!({ "kind": "fetching", "percent": percent })); }
     };
-    for part in PARTS { fetch(part, folder, &mut came).await?; }
+    for part in missing { fetch(part, folder, &mut came).await?; }
     let zip = folder.join(LIBRARIES);
-    unpack(&zip, folder)?;
-    let _ = std::fs::remove_file(zip);
+    if zip.is_file() {
+        unpack(&zip, folder)?;
+        let _ = std::fs::remove_file(zip);
+    }
     if is_here(folder) { Ok(()) } else { Err("something is missing".into()) }
 }
 
@@ -122,6 +133,18 @@ mod tests {
         assert_eq!(names, ["ggml-cpu-x64.dll", "ggml.dll", "parakeet.dll"]);
         assert!(!is_here(&folder));
         std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_voice_from_before_gets_only_the_part_it_lacks() {
+        let folder = std::env::temp_dir().join(format!("island-voice-old-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        for name in [MODEL, DETECTOR, "parakeet.dll"] { std::fs::write(folder.join(name), "x").unwrap() }
+        assert!(is_here(&folder));
+        assert_eq!(missing(&folder).iter().map(|part| part.name).collect::<Vec<_>>(), [TONE]);
+        std::fs::write(folder.join(TONE), "x").unwrap();
+        assert!(is_whole(&folder));
+        std::fs::remove_dir_all(folder).unwrap();
     }
 
     #[test]

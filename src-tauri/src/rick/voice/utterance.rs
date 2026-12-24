@@ -6,13 +6,16 @@ use std::collections::VecDeque;
 const STARTS_AT: f32 = 0.5;
 /// Lower than the start: the end of a word is weaker than its beginning.
 const GOES_ON_AT: f32 = 0.35;
-const fn pieces(milliseconds: usize) -> usize { milliseconds * RATE as usize / 1000 / PIECE }
+pub const fn pieces(milliseconds: usize) -> usize { milliseconds * RATE as usize / 1000 / PIECE }
 /// What came just before, or the first letter would be cut.
 const KEPT_BEFORE: usize = pieces(400);
 const SURE_AFTER: usize = pieces(100);
 /// Enough to be read while the pause goes on, so nothing is left to do when it ends.
 const PAUSE_TO_READ: usize = pieces(350);
+/// Until something is known about what was said.
 const PAUSE_THAT_ENDS: usize = pieces(1000);
+/// The tone is told best with this much silence after it, and worse with more.
+const QUIET_AFTER_TONE: usize = pieces(200);
 /// A door or a cough is shorter than any word that matters.
 const SHORTEST: usize = pieces(200);
 const LONGEST: usize = pieces(30_000);
@@ -21,12 +24,16 @@ const LONGEST: usize = pieces(30_000);
 pub enum Heard { Nothing, Started, Paused, Said(Vec<f32>), WasNoise }
 
 #[derive(Default)]
-pub struct Utterance { before: VecDeque<Vec<f32>>, sound: Vec<f32>, spoken: usize, quiet: usize, is_going: bool }
+pub struct Utterance { before: VecDeque<Vec<f32>>, sound: Vec<f32>, spoken: usize, quiet: usize, is_going: bool, ends_after: Option<usize> }
 
 impl Utterance {
     pub fn is_going(&self) -> bool { self.is_going }
     pub fn is_speaking(&self) -> bool { self.is_going && self.quiet == 0 }
     pub fn so_far(&self) -> &[f32] { &self.sound }
+    /// What was said, for its tone to be judged.
+    pub fn tone(&self) -> &[f32] { &self.sound[..self.sound.len() - self.quiet.saturating_sub(QUIET_AFTER_TONE) * PIECE] }
+    /// How long this pause has to be, in ms. The next one starts over.
+    pub fn ends_after(&mut self, milliseconds: usize) { self.ends_after = Some(pieces(milliseconds)) }
 
     pub fn take(&mut self, piece: &[f32], chance: f32) -> Heard {
         if self.is_going { self.go_on(piece, chance) } else { self.wait(piece, chance) }
@@ -46,8 +53,8 @@ impl Utterance {
 
     fn go_on(&mut self, piece: &[f32], chance: f32) -> Heard {
         self.sound.extend_from_slice(piece);
-        if chance >= GOES_ON_AT { self.spoken += 1; self.quiet = 0 } else { self.quiet += 1 }
-        if self.quiet < PAUSE_THAT_ENDS && self.sound.len() < LONGEST * PIECE {
+        if chance >= GOES_ON_AT { self.spoken += 1; self.quiet = 0; self.ends_after = None } else { self.quiet += 1 }
+        if self.quiet < self.ends_after.unwrap_or(PAUSE_THAT_ENDS) && self.sound.len() < LONGEST * PIECE {
             return if self.quiet == PAUSE_TO_READ && self.spoken >= SHORTEST { Heard::Paused } else { Heard::Nothing };
         }
         let Utterance { sound, spoken, .. } = std::mem::take(self);
@@ -84,6 +91,29 @@ mod tests {
         assert_eq!(hear(PAUSE_TO_READ, 0.0), 1);
         assert_eq!(hear(10, 0.9), 0);
         assert_eq!(hear(PAUSE_THAT_ENDS - 1, 0.0), 1, "the voice came back, so it is read again");
+    }
+
+    #[test]
+    fn a_pause_lasts_what_it_was_told_to_and_only_that_one() {
+        let mut utterance = Utterance::default();
+        let quiet_until_said = |utterance: &mut Utterance| (1..200).find(|_| matches!(utterance.take(&[0.1; PIECE], 0.0), Heard::Said(_)));
+        let speak = |utterance: &mut Utterance| (0..20).for_each(|_| { utterance.take(&[0.1; PIECE], 0.9); });
+        speak(&mut utterance);
+        utterance.ends_after(2500);
+        assert_eq!(quiet_until_said(&mut utterance), Some(pieces(2500)));
+        speak(&mut utterance);
+        utterance.ends_after(2500);
+        speak(&mut utterance);
+        assert_eq!(quiet_until_said(&mut utterance), Some(PAUSE_THAT_ENDS));
+    }
+
+    #[test]
+    fn the_tone_keeps_only_a_little_of_the_silence() {
+        let mut utterance = Utterance::default();
+        (0..20).for_each(|_| { utterance.take(&[0.1; PIECE], 0.9); });
+        assert_eq!(utterance.tone().len(), 20 * PIECE);
+        (0..PAUSE_TO_READ).for_each(|_| { utterance.take(&[0.1; PIECE], 0.0); });
+        assert_eq!(utterance.tone().len(), (20 + QUIET_AFTER_TONE) * PIECE);
     }
 
     #[test]

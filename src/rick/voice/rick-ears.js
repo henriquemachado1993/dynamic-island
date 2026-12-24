@@ -1,7 +1,7 @@
 /* Talking to Rick: the microphone opens with a click, stays open while the conversation goes on, and closes by itself.
    What is heard is written down on this computer (src-tauri/src/rick/voice) and treated as if it had been typed. */
 
-cfg.rick.voice = { minutes: 2, speaks: true, ...cfg.rick.voice };
+cfg.rick.voice = { minutes: 2, speaks: true, pace: 'normal', ...cfg.rick.voice };
 const saveRickVoice = change => saveRick({ voice: { ...cfg.rick.voice, ...change } });
 
 /* null with the microphone closed, or { stage: 'opening' | 'listening' | 'hearing' | 'writing' | 'speaking', closesAt, hint } */
@@ -20,7 +20,7 @@ async function openEars(byKeys = false) {
   rickEars = { stage: 'opening', closesAt: 0, hint: '', byKeys }; voiceBroken = '';
   draw();
   wakeRick();
-  if (!await invoke('rick_listen', { minutes: cfg.rick.voice.minutes })) { rickEars = null; await readRickVoice() }
+  if (!await invoke('rick_listen', { minutes: cfg.rick.voice.minutes, pace: cfg.rick.voice.pace })) { rickEars = null; await readRickVoice() }
 }
 const cueEars = what => { if (rickEars?.byKeys) invoke('rick_cue', { what }) };
 function closeEars() { cueEars('off'); rickEars = null; invoke('rick_quiet'); invoke('rick_deaf'); leaveEmptyRick() }

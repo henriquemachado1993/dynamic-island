@@ -3,7 +3,10 @@
 
 pub mod ears;
 mod engine;
+mod pace;
 mod parts;
+mod sentence_end;
+mod spectrum;
 mod speaker;
 mod utterance;
 
@@ -36,10 +39,10 @@ impl Drop for Ears {
 #[derive(Default)]
 pub struct Voice { ears: Mutex<Option<Ears>>, speaker: Speaker }
 
-fn open_ears(app: &AppHandle, seconds: u64) -> Option<Ears> {
+fn open_ears(app: &AppHandle, seconds: u64, pace: &str) -> Option<Ears> {
     let folder = parts::folder(app).filter(|folder| parts::is_here(folder))?;
     let mut command = Command::new(std::env::current_exe().ok()?);
-    command.arg(EARS_FLAG).arg(folder).arg(seconds.to_string()).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).creation_flags(CREATE_NO_WINDOW.0);
+    command.arg(EARS_FLAG).arg(folder).arg(seconds.to_string()).arg(pace).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).creation_flags(CREATE_NO_WINDOW.0);
     let mut program = command.spawn().ok()?;
     let (orders, told) = (program.stdin.take(), program.stdout.take()?);
     let (app, id) = (app.clone(), program.id());
@@ -91,13 +94,20 @@ pub fn rick_voice_remove(app: AppHandle, voice: State<Voice>) -> bool {
 #[tauri::command(async)]
 pub fn rick_voice_try(app: AppHandle, voice: State<Voice>) {
     let mut ears = voice.ears.lock().unwrap();
-    if ears.is_none() { *ears = open_ears(&app, 0) }
+    if ears.is_none() { *ears = open_ears(&app, 0, "") }
+}
+/// What a newer version added to the voice comes by itself, from the same place, and serves from the next talk on.
+fn complete(app: &AppHandle) {
+    if parts::folder(app).is_none_or(|folder| !parts::is_here(&folder) || parts::is_whole(&folder)) { return }
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move { rick_voice_get(app).await });
 }
 /// Opens the microphone. It closes by itself after these minutes without anyone speaking.
 #[tauri::command(async)]
-pub fn rick_listen(app: AppHandle, voice: State<Voice>, minutes: u64) -> bool {
+pub fn rick_listen(app: AppHandle, voice: State<Voice>, minutes: u64, pace: String) -> bool {
+    complete(&app);
     let mut ears = voice.ears.lock().unwrap();
-    if ears.is_none() { *ears = open_ears(&app, minutes.clamp(LEAST_MINUTES, MOST_MINUTES) * 60) }
+    if ears.is_none() { *ears = open_ears(&app, minutes.clamp(LEAST_MINUTES, MOST_MINUTES) * 60, &pace) }
     ears.is_some()
 }
 #[tauri::command(async)]

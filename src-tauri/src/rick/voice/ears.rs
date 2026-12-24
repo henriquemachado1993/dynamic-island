@@ -3,6 +3,9 @@
 //! "hold" and "go on", and ends when the island closes its input, or when nobody speaks for some minutes.
 
 use super::engine::{Engine, PIECE, RATE};
+use super::pace::Pace;
+use super::parts::TONE;
+use super::sentence_end::SentenceEnd;
 use super::utterance::{Heard, Utterance};
 use crate::capture::listener::{Ear, Listener, Shape};
 use serde_json::{json, Value};
@@ -106,7 +109,7 @@ impl Patience {
     }
 }
 
-fn listen(mut engine: Engine, limit: Duration) {
+fn listen(mut engine: Engine, tone: Option<SentenceEnd>, pace: Pace, limit: Duration) {
     let (sounds, mut left, mut utterance, mut spoken) = (sounds(), Vec::new(), Utterance::default(), 0);
     // Written down while the pause goes on, and thrown away if the voice comes back.
     let (mut draft, mut last_voice) = (None::<String>, Instant::now());
@@ -127,7 +130,11 @@ fn listen(mut engine: Engine, limit: Duration) {
                 Heard::Nothing => {}
                 Heard::Started => tell(json!({ "kind": "speaking" })),
                 Heard::WasNoise => tell(json!({ "kind": "noise" })),
-                Heard::Paused => draft = engine.write_down(utterance.so_far()),
+                Heard::Paused => {
+                    draft = engine.write_down(utterance.so_far());
+                    let has_ended = tone.as_ref().and_then(|tone| tone.has_come(utterance.tone()).ok());
+                    utterance.ends_after(pace.pause_after(draft.as_deref().unwrap_or_default(), has_ended));
+                }
                 Heard::Said(sound) => {
                     let text = draft.take().or_else(|| { tell(json!({ "kind": "writing" })); engine.write_down(&sound) }).unwrap_or_default();
                     tell(json!({ "kind": "said", "text": text, "waited": last_voice.elapsed().as_millis() as u64 }));
@@ -150,7 +157,14 @@ fn warm_up(engine: &mut Engine) -> u64 {
     started.elapsed().as_millis() as u64
 }
 
-/// `args` are the folder of the models and how many seconds of silence end it.
+/// An older Windows does not open this model, and without it every pause is judged by its words alone.
+fn open_tone(folder: &Path) -> Option<SentenceEnd> {
+    let tone = SentenceEnd::open(&folder.join(TONE)).ok()?;
+    // The first time takes longer.
+    tone.has_come(&[]).ok().map(|_| tone)
+}
+
+/// `args` are the folder of the models, how many seconds of silence end it, and the pace of the talk.
 pub fn run(args: &[String]) {
     std::thread::spawn(obey);
     let (Some(folder), Some(limit)) = (args.first(), args.get(1).and_then(|seconds| seconds.parse().ok())) else { return };
@@ -159,7 +173,7 @@ pub fn run(args: &[String]) {
             // The first one also reads the model from the disk.
             warm_up(&mut engine);
             tell(json!({ "kind": "ready", "took": warm_up(&mut engine) }));
-            if limit > 0 { listen(engine, Duration::from_secs(limit)) }
+            if limit > 0 { listen(engine, open_tone(Path::new(folder)), Pace::named(args.get(2).map_or("", String::as_str)), Duration::from_secs(limit)) }
         }
         Err(why) => tell(json!({ "kind": "broken", "why": why })),
     }
