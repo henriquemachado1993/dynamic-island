@@ -12,7 +12,8 @@ const CONNECTS_IN: Duration = Duration::from_millis(400);
 const LOOKS_EVERY: Duration = Duration::from_millis(100);
 /// The model leaves the graphics card soon after the conversation does.
 const STAYS_LOADED: &str = "5m";
-const COMES_BACK_IN: Duration = Duration::from_secs(1);
+/// How long to wait before each new try. Loading the model again takes some seconds.
+const COMES_BACK_IN: [Duration; 2] = [Duration::from_secs(1), Duration::from_secs(4)];
 const FITS_IN: u64 = 6_000_000_000;
 
 pub fn connect() -> Option<TcpStream> {
@@ -91,8 +92,9 @@ impl Mind for Ollama {
     fn say(&mut self, text: &str, stop: &Stop) -> Result<Value, Fail> {
         self.messages.push(json!({ "role": "user", "content": text }));
         // The server of Ollama ends by itself now and then, on the graphics card or on the form of the answer. It comes
-        // back soon, and the second time any JSON will do: the catalog checks it the same way.
-        let answer = self.ask(&self.schema, stop).or_else(|fail| if fail == Fail::Offline { std::thread::sleep(COMES_BACK_IN); self.ask(&json!("json"), stop) } else { Err(fail) }).inspect_err(|_| { self.messages.pop(); })?;
+        // back soon, and then any JSON will do: the catalog checks it the same way.
+        let again = |fail: Fail, wait: &Duration| if fail == Fail::Offline { std::thread::sleep(*wait); self.ask(&json!("json"), stop) } else { Err(fail) };
+        let answer = COMES_BACK_IN.iter().fold(self.ask(&self.schema, stop), |answer, wait| answer.or_else(|fail| again(fail, wait))).inspect_err(|_| { self.messages.pop(); })?;
         let said = answer["message"]["content"].as_str().unwrap_or_default();
         self.messages.push(json!({ "role": "assistant", "content": said }));
         // What is not JSON goes back to the loop as a wrong answer, which gives it one more chance.

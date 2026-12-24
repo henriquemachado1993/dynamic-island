@@ -249,7 +249,9 @@ pub fn read_answer(answer: &Value) -> Result<Answer, String> {
     let wanted = actions.iter().map(|asked| {
         let name = asked["name"].as_str().unwrap_or_default();
         let action = ACTIONS.iter().find(|action| action.name == name).ok_or_else(|| format!("there is no action {name}"))?;
-        Ok(Wanted { action, input: action.check(&asked["input"])? })
+        // Small models leave the input out when there is nothing to put in it. What is needed is still asked for.
+        let input = asked.get("input").cloned().unwrap_or_else(|| json!({}));
+        Ok(Wanted { action, input: action.check(&input)? })
     }).collect::<Result<_, String>>()?;
     Ok(Answer { say, language: language_code(&answer["language"]), wanted, is_done })
 }
@@ -294,6 +296,12 @@ mod tests {
     fn what_was_not_given_is_left_out() {
         let read = answer("reminder.create", json!({ "title": "luz", "when": null, "repeat": "", "level": null })).ok().unwrap();
         assert_eq!(read.wanted[0].input, json!({ "title": "luz" }));
+    }
+
+    #[test]
+    fn an_action_that_needs_nothing_may_come_without_its_input() {
+        let bare = |name: &str| read_answer(&json!({ "say": "", "done": true, "actions": [{ "name": name }] })).is_ok();
+        assert_eq!(["screen.lock", "volume.set"].map(bare), [true, false]);
     }
 
     #[test]
