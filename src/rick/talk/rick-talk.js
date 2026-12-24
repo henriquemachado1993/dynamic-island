@@ -18,8 +18,10 @@ async function askRick(text, isSpoken = false) {
   await readRadios();
   const askedAt = Date.now(), told = await invoke('rick_ask', { request: {
     text: talk.text, now: nowForRick(), language: tr('language.name'),
-    mode: cfg.rick.mode, choices: mindsInUse(), may_leave: cfg.rick.leaves, memories: memoriesToTell(), instructions: instructionsToTell()
+    mode: cfg.rick.mode, choices: mindsInUse(), may_leave: cfg.rick.leaves, memories: memoriesToTell(), instructions: instructionsToTell(), connections: connectionsToTell()
   } });
+  // What changed in a system since the user chose is waiting for them in the settings.
+  told?.changed?.forEach(lookAtConnection);
   talk.told = told ?? { say: '', by: talk.by, refused: false, fail: 'offline' };
   talk.aiTook = Date.now() - askedAt; talk.stage = 'done'; talk.ask = null; talk.doneAt = Date.now();
   const unheard = talk.told.unheard || talk.unheard;
@@ -33,6 +35,7 @@ const HEARD_FROM_RICK = {
   ask({ ticket, details: { items, is_deleting, has_read_outside, starts_in } }) { rickTalk.ask = { ticket, items, isDeleting: is_deleting, hasReadOutside: has_read_outside, startsAt: starts_in ? Date.now() + starts_in * 1000 : 0 }; if (starts_in) countDownRick(ticket); rickTalk.wasAsked = true; if (rickTalk.isSpoken) askAloud(rickTalk.ask) },
   closed({ ticket }) { if (rickTalk.ask?.ticket === ticket) { rickTalk.ask = null; dropRickNotice() } },
   check({ ticket, details }) { invoke('rick_reply', { ticket, value: details.map(checkForRick) }) },
+  looked({ details: { connection } }) { rickTalk.lookedAt = [...new Set([...(rickTalk.lookedAt ?? []), connection])] },
   did({ details }) { rickTalk.acts.push(computerAct(details)) },
   async run({ ticket, details }) { invoke('rick_reply', { ticket, value: await doForRick(details, rickTalk.acts) }) }
 };
@@ -73,7 +76,7 @@ let wokenAt = 0;
 function wakeRick() {
   if (!rickReady() || Date.now() - wokenAt < WAKES_AGAIN_MS || rickBusy()) return;
   wokenAt = Date.now();
-  invoke('rick_wake', { choice: mindsInUse()[0] });
+  invoke('rick_wake', { choice: mindsInUse()[0], connections: connectionsToTell() });
 }
 /* under what is typed, for what is neither a sum nor an order */
 function rickOffer(text) {

@@ -5,14 +5,18 @@ const rickAskId = ticket => 1e9 + ticket;
 
 const rickLine = (icon, what, detail) => `<div class="rick-item">${icon}<div class="g"><b>${esc(what)}</b>${detail ? `<small>${esc(detail)}</small>` : ''}</div></div>`;
 function rickAskItem(asked) {
-  const { icon, what, detail, rows } = lookOf(asked);
+  const { icon, what, detail, rows, isTable } = lookOf(asked);
+  if (isTable) return rickLine(I(icon), what, detail) + rows.map(([value, name]) => `<div class="rick-fact"><span>${esc(name)}</span><b>${esc(value)}</b></div>`).join('');
   // Each file is a line of its own: nothing is done to what was not shown.
   return rickLine(I(icon), what, detail) + rows.map(([name, about, sign]) => rickLine(I(sign), name, about)).join('');
 }
-const askedFor = items => items.reduce((sum, { facts }) => sum + (facts?.items?.length ?? 1), 0);
+/* what is deleted in another system comes by its ids, and stays deleted */
+const idsIn = facts => facts?.rows?.filter(({ name }) => /^(_?id|ids|uuid)$/i.test(name)).length || 1;
+const askedFor = items => items.reduce((sum, { facts }) => sum + (facts?.items?.length ?? idsIn(facts)), 0);
+const isElsewhere = items => items.some(({ name }) => name === 'connection.use');
 function rickAskCard({ ticket, items, isDeleting, hasReadOutside, startsAt }) {
   const button = (verdict, name, look) => `<button class="${look}" data-do="rickanswer:${ticket},${verdict}"${verdict === 'allow' ? ' disabled' : ''}>${name}</button>`;
-  return `<div data-asking="${rickAskId(ticket)}"><div class="r"><span class="hand">${I('hand')}</span><div class="g"><b>${startsAt ? tr('rick.starts_in', { n: secondsLeft({ startsAt }) }) : tr(isDeleting ? 'rick.may_delete' : 'rick.may_do')}</b><small>${tr(isDeleting ? 'rick.delete_hint' : 'rick.do_hint')}</small></div></div>
+  return `<div data-asking="${rickAskId(ticket)}"><div class="r"><span class="hand">${I('hand')}</span><div class="g"><b>${startsAt ? tr('rick.starts_in', { n: secondsLeft({ startsAt }) }) : tr(isDeleting ? 'rick.may_delete' : 'rick.may_do')}</b><small>${tr(!isDeleting ? 'rick.do_hint' : isElsewhere(items) ? 'connect.no_undo' : 'rick.delete_hint')}</small></div></div>
     <div class="ask-whole"><div class="cmd ask-text">${items.map(rickAskItem).join('')}</div><button class="ask-more" data-do="askmore:${rickAskId(ticket)}" hidden></button></div>${hasReadOutside ? `<div class="hint warned">${tr('rick.suspect')}</div>` : ''}
     <div class="r answers">${button('allow', isDeleting ? tr('rick.delete_items', { n: askedFor(items) }) : tr('rick.do'), 'p a')}${button('deny', tr('check.cancel'), 'p')}</div></div>`;
 }
@@ -26,6 +30,7 @@ const typeButton = () => bt('ricktype', 'keyboard', tr('rick.type'), 'n sm');
 const voiceTools = () => typeButton() + (rickEars ? bt('rickears', 'x', tr('rick.voice_close'), 'n sm') : '');
 /* the AI was chosen in the settings: it is named only when it failed, or when another one answered in its place */
 const byAnother = ({ by, fail }) => by && (fail || by !== mindsInUse()[0]?.id) ? `<small class="by">${tr('rick.by', { ai: mindName(by) })}</small>` : '';
+const lookedAtLine = ({ lookedAt }) => lookedAt ? `<small class="by">${tr('connect.looked_at', { name: esc(lookedAt.join(', ')) })}</small>` : '';
 const toSignIn = ({ fail, by }) => fail === 'signed_out' && SIGNS_IN_WITH[by] ? `<button class="p a" data-do="signin:${SIGNS_IN_WITH[by]}">${tr('check.sign_in')}</button>` : '';
 const rickView = (width, inside) => `<div class="x rick" style="--w:${width}px">${inside}</div>`;
 /* what was done already says it */
@@ -40,7 +45,7 @@ V['x-rick'] = () => {
   if (stage === 'thinking') return rickView(400, rickHead(esc(text), 'heard', bt('rickstop', 'x', tr('rick.stop'), 'n sm')) + done + (rickEars?.hint ? earsLine() : ''));
   const says = isToldByActs(told, acts) ? '' : `<div class="said${told.fail ? ' warned' : ''}${acts.length ? ' brief' : ''}" role="status">${rickSays(told)}</div>`;
   const width = hasMore(told) ? 480 : 400;
-  return rickView(width, rickHead(esc(text), 'before', voiceTools()) + says + toSignIn(told) + moreOf(told) + done + (rickEars ? earsLine() : '') + byAnother(told));
+  return rickView(width, rickHead(esc(text), 'before', voiceTools()) + says + toSignIn(told) + moreOf(told) + done + (rickEars ? earsLine() : '') + lookedAtLine(rickTalk) + byAnother(told));
 };
 N.rickdone = () => [I(rickTalk.told.fail ? 'alert' : 'ok'), 'Rick', rickSays(rickTalk.told), `<button class="p fix" data-do="seerick">${tr('common.view')}</button>`, 440];
 N.rickask = () => [I('hand'), tr('rick.waits'), rickTalk.ask ? tr(rickTalk.ask.isDeleting ? 'rick.may_delete' : 'rick.may_do') : '', `<button class="p a fix" data-do="seerick">${tr('common.view')}</button>`, 400];

@@ -20,6 +20,8 @@ mod sites;
 pub mod undo;
 
 pub use file_search::KINDS;
+pub use plain_words::plain;
+pub use secrets::has_secret;
 
 use super::minds::Stop;
 use places::Places;
@@ -34,13 +36,13 @@ pub struct Prepared { pub facts: Value, pub act: Act }
 pub struct Done { pub result: Value, pub undo: Option<Undo> }
 
 impl Prepared {
-    fn new(facts: Value, act: impl FnOnce(&Stop) -> Result<Done, String> + Send + 'static) -> Self {
+    pub fn new(facts: Value, act: impl FnOnce(&Stop) -> Result<Done, String> + Send + 'static) -> Self {
         Prepared { facts, act: Box::new(act) }
     }
 }
 impl Done {
     fn plainly() -> Self { Done::telling("done".into()) }
-    fn telling(result: Value) -> Self { Done { result, undo: None } }
+    pub fn telling(result: Value) -> Self { Done { result, undo: None } }
     fn with_undo(mut self, undo: impl FnOnce() -> Result<(), String> + Send + 'static) -> Self {
         self.undo = Some(Box::new(undo));
         self

@@ -11,8 +11,8 @@ function wrongInput(name, { at, repeat }) {
 }
 /* what the page shows of an action. `facts` comes from Rust, for what is done to the computer: names, folders, sizes */
 function lookOf({ name, input: given, facts }) {
-  const { icon, says, rows } = COMPUTER_ACTIONS[name] ?? ISLAND_ACTIONS[name], input = inputFor(name, given), [what, detail] = says(input, facts);
-  return { icon, what, detail, rows: rows?.(facts) ?? [] };
+  const { icon, says, rows, isTable } = COMPUTER_ACTIONS[name] ?? ISLAND_ACTIONS[name], input = inputFor(name, given), [what, detail] = says(input, facts);
+  return { icon, what, detail, rows: rows?.(facts) ?? [], isTable: !!isTable };
 }
 /* done in Rust, which keeps how to take it back */
 function computerAct({ undo, ...told }) {

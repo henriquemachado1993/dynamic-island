@@ -43,6 +43,8 @@ enum Field {
     /// Local time, as 2026-12-24T09:00.
     Time,
     OneOf(&'static [&'static str]),
+    /// An object of JSON written as text, because its form is only known by another system.
+    Json,
 }
 
 pub struct Action {
@@ -112,6 +114,9 @@ pub const ACTIONS: &[Action] = &[
     action("computer.shutdown", Kind::Power, "turn the computer off", &[]),
     action("radio.switch", Kind::Sensitive, "turn Wi-Fi or Bluetooth on or off", &[("radio", Field::OneOf(&["wifi", "bluetooth"]), NEEDED), ("on", Field::Switch, NEEDED)]),
     action("reminder.change", Kind::Sensitive, "change the title or the time of a reminder", &[("id", Field::Text, NEEDED), ("title", Field::Text, OPTIONAL), ("when", Field::Time, OPTIONAL)]),
+    names("connection.describe", Kind::See, "the fields of a use of another system, when they were not told", &[("use", Field::Text, NEEDED)]),
+    // What it really counts as depends on the use (`connections`): this is for when nobody knows.
+    texts("connection.use", Kind::Sensitive, "use another system the user connected; only with a use that was told to you", &[("use", Field::Text, NEEDED), ("fields", Field::Json, NEEDED)]),
     action("reminder.delete", Kind::Delete, "delete a reminder", &[("id", Field::Text, NEEDED)]),
     action("note.delete", Kind::Delete, "delete a note", &[("id", Field::Text, NEEDED)]),
     action("file.delete", Kind::Delete, "send files or folders to the Recycle Bin", &[("paths", Field::Paths, NEEDED)]),
@@ -121,11 +126,17 @@ pub const ACTIONS: &[Action] = &[
 /// Longer than any note someone dictates, and short enough to be read before allowing it.
 const LONGEST_TEXT: usize = 2000;
 const LONGEST_PATH: usize = 400;
+const LONGEST_JSON: usize = 20_000;
 /// All of them are shown before anything is done, so there cannot be too many to read.
 const MOST_PATHS: usize = 50;
 const MOST_ACTIONS: usize = 8;
 const A_DAY: i64 = 86400;
 
+/// Some models give the object itself.
+fn object_in(value: &Value) -> Option<Value> {
+    let read = match value { Value::String(text) if text.trim().is_empty() => json!({}), Value::String(text) if text.len() <= LONGEST_JSON => serde_json::from_str(text).ok()?, other => other.clone() };
+    read.is_object().then_some(read)
+}
 fn is_local_time(text: &str) -> bool {
     let form = text.len() == 16 && text.bytes().enumerate().all(|(i, byte)| match i { 4 | 7 => byte == b'-', 10 => byte == b'T', 13 => byte == b':', _ => byte.is_ascii_digit() });
     let part = |from: usize| text[from..from + 2].parse::<u32>().unwrap_or(99);
@@ -154,6 +165,7 @@ impl Field {
             Field::Seconds => "number of seconds, an hour is 3600".into(),
             Field::Switch => "true or false".into(),
             Field::Text => "text".into(),
+            Field::Json => "JSON object as text".into(),
             Field::Path => "path".into(),
             Field::Paths => "list of paths".into(),
             Field::Days => "number of days".into(),
@@ -170,6 +182,7 @@ impl Field {
             Field::Minutes => within(1, 180),
             Field::Seconds => within(1, A_DAY),
             Field::Switch => value.is_boolean(),
+            Field::Json => object_in(value).is_some(),
             Field::Text => value.as_str().is_some_and(|text| !text.trim().is_empty() && text.chars().count() <= LONGEST_TEXT),
             Field::Path => is_path(value),
             Field::Paths => value.as_array().is_some_and(|paths| (1..=MOST_PATHS).contains(&paths.len()) && paths.iter().all(is_path)),
@@ -206,7 +219,7 @@ impl Action {
             match given.get(*name).filter(|value| !value.is_null()) {
                 // An empty text is how some models say that it was not given.
                 Some(value) if !is_needed && value.as_str() == Some("") => {}
-                Some(value) if field.accepts(value) => { kept.insert(name.to_string(), value.clone()); }
+                Some(value) if field.accepts(value) => { kept.insert(name.to_string(), if matches!(field, Field::Json) { object_in(value).unwrap_or_default() } else { value.clone() }); }
                 Some(_) => return Err(format!("{}: {name} is out of what it accepts", self.name)),
                 None if *is_needed => return Err(format!("{} needs {name}", self.name)),
                 None => {}
@@ -319,6 +332,12 @@ mod tests {
         for (when, is_good) in [("2026-12-24T09:00", true), ("2026-13-24T09:00", false), ("2026-12-24T24:00", false), ("amanhã", false), ("2026-12-24 09:00", false), ("éééééééé", false)] {
             assert_eq!(answer("reminder.create", json!({ "title": "luz", "when": when })).is_ok(), is_good, "{when}");
         }
+    }
+
+    #[test]
+    fn what_goes_to_another_system_is_an_object_however_it_is_written() {
+        for fields in [json!("{\"a\":{\"b\":null}}"), json!({ "a": { "b": null } })] { assert_eq!(answer("connection.use", json!({ "use": "x.y", "fields": fields })).ok().unwrap().wanted[0].input["fields"], json!({ "a": { "b": null } })) }
+        for fields in [json!("[1]"), json!("a"), json!(3), json!(null)] { assert!(answer("connection.use", json!({ "use": "x.y", "fields": fields })).is_err(), "{fields}") }
     }
 
     #[test]

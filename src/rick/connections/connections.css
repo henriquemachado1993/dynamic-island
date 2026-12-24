@@ -1,0 +1,17 @@
+/* the systems connected to Rick, and what he may do in each one */
+.state::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:#4ade80}.state.bad::before{background:#ffb02e}.state.none::before{background:#ffffff59}
+.open-connection{text-align:left}.review{flex:none;font-size:13px;color:#ffb02e}
+.no-connections{padding:14px 16px;gap:8px;align-items:flex-start;font-size:14px;line-height:1.45;color:#ffffffc4}.no-connections b{color:#fff;font-size:15px}.no-connections p{margin:0}.no-connections ul{margin:0 0 4px;padding-left:18px}
+/* the form */
+.form-note{padding:0 4px;font-size:13px;line-height:1.4;color:#ffffffc4}.form-note.warned{display:block;color:#ffb02e}.form-note[hidden]{display:none}.form-note.failed{padding:10px 12px;border-radius:14px;background:#3a2a10;color:#fff;overflow-wrap:anywhere}
+.form-ends{display:flex;justify-content:flex-end;gap:8px}.rick-part>.seg{align-self:flex-start}
+/* one line for each use */
+.find-use{min-height:36px;font-size:14px;flex:none}.use-groups{display:flex;flex-direction:column;gap:8px}.use-group{display:flex;align-items:center;padding-right:10px}.use-group .g{flex:1}.use-group .text-link{font-weight:400;padding:2px 4px}
+.use{display:flex;align-items:center;gap:10px;min-height:40px;padding:0 10px 0 12px;font-size:14px}.uses>*+.use{box-shadow:inset 0 1px #ffffff12}.use>small{flex:none;font-size:13px;color:#ffffffc4}
+.use-name{display:flex;align-items:center;gap:8px;min-height:38px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.use-name:hover{text-decoration:underline;text-underline-offset:3px}.use.is-off .use-name{color:#ffffffa8}
+.use-tick{flex:none;width:20px;height:20px;border-radius:6px;box-shadow:inset 0 0 0 2px #ffffff73;display:grid;place-items:center}.use-tick svg.i{width:14px;height:14px;stroke-width:3;opacity:0}.use-tick[aria-checked=true]{background:var(--acc);box-shadow:none;color:var(--knob,#000)}.use-tick[aria-checked=true] svg.i{opacity:1}
+.news{flex:none;padding:1px 8px;border-radius:9px;background:#ffb02e;color:#000;font-size:12px;font-weight:600}
+.use-details{display:flex;flex-direction:column;gap:8px;padding:0 12px 12px 42px;font-size:13px;line-height:1.45;color:#ffffffc4;user-select:text}.use-details p{margin:0;overflow-wrap:anywhere}.use-details code{font:12px "Cascadia Mono",Consolas,monospace}
+.use-line{display:flex;align-items:center;gap:10px}.use-line>span:first-child{width:74px;flex:none;color:#ffffffa8}.use-line .wrap{white-space:normal}
+.risk{padding:10px 12px;border-radius:14px;background:#3a2a10;font-size:14px;line-height:1.4;color:#fff}.risk p{margin:0 0 10px;font-size:13px;color:#ffffffd9;overflow-wrap:anywhere}
+.rules-text.notes{height:74px}

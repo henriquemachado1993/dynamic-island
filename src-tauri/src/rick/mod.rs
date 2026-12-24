@@ -4,6 +4,7 @@
 mod actions;
 mod briefing;
 mod catalog;
+pub mod connections;
 mod gate;
 mod joining;
 mod minds;
@@ -16,6 +17,7 @@ pub mod voice;
 use actions::undo::Undos;
 use briefing::briefing;
 use catalog::More;
+use connections::{Connection, Hub};
 use gate::Mode;
 use joining::Joining;
 use minds::{Fail, Found, Stop};
@@ -44,6 +46,8 @@ pub struct Rick {
     tickets: Tickets,
     undos: Undos,
     joining: Joining,
+    /// The other systems, open as long as the conversation is.
+    hub: Hub,
     free_until: Mutex<Option<Instant>>,
 }
 
@@ -60,7 +64,7 @@ impl Rick {
 
 #[derive(serde::Serialize)]
 #[derive(Default)]
-pub struct Told { say: String, language: String, more: More, by: String, refused: bool, fail: Option<Fail>, acted: bool, unheard: String }
+pub struct Told { say: String, language: String, more: More, changed: Vec<String>, by: String, refused: bool, fail: Option<Fail>, acted: bool, unheard: String }
 
 /// The conversation still going with this AI, or a new one.
 fn talk_with(rick: &Rick, choice: &Choice) -> Result<Talk, Fail> {
@@ -78,7 +82,7 @@ fn keep(app: &AppHandle, talk: Talk, choice: &Choice) {
         std::thread::sleep(TALK_LASTS);
         let rick = app.state::<Rick>();
         let mut kept = rick.kept.lock().unwrap();
-        if kept.as_ref().is_some_and(|kept| kept.used == used) { *kept = None }
+        if kept.as_ref().is_some_and(|kept| kept.used == used) { *kept = None; rick.hub.close() }
     });
 }
 
@@ -86,12 +90,13 @@ fn answer(app: &AppHandle, rick: &Rick, request: &Request, stop: &Stop) -> Told 
     let is_local = |id: &str| minds::maker(id).is_some_and(|maker| maker.is_local);
     let broke = |fail, by: &str, acted| Told { by: by.into(), fail: Some(fail), acted, ..Told::default() };
     let mut last = broke(Fail::NoMind, "", false);
+    rick.hub.ready(&request.connections, stop);
     for choice in order(&request.choices, request.may_leave, is_local) {
         let _ = app.emit("rick", json!({ "kind": "thinking", "details": choice.id }));
         let mut talk = match talk_with(rick, choice) { Ok(talk) => talk, Err(fail) => { last = broke(fail, &choice.id, false); continue } };
-        let page = Page::new(app, &rick.tickets, &rick.undos, &rick.joining, stop);
+        let page = Page::new(app, &rick.tickets, &rick.undos, &rick.joining, &rick.hub, stop);
         let is_here = is_local(&choice.id);
-        let message = talk.brief(briefing(&request.instructions, "", is_here)) + &composed(request, is_here);
+        let message = talk.brief(briefing(&request.instructions, &rick.hub.told(is_here), is_here)) + &composed(request, is_here);
         match talk.answer(&message, rick.mode(request.mode), &page, stop) {
             Ok(ending) => { keep(app, talk, choice); return Told { say: ending.say, language: ending.language, more: ending.more, by: choice.id.clone(), refused: ending.was_refused, ..Told::default() } }
             Err(broken) => {
@@ -109,6 +114,7 @@ pub fn leave(app: &AppHandle) {
     let rick = app.state::<Rick>();
     if let Some(stop) = rick.stop.lock().unwrap().as_ref() { stop.ask() }
     *rick.kept.lock().unwrap() = None;
+    rick.hub.close();
     voice::leave(&app.state::<voice::Voice>());
 }
 
@@ -121,14 +127,17 @@ pub fn rick_ask(app: AppHandle, rick: State<Rick>, request: Request) -> Option<T
     let told = answer(&app, &rick, &request, &stop);
     let unheard = rick.joining.close();
     *rick.stop.lock().unwrap() = None;
-    Some(Told { unheard, ..told })
+    Some(Told { unheard, changed: rick.hub.changed(), ..told })
 }
 
 /// Opens the main AI while the user still types or speaks, because starting it is most of the wait. Nothing is sent to it.
 #[tauri::command(async)]
-pub fn rick_wake(app: AppHandle, rick: State<Rick>, choice: Choice) {
+pub fn rick_wake(app: AppHandle, rick: State<Rick>, choice: Choice, connections: Vec<Connection>) {
     let Ok(_one_at_a_time) = rick.busy.try_lock() else { return };
-    if let Ok(talk) = talk_with(&rick, &choice) { keep(&app, talk, &choice) }
+    std::thread::scope(|scope| {
+        scope.spawn(|| rick.hub.ready(&connections, &Stop::default()));
+        if let Ok(talk) = talk_with(&rick, &choice) { keep(&app, talk, &choice) }
+    });
 }
 
 /// The user began to speak again, right after the request.
@@ -188,6 +197,7 @@ pub fn rick_key(rick: State<Rick>, id: String, key: Option<String>) -> bool {
 /// For the uninstaller.
 pub fn forget_keys() {
     for maker in minds::MAKERS.iter().filter(|maker| maker.needs_key) { minds::key_vault::forget(maker.id); }
+    connections::forget_all();
 }
 
 #[tauri::command(async)]

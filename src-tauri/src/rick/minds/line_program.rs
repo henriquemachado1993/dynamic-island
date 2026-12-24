@@ -1,6 +1,7 @@
 //! A program that stays open and talks in lines of JSON. It ends when this is dropped.
 
 use super::{trouble, Fail, Stop};
+use crate::rick::voice::speech::tied_program::Tie;
 use serde_json::Value;
 use std::io::{BufRead, BufReader, Write};
 use std::os::windows::process::CommandExt;
@@ -13,7 +14,7 @@ use windows::Win32::System::Threading::CREATE_NO_WINDOW;
 const LOOKS_EVERY: Duration = Duration::from_millis(50);
 const ENDS_WITHIN: Duration = Duration::from_secs(2);
 
-pub struct LineProgram { child: Child, input: Option<ChildStdin>, lines: Receiver<Value>, complaints: Arc<Mutex<String>> }
+pub struct LineProgram { child: Child, input: Option<ChildStdin>, lines: Receiver<Value>, complaints: Arc<Mutex<String>>, _tie: Option<Tie> }
 
 impl LineProgram {
     pub fn start(mut command: Command) -> Result<Self, Fail> {
@@ -32,7 +33,13 @@ impl LineProgram {
                 if serde_json::from_slice(&line).is_ok_and(|value| tell.send(value).is_err()) { break }
             }
         });
-        Ok(LineProgram { child, input: Some(input), lines, complaints })
+        Ok(LineProgram { child, input: Some(input), lines, complaints, _tie: None })
+    }
+    /// Ends with the island, and so does everything it started, even if either of them breaks.
+    pub fn tied(command: Command) -> Result<Self, Fail> {
+        let mut program = LineProgram::start(command)?;
+        program._tie = Some(Tie::to(&program.child).map_err(|_| Fail::Offline)?);
+        Ok(program)
     }
 
     pub fn write(&mut self, message: &Value) -> Result<(), Fail> {

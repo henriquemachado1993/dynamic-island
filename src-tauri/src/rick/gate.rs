@@ -1,6 +1,6 @@
 //! The only door to doing something: how much the user wants to be asked, and what each kind of action needs in each mode.
 
-use super::catalog::{Kind, Source};
+use super::catalog::{Action, Kind, Source};
 
 #[derive(Clone, Copy, PartialEq, Debug, serde::Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -51,6 +51,26 @@ pub fn verdict_for(mode: Mode, name: &str, kind: Kind, heard: Source) -> Verdict
         // An address can carry what was read to whoever owns the site.
         "site.open" if heard > Source::Own => Verdict::Ask,
         _ => verdict(mode, kind, heard),
+    }
+}
+
+/// What an action counts as here. `place` is the other system it happens in, and `is_direct` that the user let him do
+/// it there without asking. `brings`: the AI has to hear the result before it can answer.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Nature { pub kind: Kind, pub source: Source, pub place: Option<String>, pub is_direct: bool, pub brings: bool }
+impl Nature {
+    pub fn of(action: &Action) -> Self { Nature { kind: action.kind, source: action.source, place: None, is_direct: false, brings: action.brings_something() } }
+}
+
+/// For what is done in another system. To act there he almost always looks there first, so what was heard from it does not
+/// hold back what the user let him do. What was heard anywhere else does (`elsewhere`).
+pub fn verdict_there(mode: Mode, nature: &Nature, heard: Source, elsewhere: Source) -> Verdict {
+    match nature.kind {
+        // Even looking sends something there.
+        Kind::See if elsewhere == Source::Texts => Verdict::Ask,
+        Kind::Delete if nature.is_direct && verdict(mode, Kind::Do, elsewhere) == Verdict::Do => Verdict::Do,
+        Kind::Do if nature.is_direct => verdict(mode, Kind::Do, elsewhere),
+        kind => verdict(mode, kind, heard),
     }
 }
 

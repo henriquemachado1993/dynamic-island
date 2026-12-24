@@ -8,7 +8,7 @@ mod speaker;
 mod stretch;
 pub mod supertonic;
 mod supertonic_text;
-mod tied_program;
+pub mod tied_program;
 mod windows_voice;
 
 use super::download::{is_whole, Part};

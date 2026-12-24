@@ -2,6 +2,7 @@
 
 use super::briefing::Instructions;
 use super::catalog;
+use super::connections::Connection;
 use super::gate::Mode;
 use super::minds::Rules;
 use serde_json::{json, Value};
@@ -26,6 +27,9 @@ pub struct Request {
     pub memories: Vec<Remembered>,
     #[serde(default)]
     pub instructions: Instructions,
+    /// The other systems turned on.
+    #[serde(default)]
+    pub connections: Vec<Connection>,
 }
 
 /// Words from which a request shows its language.
@@ -73,7 +77,7 @@ mod tests {
     fn choice(id: &str) -> Choice { Choice { id: id.into(), model: String::new() } }
     fn request() -> Request {
         Request { text: "oi".into(), now: "2026-12-23T15:00, Wednesday".into(), language: "pt".into(), mode: Mode::Auto, choices: vec![], may_leave: false,
-            instructions: Instructions::default(), memories: vec![Remembered { id: "1".into(), text: "likes tea".into(), is_only_here: false }, Remembered { id: "2".into(), text: "secret plan".into(), is_only_here: true }] }
+            instructions: Instructions::default(), connections: vec![], memories: vec![Remembered { id: "1".into(), text: "likes tea".into(), is_only_here: false }, Remembered { id: "2".into(), text: "secret plan".into(), is_only_here: true }] }
     }
 
     #[test]

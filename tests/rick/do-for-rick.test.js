@@ -6,7 +6,7 @@ const { loadScripts } = require('../load-scripts.js');
 
 const NOW = +new Date(2026, 11, 23, 15), soon = NOW + 3600000;
 function load() {
-  const kept = { reminders: new Map([['r1', { id: 'r1', title: 'pay', at: soon }]]), notes: new Map([['n1', { id: 'n1', text: 'the <b>idea</b>\nmore' }]]), rickmemory: new Map() };
+  const kept = { reminders: new Map([['r1', { id: 'r1', title: 'pay', at: soon }]]), notes: new Map([['n1', { id: 'n1', text: 'the <b>idea</b>\nmore' }]]), rickmemory: new Map(), rickconnections: new Map() };
   const collection = name => ({ all: () => [...kept[name].values()], find: id => kept[name].get(id), remove: id => kept[name].delete(id), put: record => kept[name].set(record.id, record), add(record) { const added = { id: 'new', ...record }; kept[name].set('new', added); return added } });
   const sent = [], reminders = collection('reminders'), known = {
     Date: class extends Date { static now() { return NOW } }, A: {}, P: {}, SUB: {}, S: {}, sys: { mic_muted: false }, screens: [], watch: null, awake: false, timers: [], weather: null, radios: { wifi: true }, RADIO_LOOKS: { wifi: ['wifi', 'Wi-Fi'] },
@@ -14,7 +14,7 @@ function load() {
     changeReminder: (id, change) => reminders.put({ ...reminders.find(id), ...change }), finishReminder: id => reminders.remove(id), newReminder: given => reminders.add(given), noteTitle: ({ text }) => text.split('\n')[0], noteLines: ({ text }) => text.split('\n'),
     plainWord: word => word.toLowerCase(), p2: n => String(n).padStart(2, '0'), lostWithout: () => 'no internet', switchRadio: async () => {}, console: { error() {} }, GIGABYTE: 1024 ** 3, mb: bytes => Math.round(bytes / 1048576) + ' MB', sizeText: String, mindName: String, rickTalk: { by: 'claude' }, sent, invoke: async (command, given) => { sent.push([command, given.number]); return true }
   };
-  return { kept, sent, ...loadScripts(['island-actions.js', 'rick-actions.js', 'computer-actions.js', 'rick-looks.js', 'do-for-rick.js', 'rick-memory.js'], known, ['ISLAND_ACTIONS', 'COMPUTER_ACTIONS', 'lookOf', 'computerAct', 'RICK_LOOKS', 'doForRick', 'checkForRick', 'nowForRick', 'memoriesToTell']) };
+  return { kept, sent, ...loadScripts(['island-actions.js', 'rick-actions.js', 'computer-actions.js', 'rick-looks.js', 'do-for-rick.js', 'rick-memory.js', 'rick-connections.js'], known, ['ISLAND_ACTIONS', 'COMPUTER_ACTIONS', 'lookOf', 'computerAct', 'RICK_LOOKS', 'doForRick', 'checkForRick', 'nowForRick', 'memoriesToTell']) };
 }
 
 test('the page and Rust have the same actions, with the same permission', () => {
@@ -90,7 +90,7 @@ test('reading a file says where its text goes, and a site shows its whole addres
 });
 
 test('every action of the computer can be shown', () => {
-  const { COMPUTER_ACTIONS, lookOf } = load(), facts = { items: [file], to: 'Documents', name: 'Word', windows: 2, address: 'https://a.com' };
+  const { COMPUTER_ACTIONS, lookOf } = load(), facts = { items: [file], to: 'Documents', name: 'Word', windows: 2, address: 'https://a.com', connection: 'Bank', tool: 'x', title: '', parts: [], does: 'see', rows: [] };
   for (const [name, { level }] of Object.entries(COMPUTER_ACTIONS)) {
     if (!level) continue;
     const { icon, what } = lookOf({ name, input: { text: 'x' }, facts });

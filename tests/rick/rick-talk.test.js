@@ -9,7 +9,7 @@ function load({ exp = 'hub', takes = true, isVoiceHere = true } = {}) {
     RICK_PARTS: {},
     WHEN_CLOSED: [], isl: { matches: () => false }, typing: () => !!known.isTyping, typeIn() {}, close() { known.S.exp = null }, clearTimeout() {}, rickEars: null, rickVoice: { is_here: isVoiceHere }, ballPlace: () => '[ball]', askLine: () => '[ask]', closeEars() {},
     A: {}, N: {}, V: {}, RANK: {}, SENT_AWAY: {}, waiting: [], S: { exp, note: null }, cfg: { rick: { on: true, mode: 'auto', minds: [{ id: 'claude', on: true, model: '' }], leaves: false } }, BRAND_NAMES: { claude: 'Claude' }, view: null, question: '', document: { addEventListener() {} },
-    listen: (event, act) => { heard[event] = act }, draw() {}, readRadios: async () => {}, next() { known.S.note = null }, nowForRick: () => '2026-12-23T15:00', memoriesToTell: () => [], instructionsToTell: () => ({ text: 'be brief', is_only_here: false, routines: [] }), maySpeak: () => !!known.isHeard, languageOfAnswer: () => 'pt-BR', sayAloud: async text => { aloud.push(text) }, cutRick() {}, spokenWords: text => text.toLowerCase().split(/[^a-zê]+/).filter(Boolean), takesAnswer: () => takes, isFree: () => false, hub: () => '', bt: String, I: String,
+    listen: (event, act) => { heard[event] = act }, draw() {}, readRadios: async () => {}, next() { known.S.note = null }, nowForRick: () => '2026-12-23T15:00', memoriesToTell: () => [], connectionsToTell: () => [], lookAtConnection: id => known.lookedAgain.push(id), lookedAgain: [], instructionsToTell: () => ({ text: 'be brief', is_only_here: false, routines: [] }), maySpeak: () => !!known.isHeard, languageOfAnswer: () => 'pt-BR', sayAloud: async text => { aloud.push(text) }, cutRick() {}, spokenWords: text => text.toLowerCase().split(/[^a-zê]+/).filter(Boolean), takesAnswer: () => takes, isFree: () => false, hub: () => '', bt: String, I: String,
     tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join(' ') : ''), esc: text => String(text).replace(/</g, '&lt;'), flash: (kind, ms) => notices.push(kind), lookOf: ({ input: { text } }) => ({ icon: 'note', what: 'Note', detail: text, rows: [] }), computerAct: ({ undo }) => ({ icon: 'file', what: 'Moved', detail: '', undo: undo && (() => undos.shift()) }), checkForRick: () => '', doForRick: async () => ({ result: 'done' }),
     earsLine: () => '', earsText: () => 'listening', tellAloud: ({ told }) => aloud.push(told.say), askAloud() {}, breakSilence() {}, setTimeout: (act, wait) => { (/foldTimer|isRickUsed/.test(act) ? folds : later).push(act); return 0 }, Date: class extends Date { static now() { return clock.now } }, invoke: (command, given) => { sent.push([command, given]); return command === 'rick_ask' ? new Promise(done => { finish = done }) : Promise.resolve() }, mindTests: {}, P: {}, oneDecimal: String, brandLogo: String
   };
@@ -182,6 +182,24 @@ test('a long answer is shown whole, escaped, and stays until it is closed', asyn
   assert.doesNotMatch(V['x-rick'](), /rickread/, 'nobody is there to hear it');
   folds.pop()();
   assert.equal(S.exp, 'rick');
+});
+
+test('what was looked at in another system is said, and one that changed is read again', async () => {
+  const { askRick, hear, finish, S, V, lookedAgain } = load();
+  askRick('x'); await tick(); S.exp = 'rick';
+  for (const connection of ['Bank', 'Bank', '<Home>']) await hear({ kind: 'looked', details: { connection } });
+  finish({ say: 'ok', changed: ['c1'] }); await tick();
+  assert.match(V['x-rick'](), /looked_at Bank, &lt;Home>/);
+  assert.deepEqual(lookedAgain, ['c1']);
+});
+
+test('deleting in another system never promises an undo, and counts each record', async () => {
+  const { askRick, hear, V } = load();
+  askRick('x'); await tick();
+  await hear({ kind: 'ask', ticket: 5, details: { items: [{ name: 'connection.use', input: { text: '' }, facts: { rows: [{ name: 'ids' }, { name: 'ids' }, { name: 'note' }] } }], is_deleting: true } });
+  assert.match(V['x-rick'](), /connect\.no_undo/);
+  assert.doesNotMatch(V['x-rick'](), /rick\.delete_hint/);
+  assert.match(V['x-rick'](), /rick\.delete_items 2/);
 });
 
 test('the AI is named only when it failed or another one took its place', async () => {

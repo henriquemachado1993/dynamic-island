@@ -7,15 +7,19 @@ use windows::Win32::Foundation::HANDLE;
 use windows::Win32::System::JobObjects::{AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation, SetInformationJobObject, JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE};
 
 /// Windows ends the program when the last handle of the job is closed, which also happens by itself.
-pub struct TiedProgram { pub child: Child, _job: Owned<HANDLE> }
+pub struct Tie(#[allow(dead_code)] Owned<HANDLE>);
 // The handle belongs to this one alone, and any thread may close it.
-unsafe impl Send for TiedProgram {}
+unsafe impl Send for Tie {}
+impl Tie {
+    pub fn to(child: &Child) -> Result<Self> { tie(child).map(Tie) }
+}
+pub struct TiedProgram { pub child: Child, _tie: Tie }
 
 impl TiedProgram {
     pub fn start(command: &mut Command) -> std::result::Result<Self, String> {
         let mut child = command.spawn().map_err(|error| error.to_string())?;
-        match tie(&child) {
-            Ok(job) => Ok(TiedProgram { child, _job: job }),
+        match Tie::to(&child) {
+            Ok(tie) => Ok(TiedProgram { child, _tie: tie }),
             Err(error) => { let _ = child.kill(); Err(error.message()) }
         }
     }

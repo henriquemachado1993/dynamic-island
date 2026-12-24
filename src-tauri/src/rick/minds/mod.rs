@@ -10,13 +10,13 @@ mod copilot;
 mod gemini;
 mod grok;
 pub mod key_vault;
-mod line_program;
+pub mod line_program;
 mod ollama;
 pub mod ollama_setup;
 mod openai;
 mod rpc;
 pub mod trouble;
-mod web;
+pub mod web;
 
 use serde_json::Value;
 use std::path::PathBuf;
@@ -44,9 +44,12 @@ pub struct Stop { asked: Arc<AtomicBool>, until: Arc<std::sync::Mutex<Instant>> 
 const PATIENCE: Duration = Duration::from_secs(120);
 
 impl Default for Stop {
-    fn default() -> Self { Stop { asked: Arc::default(), until: Arc::new(std::sync::Mutex::new(Instant::now() + PATIENCE)) } }
+    fn default() -> Self { Stop::lasting(PATIENCE) }
 }
 impl Stop {
+    pub fn lasting(patience: Duration) -> Self { Stop { asked: Arc::default(), until: Arc::new(std::sync::Mutex::new(Instant::now() + patience)) } }
+    /// For one step of the work, which has less time than the whole. Giving up on the whole gives up on it too.
+    pub fn within(&self, patience: Duration) -> Self { Stop { asked: self.asked.clone(), until: Arc::new(std::sync::Mutex::new((*self.until.lock().unwrap()).min(Instant::now() + patience))) } }
     pub fn ask(&self) { self.asked.store(true, Ordering::Relaxed) }
     pub fn is_asked(&self) -> bool { self.asked.load(Ordering::Relaxed) }
     pub fn without<T>(&self, wait: impl FnOnce() -> T) -> T {
@@ -131,6 +134,16 @@ mod tests {
         assert_eq!(stop.reason(), Some(Fail::Slow));
         stop.ask();
         assert_eq!(stop.reason(), Some(Fail::Stopped));
+    }
+
+    #[test]
+    fn a_step_has_less_time_than_the_whole() {
+        let whole = Stop::default();
+        let step = whole.within(Duration::ZERO);
+        assert_eq!((step.reason(), whole.reason()), (Some(Fail::Slow), None));
+        let step = whole.within(Duration::from_secs(5));
+        whole.ask();
+        assert_eq!(step.reason(), Some(Fail::Stopped));
     }
 
     /// Asks the real services with a key that was made up, so nothing is spent: `cargo test a_made_up_key -- --ignored`.

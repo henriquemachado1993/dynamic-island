@@ -4,6 +4,8 @@
 use super::actions::undo::Undos;
 use super::actions::{prepare, Prepared};
 use super::catalog::{Kind, Wanted};
+use super::connections::Hub;
+use super::gate::Nature;
 use super::joining::Joining;
 use super::minds::Stop;
 use super::turn::{Island, Why};
@@ -44,14 +46,15 @@ pub struct Page<'a> {
     tickets: &'a Tickets,
     undos: &'a Undos,
     joining: &'a Joining,
+    hub: &'a Hub,
     stop: &'a Stop,
     /// What was checked and shown is what is done, by the order that asked for it.
     prepared: RefCell<HashMap<String, Prepared>>,
 }
 
 impl<'a> Page<'a> {
-    pub fn new(app: &'a AppHandle, tickets: &'a Tickets, undos: &'a Undos, joining: &'a Joining, stop: &'a Stop) -> Self {
-        Page { app, tickets, undos, joining, stop, prepared: RefCell::default() }
+    pub fn new(app: &'a AppHandle, tickets: &'a Tickets, undos: &'a Undos, joining: &'a Joining, hub: &'a Hub, stop: &'a Stop) -> Self {
+        Page { app, tickets, undos, joining, hub, stop, prepared: RefCell::default() }
     }
 
     fn tell(&self, kind: &str, details: Value) {
@@ -68,8 +71,19 @@ impl<'a> Page<'a> {
         // A big folder takes as long as it takes: that is not the AI being slow.
         let done = self.stop.without(|| (prepared.act)(self.stop))?;
         shown["undo"] = done.undo.map(|undo| self.undos.keep(undo)).into();
-        if wanted.action.kind != Kind::See { self.tell("did", shown) }
+        // Looking at another system is told too, because something was sent there.
+        if self.nature(wanted).kind != Kind::See { self.tell("did", shown) } else if wanted.action.name == "connection.use" { self.tell("looked", shown["facts"].clone()) }
         Ok(done.result)
+    }
+
+    /// None for what the page does.
+    fn prepare(&self, one: &Wanted) -> Option<Result<Prepared, String>> {
+        let named = one.input["use"].as_str().unwrap_or_default();
+        match one.action.name {
+            "connection.describe" => Some(self.hub.describe(named)),
+            "connection.use" => Some(self.hub.prepare(named, &one.input["fields"])),
+            name => prepare(name, &one.input),
+        }
     }
 
     fn put(&self, kind: &str, details: Value, within: Duration) -> Option<Value> {
@@ -99,7 +113,7 @@ impl Island for Page<'_> {
     fn check(&self, wanted: &[Wanted]) -> Vec<Option<String>> {
         self.prepared.borrow_mut().clear();
         // Counting what is in a folder is not the AI being slow either.
-        let here: Vec<_> = self.stop.without(|| wanted.iter().map(|one| prepare(one.action.name, &one.input)).collect());
+        let here: Vec<_> = self.stop.without(|| wanted.iter().map(|one| self.prepare(one)).collect());
         let is_there = |answer: &Option<_>| answer.is_none();
         let there: Vec<_> = wanted.iter().zip(&here).filter(|(_, answer)| is_there(answer)).map(|(one, _)| self.told(one)).collect();
         let reasons = if there.is_empty() { Value::Null } else { self.put("check", there.into(), ACTS_WITHIN).unwrap_or_default() };
@@ -109,6 +123,10 @@ impl Island for Page<'_> {
             Some(Err(why)) => Some(why),
             None => match reasons.next().as_ref().and_then(Value::as_str) { Some("") => None, Some(why) => Some(why.into()), None => Some("the island did not answer".into()) },
         }).collect()
+    }
+    fn nature(&self, wanted: &Wanted) -> Nature {
+        let there = (wanted.action.name == "connection.use").then(|| self.hub.nature(wanted.input["use"].as_str().unwrap_or_default())).flatten();
+        there.unwrap_or_else(|| Nature::of(wanted.action))
     }
     fn ask(&self, wanted: &[&Wanted], why: Why) -> bool {
         let items: Vec<_> = wanted.iter().map(|one| self.told(one)).collect();
