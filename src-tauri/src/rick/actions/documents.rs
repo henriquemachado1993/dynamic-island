@@ -10,11 +10,11 @@ use std::fs::{File, OpenOptions};
 use std::io::{Read, Write};
 use std::path::Path;
 
-const MOST_READ: u64 = 4_000_000;
+pub const MOST_READ: u64 = 4_000_000;
 /// About ten pages: more would fill the conversation, and a local model has less room.
 const MOST_TOLD: usize = 12_000;
 const NOT_TEXT: &str = "only plain text and Word documents can be read for now. Offer to open it instead";
-const HAS_SECRET: &str = "it has what looks like a password, a key or a card number, so it is not read. Tell the user, without guessing what is in it";
+pub const HAS_SECRET: &str = "it has what looks like a password, a key or a card number, so it is not read. Tell the user, without guessing what is in it";
 /// What is only read or shown. What runs with a double click, as .js does on Windows, is not here.
 pub const WRITABLE: &[&str] = &["txt", "md", "csv", "html", "htm", "css", "svg", "json", "xml", "yaml", "yml"];
 /// In letters. A model of this computer has room for much less, with the rules and the conversation in the same place.
@@ -71,16 +71,20 @@ pub fn read(input: &Value, places: Places) -> Result<Prepared, String> {
     if !path.is_file() { return Err("it is a folder: use files.find to see what is in it".into()) }
     let words = words_of(&path).ok_or(NOT_TEXT)?;
     if has_secret(&words) { return Err(HAS_SECRET.into()) }
-    let told: String = words.trim().chars().take(MOST_TOLD).collect();
-    let is_cut = told.len() < words.trim().len();
+    // One letter for the end of a line, as the AI writes it back when it changes a piece.
+    let words = words.trim().replace("\r\n", "\n");
+    let from = input["from"].as_u64().unwrap_or(0) as usize;
+    let told: String = words.chars().skip(from).take(MOST_TOLD).collect();
+    let next = from + told.chars().count();
+    let goes_on_from = (next < words.chars().count()).then_some(next);
     let facts = json!({ "items": [Seen::look(&path)?.facts(&places)] });
-    Ok(Prepared::new(facts, move |_| Ok(Done::telling(json!({ "text": told, "is_only_the_start": is_cut })))))
+    Ok(Prepared::new(facts, move |_| Ok(Done::telling(json!({ "text": told, "goes_on_from": goes_on_from })))))
 }
 
 pub fn create(input: &Value, places: Places) -> Result<Prepared, String> {
     let mut path = places.wished(text(input, "path"))?;
-    let kind = path.extension().map(|kind| kind.to_string_lossy().to_lowercase());
-    if kind.is_none() { path.as_mut_os_string().push(".txt") } else if !kind.is_some_and(|kind| WRITABLE.contains(&kind.as_str())) { return Err(format!("only files of text can be made: {}", WRITABLE.join(", "))) }
+    if path.extension().is_none() { path.as_mut_os_string().push(".txt") }
+    places.may_write(&path)?;
     if !places.is_open(&path) { return Err(NOT_ALLOWED.into()) }
     if path.exists() { return Err("a file with that name is already there, and nothing is ever written over. Use another name".into()) }
     let folder = path.parent().ok_or(NOT_ALLOWED)?.to_path_buf();
@@ -113,7 +117,9 @@ mod tests {
             assert_eq!(read_it(&computer, "Documents/a.txt").unwrap()["text"], "ação");
         }
         std::fs::write(&path, "é".repeat(MOST_TOLD + 5)).unwrap();
-        assert_eq!(read_it(&computer, "Documents/a.txt").unwrap()["is_only_the_start"], true);
+        assert_eq!(read_it(&computer, "Documents/a.txt").unwrap()["goes_on_from"], MOST_TOLD);
+        let rest = (read(&json!({ "path": "Documents/a.txt", "from": MOST_TOLD }), again(&computer)).unwrap().act)(&Stop::default()).unwrap().result;
+        assert_eq!(rest, json!({ "text": "ééééé", "goes_on_from": null }));
         std::fs::write(&path, [1, 0, 2, 0, 0]).unwrap();
         assert_eq!(read_it(&computer, "Documents/a.txt").unwrap_err(), NOT_TEXT);
     }

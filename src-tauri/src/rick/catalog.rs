@@ -38,6 +38,10 @@ enum Field {
     Text,
     /// All that is written in a file. How much fits depends on the AI, so it is checked later (`too_long`).
     Whole,
+    /// What takes the place of a piece of a file: nothing, to take it out.
+    Piece,
+    /// How many letters to skip.
+    Letters,
     /// Where a file is, as files.find gives it.
     Path,
     Paths,
@@ -106,10 +110,11 @@ pub const ACTIONS: &[Action] = &[
     action("program.minimize", Kind::Do, "minimize the windows of a program, or every window when name is null", &[("name", Field::Text, OPTIONAL)]),
     action("folder.create", Kind::File, "make a folder", &[("path", Field::Path, NEEDED)]),
     action("file.create", Kind::File, "write a new file of text or a page, .txt, .md, .csv, .html, .css, .svg, .json, .xml or .yaml, never one that runs; text is the whole of it, complete, up to 20000 letters, and a page has its style and scripts inside; for something short the user wants noted use note.create", &[("path", Field::Path, NEEDED), ("text", Field::Whole, NEEDED)]),
+    action("file.change", Kind::File, "change a piece of a file of text, or a page that exists: old is the piece exactly as it is in the file, long enough to be there only once, and new is what takes its place; read the file first unless you wrote it in this conversation", &[("path", Field::Path, NEEDED), ("old", Field::Whole, NEEDED), ("new", Field::Piece, NEEDED)]),
     action("file.move", Kind::File, "move files or folders into a folder, which is made if it does not exist", &[("paths", Field::Paths, NEEDED), ("folder", Field::Path, NEEDED)]),
     action("file.copy", Kind::File, "copy files or folders into a folder", &[("paths", Field::Paths, NEEDED), ("folder", Field::Path, NEEDED)]),
     action("file.rename", Kind::File, "give a file or folder another name", &[("path", Field::Path, NEEDED), ("name", Field::Text, NEEDED)]),
-    texts("file.read", Kind::Sensitive, "read what is written in a text or Word file, to answer about it", &[("path", Field::Path, NEEDED)]),
+    texts("file.read", Kind::Sensitive, "read what is written in a text or Word file, to answer about it or to change it; when goes_on_from comes back there is more, and from continues there", &[("path", Field::Path, NEEDED), ("from", Field::Letters, OPTIONAL)]),
     action("program.close", Kind::Sensitive, "close a program", &[("name", Field::Text, NEEDED)]),
     action("computer.sleep", Kind::Sensitive, "put the computer to sleep", &[]),
     action("computer.restart", Kind::Power, "restart the computer", &[]),
@@ -149,7 +154,7 @@ impl Field {
     /// What the AI is told. Every field is always there, and null means it was not given: the only form all of them accept.
     fn schema(&self, is_needed: bool) -> Value {
         if matches!(self, Field::Paths) { return json!({ "type": "array", "items": { "type": "string" } }) }
-        let kind = match self { Field::Percent | Field::Minutes | Field::Seconds | Field::Days => "integer", Field::Switch => "boolean", _ => "string" };
+        let kind = match self { Field::Percent | Field::Minutes | Field::Seconds | Field::Days | Field::Letters => "integer", Field::Switch => "boolean", _ => "string" };
         if let Field::OneOf(choices) = self {
             let mut choices: Vec<Value> = choices.iter().map(|choice| json!(choice)).collect();
             if is_needed { return json!({ "type": "string", "enum": choices }) }
@@ -168,6 +173,8 @@ impl Field {
             Field::Switch => "true or false".into(),
             Field::Text => "text".into(),
             Field::Whole => "the whole text".into(),
+            Field::Piece => "text, or '' for nothing".into(),
+            Field::Letters => "number of letters".into(),
             Field::Json => "JSON object as text".into(),
             Field::Path => "path".into(),
             Field::Paths => "list of paths".into(),
@@ -188,6 +195,8 @@ impl Field {
             Field::Json => object_in(value).is_some(),
             Field::Text => value.as_str().is_some_and(|text| !text.trim().is_empty() && text.chars().count() <= LONGEST_TEXT),
             Field::Whole => value.as_str().is_some_and(|text| !text.trim().is_empty()),
+            Field::Piece => value.is_string(),
+            Field::Letters => within(0, 10_000_000),
             Field::Path => is_path(value),
             Field::Paths => value.as_array().is_some_and(|paths| (1..=MOST_PATHS).contains(&paths.len()) && paths.iter().all(is_path)),
             Field::Days => within(1, 3650),
@@ -337,6 +346,8 @@ mod tests {
         let make = |text: String| answer("file.create", json!({ "path": "Desktop/a.html", "text": text }));
         assert!(make("a".repeat(LONGEST_TEXT * 9)).is_ok());
         assert!(make(" ".into()).is_err());
+        let change = |old: &str, new: Value| answer("file.change", json!({ "path": "Desktop/a.html", "old": old, "new": new })).is_ok();
+        assert_eq!([change("a", json!("")), change("", json!("a")), change("a", json!(null))], [true, false, false]);
     }
 
     #[test]

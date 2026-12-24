@@ -108,7 +108,14 @@ test('what was done to the computer is undone in Rust', async () => {
 test('a file to be made is asked with its whole text, and afterwards shows only its size', () => {
   const { lookOf, computerAct } = load(), text = '<h1>oi</h1>'.repeat(300);
   const told = { name: 'file.create', input: { path: 'Desktop/a.html', text }, facts: { to: 'Desktop/a.html', bytes: 3300 } };
-  assert.deepEqual([lookOf(told).whole, lookOf(told).detail], [text, '3 KB']);
+  assert.deepEqual([lookOf(told).whole[0].text, lookOf(told).detail], [text, '3 KB']);
   assert.equal(computerAct(told).detail, '3 KB');
-  assert.equal(lookOf({ name: 'folder.create', input: {}, facts: { to: 'Desktop/a' } }).whole, '');
+  assert.equal(lookOf({ name: 'folder.create', input: {}, facts: { to: 'Desktop/a' } }).whole.length, 0);
+});
+
+test('a change shows what goes and what comes', () => {
+  const { lookOf } = load(), items = [{ name: 'a.ps1', folder: 'Desktop' }];
+  const texts = told => lookOf(told).whole.map(({ text }) => text);
+  assert.deepEqual([...texts({ name: 'file.change', input: { path: 'x', old: 'red', new: 'blue' }, facts: { items } })], ['red', 'blue']);
+  assert.deepEqual([...texts({ name: 'file.change', input: { path: 'x', old: 'red', new: '' }, facts: { items } })], ['red', 'rick.change_nothing']);
 });

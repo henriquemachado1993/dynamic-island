@@ -1,6 +1,6 @@
 /* What Rick does to the computer, as the user reads it. Rust checks and does it (src-tauri/src/rick/actions), and sends
    the `facts`: { items: [{ name, folder, is_folder, files, bytes, is_counted }], to, is_new, name, windows, address }.
-   `says` is [what, detail], `whole` a long text to be read before allowing it, and `rows` is one line for each file: [name, about, icon]. */
+   `says` is [what, detail], `whole` the long texts to be read before allowing it, as { text, name, look }, and `rows` is one line for each file: [name, about, icon]. */
 
 Object.assign(P, {
   file: '<path d="M6.500 3.500h7l4 4v13h-11z"/><path d="M13.500 3.500v4h4"/>', folder: '<path d="M3.500 6.500h6l2 2.500h9v10h-17z"/>', window: '<rect x="3.500" y="5" width="17" height="14" rx="2.500"/><path d="M3.500 9h17"/>',
@@ -27,7 +27,8 @@ const COMPUTER_ACTIONS = {
   'program.show': { level: 1, icon: 'window', says: (_, { name }) => [tr('rick.shows', { name }), ''] },
   'program.minimize': { level: 1, icon: 'window', says: (_, facts) => [facts.name ? tr('rick.minimizes', { name: facts.name }) : tr('rick.minimizes_all'), manyWindows(facts)] },
   'folder.create': { level: 2, icon: 'folder', says: (_, { to }) => [tr('rick.makes_folder'), folderText(to)] },
-  'file.create': { level: 2, icon: 'file', says: (_, { to, bytes }) => [tr('rick.makes_file', { name: folderText(to) }), fileSize(bytes)], whole: ({ text }) => text },
+  'file.create': { level: 2, icon: 'file', says: (_, { to, bytes }) => [tr('rick.makes_file', { name: folderText(to) }), fileSize(bytes)], whole: ({ text }) => [{ text }] },
+  'file.change': { level: 2, icon: 'file', says: (_, { items: [{ name, folder }] }) => [tr('rick.changes', { name }), folderText(folder)], whole: input => [{ text: input.old, name: tr('rick.change_old'), look: 'gone' }, { text: input.new || tr('rick.change_nothing'), name: tr('rick.change_new'), look: input.new ? 'added' : '' }] },
   'file.move': { level: 2, icon: 'folder', says: (_, facts) => [tr('rick.moves', { what: allNamed(facts) }), goesTo(facts)], rows: fileRows },
   'file.copy': { level: 2, icon: 'folder', says: (_, facts) => [tr('rick.copies', { what: allNamed(facts) }), goesTo(facts)], rows: fileRows },
   'file.rename': { level: 2, icon: 'file', says: (_, { items: [item], name }) => [tr('rick.renames', { name: item.name }), tr('rick.becomes', { what: name })] },

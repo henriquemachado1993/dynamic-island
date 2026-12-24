@@ -1,6 +1,5 @@
 //! Opening, moving, copying, renaming and recycling files and folders.
 
-use super::documents::WRITABLE;
 use super::found_files::{still_the_same, Seen};
 use super::places::{check_name, is_runnable, Places, NOT_ALLOWED};
 use super::recycle_bin::bring_back;
@@ -116,19 +115,19 @@ pub fn relocate(input: &Value, places: Places) -> Result<Prepared, String> { sen
 pub fn copy(input: &Value, places: Places) -> Result<Prepared, String> { send(input, places, true) }
 
 /// The kind of a file does not change with its name, so a text never becomes something that runs.
-fn new_name(path: &Path, asked: &str) -> Result<String, String> {
+fn new_name(path: &Path, asked: &str, places: &Places) -> Result<String, String> {
     check_name(asked)?;
     let kind_of = |path: &Path| path.extension().map(|kind| kind.to_string_lossy().to_lowercase());
     let (Some(kind), false) = (kind_of(path), path.is_dir()) else { return Ok(asked.into()) };
     let asked_kind = kind_of(Path::new(asked)).unwrap_or_default();
     // A file made of plain text can change from one of these to another.
-    let is_text = |kind: &str| WRITABLE.contains(&kind);
-    Ok(if asked_kind == kind || (is_text(&kind) && is_text(&asked_kind)) { asked.into() } else { format!("{asked}.{kind}") })
+    let is_text = |name: &Path| places.may_write(name).is_ok();
+    Ok(if asked_kind == kind || (is_text(path) && is_text(Path::new(asked))) { asked.into() } else { format!("{asked}.{kind}") })
 }
 pub fn rename(input: &Value, places: Places) -> Result<Prepared, String> {
     let path = places.movable(text(input, "path"))?;
     if path.is_file() && is_runnable(&path) { return Err(RUNS.into()) }
-    let name = new_name(&path, text(input, "name"))?;
+    let name = new_name(&path, text(input, "name"), &places)?;
     let target = path.with_file_name(&name);
     if !places.is_open(&target) { return Err(NOT_ALLOWED.into()) }
     // The same name with other capitals is the same file.

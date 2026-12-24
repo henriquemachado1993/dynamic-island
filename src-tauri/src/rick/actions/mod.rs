@@ -5,6 +5,7 @@
 //! `computer-actions.js`.
 
 mod documents;
+mod file_change;
 mod file_orders;
 mod file_search;
 mod found_files;
@@ -56,6 +57,7 @@ const PREPARERS: &[(&str, Prepare)] = &[
     ("file.open", file_orders::open),
     ("file.read", documents::read),
     ("file.create", documents::create),
+    ("file.change", file_change::change),
     ("folder.create", file_orders::create_folder),
     ("file.move", file_orders::relocate),
     ("file.copy", file_orders::copy),

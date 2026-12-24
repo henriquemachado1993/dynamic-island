@@ -1,6 +1,7 @@
 //! Where Rick may touch files. Every path the AI gives comes through here, and only what comes out is used: a real path,
 //! with links and shortcuts of the name already followed, outside the folders of Windows, of programs and of passwords.
 
+use super::documents::WRITABLE;
 use super::secrets::is_secret_name;
 use std::os::windows::fs::MetadataExt;
 use std::path::{Component, Path, PathBuf, Prefix};
@@ -102,6 +103,11 @@ impl Places {
         let home = real(home)?;
         let named = ["Desktop", "Documents", "Downloads", "Pictures", "Music", "Videos"].into_iter().map(|name| (name, home.join(name))).filter(|(_, path)| path.is_dir()).chain([("Home", home.clone())]).collect();
         Ok(Places { named, drives: vec![home.clone()], home })
+    }
+
+    /// Whether he may write what is in a file of this kind.
+    pub fn may_write(&self, path: &Path) -> Result<(), String> {
+        if WRITABLE.contains(&extension(path).as_str()) { Ok(()) } else { Err(format!("only files of text can be written: {}", WRITABLE.join(", "))) }
     }
 
     pub fn known_folders(&self) -> impl Iterator<Item = &PathBuf> {

@@ -87,7 +87,7 @@ async function askAloud(ask) {
   // Heard to the end, or a yes to it would be worth nothing.
   await sayAloud(`${what}. ${tr(howToAnswer(ask))}`, false);
   // The text of a file is not said, and what was only named is not approved without being seen.
-  ask.isSaid = !ask.items.some(asked => lookOf(asked).whole);
+  ask.isSaid = !ask.items.some(asked => lookOf(asked).whole.length);
 }
 /* What each part of the last answer took, in ms, for the Voice page: { heard, ai, voice }. A question in the middle, or
    going on speaking, waits for the user, so it is not counted. */
