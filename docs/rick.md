@@ -25,7 +25,7 @@ O Rust fala com a tela pelo evento `rick`, com um **bilhete** por pergunta ou a�
    - **Quando a frase acaba:** depois de 0,35 s de silêncio, o tom (Smart Turn, `sentence_end.rs`) e a última palavra ("para", "às", "chamada") dizem quanto esperar, conforme o ritmo escolhido (`pace.rs`). No Normal: 0,6 s se acabou, 1,2 s se só o tom continua, 2,5 s se a palavra pede mais, 1 s sem o Smart Turn.
    - **Quem continua logo depois** (até 4 s, `turn-taking.js`) completa o pedido: o Rust não faz nada enquanto a pessoa fala e entrega o que foi dito à mesma conversa (`joining.rs`). Se algo já foi feito ou perguntado, vira o pedido seguinte.
    - **Se demorar mais de 3 s**, ele diz "Só um momento", uma vez.
-3. A resposta é lida pelas vozes do Windows, com a escuta parada para ele não ouvir a si mesmo.
+3. A resposta é lida pela voz escolhida em Ajustes › Rick › Voz › Voz do Rick, com a escuta parada para ele não ouvir a si mesmo.
 
 ### O que aparece na tela
 
@@ -51,8 +51,9 @@ O Rust fala com a tela pelo evento `rick`, com um **bilhete** por pergunta ou a�
 | `request.rs` | As regras que toda IA recebe e o que vai em cada pedido |
 | `trial.rs` | O botão Testar e o resultado para copiar |
 | `mod.rs` | O estado (conversa, prazo do Sem perguntas) e os comandos que a tela chama |
-| `voice/` (Rust) | `ears.rs` é o processo que ouve; `engine.rs` chama os dois modelos (Silero acha a fala, Parakeet escreve); `utterance.rs` decide onde cada fala começa e termina; `pace.rs`, quanto dura a pausa que encerra; `sentence_end.rs` julga pelo tom, com a imagem do som feita em `spectrum.rs`; `parts.rs` baixa, confere pelo código SHA-256 e apaga; `speaker.rs` fala |
-| `src/rick/voice/` | `rick-ears.js` é a conversa por voz; `turn-taking.js`, de quem é a vez de falar; `spoken-words.js` limpa o que foi ouvido e reconhece "sim" e "não"; `voice-page.js` é a página Voz |
+| `voice/` (Rust) | `ears.rs` é o processo que ouve; `engine.rs` chama os dois modelos (Silero acha a fala, Parakeet escreve); `utterance.rs` decide onde cada fala começa e termina; `pace.rs`, quanto dura a pausa que encerra; `sentence_end.rs` julga pelo tom, com a imagem do som feita em `spectrum.rs`; `parts.rs` diz o que a escuta precisa baixar, e `download.rs` baixa, confere pelo código SHA-256 e apaga, para a escuta e para as vozes; `windows_model.rs` roda modelos no próprio Windows |
+| `voice/speech/` (Rust) | As vozes: `mod.rs` tem o contrato `Mouth` e a lista `MAKERS`; `pocket_tts.rs`, `supertonic.rs` e `windows_voice.rs`, uma voz cada; `speaker.rs` fala com a escolhida, ou com a do Windows se ela falhar; `stretch.rs` muda a velocidade sem mudar o tom; `player.rs` toca |
+| `src/rick/voice/` | `rick-ears.js` é a conversa por voz; `turn-taking.js`, de quem é a vez de falar; `spoken-words.js` limpa o que foi ouvido e reconhece "sim" e "não"; `voice-page.js` é a página Voz; `speech-choice.js`, a página Voz do Rick, e `speech-samples.js` toca os exemplos de `src/voices/` |
 | `src/rick/actions/` | O que cada ação da ilha diz, faz e desfaz, e o que o Rick pode olhar. `computer-actions.js` só diz as do computador |
 | `src/rick/talk/` | A linha, a conversa, a esfera e o pedido de permissão |
 | `src/rick/memory/` | As lembranças e a página delas |
@@ -149,6 +150,11 @@ Quando um resultado "ok" chegar, rode as 86 frases com aquela pessoa, ou ao meno
 - **Atalho da voz:** `Alt + Win + A` é o sugerido. `F`, `R` e `T` já têm dono no Windows. Os sons são os do próprio Windows ("Speech On", "Speech Off").
 - **Do fim da fala à resposta** (24/12/2026, Claude Sonnet, primeiro pedido, 3 a 4 rodadas alternadas): de cerca de 4,5 s para 2,8 s. Abrir a IA junto com o microfone tirou uns 1,5 s; escrever durante a pausa, 0,2 s. Do que resta, 1 s é a espera do silêncio. Compare versões com a mesma pasta de usuário: sem o login da IA, a falha volta em 0,6 s e parece rapidez.
 - **Smart Turn no próprio Windows** (24/12/2026): o Windows 11 já traz o que roda o modelo (Windows ML), então só se baixam 8,7 MB. O arquivo se declara mais novo do que o Windows aceita, sem usar nada novo: `sentence_end.rs` baixa dois números na memória. Um Windows mais antigo não o abre, e a pausa volta a ser fixa. Ele acerta mais com 0,2 s de silêncio no fim. Com as vozes do Windows, todas as frases cortadas foram percebidas, pelo tom ou pela palavra; já pedidos curtos, como "Abre o Spotify", às vezes parecem incompletos, e por isso a espera na dúvida é curta. ❓ Falta medir com vozes de pessoas.
+- **Vozes, medidas aqui** (24/12/2026): o Pocket TTS começa a falar em cerca de 0,05 s, abre em 0,4 s e ocupa uns 250 a 325 MB; o Supertonic, em 0,4 a 1 s, com uns 450 MB. Os dois só ficam na memória enquanto o microfone está aberto. O Rick entendeu o que os dois falam, mas o Pocket TTS errou "downloads".
+- **Sotaque** (o usuário ouviu e achou de Portugal): nem a Kyutai nem a Supertone dizem de que país é o português delas. As quatro vozes do Pocket TTS vêm de gravações em inglês, e a voz imita a gravação de origem. ❓ Caminho a testar: criar vozes brasileiras para ele com gravações livres (CC0) de brasileiros, as mesmas de "faber", "cadu" e "jeff" do Piper. Isso pede o modelo completo da Kyutai, que só se baixa com conta e aceitando os termos.
+- **Pocket TTS** é um programa à parte (`serve`), que só atende este computador, em uma porta sorteada, e termina com a ilha mesmo se ela quebrar (`tied_program.rs`). Precisa de um processador com AVX2. Cada idioma é outro modelo, e só o português foi testado: em inglês ele não aparece na lista.
+- **Supertonic** roda no Windows ML, em um processo à parte (`--rick-mouth`). O arquivo compacto vem de terceiros (`csukuangfj2`), porque a Supertone só publica o grande; o código oficial não recebe mais correções. Na placa de vídeo, pelo Windows, ele falha.
+- **Regras de uso dos modelos:** a página avisa antes de baixar e leva às regras. A licença do Supertonic (OpenRAIL-M) exige que elas sejam repassadas a quem usa.
 - **Quem baixou a voz antes** recebe a parte nova sozinho, ao abrir o microfone, e ela vale a partir da próxima conversa (`complete`, em `voice/mod.rs`).
 - **Voz, no uso:** abre em 1 a 2 s, escreve um pedido em 0,1 a 0,3 s, ocupa cerca de 570 MB enquanto aberta e, em silêncio, 0,4% de um núcleo. O download de 425 MB levou 20 s aqui.
 - **Esfera:** segue a Fluidez (Hz) dos Ajustes, como os sinais dos agentes. Com o microfone aberto, em um monitor de 180 Hz: Nativo cerca de 22% de um núcleo, 60 cerca de 9%, 30 cerca de 3%. Com ele fechado, 0,3%, porque não se move. Meça só uns 10 s depois de abrir a ilha: antes disso, a própria abertura soma.
@@ -472,8 +478,12 @@ Combinado com o usuário. Uma fase por vez, com teste, e ele experimenta antes d
 
 1. **Tirar a espera** ✅ no código: a IA principal, seja qual for, abre junto com o microfone; a fala é escrita durante a pausa; ele volta a ouvir logo depois de responder; a página Voz mostra os tempos.
 2. **Tempo para pensar** ✅ no código: Smart Turn (modelo aberto, 9 MB, BSD, com português) julga pelo tom se a frase acabou: responde rápido se sim, espera até uns 2,5 s se não. Quem continua logo depois completa o pedido. Ritmo nos ajustes: Rápido, Normal ou Com calma. Se demorar uns 3 s, ele diz algo curto, uma vez só.
-3. **Vozes à escolha** (com um contrato único e um arquivo por voz, como as IAs em `minds/`, para acrescentar outra sem mexer nas que existem): Windows (já existe, e é a reserva), Pocket TTS ou Supertonic 3, grátis e baixadas só se a pessoa quiser. Lista com botão para ouvir, nesta ordem, cada uma com o tamanho e prós e contras em palavras simples (pedido do usuário, que gostou mais do Pocket TTS): "Pocket TTS (melhor qualidade)", sugerida; "Supertonic (boa qualidade)"; "Windows (qualidade OK)", sem download. Nada pago. A voz "Rafael" do Pocket TTS fica de fora enquanto a origem dela não for esclarecida (issue 470 do projeto).
+3. **Vozes à escolha** ✅ no código: Pocket TTS (sugerida), Supertonic e Windows, com exemplo gravado de cada voz para ouvir antes de baixar, prós e contras, tamanho e velocidade da fala. Grátis, e baixadas só se a pessoa quiser. A voz "Rafael" do Pocket TTS fica de fora enquanto a origem dela não for esclarecida (issue 470 do projeto); "Cosette" e "Jean", porque a gravação não permite uso comercial.
 4. **Interromper o Rick** falando por cima. Com caixa de som ele pode ouvir a si mesmo: começar por quem usa fone.
+
+**Para acrescentar uma voz:** um arquivo em `voice/speech/` com o seu `MAKER` (o que baixar, que vozes tem em cada idioma, como abrir), uma linha em `MAKERS`, os textos `speech.<id>_name`, `_quality`, `_good` e `_bad` nos idiomas, o endereço das regras em `SPEECH_RULES` e um exemplo por voz em `src/voices/<id>-<voz>-<idioma>.webm`. Download, escolha e página são os mesmos para todas, e um teste avisa se faltar texto ou exemplo.
+
+**Só ideia, para conversar depois: usar a placa de vídeo.** Quem tem uma placa potente e limita os FPS do jogo tem folga nela. Seria uma escolha (processador ou placa), com o processador como padrão.
 
 **Só ideia, para o futuro: servidor em casa** (Ryzen 7 5700G, 32 GB, Proxmox), para ouvir e falar sem disputar com o jogo. Decidir só depois de medir com um jogo aberto. O áudio sairia do computador, então: desligado até configurar, só o endereço que o usuário escrever, senha e conexão cifrada.
 
@@ -525,6 +535,19 @@ Cada uma já é útil sozinha e só avança se passar.
 7. **IAs:** Claude, Codex, Copilot, Grok, Antigravity e Ollama.
 
 ## Próximo passo
+
+### ⏳ PENDENTE: vozes em português do Brasil
+
+Pedido do usuário (24/12/2026): as vozes do Pocket TTS e do Supertonic soam como português de Portugal, e devem ser do Brasil. Só as do Windows (Maria e Daniel) são pt-BR com certeza.
+
+1. **O usuário** entra na conta dele em huggingface.co/kyutai/pocket-tts, aceita os termos se concordar e baixa `languages/portuguese/model.safetensors` (219 MB). O agente não aceita termos nem usa a conta por ele, e não procura cópias que evitem os termos.
+2. Buscar gravações de brasileiros com licença CC0 em `OHF-Voice/voice-datasets`, pasta `pt_BR` (as de "faber", "cadu" e "jeff" do Piper). Conferir a licença de cada uma, e mostrar tamanho e origem antes de baixar.
+3. Criar cada voz com `pocket-tts export-voice` (até 30 s de gravação) e o modelo completo.
+4. **O usuário ouve e aprova o sotaque** antes de qualquer mudança no código. Não é certo que dê certo: o sotaque tende a seguir a gravação, mas isso não foi testado.
+5. Se aprovar: decidir onde publicar os arquivos (cada voz tem uns 6 MB), trocar `PARTS` e `VOICES` em `pocket_tts.rs`, refazer os exemplos em `src/voices/`, tirar o aviso de sotaque de `speech.pocket_bad` nos dois idiomas e atualizar os créditos no README.
+6. **Supertonic:** nenhum caminho livre encontrado. Se continuar soando de Portugal, manter o aviso ou tirar a voz da lista em português.
+
+### Também falta
 
 **Usar no dia a dia.** Ainda não foi visto de verdade ❓:
 

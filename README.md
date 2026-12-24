@@ -56,7 +56,7 @@ Click his ball of light, say what you want, and he does it, on the island or on 
 2. Turn on an AI. What is missing has a button there: **Install**, through Microsoft's winget, **Sign in** or **Prepare**. Press **Test** to see it answer.
 3. In **Voice**, press **Download** (434 MB, once). It works without a graphics card. Without it, you can still type.
 4. On that same page, give him a shortcut. `Alt + Win + A` is suggested, and it works even with a game in full screen, with sounds in place of the screen.
-5. For him to answer aloud, Windows needs a voice in your language. If there is none, **Add** opens the right place.
+5. In **Voice of Rick**, hear a sample of each voice and pick one. Pocket TTS sounds the most natural and speaks Portuguese for now, Supertonic is a smaller download, and those of Windows need none. All of them are free and work without internet.
 
 ![Rick's settings: the AIs with their models, how much he asks, and the voice](docs/images/rick-settings.png)
 
@@ -105,6 +105,8 @@ One request can have several of these. Simple orders, such as `timer 10 min`, ar
 - What goes to the AI is in [Privacy](#privacy). Your voice is written down on this computer and never leaves it.
 
 The voice is made with [whisper.cpp](https://github.com/ggml-org/whisper.cpp), [Parakeet](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) by NVIDIA (CC BY 4.0), [Silero VAD](https://github.com/snakers4/silero-vad) and [Smart Turn](https://huggingface.co/pipecat-ai/smart-turn-v3) by Daily (BSD 2-Clause).
+
+The voices Rick can speak with are [Pocket TTS](https://huggingface.co/kyutai/pocket-tts) by Kyutai (CC BY 4.0; the voices come from [VCTK](https://datashare.ed.ac.uk/handle/10283/3443) and Alba MacKenna, CC BY 4.0, and from a donation, CC0) and [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) by Supertone ([OpenRAIL-M](https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE), with rules of use), besides those of Windows. The samples in `src/voices` were made with them.
 
 ## Gestures
 
@@ -294,7 +296,7 @@ These are the only cases where something leaves your computer:
 | Exchange rates | [Frankfurter](https://frankfurter.dev) | Nothing about you: the same table of rates everyone gets, at most twice a day. Only when you type a conversion of money |
 | New versions | GitHub, where the releases are | The request for the newest version, once a day, and the download when you press Update. Off until you turn it on, except when you press Look now |
 | Rick, the assistant | The AI you turn on: Claude, Codex, Copilot, Grok or Antigravity, through the program of each that you already use; Anthropic, OpenAI or Google directly, with an API key kept in the Windows Credential Manager; or Ollama, which stays on this computer | Your request, the time, what you asked Rick to remember, and what the request needs, such as your reminders, the notes with the words you said, the names of the files he looks for, the names of your open programs, or the text of a file you let him read (never one that seems to have a password). Off until you turn it on, for each AI |
-| Rick's voice | GitHub and Hugging Face, once, when you download it, and once more if a new version of the island adds a part to it | Nothing but the request for the files. The sound of your voice never leaves the computer and is not kept: only the text goes to the AI you chose |
+| Rick's voice | GitHub and Hugging Face, once, when you download it, and once more if a new version of the island adds a part to it. The same for each voice of Rick you choose to download | Nothing but the request for the files. The sound of your voice never leaves the computer and is not kept: only the text goes to the AI you chose |
 | Installing Claude Code, GitHub CLI or Grok Build from the checkup | winget, from Microsoft | The name of the program to install; only when you confirm |
 
 - Messages are read on this computer, only after you turn them on, and are never stored.
