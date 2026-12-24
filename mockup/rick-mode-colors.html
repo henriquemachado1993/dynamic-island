@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Uma cor para cada modo do Rick</title>
+<style>
+/* A study, apart from the app. The ball is drawn like in src/rick/talk/rick-orb.js, only with other colours. */
+:root{--acc:#ff8a66}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#1d2229;color:#fff;font:15px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;text-align:left}button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+main{max-width:760px;margin:0 auto;padding:28px 20px 56px}
+h1{font-size:24px;line-height:1.25;font-weight:600;margin:0 0 6px}h2{font-size:17px;font-weight:600;margin:30px 0 10px}
+p{margin:0 0 14px;color:#ffffffc4;max-width:66ch;text-wrap:pretty}
+.choices{display:flex;flex-wrap:wrap;gap:10px 24px;margin:18px 0 0;font-size:14px;color:#ffffffc4}.choices>div{display:flex;align-items:center;gap:10px}
+.seg{display:flex;flex-wrap:wrap;gap:2px;padding:2px;border-radius:19px;background:#ffffff17;color:#fff}.seg button{min-height:30px;padding:0 12px;border-radius:15px;font-size:13px;white-space:nowrap}.seg button:hover{background:#ffffff1f}.seg [aria-pressed=true]{background:#fff;color:#000;font-weight:600}
+.desk{display:flex;justify-content:center;align-items:flex-start;gap:8px;padding:14px;border-radius:18px;background:#56657a;height:92px}
+.shape{background:#000;box-shadow:inset 0 0 0 1px #ffffff17,0 4px 14px #0007}
+.seat{width:36px;height:36px;border-radius:50%;position:relative;flex:none}
+.closed{width:190px;height:36px;border-radius:18px;display:grid;place-items:center;font-weight:600;font-size:14px}
+canvas{display:block}
+.seat canvas{position:absolute;width:45px;height:45px;left:-4.5px;top:-4.5px}
+.five{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:16px 8px;border-radius:18px;background:#000}
+.five button{display:grid;justify-items:center;gap:8px;font-size:13px;text-align:center;color:#ffffffc4;border-radius:12px;padding:8px 2px}.five button:hover{background:#ffffff14}.five [aria-pressed=true]{background:#ffffff1f;color:#fff;font-weight:600}
+.five canvas{width:62px;height:62px}
+.panel{background:#000;border-radius:26px;padding:18px;box-shadow:inset 0 0 0 1px #ffffff17,0 4px 14px #0007;max-width:520px;margin:0 auto}
+.title{padding:0 2px 12px}.title b{display:block;font-size:17px;font-weight:600}.title small{display:block;font-size:13px;color:#ffffffc4}
+.card{display:flex;flex-direction:column;border-radius:14px;background:#ffffff14;padding:4px 0}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:6px 10px 6px 12px;font-size:14px;line-height:1.35}
+.card>*+*{box-shadow:inset 0 1px #ffffff12}
+.row .g{flex:1}.row small{display:block;font-size:13px;color:#ffffffa8}
+.radio{width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 2px #ffffff73;flex:none}
+[aria-checked=true]>.radio{box-shadow:inset 0 0 0 5.5px var(--tint)}
+.row canvas{width:40px;height:40px;margin:-6px -4px;flex:none}
+.time{flex-wrap:wrap;justify-content:space-between}
+.mark{margin-left:6px;padding:1px 8px;border-radius:9px;background:#ffffff1a;font-size:12px;color:#ffffffc4}
+</style>
+</head>
+<body>
+<main>
+  <h1>Uma cor para cada modo do Rick</h1>
+  <p>Clique em um modo, na fileira ou na lista. A esfera ao lado da ilha fechada muda junto. Compare <b>Hoje</b> com <b>Proposta</b>.</p>
+  <div class="choices">
+    <div>Cores <span class="seg" data-pick="look"></span></div>
+    <div>Esfera <span class="seg" data-pick="motion"></span></div>
+    <div>Cor do Sem perguntas <span class="seg" data-pick="god"></span></div>
+  </div>
+
+  <h2>Ilha fechada, no tamanho real</h2>
+  <div class="desk"><div class="shape seat"><canvas data-ball="current"></canvas></div><div class="shape closed">14:32</div></div>
+
+  <h2>Os cinco, lado a lado</h2>
+  <div class="five" id="five"></div>
+
+  <h2>Na hora de escolher</h2>
+  <div class="panel">
+    <div class="title"><b>Permissões</b><small>Quando ele deve perguntar antes de agir.</small></div>
+    <div class="card" role="radiogroup" aria-label="Permissões" id="list"></div>
+  </div>
+
+  <h2>A regra das cores</h2>
+  <p><b>A cor do Sem perguntas é só dele.</b> Ela é o aviso de que ele não vai perguntar.</p>
+  <p><b>Automático fica como é hoje.</b> É o padrão, a cara do Rick. Os outros três ganham cores frias: verde, azul e roxo.</p>
+  <p>O nome do modo continua escrito. A cor só ajuda a reconhecer.</p>
+</main>
+<script>
+const USUAL = { base: '#690b3f', lights: ['255,143,85', '255,216,72', '255,85,166', '59,249,255'], tint: '#ff8a66' };
+const AMBER = { base: '#612d00', lights: ['255,193,0', '255,239,57', '255,145,20', '255,255,157'], tint: '#ffb02e' };
+const GODS = {
+  gold: AMBER,
+  light: { base: '#8a6a1c', lights: ['255,255,255', '255,236,170', '255,205,80', '255,250,225'], tint: '#ffe9a8' },
+  red: { base: '#5c0606', lights: ['255,60,45', '255,130,60', '235,20,40', '255,150,140'], tint: '#ff5a4d' }
+};
+const PROPOSED = {
+  manual: { base: '#053d2a', lights: ['60,225,130', '180,255,140', '0,190,120', '130,255,230'], tint: '#4ade80' },
+  plan: { base: '#08205f', lights: ['50,130,255', '90,220,255', '40,110,255', '175,200,255'], tint: '#5aa9ff' },
+  auto: USUAL,
+  files: { base: '#32106b', lights: ['175,105,255', '240,130,255', '135,80,255', '140,160,255'], tint: '#b58cff' }
+};
+const MODES = [
+  ['manual', 'Manual', 'Pergunta antes de mudar qualquer coisa'],
+  ['plan', 'Planejar', 'Mostra os passos e espera o seu OK'],
+  ['auto', 'Automático', 'Só pergunta o que é difícil de desfazer'],
+  ['files', 'Aceitar arquivos', 'Também cria, move e renomeia sem perguntar. Ler e apagar ainda perguntam'],
+  ['free', 'Sem perguntas', 'Faz tudo sozinho pelo tempo que você escolher, até apagar']
+];
+const PICKS = { look: [['today', 'Hoje'], ['new', 'Proposta']], motion: [['still', 'Parada'], ['thinking', 'Pensando']], god: [['gold', 'Dourado'], ['light', 'Branco e ouro'], ['red', 'Vermelho']] };
+const chosen = { mode: 'auto', look: 'new', motion: 'still', god: 'gold', time: '15 min' };
+const colours = mode => chosen.look === 'today' ? (mode === 'free' ? AMBER : USUAL) : mode === 'free' ? GODS[chosen.god] : PROPOSED[mode];
+let turned = 0.6, frame = 0, last = 0;
+
+function drawOrb(canvas, { base, lights }) {
+  const size = canvas.clientWidth, ratio = devicePixelRatio * 1.5, ink = canvas.getContext('2d'), middle = size / 2, reach = size * 0.29, starts = [0, 1.7, 3.3, 4.8];
+  canvas.width = canvas.height = Math.round(size * ratio);
+  ink.setTransform(ratio, 0, 0, ratio, 0, 0); ink.save(); ink.beginPath();
+  for (let i = 0; i <= 60; i++) {
+    const at = i / 60 * Math.PI * 2, far = reach * (1 + 0.018 * Math.sin(at * 3 + turned) + 0.016 * Math.sin(at * 2 - turned * 1.4));
+    ink.lineTo(middle + Math.cos(at) * far, middle + Math.sin(at) * far);
+  }
+  ink.closePath();
+  ink.shadowColor = `rgba(${lights[2]},.95)`; ink.shadowBlur = size * 0.13 * ratio; ink.fillStyle = `rgba(${lights[2]},.9)`; ink.fill(); ink.shadowBlur = 0; ink.clip();
+  ink.fillStyle = base; ink.fillRect(0, 0, size, size); ink.globalCompositeOperation = 'lighter';
+  lights.forEach((color, i) => {
+    const at = turned * (i % 2 ? -0.8 : 1) + starts[i], away = reach * 0.66, x = middle + Math.cos(at) * away, y = middle + Math.sin(at) * away * (i % 2 ? 1 : 0.75), light = ink.createRadialGradient(x, y, 0, x, y, reach * 1.05);
+    light.addColorStop(0, `rgba(${color},.74)`); light.addColorStop(0.5, `rgba(${color},.24)`); light.addColorStop(1, `rgba(${color},0)`);
+    ink.fillStyle = light; ink.fillRect(0, 0, size, size);
+  });
+  ink.restore();
+}
+const drawAll = () => document.querySelectorAll('[data-ball]').forEach(c => drawOrb(c, colours(c.dataset.ball === 'current' ? chosen.mode : c.dataset.ball)));
+
+const listRow = ([mode, name, hint]) => `<button class="row" role="radio" aria-checked="${chosen.mode === mode}" data-set="mode:${mode}" style="--tint:${colours(mode).tint}">
+  <span class="radio"></span>${chosen.look === 'new' ? `<canvas data-ball="${mode}"></canvas>` : ''}<span class="g">${name}<small>${hint}</small></span></button>`;
+const timeRow = () => `<div class="row time"><span>Por quanto tempo</span><span class="seg">${['15 min', '30 min', '1 hora', '1 dia', 'Sem limite'].map(t => `<button data-set="time:${t}" aria-pressed="${chosen.time === t}">${t}</button>`).join('')}</span></div>`;
+function draw() {
+  for (const [key, options] of Object.entries(PICKS)) document.querySelector(`[data-pick=${key}]`).innerHTML = options.map(([value, name]) => `<button data-set="${key}:${value}" aria-pressed="${chosen[key] === value}">${name}</button>`).join('');
+  five.innerHTML = MODES.map(([mode, name]) => `<button data-set="mode:${mode}" aria-pressed="${chosen.mode === mode}"><canvas data-ball="${mode}"></canvas>${name}</button>`).join('');
+  list.innerHTML = MODES.map(listRow).join('') + (chosen.mode === 'free' ? timeRow() : '');
+  drawAll();
+}
+function turn(now) {
+  turned += Math.min(now - last, 50) / 1000 * 5; last = now;
+  drawAll();
+  frame = requestAnimationFrame(turn);
+}
+document.addEventListener('click', event => {
+  const set = event.target.closest('[data-set]')?.dataset.set;
+  if (!set) return;
+  const [key, value] = set.split(':');
+  chosen[key] = value; draw();
+  cancelAnimationFrame(frame);
+  if (chosen.motion === 'thinking') { last = performance.now(); frame = requestAnimationFrame(turn) }
+});
+draw();
+</script>
+</body>
+</html>
