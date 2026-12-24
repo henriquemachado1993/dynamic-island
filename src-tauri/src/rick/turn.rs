@@ -64,7 +64,7 @@ impl Talk {
     }
 
     pub fn answer(&mut self, request: &str, mode: Mode, island: &dyn Island, stop: &Stop) -> Result<Ending, Broken> {
-        let (mut message, mut has_acted, mut has_slipped) = (self.told() + request, false, false);
+        let (mut message, mut has_acted, mut has_slipped, mut has_promised) = (self.told() + request, false, false, false);
         for _ in 0..MOST_TURNS {
             let said = self.mind.say(&message, stop).map_err(|fail| Broken { fail, has_acted })?;
             // Only before anything was done: afterwards, the whole request would be done twice.
@@ -81,6 +81,12 @@ impl Talk {
                     continue;
                 }
             };
+            // "I will look it up", and nothing more: the user would wait for something that never comes.
+            if answer.wanted.is_empty() && !answer.is_done && !has_promised && !answer.say.trim_end().ends_with('?') {
+                has_promised = true;
+                message = "You said that something is left, and used no action. Use it now, or answer with done true if nothing is left.".into();
+                continue;
+            }
             let wrong = if answer.wanted.is_empty() { vec![] } else { island.check(&answer.wanted) };
             if wrong.iter().any(Option::is_some) {
                 self.unsaid.extend(answer.wanted.iter().zip(wrong).map(|(one, why)| json!({ "action": one.action.name, "error": why.unwrap_or("not done, because another action was wrong".into()) })));
@@ -172,6 +178,17 @@ mod tests {
         assert_eq!(talk.answer("abaixa", Mode::Auto, &island, &Stop::default()), Ok(Ending { say: "Feito.".into(), language: "pt".into(), was_refused: false }));
         assert_eq!(*island.log.borrow(), ["volume.set", "music.next"]);
         assert_eq!(heard.lock().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn a_promise_without_an_action_gets_one_more_chance() {
+        let promise = |say: &str| Ok(json!({ "say": say, "done": false, "actions": [] }));
+        let (mut first, _) = talk(vec![promise("I will do it."), says(&[volume()])]);
+        let island = FakeIsland::default();
+        first.answer("x", Mode::Auto, &island, &Stop::default()).unwrap();
+        assert_eq!(*island.log.borrow(), ["volume.set"]);
+        // A question waits for the user, and a second promise is told as it is.
+        for answers in [vec![promise("Which one?")], vec![promise("I will."), promise("I will.")]] { let (mut other, _) = talk(answers); assert!(other.answer("x", Mode::Auto, &island, &Stop::default()).is_ok()) }
     }
 
     #[test]
