@@ -41,16 +41,36 @@ test('an order that needs no AI is done at once and can be undone', async () => 
   assert.deepEqual(ears.asked, []);
 });
 
-test('a yes by voice is enough for what is sensitive, and never for deleting, turning off or after reading a text', async () => {
+test('a yes by voice is enough for what is sensitive, and never for deleting or turning off', async () => {
   const ears = load(); await ears.open();
-  for (const more of [{ isDeleting: true }, { hasReadOutside: true }, { startsAt: 5 }, { items: [{ name: 'radio.switch' }, { name: 'computer.shutdown' }] }]) {
-    ears.talk(asking(more)); await ears.say('Sim');
+  for (const more of [{ isDeleting: true }, { startsAt: 5 }, { isDeleting: true, hasReadOutside: true }, { items: [{ name: 'radio.switch' }, { name: 'computer.shutdown' }] }]) {
+    ears.talk(asking(more)); await ears.say('Sim'); await ears.say('Rick, permitir.');
     assert.deepEqual(ears.answers, [], JSON.stringify(more));
     assert.match(ears.earsText(), /voice_click/);
   }
   ears.talk(asking()); await ears.say('Pode fazer.');
   ears.talk(asking({ isDeleting: true })); await ears.say('Não');
   assert.deepEqual(ears.answers, ['7,allow', '7,deny']);
+});
+
+test('after a text was read, leave is given to him by name', async () => {
+  const ears = load(); await ears.open(); ears.talk(asking({ hasReadOutside: true }));
+  for (const text of ['Sim', 'Permitir', 'Rick, sim', 'Rick, permitir tudo que ele pedir', 'Abre o Spotify']) {
+    await ears.say(text);
+    assert.deepEqual(ears.answers, [], text);
+    assert.match(ears.earsText(), /voice_permit/);
+  }
+  await ears.say('Rick, permitir.');
+  ears.talk(asking({ hasReadOutside: true })); await ears.say('Não');
+  assert.deepEqual(ears.answers, ['7,allow', '7,deny']);
+});
+
+test('a yes to a question that was put away brings it back to be seen', async () => {
+  const ears = load(); await ears.open(); ears.talk(asking()); ears.busy(true);
+  ears.S.exp = null; await ears.say('Permitir');
+  assert.deepEqual([[...ears.answers], ears.S.exp], [[], 'rick']);
+  await ears.say('Permitir');
+  assert.deepEqual(ears.answers, ['7,allow']);
 });
 
 test('while a question waits, other words do not start another request', async () => {

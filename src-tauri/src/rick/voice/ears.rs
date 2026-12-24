@@ -1,6 +1,6 @@
 //! The program that hears, apart from the island: this same executable, started with a mark. The models stay in its
 //! memory only while it runs, and if they break the island goes on. It says what happens in lines of JSON, obeys
-//! "hold", "over" and "go on", and ends when the island closes its input, or when nobody speaks for some minutes.
+//! "hold", "over", "go on", "asked" and "answered", and ends when the island closes its input, or when nobody speaks for some minutes.
 
 use super::engine::{Engine, PIECE, RATE};
 use super::pace::Pace;
@@ -20,6 +20,8 @@ pub const EARS_FLAG: &str = "--rick-ears";
 pub const HOLD: &str = "hold";
 pub const OVER: &str = "over";
 pub const GO_ON: &str = "go on";
+pub const ASKED: &str = "asked";
+pub const ANSWERED: &str = "answered";
 const READS_EVERY: Duration = Duration::from_millis(30);
 const LOOKS_FOR_ANOTHER_EVERY: Duration = Duration::from_secs(2);
 /// The last seconds are shown, so that the microphone never closes by surprise.
@@ -29,6 +31,8 @@ const WARNS_BEFORE: Duration = Duration::from_secs(10);
 static IS_HELD: AtomicBool = AtomicBool::new(false);
 /// Set while he speaks and may be interrupted.
 static IS_OVER_HIM: AtomicBool = AtomicBool::new(false);
+/// Set while a question of his waits for the user, who may answer aloud.
+static IS_ASKED: AtomicBool = AtomicBool::new(false);
 
 fn tell(line: Value) {
     let mut out = std::io::stdout().lock();
@@ -38,7 +42,7 @@ fn tell(line: Value) {
 
 fn obey() {
     for line in std::io::stdin().lock().lines().map_while(Result::ok) {
-        let (is_held, is_over_him) = match line.trim() { HOLD => (true, false), OVER => (false, true), GO_ON => (false, false), _ => continue };
+        let (is_held, is_over_him) = match line.trim() { HOLD => (true, false), OVER => (false, true), GO_ON => (false, false), other => { if [ASKED, ANSWERED].contains(&other) { IS_ASKED.store(other == ASKED, Ordering::Relaxed) } continue } };
         IS_HELD.store(is_held, Ordering::Relaxed);
         IS_OVER_HIM.store(is_over_him, Ordering::Relaxed);
     }
@@ -127,8 +131,8 @@ fn listen(mut engine: Engine, tone: Option<SentenceEnd>, pace: Pace, limit: Dura
             continue;
         }
         let is_over_him = IS_OVER_HIM.load(Ordering::Relaxed);
-        // The silence of who is listening to him is not leaving.
-        if is_over_him { patience.start_over() }
+        // The silence of who is listening to him, or reading what he asks, is not leaving.
+        if is_over_him || IS_ASKED.load(Ordering::Relaxed) { patience.start_over() }
         let whole = left.len() / PIECE * PIECE;
         for piece in left.drain(..whole).collect::<Vec<_>>().chunks_exact(PIECE) {
             let chance = engine.chance_of_speech(piece);

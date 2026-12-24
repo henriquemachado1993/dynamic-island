@@ -17,9 +17,14 @@ function cleanSpeech(heard) {
 const onlyCalled = heard => !!heard.trim() && !cleanSpeech(heard) && CALLS_RICK.test(heard.trim());
 
 const SAID_YES = new Set(['sim', 'pode', 'pode sim', 'sim pode', 'pode fazer', 'sim pode fazer', 'faz', 'faca', 'pode ir', 'confirmo', 'claro', 'ok', 'isso', 'isso mesmo', 'yes', 'yeah', 'yep', 'do it', 'yes do it', 'go ahead', 'sure', 'okay']);
-const SAID_NO = new Set(['nao', 'nao pode', 'nao faz', 'nao faca', 'cancela', 'cancelar', 'cancele', 'para', 'pare', 'esquece', 'esqueca', 'deixa', 'deixa pra la', 'deixa para la', 'nao deixa pra la', 'nao deixa para la', 'no', 'nope', 'cancel', 'stop', 'never mind', 'no never mind', 'dont']);
+/* the words of who gives leave, and of the button. They are also what is asked for by name after a text was read. */
+const GIVES_LEAVE = new Set(['permitir', 'permite', 'permito', 'permitido', 'pode permitir', 'sim permitir', 'sim permite', 'autorizar', 'autoriza', 'autorizo', 'autorizado', 'aprovar', 'aprova', 'aprovo', 'aprovado', 'confirmar', 'confirma', 'confirmo', 'confirmado', 'fazer', 'pode fazer', 'allow', 'allow it', 'yes allow', 'yes allow it', 'approve', 'approve it', 'approved', 'confirm', 'confirmed', 'authorize', 'permit']);
+const SAID_NO = new Set(['nao', 'nao pode', 'nao permitir', 'nao permite', 'nao permito', 'nao autorizo', 'negar', 'nega', 'nego', 'recusar', 'recusa', 'recuso', 'deny', 'dont allow', 'do not allow', 'nao faz', 'nao faca', 'cancela', 'cancelar', 'cancele', 'para', 'pare', 'esquece', 'esqueca', 'deixa', 'deixa pra la', 'deixa para la', 'nao deixa pra la', 'nao deixa para la', 'no', 'nope', 'cancel', 'stop', 'never mind', 'no never mind', 'dont']);
 /* the whole of it has to be the answer: "sim, e apaga o resto" is another request */
+const barely = text => plainWord(text).replace(/['’]/g, '').split(/[^a-z0-9]+/).filter(Boolean).join(' ');
 function spokenAnswer(text) {
-  const words = plainWord(text).replace(/'/g, '').split(/[^a-z0-9]+/).filter(Boolean).join(' ');
-  return SAID_YES.has(words) ? 'yes' : SAID_NO.has(words) ? 'no' : '';
+  const words = barely(text);
+  return SAID_YES.has(words) || GIVES_LEAVE.has(words) ? 'yes' : SAID_NO.has(words) ? 'no' : '';
 }
+/* "Rick, permitir": a loose yes may come from the television, and hardly ever with his name */
+const permitsByName = heard => CALLS_RICK.test(heard.trim()) && GIVES_LEAVE.has(barely(cleanSpeech(heard)));

@@ -1032,6 +1032,7 @@ LANGUAGES.pt = {
   'rick.free_over': 'O Rick voltou a perguntar',
   'rick.free_over_hint': 'Acabou o tempo do Sem perguntas',
   'rick.free_again': 'Ligar de novo',
+  'rick.voice_permit': 'Diga “Rick, permitir” ou use o botão',
   'rick.memory': 'Memória',
   'rick.memory_hint': 'Ele guarda só o que você pedir, neste computador. Diga: “lembra que eu prefiro respostas curtas”.',
   'rick.remembered': 'Vou lembrar',

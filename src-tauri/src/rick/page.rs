@@ -16,6 +16,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{channel, RecvTimeoutError, Sender};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
+use super::voice::hear_while_asking;
 use tauri::{AppHandle, Emitter};
 
 const ANSWER_WITHIN: Duration = Duration::from_secs(180);
@@ -131,7 +132,7 @@ impl Island for Page<'_> {
     fn ask(&self, wanted: &[&Wanted], why: Why) -> bool {
         let items: Vec<_> = wanted.iter().map(|one| self.told(one)).collect();
         let question = json!({ "items": items, "is_deleting": why.is_deleting, "has_read_outside": why.has_read_outside, "starts_in": why.starts_alone.then_some(STARTS_ALONE_IN) });
-        self.stop.without(|| self.put("ask", question, ANSWER_WITHIN)) == Some(Value::Bool(true))
+        self.stop.without(|| hear_while_asking(self.app, || self.put("ask", question, ANSWER_WITHIN))) == Some(Value::Bool(true))
     }
     fn run(&self, wanted: &Wanted) -> Result<Value, String> {
         let prepared = self.prepared.borrow_mut().remove(&order_of(wanted));

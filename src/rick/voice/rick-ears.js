@@ -16,7 +16,9 @@ const lacksVoice = () => !!rickVoice && !speaksIn(locale());
 
 const TURNS_COMPUTER_OFF = ['computer.restart', 'computer.shutdown'];
 /* a voice may come from the television, so what matters most needs the hand */
-const needsClick = ({ items, isDeleting, hasReadOutside, startsAt }) => isDeleting || hasReadOutside || !!startsAt || items.some(({ name }) => TURNS_COMPUTER_OFF.includes(name));
+const needsClick = ({ items, isDeleting, startsAt }) => isDeleting || !!startsAt || items.some(({ name }) => TURNS_COMPUTER_OFF.includes(name));
+/* a text may hide orders, so a yes to what comes after one is said to him by name */
+const howToAnswer = ask => needsClick(ask) ? 'rick.voice_click' : ask.hasReadOutside ? 'rick.voice_permit' : 'rick.voice_yes_or_no';
 
 /* Opening and closing reach Rust one at a time, in the order they were asked for: a quick close and open would leave the
    microphone open with the island saying that it is closed. */
@@ -44,10 +46,13 @@ async function doSpoken(text, { name, input }) {
   rickTalk = { text, stage: 'done', by: '', acts: [{ icon, what, detail, undo: await run(input) }], ask: null, doneAt: Date.now(), told: { say: '', by: '', refused: false, fail: null } };
   if (name !== 'tab.open') showRick();
 }
-function answerAloud(answer) {
+function answerAloud(answer, heard) {
   const { ticket } = rickTalk.ask;
   if (answer === 'no') return A.rickanswer(`${ticket},deny`);
   if (needsClick(rickTalk.ask) || !wasTold(rickTalk.ask)) return hintEars(tr('rick.voice_click'));
+  if (rickTalk.ask.hasReadOutside && !permitsByName(heard)) return hintEars(tr('rick.voice_permit'));
+  // Put away by a click elsewhere, the question comes back to be seen before a yes to it counts.
+  if (S.exp !== 'rick' && !S.covered) { if (S.note?.k === 'rickask') next(); showRick(); return hintEars(tr(howToAnswer(rickTalk.ask))) }
   A.rickanswer(`${ticket},allow`);
   // A list that was not read to the end still waits.
   if (rickTalk.ask?.ticket === ticket) hintEars(tr('ask.read_first'));
@@ -59,7 +64,7 @@ async function takeSpoken(heard) {
   if (onlyCalled(heard)) return hintEars(tr('rick.voice_yes'), true);
   const text = cleanSpeech(heard), answer = spokenAnswer(text);
   if (!text) return hintEars(tr('rick.voice_unclear'));
-  if (rickTalk?.ask) return answer ? answerAloud(answer) : hintEars(tr('rick.voice_yes_or_no'));
+  if (rickTalk?.ask) return answer ? answerAloud(answer, heard) : hintEars(tr(howToAnswer(rickTalk.ask)));
   if (rickBusy()) return answer === 'no' ? A.rickstop() : isJoining ? joinRequest(text) : hintEars(tr('rick.voice_wait'));
   if (answer === 'no') return closeEars();
   if (answer === 'yes') return;
@@ -79,7 +84,7 @@ async function askAloud(ask) {
   if (!maySpeak()) return cueEars('ask');
   const what = ask.items.map(lookOf).map(({ what, detail, rows }) => [what, detail, ...rows.map(([name]) => name)].filter(Boolean).join(', ')).join('. ');
   // Heard to the end, or a yes to it would be worth nothing.
-  await sayAloud(`${what}. ${tr(needsClick(ask) ? 'rick.voice_click' : 'rick.voice_yes_or_no')}`, false);
+  await sayAloud(`${what}. ${tr(howToAnswer(ask))}`, false);
   ask.isSaid = true;
 }
 /* What each part of the last answer took, in ms, for the Voice page: { heard, ai, voice }. A question in the middle, or
@@ -135,7 +140,7 @@ function countEarsDown() { setTimeout(() => { if (rickEars?.closesAt) { draw(); 
 
 /* ---------- how it is shown ---------- */
 /* what can be said now, while nothing is being heard */
-const mayBeSaid = () => tr(rickTalk?.ask ? needsClick(rickTalk.ask) ? 'rick.voice_click' : 'rick.voice_yes_or_no' : rickBusy() ? 'rick.voice_wait' : 'rick.voice_listening');
+const mayBeSaid = () => tr(rickTalk?.ask ? howToAnswer(rickTalk.ask) : rickBusy() ? 'rick.voice_wait' : 'rick.voice_listening');
 const earsText = () => rickEars.stage !== 'listening' ? tr('rick.voice_' + rickEars.stage) : rickEars.hint || (rickEars.closesAt ? tr('rick.voice_closing', { n: earsSecondsLeft() }) : mayBeSaid());
 const earsLine = () => rickEars ? `<small class="ears" role="status">${esc(earsText())}</small>` : '';
 

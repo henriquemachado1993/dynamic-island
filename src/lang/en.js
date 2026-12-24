@@ -1032,6 +1032,7 @@ LANGUAGES.en = {
   'rick.free_over': 'Rick asks again',
   'rick.free_over_hint': 'The time of No questions is over',
   'rick.free_again': 'Turn on again',
+  'rick.voice_permit': 'Say “Rick, allow” or use the button',
   'rick.memory': 'Memory',
   'rick.memory_hint': 'He keeps only what you ask for, on this computer. Say: “remember that I prefer short answers”.',
   'rick.remembered': 'I will remember',

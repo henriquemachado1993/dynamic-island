@@ -14,12 +14,13 @@ mod utterance;
 mod windows_model;
 
 use crate::footprint::roles::{self, Role};
-use ears::{EARS_FLAG, GO_ON, HOLD, OVER};
+use ears::{ANSWERED, ASKED, EARS_FLAG, GO_ON, HOLD, OVER};
 use serde_json::{json, Value};
 use speech::{Chosen, Speaker};
 use std::io::{BufRead, BufReader, Write};
 use std::os::windows::process::CommandExt;
 use std::process::{Child, ChildStdin, Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -41,7 +42,7 @@ impl Drop for Ears {
     }
 }
 #[derive(Default)]
-pub struct Voice { ears: Mutex<Option<Ears>>, speaker: Speaker }
+pub struct Voice { ears: Mutex<Option<Ears>>, speaker: Speaker, is_asking: AtomicBool }
 impl Voice {
     fn is_open(&self) -> bool { self.ears.lock().unwrap().is_some() }
     /// The microphone closes, and the voice goes with it unless he was called again meanwhile.
@@ -127,6 +128,10 @@ pub fn rick_listen(app: AppHandle, voice: State<Voice>, minutes: u64, pace: Stri
     complete(&app);
     let mut ears = voice.ears.lock().unwrap();
     if ears.is_none() { *ears = open_ears(&app, minutes.clamp(LEAST_MINUTES, MOST_MINUTES) * 60, &pace) }
+    drop(ears);
+    // It may have been opened just to answer him.
+    if voice.is_asking.load(Ordering::Relaxed) { order(&voice, ASKED) }
+    let ears = voice.ears.lock().unwrap();
     if ears.is_some() { speech::commands::get_ready(&app, chosen, language) }
     ears.is_some()
 }
@@ -141,6 +146,16 @@ fn hold_while<T>(voice: &Voice, may_interrupt: bool, speaks: impl FnOnce() -> T)
     let spoke = speaks();
     order(voice, GO_ON);
     spoke
+}
+/// The microphone does not close with a question waiting. `ask` gives up by itself, so this ends too.
+pub fn hear_while_asking<T>(app: &AppHandle, ask: impl FnOnce() -> T) -> T {
+    let voice = app.state::<Voice>();
+    voice.is_asking.store(true, Ordering::Relaxed);
+    order(&voice, ASKED);
+    let answer = ask();
+    voice.is_asking.store(false, Ordering::Relaxed);
+    order(&voice, ANSWERED);
+    answer
 }
 /// Where Windows adds a voice in another language.
 #[tauri::command]
