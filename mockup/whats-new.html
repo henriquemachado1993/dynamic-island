@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Novidades de cada versão</title>
+<style>
+/* A study, apart from the app. Sizes, colours and icons are those of src/style.css and src/core/app.js. */
+:root{--acc:#ff8a66;--spring:linear(0,.009,.035 2.1%,.141,.281 6.7%,.723 12.9%,.938 16.7%,1.017,1.061 21.4%,1.077 24.4%,1.074 27.2%,1.035 35.1%,1.008 42.2%,.996 50%,1)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#1d2229;color:#fff;font:15px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+main{max-width:860px;margin:0 auto;padding:28px 24px 64px}
+h1{font-size:24px;line-height:1.25;font-weight:600;margin:0 0 6px}h2{font-size:18px;font-weight:600;margin:32px 0 10px}
+.lead{margin:0 0 18px;color:#ffffffc4;max-width:68ch}
+.choices{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 14px;font-size:14px;color:#ffffffc4}
+.desk{position:relative;height:540px;border-radius:18px;background:#56657a;overflow:hidden}
+.status{margin:10px 2px 0;font-size:14px;color:#ffffffc4;min-height:1.45em}
+ul.plain{margin:0;padding-left:20px;max-width:72ch}ul.plain li{margin:6px 0}
+
+#isl{position:absolute;left:50%;top:8px;translate:-50% 0;max-width:calc(100% - 16px);border-radius:26px;background:#000;box-shadow:inset 0 0 0 1px #ffffff17,0 4px 14px #0007;overflow:hidden;transition:width .5s var(--spring),height .5s var(--spring)}
+.x{padding:18px}
+.closed{display:flex;align-items:center;justify-content:center;height:36px;font-weight:600;font-size:14px;width:100%}
+.note{display:flex;align-items:center;gap:12px;padding:12px 16px 12px 12px;text-align:left}.note .b{width:44px;height:44px;border-radius:50%;background:#ffffff1f;color:#4ade80}.note b{display:block;font-weight:600}.note small{display:block;font-size:13px;color:#ffffffa8}
+.b{display:grid;place-items:center;flex:none}
+.tabs{display:flex;gap:4px;margin:-4px 0 14px}.tabs button{flex:1;min-height:36px;border-radius:18px;color:#ffffffa8;display:grid;place-items:center;position:relative}.tabs svg.i{width:18px;height:18px}.tabs .now{background:#ffffff24;color:#fff}
+.pane{display:flex;flex-direction:column;gap:8px;max-height:416px;overflow-y:auto;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#ffffff40 #0000;margin-right:-14px;padding-right:4px}.pane>*{flex:none}
+.pane.enter>:not(.back){animation:enter .28s cubic-bezier(.25,1,.5,1)}@keyframes enter{from{opacity:0;transform:translateY(6px)}}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:6px 10px 6px 12px;border-radius:14px;background:#ffffff14;text-align:left;font-size:14px}
+button.row:hover{background:#ffffff26}.g{flex:1}.row small{display:block;font-size:13px;line-height:1.35;color:#ffffffa8}
+.row.back{position:sticky;top:0;z-index:1;background:#262626;box-shadow:0 0 0 8px #000}.row.back:hover{background:#303030}.row.back b{font-weight:600}
+.row>svg.i:last-child{width:16px;height:16px;color:#ffffffa8}
+.p{min-height:32px;padding:0 13px;border-radius:16px;background:#ffffff26;font-weight:600;font-size:13px;flex:none;white-space:nowrap}.p:hover{background:#ffffff38}.p.a{background:var(--acc);color:#000}.p.a:hover{filter:brightness(1.1)}
+.tog{width:44px;height:24px;border-radius:12px;background:var(--acc);position:relative;flex:none}.tog::after{content:"";position:absolute;left:24px;top:4px;width:16px;height:16px;border-radius:50%;background:#fff}
+.seg{display:flex;flex-wrap:wrap;gap:2px;padding:2px;border-radius:19px;background:#ffffff17;color:#fff}.seg button{min-height:30px;padding:0 12px;border-radius:15px;font-size:13px;white-space:nowrap}.seg button:hover{background:#ffffff1f}.seg [aria-pressed=true]{background:#fff;color:#000;font-weight:600}
+.hint{font-size:13px;color:#ffffffa8;padding:2px 6px}
+
+/* what this study adds */
+.dot{width:8px;height:8px;border-radius:50%;background:var(--acc);flex:none}.tabs .dot{position:absolute;top:7px;right:calc(50% - 15px)}
+.version{border-radius:14px;background:#ffffff14;overflow:hidden}
+.version>.row{background:none;border-radius:0;min-height:48px}.version>button.row:hover{background:#ffffff12}.version .row b{font-weight:600}.version .row svg.i{transition:rotate .2s}.version [aria-expanded=true] svg.i{rotate:90deg}
+.mine{padding:1px 9px;border-radius:9px;background:#ffffff26;font-size:12px;font-weight:600;white-space:nowrap}
+.changes{padding:6px 14px 14px 12px;font-size:14px;line-height:1.4}
+.changes h3{margin:0 0 6px;font-size:13px;font-weight:600;color:#ffffffa8}.changes ul+h3{margin-top:14px}
+.changes ul{list-style:none;margin:0;padding:0;display:grid;gap:9px}.changes li{padding-left:16px;position:relative;text-wrap:pretty}.changes li::before{content:"";position:absolute;left:2px;top:.55em;width:6px;height:6px;border-radius:50%;background:var(--acc)}.changes .fixed li::before{background:#ffffff61}.changes .fixed{gap:6px;color:#ffffffd9}
+.changes small{display:block;font-size:13px;color:#ffffffa8}
+.update{display:grid;gap:10px;padding:12px;border-radius:14px;background:#ffffff14;font-size:14px}.update small{display:block;font-size:13px;color:#ffffffa8}.update div:last-child{display:flex;justify-content:flex-end;gap:8px}
+@media(max-width:560px){main{padding-inline:14px}.tabs{gap:0}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>Novidades de cada versão</h1>
+<p class="lead">Os três caminhos funcionam: clique nos botões da ilha. Os textos são os das versões de verdade. O app não mudou.</p>
+<div class="choices">Situação<div class="seg" id="cases"></div></div>
+<div class="desk"><div id="isl"><div id="view"></div></div></div>
+<p class="status" id="status" role="status"></p>
+<h2>As regras</h2>
+<ul class="plain">
+<li><b>Nada abre sozinho.</b> Depois de atualizar, só aparece o aviso. Se ele passar, o ponto fica em Ajustes até a pessoa abrir as novidades uma vez.</li>
+<li><b>Quem pulou versões vê todas.</b> As que são novas para a pessoa já vêm abertas, e as outras, fechadas.</li>
+<li><b>Funciona sem internet.</b> Os textos vêm dentro do app, em português e em inglês. Só o “O que muda” e o link do GitHub precisam dela.</li>
+</ul>
+</main>
+<script>
+const P={more:'<path d="M9.500 6l6 6-6 6"/>',back:'<path d="M14.500 6l-6 6 6 6"/>',ok:'<path d="M5 12.500l4.500 4.500L19 7.500"/>',open:'<path d="M14 5h5v5M19 5l-8 8M17 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h4"/>',home:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',cloud:'<path d="M7 18.500a4 4 0 0 1 0-8 5.500 5.500 0 0 1 10.500 1.200A3.500 3.500 0 0 1 17 18.500z"/>',timer:'<circle cx="12" cy="13.500" r="7.500"/><path d="M12 9.500v4l2.500 1.500M9.500 2.500h5"/>',bell:'<path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15zM10 20.500h4"/>',note:'<path d="M5 4h14v10l-6 6H5zM13 20v-6h6M8.500 8.500h7M8.500 12h4"/>',agent:'<rect x="4.500" y="8" width="15" height="11.500" rx="3.500"/><path d="M12 8V4M9.300 12.700v2M14.700 12.700v2M2 12.500v2.500M22 12.500v2.500"/>',tray:'<path d="M4 13l2.500-8h11L20 13v6H4zM4 13h5l1 2.500h4l1-2.500h5"/>',copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/>',chart:'<path d="M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-3"/>',eye:'<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/>',rick:'<circle cx="12" cy="12" r="7.500"/><path d="M8.500 11a4.500 4.500 0 0 1 4-3"/>',
+gear:'<path d="M10.4 5.3L10.5 2.8L13.5 2.8L13.6 5.3L15.7 6.1L17.5 4.5L19.5 6.5L17.9 8.3L18.7 10.4L21.2 10.5L21.2 13.5L18.7 13.6L17.9 15.7L19.5 17.5L17.5 19.5L15.7 17.9L13.6 18.7L13.5 21.2L10.5 21.2L10.4 18.7L8.3 17.9L6.5 19.5L4.5 17.5L6.1 15.7L5.3 13.6L2.8 13.5L2.8 10.5L5.3 10.4L6.1 8.3L4.5 6.5L6.5 4.5L8.3 6.1z"/><circle cx="12" cy="12" r="2.800"/>'};
+const I=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+/* { version, day, news: [[what, where or how]], fixed: [what] }, the newest first */
+const NEWS=[
+ {version:'0.12.0',day:'24 de dezembro',news:[['Escolha por quanto tempo o Rick age sem perguntar','De 15 minutos até sem limite, em Ajustes › Rick › Permissões'],['Responda ao Rick com “permitir”','Também valem “autorizo”, “confirmar” e parecidos'],['A esfera do Rick tem uma cor para cada modo','Vermelho é só quando ele não pergunta nada']],fixed:['A ilha continua aberta enquanto você preenche uma conexão ou cola uma chave']},
+ {version:'0.11.0',day:'24 de dezembro',news:[['Conecte o Rick aos seus outros sistemas','Em Ajustes › Rick › Conexões, com os que oferecem MCP'],['Escreva instruções e rotinas para o Rick','Um pedido curto pode virar vários passos'],['O Rick dá respostas maiores','Os detalhes ficam na tela'],['Veja quanto a ilha e o Rick usam do computador','Na aba Ilha, em Sistema']],fixed:['Pedir algo ao Rick com a última resposta na tela funciona','O Rick tenta de novo quando o Ollama para no meio','O Rick não diz mais que vai consultar algo e para ali']},
+ {version:'0.10.1',day:'24 de dezembro',news:[],fixed:['O microfone não fica mais aberto quando a ilha mostra que fechou','O Rick recusa mais seis tipos de arquivo que podem executar algo','Um download de voz travado pode ser cancelado','A voz Pocket TTS funciona em redes com proxy']},
+ {version:'0.10.0',day:'24 de dezembro',news:[['Escolha a voz do Rick','Com um exemplo de cada uma para ouvir antes'],['Fale por cima do Rick para interromper',''],['O Rick percebe quando você terminou de falar','E o que você disser logo depois completa o pedido'],['Os ajustes do Rick ficam em uma página só',''],['O Rick responde no idioma em que você fala','']],fixed:['O Rick responde mais rápido por voz','O Rick não diz mais que está sem conexão enquanto a IA abre']},
+ {version:'0.9.1',day:'24 de dezembro',news:[],fixed:['Um passo longo de um agente não deixa mais a ilha da largura da tela','A ilha não mostra mais código solto enquanto um agente trabalha','A esfera do Rick se move com a mesma suavidade das outras animações']},
+ {version:'0.9.0',day:'24 de dezembro',news:[['Fale com o Rick com um clique na esfera dele','Direto na ilha fechada']],fixed:['Dois pedidos ditos juntos não viram mais o nome de um lembrete']},
+ {version:'0.8.0',day:'23 de dezembro',news:[['Conheça o Rick, o assistente da ilha','Funciona com Claude Code, Codex, Copilot, Ollama e chaves de API'],['Fale com ele por voz ou por atalho','O que você diz vira texto no seu próprio computador'],['O Rick cuida de arquivos, programas e sites','Apagar sempre pede a sua confirmação'],['Escreva timers, lembretes e notas na primeira aba',''],['Responda às permissões do Codex pela ilha',''],['Cada agente tem a sua animação enquanto trabalha','']],fixed:['Um clique duplo não permite mais o pedido seguinte','Um pedido longo só é permitido depois de lido até o fim','A ilha não balança mais enquanto um agente trabalha']}
+];
+const NEXT={version:'0.13.0',day:'',news:[['Veja aqui o que mudou em cada versão','Em Ajustes › Geral › Novidades']],fixed:[]};
+const CASES=[['updated','Acabou de atualizar'],['skipped','Pulou versões'],['missed','Não viu o aviso'],['before','Antes de atualizar']];
+const S={kase:'updated'};
+function begin(kase){Object.assign(S,{kase,screen:{updated:'notice',skipped:'notice',missed:'closed',before:'general'}[kase],isNew:kase!=='before',peeks:false,said:'',open:new Set(newOnes(kase))})}
+/* what this person has not seen yet */
+const newOnes=kase=>NEWS.slice(0,kase==='skipped'?4:1).map(({version})=>version);
+const groups=({news,fixed})=>(news.length?`<h3>Novo</h3><ul>${news.map(([what,how])=>`<li>${what}${how?`<small>${how}</small>`:''}</li>`).join('')}</ul>`:'')+(fixed.length?`<h3>Corrigido</h3><ul class="fixed">${fixed.map(what=>`<li>${what}</li>`).join('')}</ul>`:'');
+const count=(n,one,many)=>n?`${n} ${n===1?one:many}`:'';
+const summary=({news,fixed})=>[count(news.length,'novidade','novidades'),count(fixed.length,'correção','correções')].filter(Boolean).join(' · ');
+const version=(one,at)=>{const isOpen=S.open.has(one.version);return `<div class="version"><button class="row" data-do="fold:${one.version}" aria-expanded="${isOpen}"><span class="g"><b>${one.version}</b><small>${isOpen?one.day:one.day+' · '+summary(one)}</small></span>${at?'':'<span class="mine">Instalada</span>'}${I('more')}</button>${isOpen?`<div class="changes">${groups(one)}</div>`:''}</div>`};
+const dot=()=>S.isNew?'<span class="dot" title="Novidades para ver"></span>':'';
+const back=(name,to)=>`<button class="row back" data-do="go:${to}">${I('back')}<b class="g">${name}</b></button>`;
+const into=(to,icon,name,text,mark='')=>`<button class="row" data-do="go:${to}">${I(icon)}<span class="g">${name}<small>${text}</small></span>${mark}${I('more')}</button>`;
+const still=name=>`<div class="row"><span class="g">${name}</span><span class="tog"></span></div>`;
+const PAGES={
+  settings:()=>into('','rick','Rick','Ligado · Claude Code')+into('','eye','Aparência','Notch · No centro · Coral')+into('','bell','Avisos','Todos ligados')+into('general','gear','Geral','Português (Brasil)',dot()),
+  general:()=>back('Geral','settings')+still('Abrir com o Windows')+still('Procurar versões novas')
+    +(S.kase==='before'?`<div class="update"><div>A versão ${NEXT.version} chegou<small>A ilha fecha e volta sozinha</small></div>${S.peeks?`<div class="changes" style="padding:0;display:block">${groups(NEXT)}</div>`:''}<div><button class="p" data-do="peek">${S.peeks?'Recolher':'O que muda'}</button><button class="p a" data-do="say:Aqui a ilha baixaria e instalaria a ${NEXT.version}.">Atualizar</button></div></div>`:'')
+    +`<div class="row"><span class="g">Encerrar a ilha</span></div><button class="row" data-do="go:news"><span class="g">Novidades<small>Dynamic Island ${NEWS[0].version}</small></span>${dot()}${I('more')}</button>`,
+  news:()=>back('Novidades','general')+NEWS.map(version).join('')+`<button class="row" data-do="say:Aqui abriria a página das versões no GitHub.">${I('open')}<span class="g">Versões mais antigas<small>Abre o GitHub</small></span></button>`
+};
+const TABS=['home','cloud','timer','bell','note','agent','tray','copy','chart','gear'];
+const hub=page=>`<div class="x"><div class="tabs">${TABS.map(t=>t==='gear'?`<button class="now" data-do="go:settings" aria-label="Ajustes">${I(t)}${page==='settings'||page==='general'?dot():''}</button>`:`<button tabindex="-1" aria-hidden="true">${I(t)}</button>`).join('')}</div><div class="pane">${PAGES[page]()}</div></div>`;
+const SCREENS={
+  notice:()=>[440,`<div class="note"><span class="b">${I('ok')}</span><span class="g"><b>Atualizada para a versão ${NEWS[0].version}</b><small>${S.kase==='skipped'?'4 versões com novidades':'3 novidades · 1 correção'}</small></span><button class="p a" data-do="go:news">Ver novidades</button></div>`],
+  closed:()=>[190,'<button class="closed" data-do="go:settings" aria-label="Abrir a ilha">14:32</button>']
+};
+const TELLS={notice:'O aviso fica 12 segundos. Se ninguém clicar, sobra só o ponto em Ajustes.',closed:'O aviso já passou. Clique na ilha: o ponto mostra o caminho até as novidades.'};
+const $=id=>document.getElementById(id);
+function draw(enters){
+  const active=document.activeElement?.dataset?.do,at=enters?0:document.querySelector('.pane')?.scrollTop??0;
+  $('cases').innerHTML=CASES.map(([v,n])=>`<button data-do="case:${v}" aria-pressed="${v===S.kase}">${n}</button>`).join('');
+  const [width,inside]=SCREENS[S.screen]?.()??[460,hub(S.screen)];
+  $('isl').style.width=width+'px';$('view').style.width=Math.min(width,document.querySelector('.desk').clientWidth-16)+'px';$('view').innerHTML=inside;
+  const pane=document.querySelector('.pane');if(pane){pane.scrollTop=at;if(enters)pane.classList.add('enter')}
+  $('isl').style.height=$('view').offsetHeight+'px';
+  $('status').textContent=S.said||TELLS[S.screen]||'';
+  if(active)document.querySelector(`[data-do="${CSS.escape(active)}"]`)?.focus({preventScroll:true});
+}
+const A={case:begin,go(to){if(!to)return;S.screen=to;S.said='';if(to==='news')S.isNew=false},fold(v){S.open.has(v)?S.open.delete(v):S.open.add(v)},peek(){S.peeks=!S.peeks},say(text){S.said=text}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(!b)return;const at=b.dataset.do.indexOf(':'),act=at<0?b.dataset.do:b.dataset.do.slice(0,at);A[act](at<0?'':b.dataset.do.slice(at+1));draw(['go','case'].includes(act))});
+addEventListener('resize',()=>draw());begin('updated');draw();
+</script>
+</body>
+</html>
