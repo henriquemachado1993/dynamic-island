@@ -34,6 +34,15 @@ pub fn read(id: &str) -> Access {
     read_text(&name_of(id)).and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default()
 }
 pub fn forget(id: &str) -> bool { forget_text(&name_of(id)) }
+/// Moves what opens `from` to `to`. When Windows does not keep it, `to` stays with what it had.
+pub fn take_place(from: &str, to: &str) -> bool {
+    let (given, before) = (read(from), read(to));
+    let put = |access: &Access| if *access == Access::default() { forget(to) } else { keep(to, access) };
+    let is_moved = put(&given);
+    if !is_moved { put(&before); }
+    forget(from);
+    is_moved
+}
 /// For the uninstaller.
 pub fn forget_all() { for name in kept_under(PLACE) { forget_text(&name); } }
 
@@ -50,6 +59,17 @@ mod tests {
         let short = Access { headers: [("X-Key".to_string(), "abc".to_string())].into(), ..Default::default() };
         assert!(keep(&id, &short) && read(&id) == short);
         assert!(forget(&id) && read(&id) == Access::default());
+    }
+
+    #[test]
+    fn a_key_that_worked_takes_the_place_of_the_other() {
+        let [tried, used] = ["tried", "used"].map(|name| format!("{name}-{}", std::process::id()));
+        let with = |key: &str| Access { headers: [("X-Key".to_string(), key.to_string())].into(), ..Default::default() };
+        assert!(keep(&used, &with("old")) && keep(&tried, &with("new")));
+        assert!(take_place(&tried, &used));
+        assert!(read(&used) == with("new") && read(&tried) == Access::default());
+        // One that needs no key any more.
+        assert!(take_place(&tried, &used) && read(&used) == Access::default());
     }
 
     #[test]

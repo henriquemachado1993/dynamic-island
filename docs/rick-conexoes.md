@@ -77,7 +77,7 @@ O Rick respondia em menos de 20 palavras. Isso serve para "volume em 20%", mas n
 | **Programa** | MCP que roda no computador | Ele roda com as permissões do usuário: a tela mostra o comando inteiro e avisa |
 | **Colar configuração** | Quem já usa o MCP em outro app | Aceita o JSON com `mcpServers`. As chaves vão para o cofre |
 
-**Acesso:** nenhum, chave ou entrar pelo navegador (OAuth). Chave e login ficam no Gerenciador de Credenciais do Windows, como as chaves de API: a tela envia uma vez e nunca recebe de volta.
+**Acesso:** nenhum, chave ou entrar pelo navegador (OAuth). Chave e login ficam no Gerenciador de Credenciais do Windows, como as chaves de API: a tela envia uma vez e nunca recebe de volta. Ao mudar uma conexão, a chave nova é testada à parte e só toma o lugar da antiga se funcionar.
 
 **Rodar um programa não contradiz o "nunca rodar comando livre":** quem escreve o comando é o usuário, na tela. O Rick não pode criar nem mudar uma conexão.
 

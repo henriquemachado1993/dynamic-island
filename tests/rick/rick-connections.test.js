@@ -50,6 +50,18 @@ test('giving up while it connects leaves nothing behind', async () => {
   assert.equal(bank.keys().at(-1).access, null);
 });
 
+test('another key takes the place of the one in use only after it worked', async () => {
+  let isDown = false; const bank = load({ look: () => isDown ? { fail: 'offline', words: '' } : { uses: USES } }); await bank.add();
+  const change = async () => { bank.A.connectchange('c1'); bank.type('connection', 'place', 'https://other.com/mcp'); bank.type('connection', 'key', 'secret-2'); await bank.A.connectgo() };
+  isDown = true; await change();
+  assert.deepEqual(bank.keys().filter(({ id }) => id === 'c1').length, 1, 'the key in use was not touched');
+  assert.deepEqual(bank.keys().at(-1), { id: 'c2', access: null });
+  assert.equal(bank.connections.find('c1').place, 'https://bank.com/mcp');
+  isDown = false; await change();
+  assert.deepEqual(bank.sent.filter(([name]) => name === 'rick_connection_move').map(([, given]) => given), [{ from: 'c3', to: 'c1' }]);
+  assert.deepEqual(plain(bank.connections.all().map(({ id, place }) => [id, place])), [['c1', 'https://other.com/mcp']]);
+});
+
 test('signing in with the browser comes before looking, and no key is sent', async () => {
   const bank = load(); bank.A.connectnew(); bank.A.connectaccess('login'); bank.type('connection', 'place', 'https://bank.com/mcp'); await bank.A.connectgo();
   assert.deepEqual(bank.sent.map(([name]) => name), ['rick_connection_sign_in', 'rick_connection_look']);

@@ -58,6 +58,13 @@ pub fn rick_connection_key(rick: State<Rick>, id: String, access: Option<Access>
     }
 }
 
+/// What was tried under another id worked, and takes the place of what opened this connection before.
+#[tauri::command(async)]
+pub fn rick_connection_move(rick: State<Rick>, from: String, to: String) -> bool {
+    rick.hub.close();
+    vault::take_place(&from, &to)
+}
+
 /// `words`: what the page in the browser says once it is done.
 #[tauri::command(async)]
 pub fn rick_connection_sign_in(rick: State<Rick>, signing: State<SigningIn>, connection: Connection, words: String) -> Looked {

@@ -44,17 +44,20 @@ const whyNotConnected = ({ fail, words }) => [tr('connect.fail_' + fail), words]
 
 /* Tries it before keeping it. Returns the new connection, or null with the reason in `draft`. */
 async function connect({ id, name, way, place, access, isLogin }, stage) {
-  const connection = { ...(connectionNamed(id) ?? { notes: '', isOnlyHere: false, isTrusted: false, isOn: true, isOld: false }), id: id || crypto.randomUUID(), name, way, place }, mine = draft, isNew = !id;
+  const connection = { ...(connectionNamed(id) ?? { notes: '', isOnlyHere: false, isTrusted: false, isOn: true, isOld: false }), id: id || crypto.randomUUID(), name, way, place }, mine = draft;
+  // Another key is tried under an id of its own: until it works, the connection keeps the one it has.
+  const isTrial = !!id && (!!access || !!isLogin), triedAs = isTrial ? crypto.randomUUID() : connection.id;
   const goOn = next => { mine.stage = next; draw() };
-  if (access) await invoke('rick_connection_key', { id: connection.id, access });
-  const asked = { ...forRust({ ...connection, uses: [] }) };
+  if (access) await invoke('rick_connection_key', { id: triedAs, access });
+  const asked = forRust({ ...connection, id: triedAs, uses: [] });
   let told = {};
   if (isLogin) { goOn('login'); told = await invoke('rick_connection_sign_in', { connection: asked, words: tr('connect.signed_in') }) ?? { fail: 'offline' } }
   if (!told.fail) { goOn(stage); told = await invoke('rick_connection_look', { connection: asked }) ?? { fail: 'offline' } }
+  if (isTrial && !told.fail && draft === mine && !await invoke('rick_connection_move', { from: triedAs, to: connection.id })) told = { fail: 'wrong' };
   mine.stage = '';
   if (draft !== mine || told.fail) {
     // Given up or refused, no key stays behind for a connection that does not exist.
-    if (isNew) await invoke('rick_connection_key', { id: connection.id, access: null });
+    if (!id || isTrial) await invoke('rick_connection_key', { id: triedAs, access: null });
     if (draft === mine) { mine.wrong = whyNotConnected(told); if (told.fail === 'sign_in') mine.access = 'login' }
     return null;
   }
