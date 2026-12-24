@@ -1,7 +1,7 @@
 //! One request from start to end: the AI answers, each action goes through the gate, the island does it, and the AI hears
 //! how it went when something is still missing.
 
-use super::catalog::{read_answer, Source, Wanted};
+use super::catalog::{read_answer, More, Source, Wanted};
 use super::gate::{verdict_for, Mode, Verdict};
 use super::minds::{Fail, Mind, Stop};
 use serde_json::{json, Value};
@@ -34,8 +34,8 @@ pub struct Talk {
     unsaid: Vec<Value>,
 }
 
-#[derive(Debug, PartialEq)]
-pub struct Ending { pub say: String, pub language: String, pub was_refused: bool }
+#[derive(Debug, Default, PartialEq)]
+pub struct Ending { pub say: String, pub language: String, pub more: More, pub was_refused: bool }
 /// `has_acted`: another AI must not start the request over.
 #[derive(Debug, PartialEq)]
 pub struct Broken { pub fail: Fail, pub has_acted: bool }
@@ -113,8 +113,8 @@ impl Talk {
                     self.unsaid.push(match result { Ok(result) => json!({ "action": name, "result": result }), Err(why) => json!({ "action": name, "error": why }) });
                 }
             }
-            if was_refused { return Ok(Ending { say: String::new(), language: String::new(), was_refused }) }
-            if !needs_more && (answer.is_done || answer.wanted.is_empty()) { return Ok(Ending { say: answer.say, language: answer.language, was_refused }) }
+            if was_refused { return Ok(Ending { was_refused, ..Ending::default() }) }
+            if !needs_more && (answer.is_done || answer.wanted.is_empty()) { return Ok(Ending { say: answer.say, language: answer.language, more: answer.more, was_refused }) }
             message = self.told();
         }
         Err(Broken { fail: Fail::Endless, has_acted })
@@ -175,7 +175,7 @@ mod tests {
     fn a_simple_request_takes_one_turn() {
         let (mut talk, heard) = talk(vec![says(&[volume(), ("music.next", json!({}))])]);
         let island = FakeIsland::default();
-        assert_eq!(talk.answer("abaixa", Mode::Auto, &island, &Stop::default()), Ok(Ending { say: "Feito.".into(), language: "pt".into(), was_refused: false }));
+        assert_eq!(talk.answer("abaixa", Mode::Auto, &island, &Stop::default()), Ok(Ending { say: "Feito.".into(), language: "pt".into(), ..Ending::default() }));
         assert_eq!(*island.log.borrow(), ["volume.set", "music.next"]);
         assert_eq!(heard.lock().unwrap().len(), 1);
     }
@@ -189,6 +189,13 @@ mod tests {
         assert_eq!(*island.log.borrow(), ["volume.set"]);
         // A question waits for the user, and a second promise is told as it is.
         for answers in [vec![promise("Which one?")], vec![promise("I will."), promise("I will.")]] { let (mut other, _) = talk(answers); assert!(other.answer("x", Mode::Auto, &island, &Stop::default()).is_ok()) }
+    }
+
+    #[test]
+    fn what_is_longer_than_he_says_is_kept_apart() {
+        let (mut talk, _) = talk(vec![Ok(json!({ "say": "You have 20 left.", "show": "The rest.", "rows": [{ "name": "In", "value": "50" }], "done": true, "actions": [] }))]);
+        let ending = talk.answer("x", Mode::Auto, &FakeIsland::default(), &Stop::default()).unwrap();
+        assert_eq!((ending.say.as_str(), ending.more.show.as_str(), ending.more.rows.len()), ("You have 20 left.", "The rest.", 1));
     }
 
     #[test]

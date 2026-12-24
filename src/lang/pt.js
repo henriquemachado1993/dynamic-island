@@ -1188,5 +1188,7 @@ LANGUAGES.pt = {
   'speech.try_first': 'Os exemplos tocam sem baixar',
   'speech.download': 'Baixar {n} MB',
   'speech.more_in_windows': 'Mais vozes nas configurações do Windows',
-  'rick.model_failed': 'Não deu certo. Veja a internet e o espaço no disco e tente de novo'
+  'rick.model_failed': 'Não deu certo. Veja a internet e o espaço no disco e tente de novo',
+  'rick.read_all': 'Ler tudo',
+  'rick.read_stop': 'Parar de ler'
 };

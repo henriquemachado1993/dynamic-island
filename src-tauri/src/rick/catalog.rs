@@ -218,8 +218,8 @@ impl Action {
 
 pub fn schema() -> Value {
     json!({
-        "type": "object", "additionalProperties": false, "required": ["language", "say", "actions", "done"],
-        "properties": { "language": { "type": "string" }, "say": { "type": "string" }, "actions": { "type": "array", "items": { "anyOf": ACTIONS.iter().map(Action::schema).collect::<Vec<_>>() } }, "done": { "type": "boolean" } }
+        "type": "object", "additionalProperties": false, "required": ["language", "say", "show", "rows", "actions", "done"],
+        "properties": { "language": { "type": "string" }, "say": { "type": "string" }, "show": { "type": "string" }, "rows": { "type": "array", "items": Row::schema() }, "actions": { "type": "array", "items": { "anyOf": ACTIONS.iter().map(Action::schema).collect::<Vec<_>>() } }, "done": { "type": "boolean" } }
     })
 }
 
@@ -229,8 +229,37 @@ pub fn described() -> String {
 }
 
 pub struct Wanted { pub action: &'static Action, pub input: Value }
+/// What is read on the screen and not heard, when the answer is longer than what is good to hear.
+#[derive(Default, Debug, PartialEq, serde::Serialize)]
+pub struct More { pub show: String, pub rows: Vec<Row> }
+#[derive(Debug, PartialEq, serde::Serialize)]
+pub struct Row { pub name: String, pub value: String }
+
+const LONGEST_SHOWN: usize = 6000;
+const LONGEST_CELL: usize = 200;
+const MOST_ROWS: usize = 60;
+fn cut(text: &str, most: usize) -> String {
+    let text = text.trim();
+    if text.chars().count() <= most { text.into() } else { text.chars().take(most).chain(['…']).collect() }
+}
+impl Row {
+    fn schema() -> Value { json!({ "type": "object", "additionalProperties": false, "required": ["name", "value"], "properties": { "name": { "type": "string" }, "value": { "type": "string" } } }) }
+    /// Some models write a number where a text was asked for.
+    fn read(told: &Value) -> Option<Row> {
+        let cell = |value: &Value| match value { Value::String(text) => cut(text, LONGEST_CELL), Value::Number(number) => number.to_string(), _ => String::new() };
+        let row = Row { name: cell(&told["name"]), value: cell(&told["value"]) };
+        (!row.name.is_empty() || !row.value.is_empty()).then_some(row)
+    }
+}
+impl More {
+    /// It does nothing but be shown, so what is wrong in it is left out and refuses nothing.
+    fn read(answer: &Value) -> More {
+        More { show: cut(answer["show"].as_str().unwrap_or_default(), LONGEST_SHOWN), rows: answer["rows"].as_array().into_iter().flatten().filter_map(Row::read).take(MOST_ROWS).collect() }
+    }
+}
+
 /// `language` is the one of `say`, as "pt", or empty when it was not told.
-pub struct Answer { pub say: String, pub language: String, pub wanted: Vec<Wanted>, pub is_done: bool }
+pub struct Answer { pub say: String, pub language: String, pub more: More, pub wanted: Vec<Wanted>, pub is_done: bool }
 
 /// "pt" of "pt-BR". Only the voice depends on it, so a wrong one refuses nothing.
 fn language_code(told: &Value) -> String {
@@ -253,7 +282,7 @@ pub fn read_answer(answer: &Value) -> Result<Answer, String> {
         let input = asked.get("input").cloned().unwrap_or_else(|| json!({}));
         Ok(Wanted { action, input: action.check(&input)? })
     }).collect::<Result<_, String>>()?;
-    Ok(Answer { say, language: language_code(&answer["language"]), wanted, is_done })
+    Ok(Answer { say, language: language_code(&answer["language"]), more: More::read(answer), wanted, is_done })
 }
 
 #[cfg(test)]
@@ -315,6 +344,15 @@ mod tests {
         for (told, code) in [(json!("en"), "en"), (json!("pt-BR"), "pt"), (json!("English"), ""), (json!(null), "")] {
             assert_eq!(read_answer(&json!({ "language": told, "say": "ok", "done": true, "actions": [] })).ok().unwrap().language, code);
         }
+    }
+
+    #[test]
+    fn what_is_only_shown_is_cut_and_never_refuses_the_answer() {
+        let shown = |show: Value, rows: Value| read_answer(&json!({ "say": "ok", "done": true, "actions": [], "show": show, "rows": rows })).ok().unwrap().more;
+        assert_eq!(shown(json!(" a\nb "), json!([{ "name": "Rent", "value": 20.5 }, { "name": "", "value": "" }, 3])), More { show: "a\nb".into(), rows: vec![Row { name: "Rent".into(), value: "20.5".into() }] });
+        assert_eq!(shown(json!(null), json!("none")), More::default());
+        assert_eq!(shown(json!("é".repeat(LONGEST_SHOWN + 5)), json!(null)).show.chars().count(), LONGEST_SHOWN + 1);
+        assert_eq!(shown(json!(""), json!(vec![json!({ "name": "a", "value": "b" }); 500])).rows.len(), MOST_ROWS);
     }
 
     #[test]

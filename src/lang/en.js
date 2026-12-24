@@ -1188,5 +1188,7 @@ LANGUAGES.en = {
   'speech.try_first': 'The samples play without downloading',
   'speech.download': 'Download {n} MB',
   'speech.more_in_windows': 'More voices in the settings of Windows',
-  'rick.model_failed': 'It did not work. Check the internet and the space on the disk, and try again'
+  'rick.model_failed': 'It did not work. Check the internet and the space on the disk, and try again',
+  'rick.read_all': 'Read it all',
+  'rick.read_stop': 'Stop reading'
 };

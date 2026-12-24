@@ -13,6 +13,7 @@ mod turn;
 pub mod voice;
 
 use actions::undo::Undos;
+use catalog::More;
 use gate::Mode;
 use joining::Joining;
 use minds::{Fail, Found, Stop};
@@ -56,7 +57,8 @@ impl Rick {
 }
 
 #[derive(serde::Serialize)]
-pub struct Told { say: String, language: String, by: String, refused: bool, fail: Option<Fail>, acted: bool, unheard: String }
+#[derive(Default)]
+pub struct Told { say: String, language: String, more: More, by: String, refused: bool, fail: Option<Fail>, acted: bool, unheard: String }
 
 /// The conversation still going with this AI, or a new one.
 fn talk_with(rick: &Rick, choice: &Choice) -> Result<Talk, Fail> {
@@ -80,14 +82,14 @@ fn keep(app: &AppHandle, talk: Talk, choice: &Choice) {
 
 fn answer(app: &AppHandle, rick: &Rick, request: &Request, stop: &Stop) -> Told {
     let is_local = |id: &str| minds::maker(id).is_some_and(|maker| maker.is_local);
-    let broke = |fail, by: &str, acted| Told { say: String::new(), language: String::new(), by: by.into(), refused: false, fail: Some(fail), acted, unheard: String::new() };
+    let broke = |fail, by: &str, acted| Told { by: by.into(), fail: Some(fail), acted, ..Told::default() };
     let mut last = broke(Fail::NoMind, "", false);
     for choice in order(&request.choices, request.may_leave, is_local) {
         let _ = app.emit("rick", json!({ "kind": "thinking", "details": choice.id }));
         let mut talk = match talk_with(rick, choice) { Ok(talk) => talk, Err(fail) => { last = broke(fail, &choice.id, false); continue } };
         let page = Page::new(app, &rick.tickets, &rick.undos, &rick.joining, stop);
         match talk.answer(&composed(request, is_local(&choice.id)), rick.mode(request.mode), &page, stop) {
-            Ok(ending) => { keep(app, talk, choice); return Told { say: ending.say, language: ending.language, by: choice.id.clone(), refused: ending.was_refused, fail: None, acted: false, unheard: String::new() } }
+            Ok(ending) => { keep(app, talk, choice); return Told { say: ending.say, language: ending.language, more: ending.more, by: choice.id.clone(), refused: ending.was_refused, ..Told::default() } }
             Err(broken) => {
                 last = broke(broken.fail, &choice.id, broken.has_acted);
                 // Once something was done, another AI would do it again.

@@ -63,6 +63,7 @@ async function takeSpoken(heard) {
   if (rickBusy()) return answer === 'no' ? A.rickstop() : isJoining ? joinRequest(text) : hintEars(tr('rick.voice_wait'));
   if (answer === 'no') return closeEars();
   if (answer === 'yes') return;
+  if (asksToRead(text)) return void readMore();
   const order = readCommand(text);
   if (order?.name && !order.fixed && !whyNot(order) && !(rickReady() && mayBeTwoRequests(text, order))) return doSpoken(text, order);
   if (!rickReady()) return hintEars(tr('rick.voice_no_ai', { text }), true);

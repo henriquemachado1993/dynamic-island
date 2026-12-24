@@ -39,7 +39,8 @@ V['x-rick'] = () => {
   const done = acts.length ? `<div class="pane list">${acts.map(rickAct).join('')}</div>` : '';
   if (stage === 'thinking') return rickView(400, rickHead(esc(text), 'heard', bt('rickstop', 'x', tr('rick.stop'), 'n sm')) + done + (rickEars?.hint ? earsLine() : ''));
   const says = isToldByActs(told, acts) ? '' : `<div class="said${told.fail ? ' warned' : ''}${acts.length ? ' brief' : ''}" role="status">${rickSays(told)}</div>`;
-  return rickView(400, rickHead(esc(text), 'before', voiceTools()) + says + toSignIn(told) + done + (rickEars ? earsLine() : '') + byAnother(told));
+  const width = hasMore(told) ? 480 : 400;
+  return rickView(width, rickHead(esc(text), 'before', voiceTools()) + says + toSignIn(told) + moreOf(told) + done + (rickEars ? earsLine() : '') + byAnother(told));
 };
 N.rickdone = () => [I(rickTalk.told.fail ? 'alert' : 'ok'), 'Rick', rickSays(rickTalk.told), `<button class="p fix" data-do="seerick">${tr('common.view')}</button>`, 440];
 N.rickask = () => [I('hand'), tr('rick.waits'), rickTalk.ask ? tr(rickTalk.ask.isDeleting ? 'rick.may_delete' : 'rick.may_do') : '', `<button class="p a fix" data-do="seerick">${tr('common.view')}</button>`, 400];

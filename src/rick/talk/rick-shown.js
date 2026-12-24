@@ -6,8 +6,8 @@ const FOLDS_AFTER_MS = 5000, READS_LETTER_MS = 60, LOOKS_AGAIN_MS = 1000, LAST_A
 let isRickTyped = false, foldTimer = 0;
 
 const isAnswerRecent = () => rickBusy() || (!!rickTalk && Date.now() - rickTalk.doneAt < LAST_ANSWER_KEPT_MS);
-/* a question, or a problem to solve, never leaves by itself */
-const waitsForHand = () => rickBusy() || !!rickTalk?.told?.fail;
+/* a question, a problem to solve, or an answer that takes time to read never leaves by itself */
+const waitsForHand = () => rickBusy() || !!rickTalk?.told?.fail || hasMore(rickTalk?.told);
 const isRickUsed = () => isl.matches(':hover') || !!S.keys || typing() || (isRickTyped && !!question) || (!!rickEars && rickEars.stage !== 'listening');
 function foldLater(wait = FOLDS_AFTER_MS + (rickTalk?.told?.say?.length ?? 0) * READS_LETTER_MS) {
   clearTimeout(foldTimer);

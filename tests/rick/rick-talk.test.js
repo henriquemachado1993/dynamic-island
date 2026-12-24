@@ -9,11 +9,11 @@ function load({ exp = 'hub', takes = true, isVoiceHere = true } = {}) {
     RICK_PARTS: {},
     WHEN_CLOSED: [], isl: { matches: () => false }, typing: () => !!known.isTyping, typeIn() {}, close() { known.S.exp = null }, clearTimeout() {}, rickEars: null, rickVoice: { is_here: isVoiceHere }, ballPlace: () => '[ball]', askLine: () => '[ask]', closeEars() {},
     A: {}, N: {}, V: {}, RANK: {}, SENT_AWAY: {}, waiting: [], S: { exp, note: null }, cfg: { rick: { on: true, mode: 'auto', minds: [{ id: 'claude', on: true, model: '' }], leaves: false } }, BRAND_NAMES: { claude: 'Claude' }, view: null, question: '', document: { addEventListener() {} },
-    listen: (event, act) => { heard[event] = act }, draw() {}, readRadios: async () => {}, next() { known.S.note = null }, nowForRick: () => '2026-12-23T15:00', memoriesToTell: () => [], takesAnswer: () => takes, isFree: () => false, hub: () => '', bt: String, I: String,
+    listen: (event, act) => { heard[event] = act }, draw() {}, readRadios: async () => {}, next() { known.S.note = null }, nowForRick: () => '2026-12-23T15:00', memoriesToTell: () => [], maySpeak: () => !!known.isHeard, languageOfAnswer: () => 'pt-BR', sayAloud: async text => { aloud.push(text) }, cutRick() {}, spokenWords: text => text.toLowerCase().split(/[^a-zê]+/).filter(Boolean), takesAnswer: () => takes, isFree: () => false, hub: () => '', bt: String, I: String,
     tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join(' ') : ''), esc: text => String(text).replace(/</g, '&lt;'), flash: (kind, ms) => notices.push(kind), lookOf: ({ input: { text } }) => ({ icon: 'note', what: 'Note', detail: text, rows: [] }), computerAct: ({ undo }) => ({ icon: 'file', what: 'Moved', detail: '', undo: undo && (() => undos.shift()) }), checkForRick: () => '', doForRick: async () => ({ result: 'done' }),
     earsLine: () => '', earsText: () => 'listening', tellAloud: ({ told }) => aloud.push(told.say), askAloud() {}, breakSilence() {}, setTimeout: (act, wait) => { (/foldTimer|isRickUsed/.test(act) ? folds : later).push(act); return 0 }, Date: class extends Date { static now() { return clock.now } }, invoke: (command, given) => { sent.push([command, given]); return command === 'rick_ask' ? new Promise(done => { finish = done }) : Promise.resolve() }, mindTests: {}, P: {}, oneDecimal: String, brandLogo: String
   };
-  const loaded = loadScripts(['rick-minds.js', 'rick-talk.js', 'rick-view.js', 'rick-shown.js'], known, ['askRick', 'rickBusy']);
+  const loaded = loadScripts(['rick-minds.js', 'long-answer.js', 'rick-talk.js', 'rick-view.js', 'rick-shown.js'], known, ['askRick', 'rickBusy']);
   return { ...known, ...loaded, sent, notices, later, fold: () => folds.pop()?.(), folds, known, undos, clock, aloud, hear: told => heard.rick(told), finish: told => finish({ say: '', by: 'claude', refused: false, fail: null, ...told }), replies: () => sent.filter(([command]) => command === 'rick_reply').map(([, given]) => ({ ...given })) };
 }
 const question = { kind: 'ask', ticket: 5, details: { items: [{ name: 'note.create', input: { text: '<all of it>' } }], is_deleting: false, has_read_outside: false } };
@@ -166,6 +166,16 @@ test('without the voice on this computer, his ball opens the line to type', asyn
   assert.match(V['x-rick'](), /\[ask]/);
   WHEN_CLOSED.forEach(tell => tell());
   assert.doesNotMatch(V['x-rick'](), /\[ask]/);
+});
+
+test('a long answer is shown whole, escaped, and stays until it is closed', async () => {
+  const { askRick, finish, folds, S, V } = load();
+  askRick('x'); await tick(); S.exp = 'rick';
+  finish({ say: 'You have 20 left.', more: { show: 'First <b>\nsecond', rows: [{ name: 'In', value: '<i>50' }] } }); await tick();
+  assert.match(V['x-rick'](), /You have 20 left[^]*&lt;i>50[^]*First &lt;b>\nsecond/);
+  assert.doesNotMatch(V['x-rick'](), /rickread/, 'nobody is there to hear it');
+  folds.pop()();
+  assert.equal(S.exp, 'rick');
 });
 
 test('the AI is named only when it failed or another one took its place', async () => {

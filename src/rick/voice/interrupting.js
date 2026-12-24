@@ -29,7 +29,7 @@ function letRickGoOn() {
   invoke('rick_pause', { paused: false });
   if (rickEars) rickEars.stage = 'speaking';
 }
-function cutRick() { isRickPaused = false; saidOverSpeakers = ''; invoke('rick_quiet') }
+function cutRick() { isRickPaused = false; saidOverSpeakers = ''; readingOf = null; invoke('rick_quiet') }
 
 /* Whether what was heard is for him to do. Said while he was quiet, it always is. */
 function takesTheFloor(heard) {
