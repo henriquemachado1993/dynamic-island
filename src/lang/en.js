@@ -1028,7 +1028,7 @@ LANGUAGES.en = {
   'rick.free_1d': '1 day',
   'rick.free_always': 'No limit',
   'rick.free_always_title': 'He will not ask again until you turn this off',
-  'rick.free_always_text': 'It stays on after the computer restarts. The ball of Rick is orange while it is on. Whatever happens is at your own risk.',
+  'rick.free_always_text': 'It stays on after the computer restarts. The ball of Rick is red while it is on. Whatever happens is at your own risk.',
   'rick.free_over': 'Rick asks again',
   'rick.free_over_hint': 'The time of No questions is over',
   'rick.free_again': 'Turn on again',

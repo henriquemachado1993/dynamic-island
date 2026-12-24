@@ -26,7 +26,7 @@
 .folded{padding:2px 12px 10px;font-size:13px;line-height:1.45;color:#ffffffc4}.folded ul{margin:0;padding-left:18px}.folded p{margin:8px 0 0}
 .text-link{text-decoration:underline;text-underline-offset:3px;color:#ffffffc4}.text-link:hover{color:#fff}
 .rick-part .models{justify-content:space-between}.rick-part .models .seg{flex:0 1 auto;flex-wrap:wrap;border-radius:18px}.tog:disabled{opacity:.35;cursor:default}
-.radio{width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 2px #ffffff73;flex:none}[aria-checked=true]>.radio{box-shadow:inset 0 0 0 5.500px var(--acc)}.free-warning b{display:block;white-space:normal}
+.radio{width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 2px #ffffff73;flex:none}[aria-checked=true]>.radio{box-shadow:inset 0 0 0 5.500px var(--tint,var(--acc))}.row>canvas.orb[data-mode]{flex:none;width:40px;height:40px;margin:-6px -4px}.free-warning b{display:block;white-space:normal}
 .reach{flex:none;min-height:28px;padding:0 10px;border-radius:14px;background:#ffffff1a;font-size:13px;color:#ffffffc4;white-space:nowrap}.reach:hover{background:#ffffff2e;color:#fff}.reach.is-here{background:#ffffff33;color:#fff}
 /* where the time of the last answer went */
 .spent{display:flex;gap:3px;height:8px;margin:2px 0 8px}.spent i{border-radius:4px}.spent-key{display:flex;gap:16px}.spent-key span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}

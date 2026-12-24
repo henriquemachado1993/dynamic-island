@@ -10,7 +10,7 @@ function seatRick() {
   if (seat.classList.contains('off') !== isEmpty) { seat.classList.toggle('off', isEmpty); areaChanges() }
   // For who asked Windows for less motion, a ring says that the microphone is open.
   seat.classList.toggle('is-open', !!rickEars && lessMotion.matches);
-  // Its colour says whether he asks, which may change with nothing else on the island.
-  if (ballCanvas.drawnFree !== isFree()) wakeOrb();
+  // Its colour says how much he asks, which may change with nothing else on the island.
+  if (ballCanvas.drawnMode !== modeInUse()) wakeOrb();
   if (seat.title !== says) { seat.title = says; seat.setAttribute('aria-label', says) }
 }

@@ -1028,7 +1028,7 @@ LANGUAGES.pt = {
   'rick.free_1d': '1 dia',
   'rick.free_always': 'Sem limite',
   'rick.free_always_title': 'Ele não vai mais perguntar, até você desligar',
-  'rick.free_always_text': 'Continua assim depois de reiniciar o computador. A esfera do Rick fica laranja enquanto estiver ligado. O que acontecer é por sua conta e risco.',
+  'rick.free_always_text': 'Continua assim depois de reiniciar o computador. A esfera do Rick fica vermelha enquanto estiver ligado. O que acontecer é por sua conta e risco.',
   'rick.free_over': 'O Rick voltou a perguntar',
   'rick.free_over_hint': 'Acabou o tempo do Sem perguntas',
   'rick.free_again': 'Ligar de novo',

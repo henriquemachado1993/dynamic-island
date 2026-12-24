@@ -40,9 +40,9 @@ function freeLeftText() {
   return minutes > 60 ? tr('rick.free_left_hours', { n: Math.round(minutes / 60) }) : tr('rick.free_left', { n: minutes });
 }
 const RICK_MODES = ['manual', 'plan', 'auto', 'files'];
-const modeRow = (mode, isOn) => `<button class="row" role="radio" aria-checked="${isOn}" data-do="rickmode:${mode}"><span class="radio"></span><span class="g">${tr('rick.mode_' + mode)}<small class="wrap">${mode === 'free' && isOn ? freeLeftText() : tr(`rick.mode_${mode}_hint`)}</small></span></button>`;
-const freeTimeRow = () => `<div class="row models"><span class="g">${tr('rick.free_for')}</span>${choiceOf('freefor', FREE_TIMES.map(time => [time, tr('rick.free_' + time)]), freeTime())}</div>`;
-const modeRows = () => `<div class="card" role="radiogroup" aria-label="${tr('rick.part_ask')}">${RICK_MODES.map(mode => modeRow(mode, !isFree() && cfg.rick.mode === mode)).join('')}${cfg.rick.mayFree ? modeRow('free', isFree()) + freeTimeRow() : ''}</div>`;
+const modeRow = (mode, isOn) => `<button class="row" role="radio" aria-checked="${isOn}" data-do="rickmode:${mode}" style="--tint:${MODE_COLORS[mode].tint}"><span class="radio"></span>${orb(mode)}<span class="g">${tr('rick.mode_' + mode)}<small class="wrap">${mode === 'free' && isOn ? freeLeftText() : tr(`rick.mode_${mode}_hint`)}</small></span></button>`;
+const freeTimeRow = () => `<div class="row models free-time"><span class="g">${tr('rick.free_for')}</span>${choiceOf('freefor', FREE_TIMES.map(time => [time, tr('rick.free_' + time)]), freeTime())}</div>`;
+const modeRows = () => `<div class="card" role="radiogroup" aria-label="${tr('rick.part_ask')}">${RICK_MODES.map(mode => modeRow(mode, !isFree() && cfg.rick.mode === mode)).join('')}${cfg.rick.mayFree ? modeRow('free', isFree()) + (isFree() ? freeTimeRow() : '') : ''}</div>`;
 /* it is unlocked here, once, and never offered anywhere else */
 const freeOffer = () => freeWarningShown ? freeWarning() : cfg.rick.mayFree ? '' : `<div class="card">${rowSaying(tr('rick.mode_free'), tr('rick.mode_free_hint'), fixButton(fix('freewarn', tr('rick.free_unlock'))), I('alert'))}</div>`;
 RICK_PARTS.rickask = { opens() { freeWarningShown = '' }, draw: () => partTitle(tr('rick.part_ask'), tr('rick.ask_hint')) + modeRows() + freeOffer() };

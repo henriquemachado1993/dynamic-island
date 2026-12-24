@@ -23,7 +23,7 @@ function rickAskCard({ ticket, items, isDeleting, hasReadOutside, startsAt }) {
 const rickAct = ({ icon, what, detail, undo, isUndone, isStuck }, at) => `<div class="row rick-act${isUndone ? ' undone' : ''}" data-step="act${at}">${I(icon)}<span class="g"><b>${esc(what)}</b><small>${esc(isUndone ? tr('rick.undone') : isStuck ? tr('rick.stuck') : detail)}</small></span>${undo ? `<button class="p fix" data-do="rickundo:${at}">${tr('common.undo')}</button>` : isUndone ? '' : `<span class="did">${I('ok')}</span>`}</div>`;
 const rickWords = ({ say, refused, fail }) => refused ? tr('rick.refused') : fail ? tr('rick.fail_' + fail) : say || tr('rick.done');
 const rickSays = told => esc(rickWords(told));
-const freeMark = () => isFree() ? `<span class="mood is-asking">${tr('rick.mode_free')}</span>` : '';
+const freeMark = () => isFree() ? `<span class="mood is-free">${tr('rick.mode_free')}</span>` : '';
 /* his ball, what he hears or heard, and what can be done now */
 const rickHead = (text, look, tools) => `<div class="rick-line">${ballPlace()}<span class="g ${look}" role="status">${text}</span>${freeMark()}${tools}</div>`;
 const typeButton = () => bt('ricktype', 'keyboard', tr('rick.type'), 'n sm');

@@ -8,6 +8,7 @@
 .ball-place{display:block;width:36px;height:36px;border-radius:50%}
 /* for who asked Windows for less motion, a ring says that the microphone is open */
 .ball-place.is-open,#seat.is-open{box-shadow:0 0 0 2px #4ade80}
+.mood.is-free{background:#ff5a4d;color:#000}
 canvas.orb{display:block;width:62px;height:62px;margin:-10px}.now-head .ball-button{align-self:center;margin-left:-4px}
 /* the conversation with Rick: a line, that grows only with what there is to show */
 .x.rick{display:flex;flex-direction:column;gap:8px;padding:8px}.rick .pane.list{margin-top:0}

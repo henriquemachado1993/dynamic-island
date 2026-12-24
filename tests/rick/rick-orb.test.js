@@ -4,17 +4,17 @@ const { loadScripts } = require('../load-scripts.js');
 
 const ink = new Proxy({}, { get: () => () => ({ addColorStop() {} }), set: () => true });
 /* a monitor of 240 pictures a second, and one ball on the screen */
-function load({ motion, less = false }) {
+function load({ motion, less = false, choices = [] }) {
   let ask = null, wake = null, pictures = 0, now = 1000;
-  const canvas = { clientWidth: 54, getContext: () => { pictures++; return ink } }, box = { className: '', style: {}, setAttribute() {}, append() {}, classList: { contains: () => false } };
-  const known = {
-    cfg: { motion, rick: { on: true } }, rickEars: { stage: 'listening' }, rickTalk: null, rickBusy: () => false, isFree: () => false, view: null, frame: { append() {} }, isBallHome: () => true, tr: String, matchMedia: () => ({ matches: less }), lessMotion: { matches: less }, devicePixelRatio: 1,
+  const canvasOf = mode => ({ clientWidth: 54, dataset: { mode }, getContext() { pictures++; this.drawn = (this.drawn ?? 0) + 1; return ink } }), canvas = canvasOf(), box = { className: '', style: {}, setAttribute() {}, append() {}, classList: { contains: () => false } };
+  const balls = choices.map(canvasOf), known = {
+    cfg: { motion, rick: { on: true } }, rickEars: { stage: 'listening' }, rickTalk: null, rickBusy: () => false, isFree: () => !!known.free, view: { querySelectorAll: () => balls }, frame: { append() {} }, isBallHome: () => true, tr: String, matchMedia: () => ({ matches: less }), lessMotion: { matches: less }, devicePixelRatio: 1,
     document: { createElement: kind => kind === 'canvas' ? canvas : box }, requestAnimationFrame: act => { ask = act; return 1 }, setTimeout: (act, wait) => { wake = { act, at: now + wait }; return 1 }, clearTimeout: () => { wake = null }
   };
-  const island = loadScripts(['motion.js', 'rick-orb.js'], known, ['wakeOrb', 'hearLoudness', 'state: () => ({ orbLoud, orbSpeed })', 'closeMicrophone: () => { rickEars = null }']);
+  const island = loadScripts(['motion.js', 'mode-colors.js', 'rick-orb.js'], known, ['wakeOrb', 'hearLoudness', 'MODE_COLORS', 'modeInUse', 'state: () => ({ orbLoud, orbSpeed })', 'closeMicrophone: () => { rickEars = null }']);
   const run = seconds => { const before = pictures; for (let i = 0; i < seconds * 240; i++) { now += 1000 / 240; if (wake?.at <= now) { const { act } = wake; wake = null; act() } const act = ask; ask = null; act?.(now) } return pictures - before };
   island.wakeOrb();
-  return { ...island, ears: known.rickEars, run, isAsleep: () => !ask && !wake };
+  return { ...island, known, canvas, balls, ears: known.rickEars, run, isAsleep: () => !ask && !wake };
 }
 
 test('the ball is drawn as often as the user chose for what moves', () => {
@@ -36,4 +36,26 @@ test('it swells the same at any rate, and with the microphone closed it calms do
 test('for who asked for less motion one picture is enough', () => {
   const ball = load({ motion: 'native', less: true });
   assert.equal(ball.run(1), 1);
+});
+
+test('each mode has colours of its own, and the one without questions wins over the chosen one', () => {
+  const { MODE_COLORS, modeInUse, known } = load({ motion: '30' });
+  assert.deepEqual(Object.keys(MODE_COLORS), ['manual', 'plan', 'auto', 'files', 'free']);
+  for (const part of ['base', 'tint']) assert.equal(new Set(Object.values(MODE_COLORS).map(colors => colors[part])).size, 5);
+  for (const { lights } of Object.values(MODE_COLORS)) assert.equal(lights.length, 4);
+  const shown = [];
+  for (const mode of ['plan', 'one of another version', undefined]) { known.cfg.rick.mode = mode; shown.push(modeInUse()) }
+  assert.deepEqual(shown, ['plan', 'auto', 'auto']);
+  known.free = true;
+  assert.equal(modeInUse(), 'free');
+});
+
+test('the balls of the modes to choose are drawn once, and his changes colour while still', () => {
+  const { balls, run, closeMicrophone, known, canvas, wakeOrb } = load({ motion: '30', choices: ['manual', 'free'] });
+  run(1);
+  assert.deepEqual(balls.map(({ drawn, drawnMode }) => [drawn, drawnMode]), [[1, 'manual'], [1, 'free']]);
+  closeMicrophone(); run(3);
+  const before = canvas.drawn;
+  known.cfg.rick.mode = 'plan'; wakeOrb(); run(0.1);
+  assert.deepEqual([canvas.drawn, canvas.drawnMode], [before + 1, 'plan']);
 });

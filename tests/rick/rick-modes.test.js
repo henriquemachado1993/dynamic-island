@@ -9,7 +9,7 @@ async function load({ rick = { mode: 'auto', mayFree: true }, left = { is_on: fa
   const known = {
     A: {}, N: {}, S: { note: null }, RICK_PARTS: {}, cfg: { rick }, saveRick: change => Object.assign(rick, change), draw() {}, next() { known.S.note = null }, clearTimeout() {},
     setTimeout: (act, ms) => waits.push([act, ms]), flash: kind => flashed.push(kind), tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join(' ') : ''), I: String,
-    choiceOf: (act, options, chosen) => options.map(([value]) => `[${act}:${value}${value === chosen ? ' chosen' : ''}]`).join(''), rowSaying: (...texts) => texts.join(' '), fix: act => act, fixButton: act => `[${act}]`, partTitle: () => '',
+    orb: mode => `(${mode})`, choiceOf: (act, options, chosen) => options.map(([value]) => `[${act}:${value}${value === chosen ? ' chosen' : ''}]`).join(''), rowSaying: (...texts) => texts.join(' '), fix: act => act, fixButton: act => `[${act}]`, partTitle: () => '',
     async invoke(command, given) {
       sent.push(given ? `${command} ${given.lasts}` : command);
       if (command === 'rick_free_on') left = { is_on: true, seconds: SECONDS[given.lasts] };
@@ -17,7 +17,7 @@ async function load({ rick = { mode: 'auto', mayFree: true }, left = { is_on: fa
       return left;
     }
   };
-  const loaded = loadScripts(['rick-modes.js'], known, ['isFree']);
+  const loaded = loadScripts(['mode-colors.js', 'rick-modes.js'], known, ['isFree']);
   await tick(); sent.length = 0;
   return { ...known, ...loaded, rick, sent, flashed, waits, page: () => known.RICK_PARTS.rickask.draw(), ends() { left = { is_on: false, seconds: null } } };
 }
@@ -36,6 +36,7 @@ test('the time chosen is the one asked for, and counts from now when it is on', 
   const { A, sent, page, isFree } = await load();
   A.freefor('1h');
   assert.deepEqual([isFree(), sent.length], [false, 0]);
+  assert.doesNotMatch(page(), /freefor/);
   A.rickmode('free'); await tick();
   A.freefor('1d'); await tick();
   assert.deepEqual(sent, ['rick_free_on 1h', 'rick_free_on 1d']);

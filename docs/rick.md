@@ -378,7 +378,8 @@ O usuário escolhe quanto o Rick pergunta. A tabela acima é o modo **Automátic
 | **Apagar (3)** | **confirma** | **confirma** | **confirma** | **confirma** | faz, para a Lixeira |
 
 - **Planejar** mostra todos os passos e começa com um OK só. Esse OK não vale para apagar.
-- **Sem perguntas** fica fora do menu até ser liberado em Ajustes, com o aviso de que é por conta e risco do usuário. Deixa a esfera âmbar e volta ao modo anterior no fim do tempo escolhido, com um aviso e um botão para ligar de novo. Sem limite tem um aviso próprio antes.
+- **Sem perguntas** fica fora do menu até ser liberado em Ajustes, com o aviso de que é por conta e risco do usuário. Deixa a esfera vermelha e volta ao modo anterior no fim do tempo escolhido, com um aviso e um botão para ligar de novo. Sem limite tem um aviso próprio antes.
+- **Cada modo tem uma cor na esfera** (`mode-colors.js`): Manual verde, Planejar azul, Automático com as cores de sempre, Aceitar arquivos roxo e Sem perguntas vermelho. O vermelho é só dele. A cor ajuda a reconhecer, e o nome do modo continua escrito.
 - **O freio:** mesmo no Sem perguntas, depois de ler algo de fora (arquivo, site, mensagem), apagar ainda confirma até o fim do pedido.
 - Só um clique do usuário troca o modo. Nem a voz nem o Rick podem.
 - O que está em "Nunca" não existe em modo nenhum.

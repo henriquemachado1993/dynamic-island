@@ -117,6 +117,8 @@ If a system changes something you had allowed, it is paused until you look at it
 | **Plan** | Shows every step, and starts only with your OK |
 | **No questions** | Does everything, even deleting, at your own risk. It has to be unlocked, and lasts as long as you choose: 15 or 30 minutes, an hour, a day or until you turn it off |
 
+The ball of Rick has a colour for each mode: green for Manual, blue for Plan, his usual colours for Automatic, purple for Accept files, and red only for No questions.
+
 - **Answering by voice** works with the microphone open: "yes", "allow", "no". After he read a text, such as what comes from a connection, a yes needs his name: "Rick, allow".
 - **Deleting** goes to the Recycle Bin, shows each file and always asks, except with No questions. It takes a click: a voice could come from the television. So do restarting and shutting down.
 - He never opens scripts or installers, never writes over a file, and stays out of the folders of Windows, of programs and of passwords.

@@ -8,13 +8,11 @@ const LONGEST_STEP_MS = 50;
 const WAKES_BEFORE_MS = 9;
 /* one turn of its lights, in radians a second */
 const ORB_TURNS = { still: 0, drifting: 0.9, hearing: 1.6, thinking: 5 };
-/* as vivid as they show, so the ball needs no filter over it */
-const ORB_LIGHTS = [['255,143,85', 0], ['255,216,72', 1.7], ['255,85,166', 3.3], ['59,249,255', 4.8]];
-/* amber while nothing is asked, so it is never forgotten */
-const FREE_LIGHTS = [['255,193,0', 0], ['255,239,57', 1.7], ['255,145,20', 3.3], ['255,255,157', 4.8]];
+/* where each of its lights begins, in radians */
+const LIGHTS_BEGIN = [0, 1.7, 3.3, 4.8];
 /* `loud` is how much it swells, from 0 to 1 */
-function drawOrb(canvas, turned, loud = 0) {
-  const size = canvas.clientWidth, ratio = devicePixelRatio * 1.5, ink = canvas.getContext('2d'), middle = size / 2, reach = size * 0.29 * (1 + loud * 0.24), lights = isFree() ? FREE_LIGHTS : ORB_LIGHTS;
+function drawOrb(canvas, mode, turned, loud = 0) {
+  const size = canvas.clientWidth, ratio = devicePixelRatio * 1.5, ink = canvas.getContext('2d'), middle = size / 2, reach = size * 0.29 * (1 + loud * 0.24), { base, lights } = MODE_COLORS[mode];
   if (!size) return;
   if (canvas.width !== Math.round(size * ratio)) canvas.width = canvas.height = Math.round(size * ratio);
   ink.setTransform(ratio, 0, 0, ratio, 0, 0); ink.clearRect(0, 0, size, size); ink.save(); ink.beginPath();
@@ -24,10 +22,10 @@ function drawOrb(canvas, turned, loud = 0) {
   }
   ink.closePath();
   // Its own shadow melts the edge into the black.
-  ink.shadowColor = `rgba(${lights[2][0]},.95)`; ink.shadowBlur = size * 0.13 * ratio; ink.fillStyle = `rgba(${lights[2][0]},.9)`; ink.fill(); ink.shadowBlur = 0; ink.clip();
-  ink.fillStyle = isFree() ? '#612d00' : '#690b3f'; ink.fillRect(0, 0, size, size); ink.globalCompositeOperation = 'lighter';
-  lights.forEach(([color, start], i) => {
-    const at = turned * (i % 2 ? -0.8 : 1) + start, away = reach * 0.66, x = middle + Math.cos(at) * away, y = middle + Math.sin(at) * away * (i % 2 ? 1 : 0.75), light = ink.createRadialGradient(x, y, 0, x, y, reach * 1.05);
+  ink.shadowColor = `rgba(${lights[2]},.95)`; ink.shadowBlur = size * 0.13 * ratio; ink.fillStyle = `rgba(${lights[2]},.9)`; ink.fill(); ink.shadowBlur = 0; ink.clip();
+  ink.fillStyle = base; ink.fillRect(0, 0, size, size); ink.globalCompositeOperation = 'lighter';
+  lights.forEach((color, i) => {
+    const at = turned * (i % 2 ? -0.8 : 1) + LIGHTS_BEGIN[i], away = reach * 0.66, x = middle + Math.cos(at) * away, y = middle + Math.sin(at) * away * (i % 2 ? 1 : 0.75), light = ink.createRadialGradient(x, y, 0, x, y, reach * 1.05);
     light.addColorStop(0, `rgba(${color},.74)`); light.addColorStop(0.5, `rgba(${color},.24)`); light.addColorStop(1, `rgba(${color},0)`);
     ink.fillStyle = light; ink.fillRect(0, 0, size, size);
   });
@@ -82,15 +80,18 @@ function turnOrb(now) {
     // Counted from when it was due, or a rate the monitor cannot divide would come out lower.
     orbDrawnAt = passed < every * 2 ? orbDrawnAt + every : now;
   }
-  // Still, one picture is enough until it changes colour.
-  for (const orb of orbs) if (isDue || orb.drawnFree !== isFree()) { orb.drawnFree = isFree(); drawOrb(orb, orbTurned, orbLoud) }
+  // Still, one picture is enough until it changes colour. One that only shows a mode to choose never moves.
+  for (const orb of orbs) {
+    const shows = orb.dataset.mode, mode = shows || modeInUse();
+    if ((isDue && !shows) || orb.drawnMode !== mode) { orb.drawnMode = mode; drawOrb(orb, mode, orbTurned, shows ? 0 : orbLoud) }
+  }
   if (!isMoving || !orbs.length) return;
   const rest = orbDrawnAt + every - now - WAKES_BEFORE_MS;
   if (rest > 0) orbTimer = setTimeout(wakeOrb, rest); else wakeOrb();
 }
 function wakeOrb() { clearTimeout(orbTimer); if (!orbFrame) orbFrame = requestAnimationFrame(turnOrb) }
 /* a new one is empty until drawn, so asking for it is what starts the drawing */
-function orb() { wakeOrb(); return '<canvas class="orb" aria-hidden="true"></canvas>' }
+function orb(mode = '') { wakeOrb(); return `<canvas class="orb" data-mode="${mode}" aria-hidden="true"></canvas>` }
 
 /* where he is called: a click opens the microphone */
 const ballButton = inside => `<button class="ball-button" data-do="rickball" aria-label="${tr('rick.voice_open')}" title="${tr('rick.voice_open')}">${inside}</button>`;
