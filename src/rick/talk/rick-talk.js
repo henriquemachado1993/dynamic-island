@@ -7,7 +7,8 @@ const RICK_TOLD_MS = 9000, WAKES_AGAIN_MS = 240000;
 RANK.rickdone = 2; RANK.rickask = 4;
 const rickBusy = () => !!rickTalk && rickTalk.stage !== 'done';
 
-async function askRick(text) {
+/* `isSpoken`: he was talked to, so he also answers aloud */
+async function askRick(text, isSpoken = false) {
   if (!text.trim() || rickBusy()) return;
   const talk = rickTalk = { text: text.trim(), stage: 'thinking', by: mindsInUse()[0]?.id ?? '', acts: [], ask: null, told: null };
   S.exp = 'rick'; draw();
@@ -19,7 +20,8 @@ async function askRick(text) {
   talk.told = told ?? { say: '', by: talk.by, refused: false, fail: 'offline' };
   talk.stage = 'done'; talk.ask = null;
   // Closed meanwhile, he tells it as a notice.
-  if (S.exp !== 'rick') flash('rickdone', RICK_TOLD_MS); else draw()
+  if (S.exp !== 'rick') flash('rickdone', RICK_TOLD_MS); else draw();
+  if (isSpoken) sayAloud(rickWords(talk.told));
 }
 const HEARD_FROM_RICK = {
   thinking({ details }) { rickTalk.by = details },

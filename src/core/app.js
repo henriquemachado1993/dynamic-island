@@ -36,12 +36,12 @@ let weather = null, usage = null, warned = 0, sys = null, art = null, shelf = lo
 const S = { exp: null, note: null, drop: false, tab: 'now', first: null };
 
 /* activities: whatever started last is in front, a second one becomes the bubble */
-const running = () => ({ rec: !!tape, remind: insistentReminders().length > 0, timer: timers.length > 0, watch: !!watch?.start, agent: !!frontAgent(), music: !!sys?.media?.playing, down: !!sys?.downloading?.length, pull: !!pullInFront(), cam: !!sys?.cam_app, mic: !!sys?.mic_app && !sys.cam_app });
-const ORDER = ['rec', 'remind', 'timer', 'watch', 'agent', 'music', 'down', 'pull', 'cam', 'mic'], AMBIENT = ['cam', 'mic'];
+const running = () => ({ rec: !!tape, rick: !!rickEars, remind: insistentReminders().length > 0, timer: timers.length > 0, watch: !!watch?.start, agent: !!frontAgent(), music: !!sys?.media?.playing, down: !!sys?.downloading?.length, pull: !!pullInFront(), cam: !!sys?.cam_app, mic: !!sys?.mic_app && !sys.cam_app });
+const ORDER = ['rec', 'rick', 'remind', 'timer', 'watch', 'agent', 'music', 'down', 'pull', 'cam', 'mic'], AMBIENT = ['cam', 'mic'];
 /* starts by itself, so it never takes the front from what the user started */
 const MODEST = ['pull'];
-/* waits for an answer, so it never leaves the island by itself */
-const INSISTENT = ['remind', 'rec'];
+/* waits for an answer, or has the microphone open, so it never leaves the island by itself */
+const INSISTENT = ['remind', 'rec', 'rick'];
 /* swiped away by the user: out of the front until they start again */
 const gone = new Set();
 const act = all => {

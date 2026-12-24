@@ -9,6 +9,7 @@ mod page;
 pub mod request;
 mod trial;
 mod turn;
+pub mod voice;
 
 use actions::undo::Undos;
 use gate::Mode;
@@ -97,6 +98,7 @@ pub fn leave(app: &AppHandle) {
     let rick = app.state::<Rick>();
     if let Some(stop) = rick.stop.lock().unwrap().as_ref() { stop.ask() }
     *rick.kept.lock().unwrap() = None;
+    voice::leave(&app.state::<voice::Voice>());
 }
 
 #[tauri::command(async)]

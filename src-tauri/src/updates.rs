@@ -31,7 +31,7 @@ pub fn can_update() -> bool {
 pub async fn look_for_update(app: AppHandle, found: State<'_, Found>) -> Result<Option<String>, String> {
     let leaving = app.clone();
     // The plugin ends the program without the usual goodbye.
-    let updater = app.updater_builder().timeout(ANSWER_LIMIT).on_before_exit(move || { crate::capture::commands::leave(&leaving); crate::power::leave(&leaving) }).build();
+    let updater = app.updater_builder().timeout(ANSWER_LIMIT).on_before_exit(move || { crate::capture::commands::leave(&leaving); crate::power::leave(&leaving); crate::rick::leave(&leaving) }).build();
     let update = updater.map_err(|e| e.to_string())?.check().await.map_err(|e| e.to_string())?;
     let version = update.as_ref().map(|update| update.version.clone());
     *found.0.lock().unwrap() = update;
