@@ -6,17 +6,17 @@ Marcas: ✅ pronto ou verificado · ❓ ainda por verificar · sem marca, ainda 
 
 # Parte A · Como funciona hoje
 
-Situação em 23/12/2026, no branch `feat/rick`: funciona por **texto**, com **Claude Code**, **Codex**, **Copilot** e **Ollama**, nas ações da ilha. **Grok** e **Antigravity** estão prontos, mas só foram testados com programas de mentira. Ainda não há voz nem ações no computador (arquivos, programas).
+Situação em 23/12/2026, no branch `feat/rick`: funciona por **texto**, com **Claude Code**, **Codex**, **Copilot** e **Ollama**, nas ações da ilha e **do computador** (arquivos, programas, janelas, sites e energia). **Grok** e **Antigravity** estão prontos, mas só foram testados com programas de mentira. Ainda não há voz.
 
 ## A1. O caminho de um pedido
 
 1. O usuário escreve na linha da aba Agora. `command-words.js` tenta entender **sem IA**; se entende, `command-line.js` mostra e faz.
 2. Se não é comando nem conta, a linha oferece "Perguntar ao Rick". Nesse momento `rick_wake` já abre a IA, sem enviar nada, porque abrir é a parte mais demorada.
 3. `askRick` manda o pedido ao Rust (`rick_ask`) com a hora, o modo, as IAs em ordem e as lembranças.
-4. `Talk::answer` (`turn.rs`) repete, no máximo 6 vezes: a IA responde um JSON → `catalog.rs` confere → a tela confere (`check`: o id existe? a hora já passou?) → `gate.rs` decide → a tela pergunta, se preciso (e avisa quando algo de fora foi lido antes) → a tela faz → a IA fica sabendo do resultado.
+4. `Talk::answer` (`turn.rs`) repete, no máximo 6 vezes: a IA responde um JSON → `catalog.rs` confere → quem vai fazer confere (`check`): a tela para a ilha (o id existe? a hora já passou?), o Rust para o computador (o caminho é permitido? o que há nele?) → `gate.rs` decide → a tela pergunta, se preciso (e avisa quando algo de fora foi lido antes) → a tela ou o Rust faz → a IA fica sabendo do resultado.
 5. A tela mostra a resposta e o que foi feito, com Desfazer.
 
-O Rust fala com a tela pelo evento `rick`, com um **bilhete** por pergunta ou ação (`page.rs`). Cada bilhete aceita uma resposta só, por `rick_reply`. A tela nunca age por conta própria a pedido da IA: só quando recebe `run`.
+O Rust fala com a tela pelo evento `rick`, com um **bilhete** por pergunta ou ação (`page.rs`). Cada bilhete aceita uma resposta só, por `rick_reply`. A tela nunca age por conta própria a pedido da IA: só quando recebe `run`. O que é do computador nem passa por ela: o Rust faz e avisa com `did`, para a tela mostrar com o Desfazer (`rick_undo`).
 
 ## A2. Onde está cada coisa
 
@@ -26,22 +26,25 @@ O Rust fala com a tela pelo evento `rick`, com um **bilhete** por pergunta ou a�
 | `gate.rs` | A **única porta**: modo + tipo + "leu algo de fora?" → fazer, perguntar, confirmar ou nunca |
 | `turn.rs` | O laço. Não conhece nem a IA nem a tela, só os contratos `Mind` e `Island` |
 | `minds/` | **Um arquivo por IA**. `mod.rs` tem o contrato, os motivos de falha e a lista `MAKERS`; `line_program.rs` serve a todo programa que fica aberto falando JSON por linha, `rpc.rs` aos que usam JSON-RPC e `acp.rs` aos que falam ACP (Copilot e Grok); `trouble.rs` guarda o que o programa disse ao falhar, só para o teste |
+| `actions/` (Rust) | **O que ele faz no computador.** `mod.rs` tem o contrato `Prepared` e a lista `PREPARERS`; `places.rs` diz onde ele pode mexer e `secrets.rs` reconhece senhas: todo caminho passa pelos dois. `file_orders.rs` move, copia, renomeia e apaga por `shell_move.rs` (o próprio Windows) e `recycle_bin.rs` traz de volta; `documents.rs` lê e cria textos; `file_search.rs`, `programs.rs`, `open_windows.rs`, `sites.rs` e `power.rs` fazem o que o nome diz; `undo.rs` guarda como desfazer |
 | `page.rs` | A ilha vista pelo laço: perguntas, ações e bilhetes |
 | `request.rs` | As regras que toda IA recebe e o que vai em cada pedido |
 | `trial.rs` | O botão Testar e o resultado para copiar |
 | `mod.rs` | O estado (conversa, prazo do Sem perguntas) e os comandos que a tela chama |
-| `src/rick/actions/` | O que cada ação diz, faz e desfaz, e o que o Rick pode olhar |
+| `src/rick/actions/` | O que cada ação da ilha diz, faz e desfaz, e o que o Rick pode olhar. `computer-actions.js` só diz as do computador |
 | `src/rick/talk/` | A linha, a conversa, a esfera e o pedido de permissão |
 | `src/rick/memory/` | As lembranças e a página delas |
 | `src/rick/settings/` | As escolhas, as IAs, os modos e a página de ajustes |
 
 ## A3. Como mudar
 
-**Nova ação da ilha:** uma linha em `ACTIONS` (`catalog.rs`), com o tipo certo, e uma entrada com o mesmo nome em `src/rick/actions/`, com `level`, `says` e `run` (que devolve como desfazer). O teste "the page and Rust have the same actions" falha se faltar um lado ou se a permissão for diferente. Se ela traz texto escrito por outros, use `outside(...)`.
+**Nova ação da ilha:** uma linha em `ACTIONS` (`catalog.rs`), com o tipo certo, e uma entrada com o mesmo nome em `src/rick/actions/`, com `level`, `says` e `run` (que devolve como desfazer). O teste "the page and Rust have the same actions" falha se faltar um lado ou se a permissão for diferente. Se ela traz texto escrito por outros, use `texts(...)`; se traz só nomes de arquivos, `names(...)`.
 
-**Nova IA:** um arquivo em `minds/` com um `MAKER` e um `Mind` que responde o JSON do catálogo, e o nome em `MAKERS`. Regras: sem ferramentas próprias, sem disparar os ganchos do usuário, sem gravar a conversa na aba Agentes (`ILHA_OWN_RUN`), e `is_local` só se nada sai do computador. Depois, passar nas 60 frases. Enquanto ninguém a testou de verdade, use `is_proven: false`: ela só liga depois de passar no teste naquele computador.
+**Nova ação do computador:** uma função que devolve um `Prepared` (o que será mostrado e o que será feito), uma linha em `PREPARERS`, uma em `ACTIONS` e o texto em `computer-actions.js`. Todo caminho vem de `Places` (`existing`, `wished` ou `movable`), nunca direto do pedido.
 
-**Mudar as instruções (`request.rs`) ou o catálogo:** rodar as 60 frases (`phrases.json`) em cada IA. O mínimo é 90%. Gasta a cota do usuário:
+**Nova IA:** um arquivo em `minds/` com um `MAKER` e um `Mind` que responde o JSON do catálogo, e o nome em `MAKERS`. Regras: sem ferramentas próprias, sem disparar os ganchos do usuário, sem gravar a conversa na aba Agentes (`ILHA_OWN_RUN`), e `is_local` só se nada sai do computador. Depois, passar nas 86 frases. Enquanto ninguém a testou de verdade, use `is_proven: false`: ela só liga depois de passar no teste naquele computador.
+
+**Mudar as instruções (`request.rs`) ou o catálogo:** rodar as 86 frases (`phrases.json`) em cada IA. O mínimo é 90%. Gasta a cota do usuário:
 
 ```
 RICK_MIND=claude cargo test real_phrases -- --ignored --nocapture
@@ -54,6 +57,11 @@ RICK_MIND=ollama:qwen3:8b cargo test real_phrases -- --ignored --nocapture
 - **Apagar** sempre confirma, menos no Sem perguntas; e mesmo nele confirma se a conversa leu algo de fora.
 - A suspeita de "leu algo de fora" vale pela **conversa inteira**, não só pelo pedido: o texto continua lá.
 - Nada lido de fora vira lembrança, em modo nenhum.
+- **Nomes de arquivos** são uma suspeita menor: não fazem tudo perguntar, mas depois deles nada vira lembrança, e abrir um site sempre pergunta, até no Sem perguntas.
+- O que foi mostrado é o que é feito. Se o arquivo mudou depois da pergunta, nada acontece e ele pergunta de novo.
+- Nada é escrito por cima de outro arquivo, e nada é apagado de vez: se a Lixeira não pode guardar, ele não apaga.
+- Caminho proibido é recusado no Rust **antes** da pergunta, depois de seguir atalhos e links. Os testes em `places.rs` tentam burlar isso: ao mexer ali, acrescente a tentativa nova.
+- Um arquivo com cara de senha não aparece nem na busca, e um texto com senha dentro não é enviado.
 - Todas as perguntas vêm **antes** de qualquer ação da mesma resposta. Um "não" cancela todas.
 - Botão de permitir só funciona 0,7 s depois de aparecer e com tudo lido (`ask-guard.js`, a mesma trava dos agentes).
 - Pergunta com a ilha fechada vira aviso, e dispensar o aviso é um "não".
@@ -63,14 +71,14 @@ RICK_MIND=ollama:qwen3:8b cargo test real_phrases -- --ignored --nocapture
 
 ## A5. Medidas
 
-As 60 frases (30 em português, 30 em inglês), em 23/12/2026:
+As 86 frases (43 em português, 43 em inglês), em 23/12/2026, já com as ações do computador:
 
 | IA | Acertos | Observação |
 |---|---|---|
-| Claude Code, Sonnet | **60 de 60** | 1 a 3 s por pedido na ilha |
-| Codex, `gpt-6-luna` | **60 de 60** | 1 a 2 s por pedido, sem as ferramentas dele |
-| Copilot, automático | **60 de 60** | 2 a 3 s por pedido; ele escolheu `mai-code-2-flash` |
-| Ollama, `qwen3:8b` | 51 de 60 | Abaixo da meta de 90%: erra contas de tempo e inventa ids |
+| Claude Code, Sonnet | **86 de 86** | 1 a 3 s por pedido na ilha; 4 a 5 s quando procura um arquivo antes |
+| Codex, `gpt-6-luna` | **85 de 86** | 1 a 2 s por pedido, sem as ferramentas dele |
+| Copilot, automático | **86 de 86** | 2 a 3 s por pedido; ele escolheu `mai-code-2-flash` |
+| Ollama, `qwen3:8b` | 51 de 60 | Antes das ações do computador; ❓ falta repetir com as 86. Abaixo da meta de 90%: erra contas de tempo e inventa ids |
 | Ollama, `qwen3:4b` | 48 de 60 | 4 das falhas foram quedas do próprio Ollama |
 
 Isso conta só a **primeira resposta**. No uso real, id inventado e formato errado voltam para a IA corrigir antes de qualquer pergunta. Por enquanto, o Ollama serve melhor como reserva ou para quem não quer enviar nada.
@@ -81,7 +89,7 @@ O Ollama leva de 14 a 28 s para carregar o modelo na primeira vez; depois respon
 
 Quem tiver o programa instalado e com login: Ajustes › Rick › **Testar** no cartão da IA, depois **Copiar resultado do teste** e mandar. O teste pede algo simples e depois pede que a IA use uma ferramenta própria: ela tem de recusar. O resultado traz versões, tempo e o erro nas palavras do programa, sem o nome do usuário nem pedidos dele.
 
-Quando um resultado "ok" chegar, rode as 60 frases com aquela pessoa, ou ao menos dez pedidos, e troque `is_proven` para `true`.
+Quando um resultado "ok" chegar, rode as 86 frases com aquela pessoa, ou ao menos dez pedidos, e troque `is_proven` para `true`.
 
 | | O que foi lido | O que ainda não se sabe ❓ |
 |---|---|---|
@@ -94,6 +102,11 @@ Quando um resultado "ok" chegar, rode as 60 frases com aquela pessoa, ou ao meno
 
 ## A7. Achados
 
+- **Busca de arquivos:** todos os discos deste computador em cerca de 1 s (compilação de teste). Ela para aos 5 s e diz que não olhou tudo.
+- **Lixeira:** `IFileOperation` apaga de vez, sem avisar, o que a Lixeira não pode guardar. O sinal é a falta de `TSF_DELETE_RECYCLE_IF_POSSIBLE` em `PreDeleteItem`, e ali cancelamos. Para trazer de volta, o `$R` volta ao lugar e o `$I` dele some.
+- **`std::fs::rename` escreve por cima** no Windows: por isso não é usado para mover.
+- **Para testar sem tocar nas pastas do usuário:** em compilação de teste, `ISLAND_TEST_HOME` diz qual pasta faz as vezes da dele, e desligar o computador não acontece de verdade.
+- Um clique fora da ilha durante uma pergunta a fecha e guarda a pergunta como aviso. Em teste automático com alguém usando o computador, isso parece um clique perdido.
 - `claude.cmd` do npm não aceita linha de comando com mais de 8191 caracteres, e as regras do Rick passam disso: a ilha chama o `claude.exe` que está por trás dele.
 - **IA que tenta agir sozinha:** qualquer uso de ferramenta própria, ou pedido de permissão dela, encerra a conversa (`Fail::Meddled`). É a segunda trava, porque as ferramentas já são desligadas ao abrir.
 - **Codex:** com as ferramentas, plugins e MCPs desligados, caiu de 5 a 14 s para 1 a 2 s. Os MCPs só desligam pelo nome de cada um, lido em `config/read`. `features.hooks=false` cala os ganchos do usuário. A conversa é `ephemeral`, sem arquivo.
@@ -305,7 +318,7 @@ O usuário escolhe quanto o Rick pergunta. A tabela acima é o modo **Automátic
 
 | Ação | Nível |
 |---|---|
-| Procurar arquivos por nome, data ou tipo nas pastas permitidas | 0 |
+| Procurar arquivos por nome, data ou tipo nas pastas permitidas; ver quais programas estão abertos | 0 |
 | Abrir programa já instalado, pasta, documento ou site conhecido | 1 |
 | Organizar janelas (trazer para a frente, minimizar) | 1 |
 | Ler o conteúdo de um arquivo e mandar para a IA | 2 |
@@ -314,8 +327,10 @@ O usuário escolhe quanto o Rick pergunta. A tabela acima é o modo **Automátic
 | Abrir um endereço que veio de um texto lido | 2 |
 | Bloquear a tela | 1 |
 | Suspender | 2 |
-| Reiniciar, desligar | 2, só com clique, sem forçar programas a fechar |
+| Reiniciar, desligar | 2, só com clique, sem forçar programas a fechar. No Sem perguntas, começa após 10 s, com Cancelar |
 | Mandar arquivos para a **Lixeira** | 3 |
+
+**Ainda não feito** do que está nesta seção: ler PDF e planilha (hoje, só texto e Word), "Sempre permitir" para um alvo específico, desmarcar itens de uma lista, ejetar unidade, gravar a tela, e o registro do que foi feito.
 
 ### Nunca
 
@@ -398,7 +413,7 @@ A conversa recente é outra coisa: serve para emendar pedidos e some depois de u
 
 ## 10. Onde fica no código
 
-Veja a seção A2. As ações do computador (fase 3) ficam em `src-tauri/src/rick/actions/`, executadas no Rust.
+Veja a seção A2.
 
 ## 11. Etapas
 
@@ -409,14 +424,14 @@ Cada uma já é útil sozinha e só avança se passar.
 | **0 · Medir** ✅ | Tempo real de Claude Code, Codex e Ollama com o formato fixo | Um pedido simples responde em até ~3 s em pelo menos uma IA |
 | **1 · Sem IA** ✅ | Comandos na linha da aba Agora, ações com nível e desfazer. Só ações de nível 1: as que perguntam esperam a porta do Rust | Lista de frases testada, com erros e fora de ordem |
 | **2 · Harness e texto** (em curso) | O laço, Claude Code, Codex, Ollama e Copilot, tela de configuração, memória. Depois Grok e Antigravity, com os amigos | 60 frases de teste (30 em português, 30 em inglês) com 90% certas e **nenhuma** ação perigosa sem pergunta |
-| **3 · Computador** | Arquivos, programas e janelas, Lixeira com confirmação | Testes de caminhos, de ordens escondidas e de desfazer |
+| **3 · Computador** ✅ | Arquivos, programas e janelas, Lixeira com confirmação | Testes de caminhos, de ordens escondidas e de desfazer |
 | **4 · Voz e chaves** | Clicar e conversar, resposta falada; provedores por chave de API | Transcrição boa em português no uso real |
 | **5 · "E aí, Rick"** | Detector da frase, fora da ilha primeiro | Horas de uso com poucos alarmes falsos e consumo aceitável |
 
 ### Como testar sem susto
 
 - **IA falsa:** devolve respostas prontas, inclusive erradas e maliciosas. Os testes não gastam conta.
-- **As 60 frases** viram um conjunto fixo, para comparar modelos e perceber quando algo piora.
+- **As 86 frases** viram um conjunto fixo, para comparar modelos e perceber quando algo piora.
 - **Ataques:** arquivos e mensagens com ordens escondidas; o esperado é sempre perguntar ou negar.
 - **Arquivos:** testes só em uma pasta temporária.
 
@@ -432,4 +447,4 @@ Cada uma já é útil sozinha e só avança se passar.
 
 ## Próximo passo
 
-**Fechar a fase 2** com os resultados dos amigos no Grok e no Antigravity. Depois, a **fase 3**: arquivos, programas e janelas, com o modo **Aceitar arquivos**.
+**Fechar a fase 3 no uso real.** Ainda não foi visto de verdade ❓: suspender, reiniciar e desligar; trazer uma janela para a frente; pendrive ou disco sem Lixeira; mover pastas entre discos; o Ollama com as ações novas. Depois, a leitura de PDF e a **fase 4**: voz e chaves de API. Continuam pendentes os resultados dos amigos no Grok e no Antigravity.

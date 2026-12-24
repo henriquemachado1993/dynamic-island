@@ -35,7 +35,7 @@ Decisions and findings that the code does not explain. Keep it short: one line e
 
 ## Left for later
 
-- Rick, the assistant, is built in the branch `feat/rick`. `docs/rick.md` is its official document: how it works, how to change it, the rules that cannot break, what was measured and what is missing. Works by text with Claude Code, Codex, Copilot and Ollama on the actions of the island. Grok and Antigravity were written from their public source and documentation and tried only against fake programs: friends of the user will test them. Missing: that proof, files and programs of the computer, voice. The look will be refined with `/stageshow`.
+- Rick, the assistant, is built in the branch `feat/rick`. `docs/rick.md` is its official document: how it works, how to change it, the rules that cannot break, what was measured and what is missing. Works by text with Claude Code, Codex, Copilot and Ollama on the actions of the island and of the computer (files, programs, windows, sites, power). Grok and Antigravity were written from their public source and documentation and tried only against fake programs: friends of the user will test them. Missing: that proof, voice. The look will be refined with `/stageshow`.
 - Next meeting with a button to join (from a private calendar link), copying text from the screen, and a backup file of notes, reminders and settings.
 
 ## Windows findings
