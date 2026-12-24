@@ -48,7 +48,8 @@ async function doSpoken(text, { name, input }) {
 }
 function answerAloud(answer, heard) {
   const { ticket } = rickTalk.ask;
-  if (answer === 'no') return A.rickanswer(`${ticket},deny`);
+  // The lock of the buttons is for clicks. A no is good at any moment, even with the question put away.
+  if (answer === 'no') return answerRick(false);
   if (needsClick(rickTalk.ask) || !wasTold(rickTalk.ask)) return hintEars(tr('rick.voice_click'));
   if (rickTalk.ask.hasReadOutside && !permitsByName(heard)) return hintEars(tr('rick.voice_permit'));
   // Put away by a click elsewhere, the question comes back to be seen before a yes to it counts.

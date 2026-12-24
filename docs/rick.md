@@ -104,7 +104,7 @@ Para uma IA com chave (`RICK_MIND=gemini`), o dono guarda a chave na ilha instal
 - Botão de permitir só funciona 0,7 s depois de aparecer e com tudo lido (`ask-guard.js`, a mesma trava dos agentes).
 - Pergunta com a ilha fechada vira aviso, e dispensar o aviso é um "não".
 - O modo Sem perguntas não vem da tela: o Rust guarda o prazo (`free.rs`), e só aceita os tempos da lista dele: 15 min, 30 min, 1 hora, 1 dia ou sem limite. O pedido que já começou termina no modo em que começou, mesmo que ele seja desligado no meio: para parar, há o X. Até 1 hora, some ao reiniciar. 1 dia e sem limite ficam em `rick-free.json`, em uma pasta fechada para as ações de arquivo do Rick.
-- **"Sim" por voz** ("sim", "pode", "permitir", "fazer"...) vale só para ação sensível. Apagar, reiniciar e desligar pedem clique, porque a TV também fala. Depois de ler um texto, só vale com o nome dele: "Rick, permitir" (`permitsByName`). "Não" por voz vale sempre.
+- **"Sim" por voz** ("sim", "pode", "permitir", "fazer"...) vale só para ação sensível. Apagar, reiniciar e desligar pedem clique, porque a TV também fala. Depois de ler um texto, só vale com o nome dele: "Rick, permitir" (`permitsByName`). "Não" por voz vale sempre, mesmo com a pergunta guardada como aviso.
 - Uma pergunta que saiu da tela não se aprova por voz: ela volta a aparecer, e é preciso dizer de novo.
 - Com uma pergunta esperando, o microfone não fecha por silêncio (`hear_while_asking`). A pergunta desiste sozinha em 3 minutos.
 - "Sim" e "não" só contam se forem a fala inteira. Com uma pergunta aberta, outras palavras não viram pedido.

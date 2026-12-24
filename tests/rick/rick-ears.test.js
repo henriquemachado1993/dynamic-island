@@ -11,7 +11,7 @@ function load({ ready = true, isHere = true, mic = null, orders = {} } = {}) {
     A: { rickanswer: choice => answers.push(choice), rickstop: () => answers.push('stop'), tab() {} }, V: {}, SUB: {}, HEARD: {}, summary: {}, TAB_SHOWN: {}, opened: [], openRickPart: page => known.opened.push(page), S: { exp: null, covered: false }, sys: { mic_app: mic }, cfg: { rick: { on: true } }, rickTalk: null, RICK_LOOKS: {},
     ISLAND_ACTIONS: { 'volume.set': { icon: 'vol', says: ({ percent }) => ['Volume', percent + '%'], run: () => () => {} }, 'radio.switch': {}, 'reminder.create': { icon: 'bell', says: () => ['Reminder', ''], run: () => () => {} } }, saveRick: change => Object.assign(known.cfg.rick, change), load: (name, usual) => usual, store() {}, draw() {}, C: String, I: String, bt: String, esc: String, locale: () => 'pt-BR', console: { error() {} }, later: [], setTimeout: act => known.later.push(act),
     plainWord: word => word.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join(' ') : ''), lookOf: ({ name }) => ({ what: name, detail: '', rows: [['a.pdf']] }), listen: (event, act) => { heard[event] = act }, readCommand: text => orders[text] ?? null, whyNot: () => '', rickReady: () => ready, askRick: (text, isSpoken) => asked.push([text, isSpoken]),
-    rickBusy: () => !!known.busy, invoke: async (command, given) => { sent.push([command, given]); if (command === 'rick_say' && known.saying) await known.saying; if (command === 'rick_deaf') await known.closing; return command === 'rick_voice' ? { is_here: isHere, speaks: known.speaks, megabytes: 425 } : command === 'rick_listen' ? true : command === 'rick_say' ? 200 : command === 'rick_join' ? !known.isLate : undefined }
+    answerRick: isYes => answers.push(`7,${isYes ? 'allow' : 'deny'} at once`), rickBusy: () => !!known.busy, invoke: async (command, given) => { sent.push([command, given]); if (command === 'rick_say' && known.saying) await known.saying; if (command === 'rick_deaf') await known.closing; return command === 'rick_voice' ? { is_here: isHere, speaks: known.speaks, megabytes: 425 } : command === 'rick_listen' ? true : command === 'rick_say' ? 200 : command === 'rick_join' ? !known.isLate : undefined }
   };
   // What is shared changes while the test runs, as it does in the page.
   const loaded = loadScripts(['spoken-words.js', 'long-answer.js', 'rick-shown.js', 'rick-ears.js', 'turn-taking.js', 'interrupting.js'], known, ['breakSilence', 'tellAloud', 'times: () => voiceTimes', 'sayAloud', 'needsClick', 'askAloud', 'talkByKeys', 'earsText', 'getEars: () => rickEars', 'talk: value => value === undefined ? rickTalk : (rickTalk = value)', 'busy: is => { rickBusy = () => is }']);
@@ -50,7 +50,7 @@ test('a yes by voice is enough for what is sensitive, and never for deleting or 
   }
   ears.talk(asking()); await ears.say('Pode fazer.');
   ears.talk(asking({ isDeleting: true })); await ears.say('Não');
-  assert.deepEqual(ears.answers, ['7,allow', '7,deny']);
+  assert.deepEqual(ears.answers, ['7,allow', '7,deny at once']);
 });
 
 test('after a text was read, leave is given to him by name', async () => {
@@ -62,7 +62,7 @@ test('after a text was read, leave is given to him by name', async () => {
   }
   await ears.say('Rick, permitir.');
   ears.talk(asking({ hasReadOutside: true })); await ears.say('Não');
-  assert.deepEqual(ears.answers, ['7,allow', '7,deny']);
+  assert.deepEqual(ears.answers, ['7,allow', '7,deny at once']);
 });
 
 test('a yes to a question that was put away brings it back to be seen', async () => {
@@ -71,6 +71,12 @@ test('a yes to a question that was put away brings it back to be seen', async ()
   assert.deepEqual([[...ears.answers], ears.S.exp], [[], 'rick']);
   await ears.say('Permitir');
   assert.deepEqual(ears.answers, ['7,allow']);
+});
+
+test('a no counts even with the question put away', async () => {
+  const ears = load(); await ears.open(); ears.talk(asking()); ears.busy(true);
+  ears.S.exp = null; await ears.say('Não');
+  assert.deepEqual(ears.answers, ['7,deny at once']);
 });
 
 test('while a question waits, other words do not start another request', async () => {
@@ -112,7 +118,7 @@ test('under a full screen a yes counts only after the question was heard', async
   await ears.askAloud(ears.talk().ask); await ears.say('Sim');
   assert.deepEqual([ears.answers, cues(ears).includes('ask')], [[], true]);
   await ears.say('Não');
-  assert.deepEqual(ears.answers, ['7,deny']);
+  assert.deepEqual(ears.answers, ['7,deny at once']);
   const heard = load();
   await heard.talkByKeys(); await tick(); await heard.hear('ready', { took: 100 });
   heard.S.covered = true; heard.talk(asking());
