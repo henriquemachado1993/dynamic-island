@@ -27,9 +27,11 @@ function voiceParts() {
 }
 const voiceMinutes = () => line(tr('rick.voice_silence'), `<div class="seg">${VOICE_MINUTES.map(minutes => `<button data-do="voiceminutes:${minutes}" aria-pressed="${cfg.rick.voice.minutes === minutes}">${minutes} min</button>`).join('')}</div>`);
 const voicePace = () => `<div class="row"><span class="g">${tr('rick.voice_pace')}<small class="wrap">${tr('rick.voice_pace_' + cfg.rick.voice.pace + '_hint')}</small></span><div class="seg">${VOICE_PACES.map(pace => `<button data-do="voicepace:${pace}" aria-pressed="${cfg.rick.voice.pace === pace}">${tr('rick.voice_pace_' + pace)}</button>`).join('')}</div></div>`;
+const interruptsHint = () => tr(cfg.rick.voice.interrupts !== 'headphones' ? `rick.voice_interrupts_${cfg.rick.voice.interrupts}_hint` : rickVoice.has_headphones ? 'rick.voice_interrupts_headphones_hint' : 'rick.voice_no_headphones');
+const voiceInterrupts = () => `<div class="row"><span class="g">${tr('rick.voice_interrupts')}<small class="wrap">${interruptsHint()}</small></span><div class="seg">${INTERRUPTS.map(when => `<button data-do="voiceinterrupts:${when}" aria-pressed="${cfg.rick.voice.interrupts === when}">${tr('rick.voice_interrupts_' + when)}</button>`).join('')}</div></div>`;
 const voiceAnswers = () => rickVoice.can_speak ? toggle(tr('rick.voice_speaks'), cfg.rick.voice.speaks, 'voicespeaks')
   : `<div class="row"><span class="g">${tr('rick.voice_speaks')}<small class="wrap">${tr('rick.voice_no_voice', { language: tr('language.name') })}</small></span><button class="p fix" data-do="voiceadd">${tr('rick.voice_add')}</button></div>`;
-SUB.rickvoice = () => back(tr('rick.voice'), 'rick') + `<div class="hint">${tr('rick.voice_hint')}</div>` + (rickVoice ? voiceParts() + (rickVoice.is_here ? `<div class="card">${voicePace()}${voiceMinutes()}${voiceAnswers()}</div>${cfg.rick.voice.speaks ? intoRow('rickspeech', 'vol', tr('speech.title'), speechSummary()) : ''}${lastTimes()}<div class="card">${shortcutRow('talk')}</div><div class="hint">${tr('rick.voice_keys')}</div>` : '') : '');
+SUB.rickvoice = () => back(tr('rick.voice'), 'rick') + `<div class="hint">${tr('rick.voice_hint')}</div>` + (rickVoice ? voiceParts() + (rickVoice.is_here ? `<div class="card">${voicePace()}${voiceMinutes()}${voiceAnswers()}${cfg.rick.voice.speaks ? voiceInterrupts() : ''}</div>${cfg.rick.voice.speaks ? intoRow('rickspeech', 'vol', tr('speech.title'), speechSummary()) : ''}${lastTimes()}<div class="card">${shortcutRow('talk')}</div><div class="hint">${tr('rick.voice_keys')}</div>` : '') : '');
 
 Object.assign(A, {
   async voiceget() {
@@ -44,6 +46,7 @@ Object.assign(A, {
   async voiceremove() { if (rickEars) closeEars(); await invoke('rick_voice_remove'); voiceTook = null; voiceBroken = ''; readRickVoice() },
   voiceminutes(minutes) { saveRickVoice({ minutes: +minutes }) },
   voicepace(pace) { saveRickVoice({ pace }) },
+  voiceinterrupts(interrupts) { saveRickVoice({ interrupts }) },
   voicespeaks() { saveRickVoice({ speaks: !cfg.rick.voice.speaks }) },
   voiceadd() { invoke('open_voices') }
 });

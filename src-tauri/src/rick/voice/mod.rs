@@ -13,7 +13,7 @@ pub mod speech;
 mod utterance;
 mod windows_model;
 
-use ears::{EARS_FLAG, GO_ON, HOLD};
+use ears::{EARS_FLAG, GO_ON, HOLD, OVER};
 use serde_json::{json, Value};
 use speech::{Chosen, Speaker};
 use std::io::{BufRead, BufReader, Write};
@@ -77,12 +77,12 @@ pub fn clean_up(identifier: &str) {
 }
 
 #[derive(serde::Serialize)]
-pub struct VoiceState { is_here: bool, can_speak: bool, megabytes: u64 }
+pub struct VoiceState { is_here: bool, can_speak: bool, has_headphones: bool, megabytes: u64 }
 
 /// `language` as Windows writes it: "pt-BR".
 #[tauri::command(async)]
 pub fn rick_voice(app: AppHandle, language: String, chosen: Chosen) -> VoiceState {
-    VoiceState { is_here: parts::folder(&app).is_some_and(|folder| parts::is_here(&folder)), can_speak: speech::commands::can_speak(&app, &chosen, &language), megabytes: download::megabytes(parts::PARTS) }
+    VoiceState { is_here: parts::folder(&app).is_some_and(|folder| parts::is_here(&folder)), can_speak: speech::commands::can_speak(&app, &chosen, &language), has_headphones: crate::sound_output::is_headphones(), megabytes: download::megabytes(parts::PARTS) }
 }
 /// Returns why it could not be downloaded, or nothing.
 #[tauri::command]
@@ -126,9 +126,9 @@ pub fn rick_deaf(voice: State<Voice>) {
 fn order(voice: &Voice, order: &str) {
     if let Some(orders) = voice.ears.lock().unwrap().as_mut().and_then(|ears| ears.orders.as_mut()) { let _ = writeln!(orders, "{order}").and_then(|()| orders.flush()); }
 }
-/// He does not listen to himself, and listens again when he ends.
-fn hold_while<T>(voice: &Voice, speaks: impl FnOnce() -> T) -> T {
-    order(voice, HOLD);
+/// He does not listen to himself, unless he may be interrupted, and listens as always when he ends.
+fn hold_while<T>(voice: &Voice, may_interrupt: bool, speaks: impl FnOnce() -> T) -> T {
+    order(voice, if may_interrupt { OVER } else { HOLD });
     let spoke = speaks();
     order(voice, GO_ON);
     spoke
@@ -140,3 +140,6 @@ pub fn open_voices() { crate::shell::open_settings("speech") }
 pub fn rick_cue(what: String) { cue::cue(&what) }
 #[tauri::command]
 pub fn rick_quiet(voice: State<Voice>) { voice.speaker.be_quiet() }
+/// Someone speaks over him. What they say decides whether he goes on.
+#[tauri::command]
+pub fn rick_pause(voice: State<Voice>, paused: bool) { voice.speaker.pause(paused) }

@@ -1,6 +1,6 @@
 //! The program that hears, apart from the island: this same executable, started with a mark. The models stay in its
 //! memory only while it runs, and if they break the island goes on. It says what happens in lines of JSON, obeys
-//! "hold" and "go on", and ends when the island closes its input, or when nobody speaks for some minutes.
+//! "hold", "over" and "go on", and ends when the island closes its input, or when nobody speaks for some minutes.
 
 use super::engine::{Engine, PIECE, RATE};
 use super::pace::Pace;
@@ -18,6 +18,7 @@ use windows::Win32::System::Com::{CoInitializeEx, COINIT_MULTITHREADED};
 
 pub const EARS_FLAG: &str = "--rick-ears";
 pub const HOLD: &str = "hold";
+pub const OVER: &str = "over";
 pub const GO_ON: &str = "go on";
 const READS_EVERY: Duration = Duration::from_millis(30);
 const LOOKS_FOR_ANOTHER_EVERY: Duration = Duration::from_secs(2);
@@ -26,6 +27,8 @@ const WARNS_BEFORE: Duration = Duration::from_secs(10);
 
 /// Set while Rick thinks aloud, so he does not hear himself.
 static IS_HELD: AtomicBool = AtomicBool::new(false);
+/// Set while he speaks and may be interrupted.
+static IS_OVER_HIM: AtomicBool = AtomicBool::new(false);
 
 fn tell(line: Value) {
     let mut out = std::io::stdout().lock();
@@ -35,7 +38,9 @@ fn tell(line: Value) {
 
 fn obey() {
     for line in std::io::stdin().lock().lines().map_while(Result::ok) {
-        match line.trim() { HOLD => IS_HELD.store(true, Ordering::Relaxed), GO_ON => IS_HELD.store(false, Ordering::Relaxed), _ => {} }
+        let (is_held, is_over_him) = match line.trim() { HOLD => (true, false), OVER => (false, true), GO_ON => (false, false), _ => continue };
+        IS_HELD.store(is_held, Ordering::Relaxed);
+        IS_OVER_HIM.store(is_over_him, Ordering::Relaxed);
     }
     std::process::exit(0);
 }
@@ -121,9 +126,13 @@ fn listen(mut engine: Engine, tone: Option<SentenceEnd>, pace: Pace, limit: Dura
             left.clear(); utterance = Utterance::default(); draft = None; engine.forget_what_was_heard(); patience.start_over();
             continue;
         }
+        let is_over_him = IS_OVER_HIM.load(Ordering::Relaxed);
+        // The silence of who is listening to him is not leaving.
+        if is_over_him { patience.start_over() }
         let whole = left.len() / PIECE * PIECE;
         for piece in left.drain(..whole).collect::<Vec<_>>().chunks_exact(PIECE) {
             let chance = engine.chance_of_speech(piece);
+            utterance.over_him(is_over_him);
             let heard = utterance.take(piece, chance);
             if utterance.is_speaking() { draft = None; last_voice = Instant::now() }
             match heard {

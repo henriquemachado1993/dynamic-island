@@ -10,7 +10,7 @@ const HELD_BACK: f32 = 0.1;
 const HEADER: u32 = size_of::<WAVEHDR>() as u32;
 
 struct Piece { header: WAVEHDR, _samples: Vec<i16> }
-pub struct Player { device: HWAVEOUT, pieces: Vec<Box<Piece>>, rate: u32, held: usize, opened: Instant, began: Option<Duration> }
+pub struct Player { device: HWAVEOUT, pieces: Vec<Box<Piece>>, rate: u32, held: usize, opened: Instant, began: Option<Duration>, is_held: bool }
 
 fn check(code: u32) -> Result<()> {
     if code == 0 { Ok(()) } else { Err(Error::new(HRESULT(0x8007_0000_u32 as i32), format!("the sound device answered {code}"))) }
@@ -24,12 +24,19 @@ impl Player {
             check(waveOutOpen(Some(&mut device), WAVE_MAPPER, &form, None, None, CALLBACK_NULL))?;
             check(waveOutPause(device))?;
         }
-        Ok(Player { device, pieces: vec![], rate, held: 0, opened: Instant::now(), began: None })
+        Ok(Player { device, pieces: vec![], rate, held: 0, opened: Instant::now(), began: None, is_held: false })
     }
 
     fn begin(&mut self) -> Result<()> {
-        if self.began.is_none() { unsafe { check(waveOutRestart(self.device))? } self.began = Some(self.opened.elapsed()) }
+        if self.began.is_some() { return Ok(()) }
+        if !self.is_held { unsafe { check(waveOutRestart(self.device))? } }
+        self.began = Some(self.opened.elapsed());
         Ok(())
+    }
+    /// Held, the sound waits where it is.
+    pub fn hold(&mut self, is_held: bool) -> Result<()> {
+        if std::mem::replace(&mut self.is_held, is_held) == is_held || self.began.is_none() { return Ok(()) }
+        unsafe { check(if is_held { waveOutPause(self.device) } else { waveOutRestart(self.device) }) }
     }
 
     pub fn add(&mut self, sound: &[f32]) -> Result<()> {

@@ -10,15 +10,15 @@ use std::sync::mpsc::{channel, RecvTimeoutError};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-/// Longer than any answer he gives.
-const LONGEST: Duration = Duration::from_secs(90);
+/// Longer than any answer he gives, with someone speaking over it.
+const LONGEST: Duration = Duration::from_secs(120);
 const LOOKS_EVERY: Duration = Duration::from_millis(15);
 const SPEEDS: std::ops::RangeInclusive<f32> = 0.7..=1.5;
 
 struct Kept { chosen: Chosen, language: String, mouth: Box<dyn Mouth> }
 
 #[derive(Default)]
-pub struct Speaker { kept: Mutex<Option<Kept>>, is_cut: AtomicBool }
+pub struct Speaker { kept: Mutex<Option<Kept>>, is_cut: AtomicBool, is_paused: AtomicBool }
 
 /// What one voice needs to be opened.
 pub struct Wanted<'a> { pub maker: &'a Maker, pub folder: &'a Path, pub chosen: &'a Chosen, pub language: &'a str }
@@ -41,10 +41,11 @@ impl Speaker {
         let asked = Instant::now();
         let mut kept = self.kept.lock().unwrap();
         self.is_cut.store(false, Ordering::Relaxed);
+        self.is_paused.store(false, Ordering::Relaxed);
         self.ready(&mut kept, wanted)?;
         let Some(open) = kept.as_mut() else { return Ok(None) };
         let opening = asked.elapsed();
-        let spoken = speak(open.mouth.as_mut(), text, speed, &self.is_cut);
+        let spoken = speak(open.mouth.as_mut(), text, speed, self);
         // Broken once, it is opened again the next time.
         if spoken.is_err() { *kept = None }
         spoken.map(|began| began.map(|began| opening + began))
@@ -56,28 +57,32 @@ impl Speaker {
             Ok(began) => (began, None),
             Err(why) if wanted.maker.id == RESERVE.id => (None, Some(why)),
             Err(why) => {
-                let reserve = (RESERVE.open)(wanted.folder, "", wanted.language).and_then(|mut mouth| speak(mouth.as_mut(), text, speed, &self.is_cut));
+                let reserve = (RESERVE.open)(wanted.folder, "", wanted.language).and_then(|mut mouth| speak(mouth.as_mut(), text, speed, self));
                 (reserve.ok().flatten(), Some(why))
             }
         }
     }
 
+    /// Paused, he goes on later from the same word.
+    pub fn pause(&self, is_paused: bool) { self.is_paused.store(is_paused, Ordering::Relaxed) }
     pub fn be_quiet(&self) { self.is_cut.store(true, Ordering::Relaxed) }
     /// The conversation ended, and the memory of the voice is given back.
     pub fn close(&self) { self.be_quiet(); *self.kept.lock().unwrap() = None }
 }
 
 /// The voice makes the sound in a thread, so that it is heard while the rest is made, and may be cut at any moment.
-fn speak(mouth: &mut dyn Mouth, text: &str, speed: f32, is_cut: &AtomicBool) -> Result<Option<Duration>, String> {
+fn speak(mouth: &mut dyn Mouth, text: &str, speed: f32, speaker: &Speaker) -> Result<Option<Duration>, String> {
     let rate = mouth.rate();
     let mut stretch = Stretch::new(rate, speed.clamp(*SPEEDS.start(), *SPEEDS.end()));
     let mut player = Player::open(rate).map_err(|error| error.message())?;
     let since = Instant::now();
-    let goes_on = || !is_cut.load(Ordering::Relaxed) && since.elapsed() < LONGEST;
+    let goes_on = || !speaker.is_cut.load(Ordering::Relaxed) && since.elapsed() < LONGEST;
     std::thread::scope(|scope| {
         let (give, take) = channel::<Vec<f32>>();
         let making = scope.spawn(move || mouth.speak(text, &mut |sound| give.send(sound.to_vec()).is_ok()));
+        let heed_pause = |player: &mut Player| player.hold(speaker.is_paused.load(Ordering::Relaxed)).map_err(|error| error.message());
         while goes_on() {
+            heed_pause(&mut player)?;
             match take.recv_timeout(LOOKS_EVERY) {
                 Ok(sound) => player.add(&stretch.take(&sound)).map_err(|error| error.message())?,
                 Err(RecvTimeoutError::Timeout) => {}
@@ -88,7 +93,7 @@ fn speak(mouth: &mut dyn Mouth, text: &str, speed: f32, is_cut: &AtomicBool) -> 
         if !goes_on() { let began = player.began(); drop(player); drop(take); let _ = making.join(); return Ok(began) }
         let made = making.join().map_err(|_| "it stopped in the middle")?;
         player.add(&stretch.end()).and_then(|()| player.end()).map_err(|error| error.message())?;
-        while goes_on() && !player.is_silent() { std::thread::sleep(LOOKS_EVERY) }
+        while goes_on() && !player.is_silent() { heed_pause(&mut player)?; std::thread::sleep(LOOKS_EVERY) }
         // What was already heard is not said again by the reserve.
         if player.began().is_some() { Ok(player.began()) } else { made.map(|()| None) }
     })

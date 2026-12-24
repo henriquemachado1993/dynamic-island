@@ -76,6 +76,11 @@ fn list() -> Result<Vec<Output>> {
     }
 }
 
+/// Whether the sound goes to someone's ears, where no microphone hears it.
+pub fn is_headphones() -> bool {
+    devices().and_then(|devices| unsafe { devices.GetDefaultAudioEndpoint(eRender, eConsole) }).is_ok_and(|device| kind_of(&device) == "headphones")
+}
+
 /// Calls follow the sound only when they were together: some people keep them on a headset on purpose.
 fn roles_to_change(sound: Option<String>, calls: Option<String>) -> Vec<ERole> {
     let together = sound == calls;

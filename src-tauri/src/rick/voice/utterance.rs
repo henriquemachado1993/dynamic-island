@@ -10,6 +10,8 @@ pub const fn pieces(milliseconds: usize) -> usize { milliseconds * RATE as usize
 /// What came just before, or the first letter would be cut.
 const KEPT_BEFORE: usize = pieces(400);
 const SURE_AFTER: usize = pieces(100);
+/// Rick stops speaking for what is heard over him, so it has to be more than a cough.
+const SURE_OVER_HIM_AFTER: usize = pieces(250);
 /// Enough to be read while the pause goes on, so nothing is left to do when it ends.
 const PAUSE_TO_READ: usize = pieces(350);
 /// Until something is known about what was said.
@@ -24,9 +26,11 @@ const LONGEST: usize = pieces(30_000);
 pub enum Heard { Nothing, Started, Paused, Said(Vec<f32>), WasNoise }
 
 #[derive(Default)]
-pub struct Utterance { before: VecDeque<Vec<f32>>, sound: Vec<f32>, spoken: usize, quiet: usize, is_going: bool, ends_after: Option<usize> }
+pub struct Utterance { before: VecDeque<Vec<f32>>, sound: Vec<f32>, spoken: usize, quiet: usize, is_going: bool, is_over_him: bool, ends_after: Option<usize> }
 
 impl Utterance {
+    /// Whether Rick is speaking now, too.
+    pub fn over_him(&mut self, is_over_him: bool) { self.is_over_him = is_over_him }
     pub fn is_going(&self) -> bool { self.is_going }
     pub fn is_speaking(&self) -> bool { self.is_going && self.quiet == 0 }
     pub fn so_far(&self) -> &[f32] { &self.sound }
@@ -42,8 +46,9 @@ impl Utterance {
     fn wait(&mut self, piece: &[f32], chance: f32) -> Heard {
         self.before.push_back(piece.into());
         self.spoken = if chance >= STARTS_AT { self.spoken + 1 } else { 0 };
-        if self.spoken < SURE_AFTER.max(1) {
-            if self.before.len() > KEPT_BEFORE + SURE_AFTER { self.before.pop_front(); }
+        let sure_after = if self.is_over_him { SURE_OVER_HIM_AFTER } else { SURE_AFTER };
+        if self.spoken < sure_after {
+            if self.before.len() > KEPT_BEFORE + sure_after { self.before.pop_front(); }
             return Heard::Nothing;
         }
         self.sound = self.before.drain(..).flatten().collect();
@@ -105,6 +110,12 @@ mod tests {
         utterance.ends_after(2500);
         speak(&mut utterance);
         assert_eq!(quiet_until_said(&mut utterance), Some(PAUSE_THAT_ENDS));
+    }
+
+    #[test]
+    fn it_takes_more_than_a_cough_to_stop_him() {
+        let starts_after = |is_over_him: bool| { let mut utterance = Utterance::default(); utterance.over_him(is_over_him); (1..50).find(|_| utterance.take(&[0.1; PIECE], 0.9) == Heard::Started) };
+        assert_eq!((starts_after(false), starts_after(true)), (Some(SURE_AFTER), Some(SURE_OVER_HIM_AFTER)));
     }
 
     #[test]

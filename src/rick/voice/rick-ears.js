@@ -1,7 +1,7 @@
 /* Talking to Rick: the microphone opens with a click, stays open while the conversation goes on, and closes by itself.
    What is heard is written down on this computer (src-tauri/src/rick/voice) and treated as if it had been typed. */
 
-cfg.rick.voice = { minutes: 2, speaks: true, pace: 'normal', ...cfg.rick.voice };
+cfg.rick.voice = { minutes: 2, speaks: true, pace: 'normal', interrupts: 'headphones', ...cfg.rick.voice };
 const saveRickVoice = change => saveRick({ voice: { ...cfg.rick.voice, ...change } });
 
 /* null with the microphone closed, or { stage: 'opening' | 'listening' | 'hearing' | 'writing' | 'speaking', closesAt, hint } */
@@ -17,7 +17,7 @@ const needsClick = ({ items, isDeleting, hasReadOutside, startsAt }) => isDeleti
 /* `byKeys`: opened by the shortcut, perhaps with a game over the island, so sounds say what the screen would */
 async function openEars(byKeys = false) {
   if (rickEars) return;
-  rickEars = { stage: 'opening', closesAt: 0, hint: '', byKeys }; voiceBroken = '';
+  rickEars = { stage: 'opening', closesAt: 0, hint: '', byKeys }; voiceBroken = ''; hearsHimself = false;
   draw();
   wakeRick();
   if (!await invoke('rick_listen', { minutes: cfg.rick.voice.minutes, pace: cfg.rick.voice.pace, language: locale(), chosen: speechChosen() })) { rickEars = null; await readRickVoice() }
@@ -66,7 +66,8 @@ async function askAloud(ask) {
   if (!rickEars?.byKeys || !S.covered) return;
   if (!maySpeak()) return cueEars('ask');
   const what = ask.items.map(lookOf).map(({ what, detail, rows }) => [what, detail, ...rows.map(([name]) => name)].filter(Boolean).join(', ')).join('. ');
-  await sayAloud(`${what}. ${tr(needsClick(ask) ? 'rick.voice_click' : 'rick.voice_yes_or_no')}`);
+  // Heard to the end, or a yes to it would be worth nothing.
+  await sayAloud(`${what}. ${tr(needsClick(ask) ? 'rick.voice_click' : 'rick.voice_yes_or_no')}`, false);
   ask.isSaid = true;
 }
 /* What each part of the last answer took, in ms, for the Voice page: { heard, ai, voice }. A question in the middle, or
@@ -79,15 +80,16 @@ async function tellAloud(talk) {
 }
 /* one thing at a time: the answer may come while he still says that it takes long */
 let lastSaid = Promise.resolve();
-function sayAloud(text) {
-  const say = () => sayNow(text);
+function sayAloud(text, mayInterrupt = true) {
+  const say = () => sayNow(text, mayInterrupt);
   return lastSaid = lastSaid.then(say, say);
 }
-async function sayNow(text) {
+async function sayNow(text, mayInterrupt) {
   if (!text || !rickEars) return;
   if (!maySpeak()) return cueEars('done');
-  rickEars.stage = 'speaking'; draw();
-  const beganIn = await invoke('rick_say', { text, language: locale(), chosen: speechChosen(), speed: speechSpeed() });
+  rickEars.stage = 'speaking'; saidOverSpeakers = mayInterrupt ? text : ''; draw();
+  const beganIn = await invoke('rick_say', { text, language: locale(), chosen: speechChosen(), speed: speechSpeed(), interrupts: mayInterrupt ? interruptsNow() : 'never' });
+  saidOverSpeakers = ''; isRickPaused = false;
   if (rickEars?.stage === 'speaking') rickEars.stage = 'listening';
   draw();
   return beganIn;
@@ -96,10 +98,10 @@ async function sayNow(text) {
 const HEARD_FROM_EARS = {
   ready({ took }) { voiceTook = took; store('rickvoicetook', took); if (rickEars) { rickEars.stage = 'listening'; cueEars('on') } },
   // After a long silence his AI was let go, so it opens again while the user speaks.
-  speaking() { Object.assign(rickEars, { stage: 'hearing', hint: '', closesAt: 0 }); wakeRick(); startJoining() },
-  noise() { rickEars.stage = 'listening'; dropJoining() },
+  speaking() { pauseRick(); Object.assign(rickEars, { stage: 'hearing', hint: '', closesAt: 0 }); wakeRick(); startJoining() },
+  noise() { rickEars.stage = 'listening'; letRickGoOn(); dropJoining() },
   writing() { rickEars.stage = 'writing' },
-  async said({ text, waited }) { rickEars.stage = 'listening'; heardIn = waited; await takeSpoken(text); dropJoining() },
+  async said({ text, waited }) { rickEars.stage = 'listening'; heardIn = waited; if (takesTheFloor(text)) await takeSpoken(text); dropJoining() },
   closing({ seconds }) { rickEars.closesAt = Date.now() + seconds * 1000; countEarsDown() },
   stays() { rickEars.closesAt = 0 },
   no_microphone() { hintEars(tr('rick.voice_no_microphone'), true) },

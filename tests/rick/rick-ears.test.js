@@ -10,10 +10,10 @@ function load({ ready = true, isHere = true, mic = null, orders = {} } = {}) {
     A: { rickanswer: choice => answers.push(choice), rickstop: () => answers.push('stop'), tab() {} }, V: {}, SUB: {}, HEARD: {}, summary: {}, TAB_SHOWN: {}, S: { exp: null, covered: false }, sys: { mic_app: mic }, cfg: { rick: { on: true } }, rickTalk: null, RICK_LOOKS: {},
     ISLAND_ACTIONS: { 'volume.set': { icon: 'vol', says: ({ percent }) => ['Volume', percent + '%'], run: () => () => {} }, 'radio.switch': {}, 'reminder.create': { icon: 'bell', says: () => ['Reminder', ''], run: () => () => {} } }, saveRick: change => Object.assign(known.cfg.rick, change), load: (name, usual) => usual, store() {}, draw() {}, C: String, I: String, bt: String, esc: String, locale: () => 'pt-BR', console: { error() {} }, later: [], setTimeout: act => known.later.push(act),
     plainWord: word => word.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join(' ') : ''), lookOf: ({ name }) => ({ what: name, detail: '', rows: [['a.pdf']] }), listen: (event, act) => { heard[event] = act }, readCommand: text => orders[text] ?? null, whyNot: () => '', rickReady: () => ready, askRick: (text, isSpoken) => asked.push([text, isSpoken]),
-    rickBusy: () => !!known.busy, invoke: async (command, given) => { sent.push([command, given]); return command === 'rick_voice' ? { is_here: isHere, can_speak: true, megabytes: 425 } : command === 'rick_listen' ? true : command === 'rick_say' ? 200 : command === 'rick_join' ? !known.isLate : undefined }
+    rickBusy: () => !!known.busy, invoke: async (command, given) => { sent.push([command, given]); if (command === 'rick_say' && known.saying) await known.saying; return command === 'rick_voice' ? { is_here: isHere, can_speak: true, megabytes: 425 } : command === 'rick_listen' ? true : command === 'rick_say' ? 200 : command === 'rick_join' ? !known.isLate : undefined }
   };
   // What is shared changes while the test runs, as it does in the page.
-  const loaded = loadScripts(['spoken-words.js', 'rick-shown.js', 'rick-ears.js', 'turn-taking.js'], known, ['breakSilence', 'tellAloud', 'times: () => voiceTimes', 'sayAloud', 'needsClick', 'askAloud', 'talkByKeys', 'earsText', 'getEars: () => rickEars', 'talk: value => value === undefined ? rickTalk : (rickTalk = value)', 'busy: is => { rickBusy = () => is }']);
+  const loaded = loadScripts(['spoken-words.js', 'rick-shown.js', 'rick-ears.js', 'turn-taking.js', 'interrupting.js'], known, ['breakSilence', 'tellAloud', 'times: () => voiceTimes', 'sayAloud', 'needsClick', 'askAloud', 'talkByKeys', 'earsText', 'getEars: () => rickEars', 'talk: value => value === undefined ? rickTalk : (rickTalk = value)', 'busy: is => { rickBusy = () => is }']);
   const hear = async (kind, more) => { await heard['rick-voice']({ kind, ...more }); await tick() };
   return { ...known, ...loaded, known, sent, asked, answers, hear, names: () => sent.map(([name]) => name), async open() { await known.A.rickears(); await tick(); await hear('ready', { took: 130 }) }, say: text => hear('said', { text }) };
 }
@@ -181,4 +181,53 @@ test('when he takes long he says so once, and never over the user or after the a
   assert.equal(said(ears), 1);
   await ears.hear('noise'); talk.stage = 'done'; ears.breakSilence(talk); ears.known.later.pop()(); await tick();
   assert.equal(said(ears), 1);
+});
+
+/* Rick in the middle of an answer, until the test ends it */
+async function whileSpeaking(answer = 'O lembrete ficou para amanhã às nove', given) {
+  const ears = load(given); await ears.open();
+  let end;
+  ears.known.saying = new Promise(done => { end = done });
+  const spoken = ears.sayAloud(answer); await tick();
+  return { ears, spoken, end };
+}
+const orders = ears => ears.sent.filter(([name]) => name === 'rick_pause' || name === 'rick_quiet').map(([name, given]) => given ? given.paused : name);
+
+test('a noise or an aham lets him go on, and a request over him is taken', async () => {
+  for (const [heard, expected] of [[null, [true, false]], ['Aham.', [true, false]], ['Sim', [true, false]], ['', [true, false]], ['Abaixa o volume', [true, 'rick_quiet']]]) {
+    const { ears } = await whileSpeaking();
+    await ears.hear('speaking');
+    await (heard == null ? ears.hear('noise') : ears.say(heard));
+    assert.deepEqual(orders(ears), expected, String(heard));
+    assert.equal(ears.asked.length, heard === 'Abaixa o volume' ? 1 : 0);
+  }
+});
+
+test('asked to be quiet he only stops, and the microphone stays open', async () => {
+  for (const heard of ['Para', 'Chega!', 'Cancela']) {
+    const { ears } = await whileSpeaking();
+    await ears.hear('speaking'); await ears.say(heard);
+    assert.deepEqual(orders(ears), [true, 'rick_quiet'], heard);
+    assert.ok(ears.getEars());
+    assert.equal(ears.asked.length, 0);
+  }
+});
+
+test('his own words from the speakers are not a request, and he stops listening over himself', async () => {
+  const { ears, end, spoken } = await whileSpeaking();
+  await ears.hear('speaking'); await ears.say('ficou para amanhã às nove');
+  assert.deepEqual(orders(ears), [true, false]);
+  assert.equal(ears.asked.length, 0);
+  end(); await spoken;
+  ears.known.saying = null;
+  await ears.sayAloud('Outra resposta');
+  assert.equal(ears.sent.filter(([name]) => name === 'rick_say').at(-1)[1].interrupts, 'never');
+});
+
+test('a question is heard to the end, because a yes answers all of it', async () => {
+  const ears = load(); await ears.open();
+  await ears.sayAloud('Apago o arquivo?', false);
+  assert.equal(ears.sent.at(-1)[1].interrupts, 'never');
+  await ears.sayAloud('Pronto');
+  assert.equal(ears.sent.at(-1)[1].interrupts, 'headphones');
 });
