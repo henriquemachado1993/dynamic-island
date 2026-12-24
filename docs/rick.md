@@ -6,7 +6,7 @@ Marcas: ✅ pronto ou verificado · ❓ ainda por verificar · sem marca, ainda 
 
 # Parte A · Como funciona hoje
 
-Situação em 23/12/2026, no branch `feat/rick`: funciona por **texto**, com **Claude Code**, **Codex**, **Copilot** e **Ollama**, nas ações da ilha e **do computador** (arquivos, programas, janelas, sites e energia). **Grok** e **Antigravity** estão prontos, mas só foram testados com programas de mentira. Ainda não há voz.
+Situação em 23/12/2026, no branch `feat/rick`: funciona por **texto e por voz**, com **Claude Code**, **Codex**, **Copilot** e **Ollama**, nas ações da ilha e **do computador** (arquivos, programas, janelas, sites e energia). **Grok** e **Antigravity** estão prontos, mas só foram testados com programas de mentira. Falta provar esses dois e aceitar chaves de API.
 
 ## A1. O caminho de um pedido
 
@@ -17,6 +17,12 @@ Situação em 23/12/2026, no branch `feat/rick`: funciona por **texto**, com **C
 5. A tela mostra a resposta e o que foi feito, com Desfazer.
 
 O Rust fala com a tela pelo evento `rick`, com um **bilhete** por pergunta ou ação (`page.rs`). Cada bilhete aceita uma resposta só, por `rick_reply`. A tela nunca age por conta própria a pedido da IA: só quando recebe `run`. O que é do computador nem passa por ela: o Rust faz e avisa com `did`, para a tela mostrar com o Desfazer (`rick_undo`).
+
+**Por voz**, o caminho muda só no começo e no fim:
+
+1. O clique no microfone abre um **processo separado** (`--rick-ears`, o próprio programa da ilha), que escuta, separa as falas e escreve cada uma, tudo no computador. Ele fala com a ilha em linhas de JSON e termina quando a ilha fecha a entrada dele, ou após 1, 2 ou 5 minutos sem ninguém falar.
+2. `takeSpoken` (`rick-ears.js`) decide: é resposta a uma pergunta? é uma ordem que dispensa IA? Senão, vai para `askRick`, como se fosse digitado.
+3. A resposta é lida pelas vozes do Windows, com a escuta parada para ele não ouvir a si mesmo.
 
 ## A2. Onde está cada coisa
 
@@ -31,6 +37,8 @@ O Rust fala com a tela pelo evento `rick`, com um **bilhete** por pergunta ou a�
 | `request.rs` | As regras que toda IA recebe e o que vai em cada pedido |
 | `trial.rs` | O botão Testar e o resultado para copiar |
 | `mod.rs` | O estado (conversa, prazo do Sem perguntas) e os comandos que a tela chama |
+| `voice/` (Rust) | `ears.rs` é o processo que ouve; `engine.rs` chama os dois modelos (Silero acha a fala, Parakeet escreve); `utterance.rs` decide onde cada fala começa e termina; `parts.rs` baixa, confere pelo código SHA-256 e apaga; `speaker.rs` fala |
+| `src/rick/voice/` | `rick-ears.js` é a conversa por voz; `spoken-words.js` limpa o que foi ouvido e reconhece "sim" e "não"; `voice-page.js` é a página Voz |
 | `src/rick/actions/` | O que cada ação da ilha diz, faz e desfaz, e o que o Rick pode olhar. `computer-actions.js` só diz as do computador |
 | `src/rick/talk/` | A linha, a conversa, a esfera e o pedido de permissão |
 | `src/rick/memory/` | As lembranças e a página delas |
@@ -68,6 +76,11 @@ RICK_MIND=ollama:qwen3:8b cargo test real_phrases -- --ignored --nocapture
 - Botão de permitir só funciona 0,7 s depois de aparecer e com tudo lido (`ask-guard.js`, a mesma trava dos agentes).
 - Pergunta com a ilha fechada vira aviso, e dispensar o aviso é um "não".
 - O modo Sem perguntas não vem da tela: o Rust guarda o prazo de 15 minutos, que some ao reiniciar.
+- **"Sim" por voz** vale só para ação sensível. Apagar, reiniciar, desligar e qualquer pergunta depois de ler um texto pedem clique, porque a TV também fala. "Não" por voz vale sempre.
+- "Sim" e "não" só contam se forem a fala inteira. Com uma pergunta aberta, outras palavras não viram pedido.
+- O microfone nunca abre sozinho, e aberto aparece sempre na ilha, mesmo fechada.
+- O áudio não é gravado em disco nem sai do computador.
+- Os arquivos da voz têm endereço e código fixos: para trocar a versão, mude os dois em `parts.rs` e confira as estruturas de `engine.rs` com o `parakeet.h` da mesma versão.
 - Troca para a reserva só antes de a primeira ação ser feita. De local para internet, só com a permissão do usuário.
 - Lembrança marcada "só neste computador" nunca vai para IA da internet.
 
@@ -109,6 +122,11 @@ Quando um resultado "ok" chegar, rode as 86 frases com aquela pessoa, ou ao meno
 - **`std::fs::rename` escreve por cima** no Windows: por isso não é usado para mover.
 - **Para testar sem tocar nas pastas do usuário:** em compilação de teste, `ISLAND_TEST_HOME` diz qual pasta faz as vezes da dele, e desligar o computador não acontece de verdade.
 - Um clique fora da ilha durante uma pergunta a fecha e guarda a pergunta como aviso. Em teste automático com alguém usando o computador, isso parece um clique perdido.
+- **Voz, no uso:** abre em 1 a 2 s, escreve um pedido em 0,1 a 0,3 s, ocupa cerca de 570 MB enquanto aberta e, em silêncio, 0,4% de um núcleo. O download de 425 MB levou 20 s aqui.
+- **Parakeet em letras russas:** com a voz do usuário, "Open YouTube" virou "Опен Ютуб". `spoken-words.js` troca as letras pelas nossas; outros alfabetos viram "não entendi".
+- **As bibliotecas da voz** precisam do Visual C++ da Microsoft (`MSVCP140`, `VCOMP140`). Se faltar, a página Voz avisa e leva à página dele.
+- **`MediaPlayer`** se anuncia ao Windows como música, e a ilha mostraria o Rick como uma canção: `CommandManager` fica desligado.
+- **Para testar a voz sem falar:** em compilação de teste, `ISLAND_TEST_VOICE` aponta para uma gravação (32 bits, 16 kHz, um canal) que toca no lugar do microfone.
 - `claude.cmd` do npm não aceita linha de comando com mais de 8191 caracteres, e as regras do Rick passam disso: a ilha chama o `claude.exe` que está por trás dele.
 - **IA que tenta agir sozinha:** qualquer uso de ferramenta própria, ou pedido de permissão dela, encerra a conversa (`Fail::Meddled`). É a segunda trava, porque as ferramentas já são desligadas ao abrir.
 - **Codex:** com as ferramentas, plugins e MCPs desligados, caiu de 5 a 14 s para 1 a 2 s. Os MCPs só desligam pelo nome de cada um, lido em `config/read`. `features.hooks=false` cala os ganchos do usuário. A conversa é `ephemeral`, sem arquivo.
@@ -417,9 +435,8 @@ Ryzen 7 7800X3D, limitado a 4 núcleos, com um jogo aberto. "Erro" é a parte da
 
 - **Decisão:** Parakeet q4 para todos. Dispensa a placa de vídeo, então não tira FPS, e descobre sozinho o idioma.
 - **Sugerir pelo computador:** ao ligar a voz, um teste de poucos segundos mede o tempo ali mesmo e avisa se for lento. ❓ Falta medir em um computador fraco: o 7800X3D é rápido mesmo com 4 núcleos.
-- **Cuidado:** o idioma do Parakeet não se fixa. Uma voz sintética ruim virou russo uma vez; com voz humana não aconteceu. Texto em outro alfabeto deve ser tratado como "não entendi".
-- **Falta fazer:** o `whisper.cpp` traz servidor pronto para o Whisper, mas para o Parakeet só um programa que abre e fecha a cada frase (0,8 s). Para manter aberto será preciso um programa auxiliar pequeno, nosso. Os comandos sem IA também terão de aceitar as formas que ele ouve ("abaixe", "desligue").
-- **Voz do Rick:** o Piper antigo pronuncia mal as vozes brasileiras novas (`faber`, `cadu` e `jeff`, de uso livre): falta-lhe "ai", "ei" e "ou". O Windows deste computador só tem vozes em inglês. ❓ Ainda por escolher.
+- **Cuidado:** o idioma do Parakeet não se fixa, e às vezes ele escreve inglês em letras russas (A7).
+- **Voz do Rick:** a do Windows, no idioma da ilha. Se não houver, a página Voz leva a Fala, nas configurações do Windows, onde se adiciona uma sem custo. O Piper antigo pronuncia mal as vozes brasileiras novas (`faber`, `cadu` e `jeff`, de uso livre), porque lhe falta "ai", "ei" e "ou". ❓ Uma voz mais natural fica para depois.
 - **Para o futuro, servidor em casa:** transcrever em um computador da rede do usuário, para poupar os mais fracos. O áudio sairia do computador, então fica desligado até o usuário configurar, aceita só o endereço que ele escrever e precisa de senha e conexão cifrada.
 
 ## 9. O que pode dar errado
@@ -449,7 +466,7 @@ Cada uma já é útil sozinha e só avança se passar.
 | **1 · Sem IA** ✅ | Comandos na linha da aba Agora, ações com nível e desfazer. Só ações de nível 1: as que perguntam esperam a porta do Rust | Lista de frases testada, com erros e fora de ordem |
 | **2 · Harness e texto** (em curso) | O laço, Claude Code, Codex, Ollama e Copilot, tela de configuração, memória. Depois Grok e Antigravity, com os amigos | 60 frases de teste (30 em português, 30 em inglês) com 90% certas e **nenhuma** ação perigosa sem pergunta |
 | **3 · Computador** ✅ | Arquivos, programas e janelas, Lixeira com confirmação | Testes de caminhos, de ordens escondidas e de desfazer |
-| **4 · Voz e chaves** | Clicar e conversar, resposta falada; provedores por chave de API | Transcrição boa em português no uso real |
+| **4 · Voz** ✅ **e chaves** | Clicar e conversar, resposta falada; provedores por chave de API | Transcrição boa em português no uso real |
 | **5 · "E aí, Rick"** | Detector da frase, fora da ilha primeiro | Horas de uso com poucos alarmes falsos e consumo aceitável |
 
 ### Como testar sem susto
@@ -471,4 +488,10 @@ Cada uma já é útil sozinha e só avança se passar.
 
 ## Próximo passo
 
-**Fechar a fase 3 no uso real.** Ainda não foi visto de verdade ❓: suspender, reiniciar e desligar; trazer uma janela para a frente; pendrive ou disco sem Lixeira; mover pastas entre discos; o Ollama com as ações novas. Depois, a leitura de PDF e a **fase 4**: voz e chaves de API. Continuam pendentes os resultados dos amigos no Grok e no Antigravity.
+**Usar no dia a dia.** Ainda não foi visto de verdade ❓:
+
+- Computador: suspender, reiniciar e desligar; trazer uma janela para a frente; pendrive ou disco sem Lixeira; mover pastas entre discos; o Ollama com as ações novas.
+- Voz: falar no microfone com barulho, jogo ou outras pessoas; a resposta em português em voz alta; um computador fraco; um sem o Visual C++.
+- Grok e Antigravity: os resultados dos amigos.
+
+Depois, o resto da fase 4 (**chaves de API**), a leitura de PDF e a fase 5.
