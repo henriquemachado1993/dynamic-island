@@ -19,7 +19,7 @@ The first time it opens, it asks how you will use it. **Everyday** leaves out ev
 - **Notices:** volume, audio output, Caps Lock, charger, low battery (20% and 10%), finished downloads, rain on the way and devices coming and going: USB sticks, disks, controllers, headsets, cameras, keyboards, phones, screens and Bluetooth, with their battery when they report it. A stick can be opened or ejected right there, and a controller running low says so. Trouble is told before it hurts: a drive almost full, the internet gone and back, and Windows waiting to restart.
 
 **The hub** (open the island)
-- **Now:** what is happening comes first, by urgency, each with its own button: finish or put off a reminder, see an agent's request, pause a timer or the music. Then the next reminder of the day, a line that answers while you type, such as `15% of 340`, `200 + 10%`, `20 eur in usd` or `5 km in miles` (Enter copies), and does what you ask, such as `timer 10 min tea`, `remind me to pay the bill tomorrow 10am`, `note idea for the site`, `volume 30` or `next song`, with an undo. It understands these by itself, without any AI. For anything else you can turn on **Rick**, an assistant that uses your Claude Code, Codex, Copilot CLI, Grok Build, Antigravity (`agy`), an API key of Anthropic, OpenAI or Google, or a local model of Ollama (what is missing is installed from his page with a click, through Microsoft's winget, and the signing in is yours; Grok and Antigravity are still experimental, and have to pass a test on your computer first): he sets timers and reminders, writes and finds notes, controls sound, screen and music, and answers about what is on the island. He also finds, opens, moves, copies and renames your files on any drive, reads a text or Word file to answer about it, opens and closes programs and sites, and turns the computer off. You choose how much he asks first. Deleting goes to the Recycle Bin, shows each file and always asks, unless you turn all questions off for 15 minutes, and what he did to files has an undo. He never runs scripts or installers, never writes over a file, and stays out of the folders of Windows, of programs and of passwords. You **talk to him**: click his ball of light, on the closed island or on this tab, and speak, in Portuguese, English or another European language. What you say is written down on your computer, without a graphics card, and the microphone closes by itself after a silence: the ball moves while it is open. A keyboard button is there for when you would rather type, and sums and quick orders then go in that same line. A shortcut you choose opens and closes it even with a game in full screen, with sounds in place of the screen. The voice is a separate download of 425 MB, made with [whisper.cpp](https://github.com/ggml-org/whisper.cpp), [Parakeet](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) by NVIDIA (CC BY 4.0) and [Silero VAD](https://github.com/snakers4/silero-vad). Then quick actions (screenshot, lock, keep awake, mute the microphone), with Wi-Fi (and the network in use), Bluetooth and screen brightness when the computer has them. Each screen has its own brightness, and external monitors take part, on a desktop too, if they accept orders by cable (DDC/CI).
+- **Now:** what is happening comes first, by urgency, each with its own button: finish or put off a reminder, see an agent's request, pause a timer or the music. Then the next reminder of the day, a line that answers while you type, such as `15% of 340`, `200 + 10%`, `20 eur in usd` or `5 km in miles` (Enter copies), and does what you ask, such as `timer 10 min tea`, `remind me to pay the bill tomorrow 10am`, `note idea for the site`, `volume 30` or `next song`, with an undo. It understands these by itself, without any AI. With **[Rick](#rick-the-assistant)** on, his ball of light takes the place of that line, and what you type goes to his. Then quick actions (screenshot, lock, keep awake, mute the microphone), with Wi-Fi (and the network in use), Bluetooth and screen brightness when the computer has them. Each screen has its own brightness, and external monitors take part, on a desktop too, if they accept orders by cable (DDC/CI).
 - **Weather:** where you are, from the Windows location, or in a city you choose: current conditions, the next hours and 5 days.
 - **Messages:** WhatsApp, Teams, Slack, Discord, Telegram, Signal, Messenger, Instagram and Google Chat, from the installed app or the site in a browser. The notice can show everything, only the name or nothing, and a button opens the app.
 - **Reminders:** write them as you would say them, such as `pay the gym tomorrow 10am !!` or `pagar academia amanhã 10h !!`, or pick the day, time and repetition. One marked **attention** stays on the closed island, in amber, until you finish it or put it off. An **urgent** one turns the island red, rings an alarm even in quiet hours, and returns every 5 minutes. Put off for 5 minutes, an hour, until tomorrow or for as long as you type.
@@ -44,6 +44,68 @@ The first time it opens, it asks how you will use it. **Everyday** leaves out ev
 
 The island hides while a full screen app is running. An urgent reminder still rings.
 
+## Rick, the assistant
+
+![Rick's ball on the closed island, listening, thinking, telling what he did with an undo, answering a typed conversion, and asking before deleting three files](docs/images/rick.png)
+
+Click his ball of light, say what you want, and he does it, on the island or on the computer. He uses an AI you already have, and is off until you turn him on.
+
+### Setting him up
+
+1. Open the island, go to **Settings, Rick** and turn on **Use Rick**.
+2. Turn on an AI. What is missing has a button there: **Install**, through Microsoft's winget, **Sign in** or **Prepare**. Press **Test** to see it answer.
+3. In **Voice**, press **Download** (425 MB, once). It works without a graphics card. Without it, you can still type.
+4. On that same page, give him a shortcut. `Alt + Win + A` is suggested, and it works even with a game in full screen, with sounds in place of the screen.
+5. For him to answer aloud, Windows needs a voice in your language. If there is none, **Add** opens the right place.
+
+![Rick's settings: the AIs with their models, how much he asks, and the voice](docs/images/rick-settings.png)
+
+With more than one AI on, the first is the main one and the others are the spare, for when it is out or at its limit.
+
+| AI | What it uses |
+|---|---|
+| Claude Code, Codex | The program and the account you already have, within the limits of your plan |
+| Copilot CLI | Your Copilot plan, with the sign-in of the GitHub CLI |
+| Ollama | A model on this computer. Nothing leaves it, but it gets more wrong and is slow without a good graphics card |
+| Anthropic, OpenAI or Google | An API key, charged by use and kept in the Windows Credential Manager. Not tried with a real key yet |
+| Grok Build, Antigravity | Experimental: each has to pass a test on your computer before it can be turned on |
+
+### Talking to him
+
+The ball says what he is doing: still, the microphone is closed; drifting, it is open; swelling, he hears you; turning, he is thinking. After an answer the island goes back to its size and the microphone stays open for a while, so just go on talking. Click the ball to see the last answer again, with its undo. With his view open, a click on it closes the microphone, and so does a silence of 1, 2 or 5 minutes.
+
+He understands Portuguese, English and other European languages. The keyboard button is for when you would rather type, sums and conversions included.
+
+### What he can do
+
+| | For example |
+|---|---|
+| **Reminders, timers and notes** | "Remind me of the power bill tomorrow at 9", "timer 10 minutes, tea", "what do my notes say about the trip?" |
+| **Sound, music and screen** | "Volume 30", "next song", "turn the brightness down", "take a picture of the screen" |
+| **Computer** | Wi-Fi, Bluetooth, microphone, keep awake, lock, sleep, restart and shut down |
+| **Files, on any drive** | Find, open, move, copy, rename, make and delete: "put yesterday's PDF in Documents" |
+| **Read a file** | "What does the contract in Documents say about the deadline?", for text and Word files. PDF is not read yet |
+| **Programs and sites** | Open, show, minimize and close: "open Spotify and close the browser" |
+| **Memory** | "Remember that I prefer short answers". Only what you ask him to |
+
+One request can have several of these. Simple orders, such as `timer 10 min`, are done without any AI.
+
+### How much he asks
+
+| Mode | What it does |
+|---|---|
+| **Automatic** | Does what is easy to undo, and asks for the rest |
+| **Accept files** | Also makes, moves and renames files without asking |
+| **Manual** | Asks before any change |
+| **Plan** | Shows every step, and starts only with your OK |
+| **No questions** | Does everything, even deleting, at your own risk. It has to be unlocked, and ends by itself after 15 minutes |
+
+- **Deleting** goes to the Recycle Bin, shows each file and always asks, except with No questions. It takes a click: a voice could come from the television. So do restarting and shutting down.
+- He never opens scripts or installers, never writes over a file, and stays out of the folders of Windows, of programs and of passwords.
+- What goes to the AI is in [Privacy](#privacy). Your voice is written down on this computer and never leaves it.
+
+The voice is made with [whisper.cpp](https://github.com/ggml-org/whisper.cpp), [Parakeet](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) by NVIDIA (CC BY 4.0) and [Silero VAD](https://github.com/snakers4/silero-vad).
+
 ## Gestures
 
 | When the island is | Do this | To |
@@ -61,7 +123,7 @@ The island hides while a full screen app is running. An urgent reminder still ri
 
 ## Keyboard
 
-`Alt + Win + I` opens and closes the island from any app. Change it or turn it off in Settings, Shortcuts. There you can also give keys to hiding or showing the island, muting the microphone, a new note, a new timer, capturing an area or the whole screen, and starting, stopping and pausing a recording, and see every gesture and key. Combinations that are free in Windows are suggested, and Print Screen can be used alone.
+`Alt + Win + I` opens and closes the island from any app. Change it or turn it off in Settings, Shortcuts. There you can also give keys to hiding or showing the island, muting the microphone, a new note, a new timer, capturing an area or the whole screen, starting, stopping and pausing a recording, and talking to Rick, and see every gesture and key. Combinations that are free in Windows are suggested, and Print Screen can be used alone.
 
 While you choose what to capture, Enter captures and Esc gives up.
 
