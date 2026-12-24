@@ -21,7 +21,7 @@ O Rust fala com a tela pelo evento `rick`, com um **bilhete** por pergunta ou a�
 **Por voz**, o caminho muda só no começo e no fim:
 
 1. O clique na esfera abre um **processo separado** (`--rick-ears`, o próprio programa da ilha), que escuta, separa as falas e escreve cada uma, tudo no computador. Ele fala com a ilha em linhas de JSON e termina quando a ilha fecha a entrada dele, ou após 1, 2 ou 5 minutos sem ninguém falar.
-2. `takeSpoken` (`rick-ears.js`) decide: é resposta a uma pergunta? é uma ordem que dispensa IA? Senão, vai para `askRick`, como se fosse digitado.
+2. `takeSpoken` (`rick-ears.js`) decide: é resposta a uma pergunta? é uma ordem que dispensa IA? (Lembrete ou nota com "e" no meio pode ser dois pedidos: vai para a IA.) Senão, vai para `askRick`, como se fosse digitado.
 3. A resposta é lida pelas vozes do Windows, com a escuta parada para ele não ouvir a si mesmo.
 
 ### O que aparece na tela

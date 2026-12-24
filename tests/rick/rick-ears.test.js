@@ -112,3 +112,12 @@ test('closing the microphone with nothing to show closes the island too', async 
   await ears.A.rickball();
   assert.deepEqual([ears.getEars(), ears.S.exp], [null, null]);
 });
+
+test('two requests in one sentence go to the AI, and do not become the name of a reminder', async () => {
+  const two = 'Me lembra da luz amanhã e abaixa o som', one = 'Me lembra da luz amanhã', reminder = { name: 'reminder.create', input: {} };
+  const ears = load({ orders: { [two]: reminder, [one]: reminder } }); await ears.open();
+  await ears.say(one); assert.deepEqual(ears.asked, []);
+  await ears.say(two); assert.deepEqual(ears.asked, [[two, true]]);
+  const alone = load({ ready: false, orders: { [two]: reminder } }); await alone.open(); await alone.say(two);
+  assert.equal(alone.talk().acts.length, 1);
+});

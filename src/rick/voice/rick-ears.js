@@ -40,6 +40,9 @@ function answerAloud(answer) {
   // A list that was not read to the end still waits.
   if (rickTalk.ask?.ticket === ticket) hintEars(tr('ask.read_first'));
 }
+/* The words of a reminder or a note are free, so a second request said with it would become part of its name. */
+const FREE_WORDS = ['reminder.create', 'note.create'], JOINS_REQUESTS = /\s(?:e|and)\s/i;
+const mayBeTwoRequests = (text, { name }) => FREE_WORDS.includes(name) && JOINS_REQUESTS.test(text);
 async function takeSpoken(heard) {
   if (onlyCalled(heard)) return hintEars(tr('rick.voice_yes'), true);
   const text = cleanSpeech(heard), answer = spokenAnswer(text);
@@ -49,7 +52,7 @@ async function takeSpoken(heard) {
   if (answer === 'no') return closeEars();
   if (answer === 'yes') return;
   const order = readCommand(text);
-  if (order?.name && !order.fixed && !whyNot(order)) return doSpoken(text, order);
+  if (order?.name && !order.fixed && !whyNot(order) && !(rickReady() && mayBeTwoRequests(text, order))) return doSpoken(text, order);
   if (!rickReady()) return hintEars(tr('rick.voice_no_ai', { text }), true);
   askRick(text, true);
 }
