@@ -108,12 +108,13 @@ pub fn rick_deaf(voice: State<Voice>) {
 fn order(voice: &Voice, order: &str) {
     if let Some(orders) = voice.ears.lock().unwrap().as_mut().and_then(|ears| ears.orders.as_mut()) { let _ = writeln!(orders, "{order}").and_then(|()| orders.flush()); }
 }
-/// He does not listen to himself, and listens again when he ends.
+/// He does not listen to himself, and listens again when he ends. Returns how many ms he took to begin.
 #[tauri::command(async)]
-pub fn rick_say(voice: State<Voice>, text: String, language: String) {
+pub fn rick_say(voice: State<Voice>, text: String, language: String) -> Option<u64> {
     order(&voice, HOLD);
-    if let Err(error) = voice.speaker.say(&text, &language) { crate::problem_log::note("rick voice", || error.message()) }
+    let began = voice.speaker.say(&text, &language).unwrap_or_else(|error| { crate::problem_log::note("rick voice", || error.message()); None });
     order(&voice, GO_ON);
+    began.map(|wait| wait.as_millis() as u64)
 }
 /// Where Windows adds a voice in another language.
 #[tauri::command]

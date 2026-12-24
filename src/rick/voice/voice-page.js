@@ -16,6 +16,8 @@ function voiceFix() {
   return (S.installFailed === 'visual_c' ? fixButton(fix('helperpage:visual_c', tr('check.open_page'))) : asksFor('visual_c', tr('check.install'))) + test;
 }
 WHEN_HELPED.push(helper => { if (helper === 'visual_c') { S.sub = 'rickvoice'; A.voicetry(); draw() } });
+const inSeconds = ms => oneDecimal(ms / 1000);
+const lastTimes = () => voiceTimes ? `<div class="hint">${tr('rick.voice_times', { all: inSeconds(voiceTimes.heard + voiceTimes.ai + voiceTimes.voice), heard: inSeconds(voiceTimes.heard), ai: inSeconds(voiceTimes.ai), voice: inSeconds(voiceTimes.voice) })}</div>` : '';
 const voiceSummary = () => !rickVoice?.is_here ? tr('rick.off') : tr('rick.voice_minutes', { n: cfg.rick.voice.minutes });
 function voiceParts() {
   if (voicePercent != null) return `<div class="card"><div class="row"><span class="g">${tr('rick.voice_getting', { percent: voicePercent })}<span class="bar"><i style="width:${voicePercent}%"></i></span></span><button class="p fix" data-do="voicestop">${tr('check.cancel')}</button></div></div>`;
@@ -26,7 +28,7 @@ function voiceParts() {
 const voiceMinutes = () => line(tr('rick.voice_silence'), `<div class="seg">${VOICE_MINUTES.map(minutes => `<button data-do="voiceminutes:${minutes}" aria-pressed="${cfg.rick.voice.minutes === minutes}">${minutes} min</button>`).join('')}</div>`);
 const voiceAnswers = () => rickVoice.can_speak ? toggle(tr('rick.voice_speaks'), cfg.rick.voice.speaks, 'voicespeaks')
   : `<div class="row"><span class="g">${tr('rick.voice_speaks')}<small class="wrap">${tr('rick.voice_no_voice', { language: tr('language.name') })}</small></span><button class="p fix" data-do="voiceadd">${tr('rick.voice_add')}</button></div>`;
-SUB.rickvoice = () => back(tr('rick.voice'), 'rick') + `<div class="hint">${tr('rick.voice_hint')}</div>` + (rickVoice ? voiceParts() + (rickVoice.is_here ? `<div class="card">${voiceMinutes()}${voiceAnswers()}</div><div class="card">${shortcutRow('talk')}</div><div class="hint">${tr('rick.voice_keys')}</div>` : '') : '');
+SUB.rickvoice = () => back(tr('rick.voice'), 'rick') + `<div class="hint">${tr('rick.voice_hint')}</div>` + (rickVoice ? voiceParts() + (rickVoice.is_here ? `<div class="card">${voiceMinutes()}${voiceAnswers()}</div>${lastTimes()}<div class="card">${shortcutRow('talk')}</div><div class="hint">${tr('rick.voice_keys')}</div>` : '') : '');
 
 Object.assign(A, {
   async voiceget() {

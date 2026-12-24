@@ -2,11 +2,11 @@
 
 use std::sync::mpsc::{channel, RecvTimeoutError, Sender};
 use std::sync::Mutex;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use windows::core::{Result, HSTRING};
 use windows::Foundation::TypedEventHandler;
 use windows::Media::Core::MediaSource;
-use windows::Media::Playback::MediaPlayer;
+use windows::Media::Playback::{MediaPlaybackSession, MediaPlaybackState, MediaPlayer};
 use windows::Media::SpeechSynthesis::{SpeechAppendedSilence, SpeechSynthesizer, VoiceInformation};
 use windows::Win32::Media::Audio::{PlaySoundW, SND_ASYNC, SND_FILENAME, SND_NODEFAULT};
 
@@ -39,9 +39,10 @@ pub fn has_voice(language: &str) -> bool {
 }
 
 impl Speaker {
-    /// Returns when he finished, or was cut.
-    pub fn say(&self, text: &str, language: &str) -> Result<()> {
-        let Some(voice) = voice_for(language) else { return Ok(()) };
+    /// Returns when he finished, or was cut, with how long he took to begin.
+    pub fn say(&self, text: &str, language: &str) -> Result<Option<Duration>> {
+        let asked = Instant::now();
+        let Some(voice) = voice_for(language) else { return Ok(None) };
         let synthesizer = SpeechSynthesizer::new()?;
         synthesizer.SetVoice(&voice)?;
         // Otherwise almost a second of nothing follows the last word, and he does not hear during it.
@@ -53,12 +54,18 @@ impl Speaker {
         let (tell, ended) = channel();
         let told = tell.clone();
         player.MediaEnded(&TypedEventHandler::new(move |_, _| { let _ = told.send(()); Ok(()) }))?;
+        let (tell_began, began) = channel();
+        player.PlaybackSession()?.PlaybackStateChanged(&TypedEventHandler::new(move |session: windows::core::Ref<MediaPlaybackSession>, _| {
+            if session.ok()?.PlaybackState()? == MediaPlaybackState::Playing { let _ = tell_began.send(asked.elapsed()); }
+            Ok(())
+        }))?;
         *self.cut.lock().unwrap() = Some(tell);
         player.SetSource(&MediaSource::CreateFromStream(&sound, &sound.ContentType()?)?)?;
         player.Play()?;
         let waited = ended.recv_timeout(LONGEST);
         if matches!(waited, Err(RecvTimeoutError::Timeout)) { player.Pause()? }
-        player.Close()
+        player.Close()?;
+        Ok(began.try_recv().ok())
     }
     pub fn be_quiet(&self) {
         if let Some(cut) = self.cut.lock().unwrap().take() { let _ = cut.send(()); }

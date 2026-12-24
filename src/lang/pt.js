@@ -1074,6 +1074,7 @@ LANGUAGES.pt = {
   'rick.voice_fast': 'Escreve uma frase curta em {time} s',
   'rick.voice_slow': 'Leva {time} s em uma frase curta: neste computador a conversa ficará lenta',
   'rick.voice_broken': 'Não abriu. Costuma faltar o Visual C++ da Microsoft, que é gratuito',
+  'rick.voice_times': 'Na última conversa, ele começou a responder {all} s depois da sua última palavra: {heard} s para ouvir, {ai} s da IA e {voice} s para falar.',
   'rick.voice_remove': 'Apagar a voz e liberar {n} MB',
   'rick.voice_silence': 'Fechar depois de silêncio',
   'rick.voice_minutes': 'Fecha após {n} min de silêncio',

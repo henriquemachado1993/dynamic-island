@@ -109,7 +109,7 @@ impl Patience {
 fn listen(mut engine: Engine, limit: Duration) {
     let (sounds, mut left, mut utterance, mut spoken) = (sounds(), Vec::new(), Utterance::default(), 0);
     // Written down while the pause goes on, and thrown away if the voice comes back.
-    let mut draft = None::<String>;
+    let (mut draft, mut last_voice) = (None::<String>, Instant::now());
     let mut patience = Patience { limit, since: Instant::now(), is_warning: false };
     loop {
         match sounds.recv_timeout(Duration::from_millis(500)) { Ok(sound) => left.extend(sound), Err(RecvTimeoutError::Timeout) => {} Err(RecvTimeoutError::Disconnected) => return }
@@ -122,7 +122,7 @@ fn listen(mut engine: Engine, limit: Duration) {
         for piece in left.drain(..whole).collect::<Vec<_>>().chunks_exact(PIECE) {
             let chance = engine.chance_of_speech(piece);
             let heard = utterance.take(piece, chance);
-            if utterance.is_speaking() { draft = None }
+            if utterance.is_speaking() { draft = None; last_voice = Instant::now() }
             match heard {
                 Heard::Nothing => {}
                 Heard::Started => tell(json!({ "kind": "speaking" })),
@@ -130,7 +130,7 @@ fn listen(mut engine: Engine, limit: Duration) {
                 Heard::Paused => draft = engine.write_down(utterance.so_far()),
                 Heard::Said(sound) => {
                     let text = draft.take().or_else(|| { tell(json!({ "kind": "writing" })); engine.write_down(&sound) }).unwrap_or_default();
-                    tell(json!({ "kind": "said", "text": text }));
+                    tell(json!({ "kind": "said", "text": text, "waited": last_voice.elapsed().as_millis() as u64 }));
                 }
             }
             if utterance.is_going() {

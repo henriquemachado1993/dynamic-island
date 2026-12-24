@@ -13,19 +13,19 @@ async function askRick(text, isSpoken = false) {
   const talk = rickTalk = { text: text.trim(), stage: 'thinking', by: mindsInUse()[0]?.id ?? '', acts: [], ask: null, told: null, isSpoken };
   isRickTyped = false; S.exp = 'rick'; draw();
   await readRadios();
-  const told = await invoke('rick_ask', { request: {
+  const askedAt = Date.now(), told = await invoke('rick_ask', { request: {
     text: talk.text, now: nowForRick(), language: tr('language.name'),
     mode: cfg.rick.mode, choices: mindsInUse(), may_leave: cfg.rick.leaves, memories: memoriesToTell()
   } });
   talk.told = told ?? { say: '', by: talk.by, refused: false, fail: 'offline' };
-  talk.stage = 'done'; talk.ask = null; talk.doneAt = Date.now();
+  talk.aiTook = Date.now() - askedAt; talk.stage = 'done'; talk.ask = null; talk.doneAt = Date.now();
   // Closed meanwhile, he tells it as a notice.
   if (S.exp !== 'rick') flash('rickdone', RICK_TOLD_MS); else { foldLater(); draw() }
-  if (isSpoken) sayAloud(rickWords(talk.told));
+  if (isSpoken) tellAloud(talk);
 }
 const HEARD_FROM_RICK = {
   thinking({ details }) { rickTalk.by = details },
-  ask({ ticket, details: { items, is_deleting, has_read_outside, starts_in } }) { rickTalk.ask = { ticket, items, isDeleting: is_deleting, hasReadOutside: has_read_outside, startsAt: starts_in ? Date.now() + starts_in * 1000 : 0 }; if (starts_in) countDownRick(ticket); if (rickTalk.isSpoken) askAloud(rickTalk.ask) },
+  ask({ ticket, details: { items, is_deleting, has_read_outside, starts_in } }) { rickTalk.ask = { ticket, items, isDeleting: is_deleting, hasReadOutside: has_read_outside, startsAt: starts_in ? Date.now() + starts_in * 1000 : 0 }; if (starts_in) countDownRick(ticket); rickTalk.wasAsked = true; if (rickTalk.isSpoken) askAloud(rickTalk.ask) },
   closed({ ticket }) { if (rickTalk.ask?.ticket === ticket) { rickTalk.ask = null; dropRickNotice() } },
   check({ ticket, details }) { invoke('rick_reply', { ticket, value: details.map(checkForRick) }) },
   did({ details }) { rickTalk.acts.push(computerAct(details)) },

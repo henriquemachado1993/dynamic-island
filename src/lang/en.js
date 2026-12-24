@@ -1074,6 +1074,7 @@ LANGUAGES.en = {
   'rick.voice_fast': 'Writes a short sentence in {time} s',
   'rick.voice_slow': 'Takes {time} s for a short sentence: talking will be slow on this computer',
   'rick.voice_broken': 'It did not open. What is usually missing is the Visual C++ of Microsoft, which is free',
+  'rick.voice_times': 'In the last talk, he began to answer {all} s after your last word: {heard} s to hear, {ai} s for the AI and {voice} s to speak.',
   'rick.voice_remove': 'Delete the voice and free {n} MB',
   'rick.voice_silence': 'Close after silence',
   'rick.voice_minutes': 'Closes after {n} min of silence',

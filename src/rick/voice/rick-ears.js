@@ -69,13 +69,22 @@ async function askAloud(ask) {
   await sayAloud(`${what}. ${tr(needsClick(ask) ? 'rick.voice_click' : 'rick.voice_yes_or_no')}`);
   ask.isSaid = true;
 }
+/* What each part of the last answer took, in ms, for the Voice page: { heard, ai, voice }. A question in the middle
+   waits for the user, so it is not counted. */
+let voiceTimes = load('rickvoicetimes', null), heardIn = 0;
+async function tellAloud(talk) {
+  const heard = heardIn, voice = await sayAloud(rickWords(talk.told));
+  if (voice == null || talk.wasAsked || talk.told.fail) return;
+  voiceTimes = { heard, ai: talk.aiTook, voice }; store('rickvoicetimes', voiceTimes);
+}
 async function sayAloud(text) {
   if (!text || !rickEars) return;
   if (!maySpeak()) return cueEars('done');
   rickEars.stage = 'speaking'; draw();
-  await invoke('rick_say', { text, language: locale() });
+  const beganIn = await invoke('rick_say', { text, language: locale() });
   if (rickEars?.stage === 'speaking') rickEars.stage = 'listening';
   draw();
+  return beganIn;
 }
 
 const HEARD_FROM_EARS = {
@@ -84,7 +93,7 @@ const HEARD_FROM_EARS = {
   speaking() { Object.assign(rickEars, { stage: 'hearing', hint: '', closesAt: 0 }); wakeRick() },
   noise() { rickEars.stage = 'listening' },
   writing() { rickEars.stage = 'writing' },
-  async said({ text }) { rickEars.stage = 'listening'; await takeSpoken(text) },
+  async said({ text, waited }) { rickEars.stage = 'listening'; heardIn = waited; await takeSpoken(text) },
   closing({ seconds }) { rickEars.closesAt = Date.now() + seconds * 1000; countEarsDown() },
   stays() { rickEars.closesAt = 0 },
   no_microphone() { hintEars(tr('rick.voice_no_microphone'), true) },
