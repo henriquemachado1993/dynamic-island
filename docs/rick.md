@@ -103,7 +103,7 @@ Para uma IA com chave (`RICK_MIND=gemini`), o dono guarda a chave na ilha instal
 - Todas as perguntas vêm **antes** de qualquer ação da mesma resposta. Um "não" cancela todas.
 - Botão de permitir só funciona 0,7 s depois de aparecer e com tudo lido (`ask-guard.js`, a mesma trava dos agentes).
 - Pergunta com a ilha fechada vira aviso, e dispensar o aviso é um "não".
-- O modo Sem perguntas não vem da tela: o Rust guarda o prazo (`free.rs`), e só aceita os tempos da lista dele: 15 min, 30 min, 1 hora, 1 dia ou sem limite. Até 1 hora, some ao reiniciar. 1 dia e sem limite ficam em `rick-free.json`, em uma pasta fechada para as ações de arquivo do Rick.
+- O modo Sem perguntas não vem da tela: o Rust guarda o prazo (`free.rs`), e só aceita os tempos da lista dele: 15 min, 30 min, 1 hora, 1 dia ou sem limite. O pedido que já começou termina no modo em que começou, mesmo que ele seja desligado no meio: para parar, há o X. Até 1 hora, some ao reiniciar. 1 dia e sem limite ficam em `rick-free.json`, em uma pasta fechada para as ações de arquivo do Rick.
 - **"Sim" por voz** ("sim", "pode", "permitir", "fazer"...) vale só para ação sensível. Apagar, reiniciar e desligar pedem clique, porque a TV também fala. Depois de ler um texto, só vale com o nome dele: "Rick, permitir" (`permitsByName`). "Não" por voz vale sempre.
 - Uma pergunta que saiu da tela não se aprova por voz: ela volta a aparecer, e é preciso dizer de novo.
 - Com uma pergunta esperando, o microfone não fecha por silêncio (`hear_while_asking`). A pergunta desiste sozinha em 3 minutos.
@@ -117,7 +117,7 @@ Para uma IA com chave (`RICK_MIND=gemini`), o dono guarda a chave na ilha instal
 - Lembrança marcada "só neste computador" nunca vai para IA da internet. O mesmo vale para as instruções e as conexões marcadas assim.
 - **Instruções e rotinas** só a pessoa escreve, e a porta (`gate.rs`) nunca as lê.
 - **Conexões:** quem se conecta é a ilha, nunca a IA. O que está desligado não é contado à IA e é recusado se ela pedir. O nível é do uso pronto, com os valores fixos postos pela ilha: a IA não consegue transformar "criar" em "excluir". Um uso que mudou depois da escolha não funciona até a pessoa rever.
-- **Faz direto** numa conexão vale mesmo depois de consultar aquele sistema, mas não depois de ler um texto de outro lugar. E levar para um sistema o que foi lido em outro sempre pergunta.
+- **Faz direto** numa conexão vale mesmo depois de consultar aquele sistema, mas não depois de ler um texto de outro lugar. E levar para um sistema o que foi lido em outro pergunta, menos no Sem perguntas: ali só consultar e excluir perguntam depois de uma leitura, e gravar não (decidido em 24/12/2026).
 - **Id inventado não passa:** para mudar ou excluir em um sistema, o id tem de ter vindo dele nesta conversa.
 - **Cancelar vale desde o clique**, mesmo com a IA ainda abrindo (`begin`, em `mod.rs`).
 - **Sistema que não respondeu** descansa 1 minuto antes de ser tentado de novo, para não segurar os pedidos que não precisam dele.

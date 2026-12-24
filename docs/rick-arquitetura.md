@@ -106,6 +106,8 @@ flowchart TD
     contagem -- não --> para
 ```
 
+Apagar tem duas exceções, escolhidas pela pessoa: o modo Sem perguntas, enquanto nada de fora foi lido, e o Faz direto de uma conexão.
+
 Nos sistemas conectados, o tipo é o que a pessoa escolheu para aquele uso (`connections/uses.rs`).
 
 A porta olha três coisas:

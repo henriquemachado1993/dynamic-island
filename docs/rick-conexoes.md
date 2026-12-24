@@ -134,7 +134,7 @@ A ilha guarda uma marca (hash) da descrição e dos campos de cada ferramenta e 
 
 - **O que volta é dado, nunca ordem.** A descrição de um Pix é escrita por outra pessoa. O resultado conta como `Texts`: depois dele, mudar algo pergunta, e nada vira lembrança. A exceção é o que o usuário ligou como Faz direto na mesma conexão (seção 4).
 - **"Confiar nos textos desta conexão"** baixa isso para `Names`: ele volta a fazer direto o que é fácil, mas ainda não guarda lembranças a partir dali.
-- **Levar dados de um lugar para outro pergunta.** Depois de ler um arquivo ou outra conexão, até uma consulta pergunta, porque os campos dela saem do computador. É a regra que já existe em `site.open`. Por isso a conversa guarda também **de onde** veio o que foi ouvido (`turn.rs`).
+- **Levar dados de um lugar para outro pergunta.** Depois de ler um arquivo ou outra conexão, até uma consulta pergunta, porque os campos dela saem do computador. No Sem perguntas, gravar não pergunta (decidido em 24/12/2026). É a regra que já existe em `site.open`. Por isso a conversa guarda também **de onde** veio o que foi ouvido (`turn.rs`).
 - **As descrições das ferramentas também são texto de fora.** Só vão para a IA as das ligadas, cortadas em um tamanho máximo, e abaixo das instruções do usuário.
 - **Senhas:** o que `secrets.rs` reconhece não vai no pedido e, no resultado, chega à IA escondido.
 - **Id inventado:** para mudar ou excluir, o id tem de ter vindo do sistema nesta conversa. Na pergunta, ele aparece pelo nome do registro (`seen.rs`).
