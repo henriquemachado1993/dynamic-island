@@ -21,14 +21,16 @@ function dropJoining() {
 }
 async function joinRequest(words) {
   const talk = rickTalk;
-  isJoining = false; talk.wasJoined = true; talk.text += ' ' + words; draw();
+  isJoining = false; talk.wasJoined = true; talk.text += ' ' + words; breakSilence(talk); draw();
   if (await invoke('rick_join', { words })) return;
   // He ended at that very moment, so it becomes the next request.
   if (rickBusy()) talk.unheard = words; else askRick(words, true);
 }
 
+/* counted from the last thing the user said */
 function breakSilence(talk) {
+  const wait = talk.wait = {};
   setTimeout(() => {
-    if (rickTalk === talk && talk.stage === 'thinking' && !talk.acts.length && rickEars?.stage === 'listening' && maySpeak()) sayAloud(tr('rick.voice_moment'));
+    if (rickTalk === talk && talk.wait === wait && talk.stage === 'thinking' && !talk.acts.length && rickEars?.stage === 'listening' && maySpeak()) sayAloud(tr('rick.voice_moment'));
   }, LONG_THINKING_MS);
 }

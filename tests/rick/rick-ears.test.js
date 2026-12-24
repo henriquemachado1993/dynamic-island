@@ -231,3 +231,14 @@ test('a question is heard to the end, because a yes answers all of it', async ()
   await ears.sayAloud('Pronto');
   assert.equal(ears.sent.at(-1)[1].interrupts, 'headphones');
 });
+
+test('who completes the request starts the wait over', async () => {
+  const ears = load(); await ears.open();
+  const talk = ears.talk(thinking()); ears.busy(true); ears.breakSilence(talk);
+  const [first] = ears.known.later.splice(0);
+  await ears.hear('speaking'); await ears.say('só para vinte');
+  first(); await tick();
+  assert.ok(!ears.names().includes('rick_say'));
+  ears.known.later.pop()(); await tick();
+  assert.ok(ears.names().includes('rick_say'));
+});
