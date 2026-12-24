@@ -1032,6 +1032,7 @@ dependencies = [
  "tauri-plugin-autostart",
  "tauri-plugin-single-instance",
  "tauri-plugin-updater",
+ "tokio",
  "windows 0.61.3",
  "windows-collections 0.2.0",
  "windows-core 0.61.2",

@@ -3,9 +3,11 @@
 
 use sha2::{Digest, Sha256};
 use std::fs::File;
+use std::future::Future;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter};
 
 /// `unpack`: of a zip, which files are kept. The zip itself is not. `proof`: the file that shows that it is here.
@@ -13,6 +15,10 @@ pub struct Part { pub name: &'static str, pub address: &'static str, pub seal: &
 impl Part {
     pub const fn file(name: &'static str, address: &'static str, seal: &'static str, bytes: u64) -> Self { Part { name, address, seal, bytes, unpack: None, proof: name } }
 }
+
+/// A connection that says nothing for this long has stopped.
+const SPEAKS_WITHIN: Duration = Duration::from_secs(60);
+const LOOKS_EVERY: Duration = Duration::from_millis(200);
 
 static IS_STOPPED: AtomicBool = AtomicBool::new(false);
 static IS_FETCHING: AtomicBool = AtomicBool::new(false);
@@ -40,13 +46,25 @@ fn unpack(zip: &Path, folder: &Path, is_kept: fn(&str) -> bool) -> Result<(), St
     Ok(())
 }
 
+/// Waits for the next thing to come, but not after the user gave up, nor for a connection that went quiet without closing.
+async fn heeding<T>(work: impl Future<Output = T>, is_stopped: impl Fn() -> bool, within: Duration) -> Result<T, String> {
+    let (mut work, asked) = (std::pin::pin!(work), Instant::now());
+    loop {
+        if is_stopped() { return Err("stopped".into()) }
+        if let Ok(came) = tokio::time::timeout(LOOKS_EVERY.min(within), &mut work).await { return Ok(came) }
+        if asked.elapsed() >= within { return Err("the download went quiet".into()) }
+    }
+}
+async fn next<T>(work: impl Future<Output = reqwest::Result<T>>) -> Result<T, String> {
+    heeding(work, || IS_STOPPED.load(Ordering::Relaxed), SPEAKS_WITHIN).await?.map_err(|error| error.without_url().to_string())
+}
+
 async fn fetch(part: &Part, folder: &Path, mut came: impl FnMut(u64)) -> Result<PathBuf, String> {
     let (path, half) = (folder.join(part.name), folder.join(format!("{}.part", part.name)));
     if path.is_file() && seal_of(&path).is_ok_and(|seal| seal == part.seal) { came(part.bytes); return Ok(path) }
-    let mut answer = reqwest::get(part.address).await.and_then(|answer| answer.error_for_status()).map_err(|error| error.without_url().to_string())?;
+    let mut answer = next(reqwest::get(part.address)).await?.error_for_status().map_err(|error| error.without_url().to_string())?;
     let mut file = File::create(&half).map_err(|error| error.to_string())?;
-    while let Some(piece) = answer.chunk().await.map_err(|error| error.without_url().to_string())? {
-        if IS_STOPPED.load(Ordering::Relaxed) { return Err("stopped".into()) }
+    while let Some(piece) = next(answer.chunk()).await? {
         file.write_all(&piece).map_err(|error| error.to_string())?;
         came(piece.len() as u64);
     }
@@ -117,6 +135,15 @@ mod tests {
         names.sort();
         assert_eq!(names, ["one.dll", "two.dll"]);
         std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_connection_that_went_quiet_can_be_left_and_does_not_hold_the_next_download() {
+        let wait = |is_stopped: bool, within| tauri::async_runtime::block_on(heeding(std::future::pending::<()>(), move || is_stopped, within));
+        assert_eq!(wait(true, SPEAKS_WITHIN), Err("stopped".into()));
+        assert_eq!(wait(false, Duration::from_millis(50)), Err("the download went quiet".into()));
+        let slow = async { tokio::time::sleep(LOOKS_EVERY * 2).await; 7 };
+        assert_eq!(tauri::async_runtime::block_on(heeding(slow, || false, SPEAKS_WITHIN)), Ok(7));
     }
 
     #[test]
