@@ -10,7 +10,7 @@ const rickBusy = () => !!rickTalk && rickTalk.stage !== 'done';
 /* `isSpoken`: he was talked to, so he also answers aloud */
 async function askRick(text, isSpoken = false) {
   if (!text.trim() || rickBusy()) return;
-  const talk = rickTalk = { text: text.trim(), stage: 'thinking', by: mindsInUse()[0]?.id ?? '', acts: [], ask: null, told: null };
+  const talk = rickTalk = { text: text.trim(), stage: 'thinking', by: mindsInUse()[0]?.id ?? '', acts: [], ask: null, told: null, isSpoken };
   S.exp = 'rick'; draw();
   await readRadios();
   const told = await invoke('rick_ask', { request: {
@@ -25,7 +25,7 @@ async function askRick(text, isSpoken = false) {
 }
 const HEARD_FROM_RICK = {
   thinking({ details }) { rickTalk.by = details },
-  ask({ ticket, details: { items, is_deleting, has_read_outside, starts_in } }) { rickTalk.ask = { ticket, items, isDeleting: is_deleting, hasReadOutside: has_read_outside, startsAt: starts_in ? Date.now() + starts_in * 1000 : 0 }; if (starts_in) countDownRick(ticket) },
+  ask({ ticket, details: { items, is_deleting, has_read_outside, starts_in } }) { rickTalk.ask = { ticket, items, isDeleting: is_deleting, hasReadOutside: has_read_outside, startsAt: starts_in ? Date.now() + starts_in * 1000 : 0 }; if (starts_in) countDownRick(ticket); if (rickTalk.isSpoken) askAloud(rickTalk.ask) },
   closed({ ticket }) { if (rickTalk.ask?.ticket === ticket) { rickTalk.ask = null; dropRickNotice() } },
   check({ ticket, details }) { invoke('rick_reply', { ticket, value: details.map(checkForRick) }) },
   did({ details }) { rickTalk.acts.push(computerAct(details)) },

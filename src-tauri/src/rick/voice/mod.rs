@@ -119,4 +119,6 @@ pub fn rick_say(voice: State<Voice>, text: String, language: String) {
 #[tauri::command]
 pub fn open_voices() { crate::shell::open_settings("speech") }
 #[tauri::command]
+pub fn rick_cue(what: String) { speaker::cue(&what) }
+#[tauri::command]
 pub fn rick_quiet(voice: State<Voice>) { voice.speaker.be_quiet() }

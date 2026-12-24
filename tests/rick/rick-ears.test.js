@@ -8,11 +8,11 @@ function load({ ready = true, isHere = true, mic = null, orders = {} } = {}) {
   const known = {
     A: { rickanswer: choice => answers.push(choice), rickstop: () => answers.push('stop'), tab() {} }, V: {}, SUB: {}, HEARD: {}, summary: {}, TAB_SHOWN: {}, S: { exp: null, covered: false }, sys: { mic_app: mic }, cfg: { rick: { on: true } }, rickTalk: null, RICK_LOOKS: {},
     ISLAND_ACTIONS: { 'volume.set': { icon: 'vol', says: ({ percent }) => ['Volume', percent + '%'], run: () => () => {} }, 'radio.switch': {} }, saveRick: change => Object.assign(known.cfg.rick, change), load: (name, usual) => usual, store() {}, draw() {}, C: String, I: String, bt: String, esc: String, locale: () => 'pt-BR', console: { error() {} }, setTimeout() {},
-    plainWord: word => word.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join(' ') : ''), listen: (event, act) => { heard[event] = act }, readCommand: text => orders[text] ?? null, whyNot: () => '', rickReady: () => ready, askRick: (text, isSpoken) => asked.push([text, isSpoken]),
+    plainWord: word => word.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join(' ') : ''), lookOf: ({ name }) => ({ what: name, detail: '', rows: [['a.pdf']] }), listen: (event, act) => { heard[event] = act }, readCommand: text => orders[text] ?? null, whyNot: () => '', rickReady: () => ready, askRick: (text, isSpoken) => asked.push([text, isSpoken]),
     rickBusy: () => !!known.busy, invoke: async (command, given) => { sent.push([command, given]); return command === 'rick_voice' ? { is_here: isHere, can_speak: true, megabytes: 425 } : command === 'rick_listen' ? true : undefined }
   };
   // What is shared changes while the test runs, as it does in the page.
-  const loaded = loadScripts(['spoken-words.js', 'rick-ears.js'], known, ['sayAloud', 'needsClick', 'earsText', 'getEars: () => rickEars', 'talk: value => value === undefined ? rickTalk : (rickTalk = value)', 'busy: is => { rickBusy = () => is }']);
+  const loaded = loadScripts(['spoken-words.js', 'rick-ears.js'], known, ['sayAloud', 'needsClick', 'askAloud', 'talkByKeys', 'earsText', 'getEars: () => rickEars', 'talk: value => value === undefined ? rickTalk : (rickTalk = value)', 'busy: is => { rickBusy = () => is }']);
   const hear = async (kind, more) => { await heard['rick-voice']({ kind, ...more }); await tick() };
   return { ...known, ...loaded, sent, asked, answers, hear, names: () => sent.map(([name]) => name), async open() { await known.A.rickears(); await tick(); await hear('ready', { took: 130 }) }, say: text => hear('said', { text }) };
 }
@@ -70,4 +70,31 @@ test('he stays quiet in a meeting, in full screen and with the microphone closed
   const meeting = load({ mic: { name: 'Teams' } }); await meeting.open(); await meeting.sayAloud('oi'); assert.ok(!meeting.names().includes('rick_say'));
   const alone = load(); await alone.open(); await alone.sayAloud('oi'); assert.ok(alone.names().includes('rick_say'));
   alone.S.covered = true; await alone.sayAloud('de novo'); assert.equal(alone.names().filter(name => name === 'rick_say').length, 1);
+});
+
+const cues = ears => ears.sent.filter(([name]) => name === 'rick_cue').map(([, { what }]) => what);
+test('the shortcut opens and closes it, with sounds in place of the screen', async () => {
+  const ears = load();
+  await ears.talkByKeys(); await tick(); await ears.hear('ready', { took: 100 });
+  assert.equal(ears.getEars().byKeys, true);
+  await ears.talkByKeys(); await tick();
+  assert.deepEqual([cues(ears), ears.getEars()], [['on', 'off'], null]);
+  const clicked = load(); await clicked.open(); await clicked.A.rickears();
+  assert.deepEqual(cues(clicked), []);
+});
+
+test('under a full screen a yes counts only after the question was heard', async () => {
+  const ears = load({ mic: { name: 'Discord' } });
+  await ears.talkByKeys(); await tick(); await ears.hear('ready', { took: 100 });
+  ears.S.covered = true; ears.talk(asking());
+  await ears.askAloud(ears.talk().ask); await ears.say('Sim');
+  assert.deepEqual([ears.answers, cues(ears).includes('ask')], [[], true]);
+  await ears.say('Não');
+  assert.deepEqual(ears.answers, ['7,deny']);
+  const heard = load();
+  await heard.talkByKeys(); await tick(); await heard.hear('ready', { took: 100 });
+  heard.S.covered = true; heard.talk(asking());
+  await heard.askAloud(heard.talk().ask); await heard.say('Sim');
+  assert.match(heard.sent.find(([name]) => name === 'rick_say')[1].text, /radio\.switch, a\.pdf/);
+  assert.deepEqual(heard.answers, ['7,allow']);
 });

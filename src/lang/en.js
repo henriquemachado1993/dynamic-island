@@ -1082,6 +1082,7 @@ LANGUAGES.en = {
   'rick.voice_speaks': 'Answer aloud',
   'rick.voice_no_voice': 'Windows has no voice in {language}. Add one in Speech, at no cost',
   'rick.voice_add': 'Add',
+  'rick.voice_keys': 'The shortcut opens and closes the microphone even with a full screen game. A sound tells when it opened, when it closed and when Rick is done.',
   'rick.keys': 'API keys',
   'rick.keys_none': 'None',
   'rick.keys_hint': 'To use an AI without installing its program. The key stays in the password vault of Windows, only on this computer, and is not shown here again.',
@@ -1092,5 +1093,6 @@ LANGUAGES.en = {
   'rick.key_here': 'Key kept',
   'rick.key_odd': 'That does not look like a key. Copy it again, whole',
   'rick.key_paid': 'Charged by use, to the account of the key',
-  'rick.key_gemini': 'Charged by use. On the free plan, Google may use your requests to improve its products'
+  'rick.key_gemini': 'Charged by use. On the free plan, Google may use your requests to improve its products',
+  'keys.talk': 'Talk to Rick and stop'
 };

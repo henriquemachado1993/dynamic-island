@@ -14,14 +14,16 @@ const TURNS_COMPUTER_OFF = ['computer.restart', 'computer.shutdown'];
 /* a voice may come from the television, so what matters most needs the hand */
 const needsClick = ({ items, isDeleting, hasReadOutside, startsAt }) => isDeleting || hasReadOutside || !!startsAt || items.some(({ name }) => TURNS_COMPUTER_OFF.includes(name));
 
-async function openEars() {
+/* `byKeys`: opened by the shortcut, perhaps with a game over the island, so sounds say what the screen would */
+async function openEars(byKeys = false) {
   if (rickEars) return;
-  rickEars = { stage: 'opening', closesAt: 0, hint: '' }; voiceBroken = '';
+  rickEars = { stage: 'opening', closesAt: 0, hint: '', byKeys }; voiceBroken = '';
   draw();
   if (!await invoke('rick_listen', { minutes: cfg.rick.voice.minutes })) { rickEars = null; await readRickVoice() }
 }
-function closeEars() { rickEars = null; invoke('rick_quiet'); invoke('rick_deaf') }
-const hintEars = text => { if (rickEars) rickEars.hint = text };
+const cueEars = what => { if (rickEars?.byKeys) invoke('rick_cue', { what }) };
+function closeEars() { cueEars('off'); rickEars = null; invoke('rick_quiet'); invoke('rick_deaf') }
+const hintEars = text => { if (rickEars) rickEars.hint = text; cueEars('unclear') };
 
 /* an order that needs no AI is done at once, and shown like any other answer */
 async function doSpoken(text, { name, input }) {
@@ -32,8 +34,10 @@ async function doSpoken(text, { name, input }) {
 function answerAloud(answer) {
   const { ticket } = rickTalk.ask;
   if (answer === 'no') return A.rickanswer(`${ticket},deny`);
-  if (needsClick(rickTalk.ask)) return hintEars(tr('rick.voice_click'));
+  if (needsClick(rickTalk.ask) || !wasTold(rickTalk.ask)) return hintEars(tr('rick.voice_click'));
   A.rickanswer(`${ticket},allow`);
+  // A list that was not read to the end still waits.
+  if (rickTalk.ask?.ticket === ticket) hintEars(tr('ask.read_first'));
 }
 async function takeSpoken(heard) {
   if (onlyCalled(heard)) return hintEars(tr('rick.voice_yes'));
@@ -49,10 +53,20 @@ async function takeSpoken(heard) {
   askRick(text, true);
 }
 
-/* Said only when he was spoken to, and never over a meeting or a full screen. */
-const maySpeak = () => !!rickEars && cfg.rick.voice.speaks && !!rickVoice?.can_speak && !S.covered && !sys?.mic_app;
+/* Said only when he was spoken to, never over a meeting, and over a full screen only if that is where he was called. */
+const maySpeak = () => !!rickEars && cfg.rick.voice.speaks && !!rickVoice?.can_speak && (!S.covered || rickEars.byKeys) && !sys?.mic_app;
+/* a yes to what was neither seen nor heard is not a yes */
+const wasTold = ask => !S.covered || !!ask.isSaid;
+async function askAloud(ask) {
+  if (!rickEars?.byKeys || !S.covered) return;
+  if (!maySpeak()) return cueEars('ask');
+  const what = ask.items.map(lookOf).map(({ what, detail, rows }) => [what, detail, ...rows.map(([name]) => name)].filter(Boolean).join(', ')).join('. ');
+  await sayAloud(`${what}. ${tr(needsClick(ask) ? 'rick.voice_click' : 'rick.voice_yes_or_no')}`);
+  ask.isSaid = true;
+}
 async function sayAloud(text) {
-  if (!text || !maySpeak()) return;
+  if (!text || !rickEars) return;
+  if (!maySpeak()) return cueEars('done');
   rickEars.stage = 'speaking'; draw();
   await invoke('rick_say', { text, language: locale() });
   if (rickEars?.stage === 'speaking') rickEars.stage = 'listening';
@@ -60,7 +74,7 @@ async function sayAloud(text) {
 }
 
 const HEARD_FROM_EARS = {
-  ready({ took }) { voiceTook = took; store('rickvoicetook', took); if (rickEars) rickEars.stage = 'listening' },
+  ready({ took }) { voiceTook = took; store('rickvoicetook', took); if (rickEars) { rickEars.stage = 'listening'; cueEars('on') } },
   speaking() { Object.assign(rickEars, { stage: 'hearing', hint: '', closesAt: 0 }) },
   noise() { rickEars.stage = 'listening' },
   writing() { rickEars.stage = 'writing' },
@@ -69,7 +83,7 @@ const HEARD_FROM_EARS = {
   stays() { rickEars.closesAt = 0 },
   no_microphone() { hintEars(tr('rick.voice_no_microphone')) },
   broken({ why }) { console.error('rick voice', why); voiceBroken = tr('rick.voice_broken'); showVoicePage() },
-  closed() { rickEars = null }
+  closed() { cueEars('off'); rickEars = null }
 };
 const WITHOUT_EARS = ['ready', 'broken', 'closed', 'fetching'];
 listen('rick-voice', async told => {
@@ -91,10 +105,13 @@ V['c-rick'] = () => C(`<span class="ears-dot is-${rickEars.stage}"></span>${tr('
 summary.rick = () => [I('mic'), 'Rick', ''];
 
 function showVoicePage() { S.exp = 'hub'; A.tab('set'); S.sub = 'rickvoice'; TAB_SHOWN.set?.(true) }
-A.rickears = async () => {
+const talkByKeys = () => A.rickears(true);
+A.rickears = async byKeys => {
   if (rickEars) return closeEars();
+  if (!cfg.rick.on) return;
   if (!rickVoice) await readRickVoice();
   if (!rickVoice?.is_here) { showVoicePage(); return draw() }
   if (S.exp !== 'rick') { rickTalk = rickBusy() ? rickTalk : null; S.exp = 'rick' }
-  openEars();
+  openEars(byKeys === true);
+  draw();
 };

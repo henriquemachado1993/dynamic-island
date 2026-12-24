@@ -10,7 +10,7 @@ const ISLAND_KEYS = [['arrows', 'keys.arrows'], ['press', 'Enter'], ['go', '1 â€
 const hasFailed = name => !!shortcutFails[name] || (!!keysOf(name) && !shortcutWorks(name));
 const shortcutHint = name => S.rec === name ? `<small class="wrap">${tr('keys.hint')}</small>` : hasFailed(name) ? `<small class="wrap warned">${esc(failText(name))}</small>` : '';
 /* which group each one is in */
-const SHORTCUT_GROUPS = { island: ['open', 'tuck'], capture: ['shot', 'screen', 'video', 'pause'], others: ['mic', 'note', 'timer'] };
+const SHORTCUT_GROUPS = { island: ['open', 'tuck'], capture: ['shot', 'screen', 'video', 'pause'], others: ['talk', 'mic', 'note', 'timer'] };
 const suggestion = name => !keysOf(name) && SUGGESTED_KEYS[name] ? `<button class="quiet-act suggested" data-do="shortcutuse:${name}">${tr('keys.use', { keys: SUGGESTED_KEYS[name].label })}</button>` : '';
 const shortcutTools = name => suggestion(name) + (isChanged(name) ? bt('shortcutreset:' + name, 'redo', tr('keys.reset'), 'n sm') : '') + (keysOf(name) ? bt('shortcutoff:' + name, 'x', tr('keys.turn_off'), 'n sm') : '');
 function shortcutRow(name) {

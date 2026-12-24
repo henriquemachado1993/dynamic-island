@@ -1082,6 +1082,7 @@ LANGUAGES.pt = {
   'rick.voice_speaks': 'Responder em voz alta',
   'rick.voice_no_voice': 'O Windows não tem uma voz em {language}. Adicione uma em Fala, sem custo',
   'rick.voice_add': 'Adicionar',
+  'rick.voice_keys': 'O atalho abre e fecha o microfone mesmo com um jogo em tela cheia. Um som avisa quando ele abriu, quando fechou e quando o Rick terminou.',
   'rick.keys': 'Chaves de API',
   'rick.keys_none': 'Nenhuma',
   'rick.keys_hint': 'Para usar uma IA sem instalar o programa dela. A chave fica no cofre de senhas do Windows, só neste computador, e não aparece de novo aqui.',
@@ -1092,5 +1093,6 @@ LANGUAGES.pt = {
   'rick.key_here': 'Chave guardada',
   'rick.key_odd': 'Isso não parece uma chave. Copie de novo, inteira',
   'rick.key_paid': 'Cobrado por uso, na conta dona da chave',
-  'rick.key_gemini': 'Cobrado por uso. No plano grátis, o Google pode usar os seus pedidos para melhorar os produtos dele'
+  'rick.key_gemini': 'Cobrado por uso. No plano grátis, o Google pode usar os seus pedidos para melhorar os produtos dele',
+  'keys.talk': 'Falar com o Rick e parar'
 };
