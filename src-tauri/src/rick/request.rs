@@ -25,13 +25,15 @@ pub struct Request {
     pub memories: Vec<Remembered>,
 }
 
+/// Words from which a request shows its language.
+const SHOWS_ITS_LANGUAGE: usize = 2;
 /// How every conversation of Rick starts, which is how the agents tab knows to leave it out.
 pub const OPENING: &str = "You are Rick, the assistant of a small island on the desktop of the user.";
 
 pub fn rules() -> Rules {
     let system = format!(
         "{OPENING} You never act yourself: you answer only with JSON that names actions of this list, and the island does them after its own checks. \
-        Answer in the language of the request. Keep say under 20 words, plain and warm, as if everything already worked. Set done to true when nothing is left after these actions, and to false when you need their results first. \
+        say is what the user hears: write it in the language of the request, under 20 words, plain and warm, as if everything already worked. The field language only names the language of say, with two letters: pt, en or another. Set done to true when nothing is left after these actions, and to false when you need their results first. \
         Ids only come from reminders.list and notes.search: to finish, change or delete something, or to tell what a note or reminder says, first use one of those with done false, and act on the next answer. \
         Files are named by paths that start with Desktop, Documents, Downloads, Pictures, Music, Videos, Home or a drive such as D:, with / between the names. Paths of what already exists only come from files.find, unless the user said the whole path: to open, read, move or delete a file, first use files.find with done false. \
         When several files fit and the user meant one, act on none and ask which. Use island.look or music.look before telling how things are now. \
@@ -45,7 +47,13 @@ pub fn rules() -> Rules {
 pub fn composed(request: &Request, is_local: bool) -> String {
     let memories: Vec<_> = request.memories.iter().filter(|memory| is_local || !memory.is_only_here).map(|memory| json!({ "id": memory.id, "text": memory.text })).collect();
     let remembered = if memories.is_empty() { String::new() } else { format!("Remembered facts about the user: {}\n", Value::Array(memories)) };
-    format!("Now: {}. Language of the island: {}.\n{remembered}Request: {}", request.now, request.language, request.text)
+    framed(&request.now, &request.language, &remembered, &request.text)
+}
+/// The language of the island is told only when the request is too short to show its own: small models answered in it
+/// whatever the request was in.
+pub fn framed(now: &str, language: &str, remembered: &str, text: &str) -> String {
+    let hint = if text.split_whitespace().nth(SHOWS_ITS_LANGUAGE - 1).is_none() { format!(" Language of the island, for when the request does not show one: {language}.") } else { String::new() };
+    format!("Now: {now}.{hint}\n{remembered}Request: {text}")
 }
 
 /// In order, leaving out those that would send away what was meant to stay.
@@ -71,6 +79,12 @@ mod tests {
         assert_eq!(ids(false), ["ollama"]);
         assert_eq!(ids(true), ["ollama", "claude"]);
         assert_eq!(order(&[choice("claude"), choice("ollama")], false, |id| id == "ollama").len(), 2);
+    }
+
+    #[test]
+    fn the_language_of_the_island_is_told_only_when_the_request_shows_none() {
+        let told = |text| framed("now", "Português", "", text).contains("Português");
+        assert_eq!(["stop", "open spotify", "what time is it?"].map(told), [true, false, false]);
     }
 
     #[test]

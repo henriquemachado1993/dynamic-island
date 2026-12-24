@@ -77,12 +77,13 @@ pub fn clean_up(identifier: &str) {
 }
 
 #[derive(serde::Serialize)]
-pub struct VoiceState { is_here: bool, can_speak: bool, has_headphones: bool, megabytes: u64 }
+pub struct VoiceState { is_here: bool, speaks: Vec<String>, has_headphones: bool, megabytes: u64 }
 
-/// `language` as Windows writes it: "pt-BR".
+/// `languages` as Windows writes them: "pt-BR". Those he can speak come back.
 #[tauri::command(async)]
-pub fn rick_voice(app: AppHandle, language: String, chosen: Chosen) -> VoiceState {
-    VoiceState { is_here: parts::folder(&app).is_some_and(|folder| parts::is_here(&folder)), can_speak: speech::commands::can_speak(&app, &chosen, &language), has_headphones: crate::sound_output::is_headphones(), megabytes: download::megabytes(parts::PARTS) }
+pub fn rick_voice(app: AppHandle, languages: Vec<String>, chosen: Chosen) -> VoiceState {
+    let speaks = languages.into_iter().filter(|language| speech::commands::can_speak(&app, &chosen, language)).collect();
+    VoiceState { is_here: parts::folder(&app).is_some_and(|folder| parts::is_here(&folder)), speaks, has_headphones: crate::sound_output::is_headphones(), megabytes: download::megabytes(parts::PARTS) }
 }
 /// Returns why it could not be downloaded, or nothing.
 #[tauri::command]

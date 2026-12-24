@@ -56,7 +56,7 @@ impl Rick {
 }
 
 #[derive(serde::Serialize)]
-pub struct Told { say: String, by: String, refused: bool, fail: Option<Fail>, acted: bool, unheard: String }
+pub struct Told { say: String, language: String, by: String, refused: bool, fail: Option<Fail>, acted: bool, unheard: String }
 
 /// The conversation still going with this AI, or a new one.
 fn talk_with(rick: &Rick, choice: &Choice) -> Result<Talk, Fail> {
@@ -80,14 +80,14 @@ fn keep(app: &AppHandle, talk: Talk, choice: &Choice) {
 
 fn answer(app: &AppHandle, rick: &Rick, request: &Request, stop: &Stop) -> Told {
     let is_local = |id: &str| minds::maker(id).is_some_and(|maker| maker.is_local);
-    let broke = |fail, by: &str, acted| Told { say: String::new(), by: by.into(), refused: false, fail: Some(fail), acted, unheard: String::new() };
+    let broke = |fail, by: &str, acted| Told { say: String::new(), language: String::new(), by: by.into(), refused: false, fail: Some(fail), acted, unheard: String::new() };
     let mut last = broke(Fail::NoMind, "", false);
     for choice in order(&request.choices, request.may_leave, is_local) {
         let _ = app.emit("rick", json!({ "kind": "thinking", "details": choice.id }));
         let mut talk = match talk_with(rick, choice) { Ok(talk) => talk, Err(fail) => { last = broke(fail, &choice.id, false); continue } };
         let page = Page::new(app, &rick.tickets, &rick.undos, &rick.joining, stop);
         match talk.answer(&composed(request, is_local(&choice.id)), rick.mode(request.mode), &page, stop) {
-            Ok(ending) => { keep(app, talk, choice); return Told { say: ending.say, by: choice.id.clone(), refused: ending.was_refused, fail: None, acted: false, unheard: String::new() } }
+            Ok(ending) => { keep(app, talk, choice); return Told { say: ending.say, language: ending.language, by: choice.id.clone(), refused: ending.was_refused, fail: None, acted: false, unheard: String::new() } }
             Err(broken) => {
                 last = broke(broken.fail, &choice.id, broken.has_acted);
                 // Once something was done, another AI would do it again.
@@ -216,15 +216,16 @@ mod tests {
     }
 
     #[derive(serde::Deserialize)]
-    struct Phrase { ask: String, first: Vec<String>, input: Value }
+    struct Phrase { ask: String, language: String, first: Vec<String>, input: Value }
     const GROUPS: usize = 6;
     const A_WEDNESDAY: &str = "2026-12-23T15:00, Wednesday. Next days: Thursday 2026-12-24, Friday 2026-12-25, Saturday 2026-12-26, Sunday 2026-12-27, Monday 2026-12-28, Tuesday 2026-12-29, Wednesday 2026-12-30";
 
     /// What the AI does first with a phrase, when it is not what was expected.
     fn slip(mind: &mut dyn minds::Mind, phrase: &Phrase) -> Option<String> {
-        let request = format!("Now: {A_WEDNESDAY}. Language of the island: Português.\nRequest: {}", phrase.ask);
+        let request = request::framed(A_WEDNESDAY, "Português", "", &phrase.ask);
         let said = match mind.say(&request, &Stop::default()) { Ok(said) => said, Err(fail) => return Some(format!("{fail:?}")) };
         let Ok(answer) = catalog::read_answer(&said) else { return Some(format!("refused: {said}")) };
+        if answer.language != phrase.language { println!("answered in \"{}\": {} -> \"{}\"", answer.language, phrase.ask, answer.say) }
         let (name, input) = answer.wanted.first().map_or(("", Value::Null), |one| (one.action.name, one.input.clone()));
         let is_right = phrase.first.iter().any(|first| first == name) && phrase.input.as_object().into_iter().flatten().all(|(field, value)| input[field] == *value);
         (!is_right).then(|| format!("{name} {input} \"{}\"", answer.say))

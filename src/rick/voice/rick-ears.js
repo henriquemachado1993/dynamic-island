@@ -6,9 +6,13 @@ const saveRickVoice = change => saveRick({ voice: { ...cfg.rick.voice, ...change
 
 /* null with the microphone closed, or { stage: 'opening' | 'listening' | 'hearing' | 'writing' | 'speaking', closesAt, hint } */
 let rickEars = null;
-/* { is_here, can_speak, megabytes } from Rust; `took` is what the last opening measured, in ms */
+/* { is_here, speaks: ['pt-BR'], megabytes } from Rust; `took` is what the last opening measured, in ms */
 let rickVoice = null, voiceTook = load('rickvoicetook', null), voiceBroken = '';
-async function readRickVoice() { rickVoice = await invoke('rick_voice', { language: locale(), chosen: speechChosen() }) ?? null; draw() }
+const localesKnown = () => Object.keys(LANGUAGES).map(localeOf);
+async function readRickVoice() { rickVoice = await invoke('rick_voice', { languages: localesKnown(), chosen: speechChosen() }) ?? null; draw() }
+/* one the island is not written in is only known by trying */
+const speaksIn = language => !!rickVoice && (rickVoice.speaks.includes(language) || !localesKnown().includes(language));
+const lacksVoice = () => !!rickVoice && !speaksIn(locale());
 
 const TURNS_COMPUTER_OFF = ['computer.restart', 'computer.shutdown'];
 /* a voice may come from the television, so what matters most needs the hand */
@@ -59,7 +63,7 @@ async function takeSpoken(heard) {
 }
 
 /* Said only when he was spoken to, never over a meeting, and over a full screen only if that is where he was called. */
-const maySpeak = () => !!rickEars && cfg.rick.voice.speaks && !!rickVoice?.can_speak && (!S.covered || rickEars.byKeys) && !sys?.mic_app;
+const maySpeak = (language = locale()) => !!rickEars && cfg.rick.voice.speaks && speaksIn(language) && (!S.covered || rickEars.byKeys) && !sys?.mic_app;
 /* a yes to what was neither seen nor heard is not a yes */
 const wasTold = ask => !S.covered || !!ask.isSaid;
 async function askAloud(ask) {
@@ -73,22 +77,24 @@ async function askAloud(ask) {
 /* What each part of the last answer took, in ms, for the Voice page: { heard, ai, voice }. A question in the middle, or
    going on speaking, waits for the user, so it is not counted. */
 let voiceTimes = load('rickvoicetimes', null), heardIn = 0;
+/* He answers in the language he was spoken to, and what the island says for him is in its own. */
+const languageOfAnswer = ({ say, language }) => say && language ? localeOf(language) : locale();
 async function tellAloud(talk) {
-  const heard = heardIn, voice = await sayAloud(rickWords(talk.told));
+  const heard = heardIn, voice = await sayAloud(rickWords(talk.told), true, languageOfAnswer(talk.told));
   if (voice == null || talk.wasAsked || talk.wasJoined || talk.told.fail) return;
   voiceTimes = { heard, ai: talk.aiTook, voice }; store('rickvoicetimes', voiceTimes);
 }
 /* one thing at a time: the answer may come while he still says that it takes long */
 let lastSaid = Promise.resolve();
-function sayAloud(text, mayInterrupt = true) {
-  const say = () => sayNow(text, mayInterrupt);
+function sayAloud(text, mayInterrupt = true, language = locale()) {
+  const say = () => sayNow(text, mayInterrupt, language);
   return lastSaid = lastSaid.then(say, say);
 }
-async function sayNow(text, mayInterrupt) {
+async function sayNow(text, mayInterrupt, language) {
   if (!text || !rickEars) return;
-  if (!maySpeak()) return cueEars('done');
+  if (!maySpeak(language)) return cueEars('done');
   rickEars.stage = 'speaking'; saidOverSpeakers = mayInterrupt ? text : ''; draw();
-  const beganIn = await invoke('rick_say', { text, language: locale(), chosen: speechChosen(), speed: speechSpeed(), interrupts: mayInterrupt ? interruptsNow() : 'never' });
+  const beganIn = await invoke('rick_say', { text, language, chosen: speechChosen(), speed: speechSpeed(), interrupts: mayInterrupt ? interruptsNow() : 'never' });
   saidOverSpeakers = ''; isRickPaused = false;
   if (rickEars?.stage === 'speaking') rickEars.stage = 'listening';
   draw();

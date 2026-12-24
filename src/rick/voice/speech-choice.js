@@ -30,7 +30,7 @@ const isVoiceInUse = (speech, voice) => speech === speechInUse() && voice === vo
 /* the voice heard now, in words */
 const speechSummary = () => { const speech = speechInUse(), voice = voiceInUse(speech); return voice ? `${tr(`speech.${speech.id}_name`)}, ${esc(voice.name)}` : '' };
 
-const speakingSummary = () => !cfg.rick.voice.speaks ? tr('rick.only_written') : rickVoice?.can_speak === false ? tr('rick.voice_missing') : speechSummary();
+const speakingSummary = () => !cfg.rick.voice.speaks ? tr('rick.only_written') : lacksVoice() ? tr('rick.voice_missing') : speechSummary();
 
 const tryVoice = (maker, voice) => invoke('rick_speech_try', { text: tr('speech.sample'), language: locale(), chosen: { maker, voice }, speed: speechSpeed() });
 
@@ -64,11 +64,11 @@ function speechState(speech) {
 const speechTile = speech => `<button data-do="speechlook:${speech.id}" aria-pressed="${speech === speechInSight()}"><b>${tr(`speech.${speech.id}_name`)}</b><small>${tr(`speech.${speech.id}_quality`)}</small><small>${speechState(speech)}</small></button>`;
 const speechTiles = () => speechInSight() ? `<div class="speech-tiles">${speechesOffered().map(speechTile).join('')}</div>${speechCard(speechInSight())}` : '';
 
-const speaksRow = () => rowSaying(tr('rick.voice_speaks'), cfg.rick.voice.speaks ? '' : tr('rick.voice_silent_hint'), switchFor('voicespeaks', cfg.rick.voice.speaks, tr('rick.voice_speaks')));
-const noVoiceRow = () => rickVoice?.can_speak === false ? rowSaying(tr('rick.voice_no_voice', { language: tr('language.name') }), '', fixButton(fix('voiceadd', tr('rick.voice_add'))), `<span class="warned">${I('alert')}</span>`) : '';
+const speaksRow = () => rowSaying(tr('rick.voice_speaks'), tr(cfg.rick.voice.speaks ? 'speech.follows' : 'rick.voice_silent_hint'), switchFor('voicespeaks', cfg.rick.voice.speaks, tr('rick.voice_speaks')));
+const noVoiceRow = () => lacksVoice() ? rowSaying(tr('rick.voice_no_voice', { language: tr('language.name') }), '', fixButton(fix('voiceadd', tr('rick.voice_add'))), `<span class="warned">${I('alert')}</span>`) : '';
 const speechSpeedRow = () => rowSaying(tr('speech.speed'), '', choiceOf('speechspeed', Object.keys(SPEECH_SPEEDS).map(speed => [speed, tr('speech.speed_' + speed)]), cfg.rick.voice.speed));
 RICK_PARTS.rickspeak = {
-  isMissing: () => cfg.rick.voice.speaks && rickVoice?.can_speak === false,
+  isMissing: () => cfg.rick.voice.speaks && lacksVoice(),
   opens() { stopSample(); speechLookedAt = ''; speechWanted = null; readRickVoice(); readSpeeches() },
   draw: () => partTitle(tr('rick.part_speak'), tr('speech.hint')) + (cfg.rick.voice.speaks ? `<div class="card">${speaksRow()}${noVoiceRow()}${speechSpeedRow()}</div>${speeches ? speechTiles() : ''}` : `<div class="card">${speaksRow()}</div>`)
 };

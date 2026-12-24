@@ -6,7 +6,7 @@ const tick = () => new Promise(setImmediate);
 function load({ here = ['windows'], works = true, why = null, ears = null, language = 'pt' } = {}) {
   const sent = [], closed = [];
   const known = {
-    P: {}, SUB: {}, TAB_WIDTHS: {}, voiceTook: null, voiceBroken: '', rickVoice: { can_speak: true }, WHEN_HELPED: [], A: { sub() {} }, S: { confirming: '' }, HEARD_FROM_EARS: { fetching: told => sent.push(['hearing', told.percent]) }, cfg: { rick: { on: true, voice: { speaks: true } } }, rickEars: ears, voicePercent: null,
+    P: {}, SUB: {}, TAB_WIDTHS: {}, voiceTook: null, voiceBroken: '', lacksVoice: () => false, WHEN_HELPED: [], A: { sub() {} }, S: { confirming: '' }, HEARD_FROM_EARS: { fetching: told => sent.push(['hearing', told.percent]) }, cfg: { rick: { on: true, voice: { speaks: true } } }, rickEars: ears, voicePercent: null,
     saveRickVoice: change => Object.assign(known.cfg.rick.voice, change), closeEars: () => { closed.push(1); known.S.ears = null }, readRickVoice() {}, draw() {}, locale: () => 'pt-BR', languageInUse: () => language, console: { error() {} },
     tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join(' ') : ''), esc: String, back: String, line: (name, control) => name + control, I: name => `<i ${name}>`, bt: (act, icon) => `<button ${act} ${icon}>`, fix: (act, name) => ({ act, name }), fixButton: ({ act }) => `<button ${act}>`,
     asksFor: helper => `<ask ${helper}>`, confirmsFor: ({ helper, act }) => known.S.confirming === 'install-' + helper ? `<confirm ${act}>` : '',

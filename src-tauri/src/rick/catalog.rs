@@ -217,8 +217,8 @@ impl Action {
 
 pub fn schema() -> Value {
     json!({
-        "type": "object", "additionalProperties": false, "required": ["say", "actions", "done"],
-        "properties": { "say": { "type": "string" }, "actions": { "type": "array", "items": { "anyOf": ACTIONS.iter().map(Action::schema).collect::<Vec<_>>() } }, "done": { "type": "boolean" } }
+        "type": "object", "additionalProperties": false, "required": ["language", "say", "actions", "done"],
+        "properties": { "language": { "type": "string" }, "say": { "type": "string" }, "actions": { "type": "array", "items": { "anyOf": ACTIONS.iter().map(Action::schema).collect::<Vec<_>>() } }, "done": { "type": "boolean" } }
     })
 }
 
@@ -228,7 +228,14 @@ pub fn described() -> String {
 }
 
 pub struct Wanted { pub action: &'static Action, pub input: Value }
-pub struct Answer { pub say: String, pub wanted: Vec<Wanted>, pub is_done: bool }
+/// `language` is the one of `say`, as "pt", or empty when it was not told.
+pub struct Answer { pub say: String, pub language: String, pub wanted: Vec<Wanted>, pub is_done: bool }
+
+/// "pt" of "pt-BR". Only the voice depends on it, so a wrong one refuses nothing.
+fn language_code(told: &Value) -> String {
+    let code = told.as_str().unwrap_or_default().split(['-', '_']).next().unwrap_or_default().trim().to_lowercase();
+    if code.len() == 2 && code.bytes().all(|letter| letter.is_ascii_lowercase()) { code } else { String::new() }
+}
 
 /// Reads what the AI answered. One wrong action refuses all of them: doing half of it would surprise the user.
 pub fn read_answer(answer: &Value) -> Result<Answer, String> {
@@ -243,7 +250,7 @@ pub fn read_answer(answer: &Value) -> Result<Answer, String> {
         let action = ACTIONS.iter().find(|action| action.name == name).ok_or_else(|| format!("there is no action {name}"))?;
         Ok(Wanted { action, input: action.check(&asked["input"])? })
     }).collect::<Result<_, String>>()?;
-    Ok(Answer { say, wanted, is_done })
+    Ok(Answer { say, language: language_code(&answer["language"]), wanted, is_done })
 }
 
 #[cfg(test)]
@@ -292,6 +299,13 @@ mod tests {
     fn one_wrong_action_refuses_the_others() {
         let both = json!({ "say": "", "done": true, "actions": [{ "name": "music.next", "input": {} }, { "name": "disk.format", "input": {} }] });
         assert!(read_answer(&both).is_err());
+    }
+
+    #[test]
+    fn a_language_that_is_not_told_refuses_nothing() {
+        for (told, code) in [(json!("en"), "en"), (json!("pt-BR"), "pt"), (json!("English"), ""), (json!(null), "")] {
+            assert_eq!(read_answer(&json!({ "language": told, "say": "ok", "done": true, "actions": [] })).ok().unwrap().language, code);
+        }
     }
 
     #[test]

@@ -1099,6 +1099,7 @@ LANGUAGES.pt = {
   'speech.terms': 'Baixar {n} MB do Hugging Face ou do GitHub? Não pode ser usada para enganar nem para se passar por outra pessoa.',
   'speech.rules': 'Regras de uso',
   'speech.remove': 'Apagar esta voz e liberar {n} MB',
+  'speech.follows': 'No idioma em que você falar com ele',
   'speech.hear': 'Ouvir {voice}',
   'speech.kind_f': 'feminina',
   'speech.kind_m': 'masculina',

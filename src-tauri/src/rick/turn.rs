@@ -35,7 +35,7 @@ pub struct Talk {
 }
 
 #[derive(Debug, PartialEq)]
-pub struct Ending { pub say: String, pub was_refused: bool }
+pub struct Ending { pub say: String, pub language: String, pub was_refused: bool }
 /// `has_acted`: another AI must not start the request over.
 #[derive(Debug, PartialEq)]
 pub struct Broken { pub fail: Fail, pub has_acted: bool }
@@ -107,8 +107,8 @@ impl Talk {
                     self.unsaid.push(match result { Ok(result) => json!({ "action": name, "result": result }), Err(why) => json!({ "action": name, "error": why }) });
                 }
             }
-            if was_refused { return Ok(Ending { say: String::new(), was_refused }) }
-            if !needs_more && (answer.is_done || answer.wanted.is_empty()) { return Ok(Ending { say: answer.say, was_refused }) }
+            if was_refused { return Ok(Ending { say: String::new(), language: String::new(), was_refused }) }
+            if !needs_more && (answer.is_done || answer.wanted.is_empty()) { return Ok(Ending { say: answer.say, language: answer.language, was_refused }) }
             message = self.told();
         }
         Err(Broken { fail: Fail::Endless, has_acted })
@@ -146,7 +146,7 @@ mod tests {
         }
     }
     fn says(actions: &[(&str, Value)]) -> Result<Value, Fail> {
-        Ok(json!({ "say": "Feito.", "done": true, "actions": actions.iter().map(|(name, input)| json!({ "name": name, "input": input })).collect::<Vec<_>>() }))
+        Ok(json!({ "language": "pt", "say": "Feito.", "done": true, "actions": actions.iter().map(|(name, input)| json!({ "name": name, "input": input })).collect::<Vec<_>>() }))
     }
     fn talk(answers: Vec<Result<Value, Fail>>) -> (Talk, Arc<Mutex<Vec<String>>>) {
         let heard = Arc::new(Mutex::new(vec![]));
@@ -169,7 +169,7 @@ mod tests {
     fn a_simple_request_takes_one_turn() {
         let (mut talk, heard) = talk(vec![says(&[volume(), ("music.next", json!({}))])]);
         let island = FakeIsland::default();
-        assert_eq!(talk.answer("abaixa", Mode::Auto, &island, &Stop::default()), Ok(Ending { say: "Feito.".into(), was_refused: false }));
+        assert_eq!(talk.answer("abaixa", Mode::Auto, &island, &Stop::default()), Ok(Ending { say: "Feito.".into(), language: "pt".into(), was_refused: false }));
         assert_eq!(*island.log.borrow(), ["volume.set", "music.next"]);
         assert_eq!(heard.lock().unwrap().len(), 1);
     }

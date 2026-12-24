@@ -1099,6 +1099,7 @@ LANGUAGES.en = {
   'speech.terms': 'Download {n} MB from Hugging Face or GitHub? It may not be used to deceive or to pass for someone else.',
   'speech.rules': 'Rules of use',
   'speech.remove': 'Delete this voice and free {n} MB',
+  'speech.follows': 'In the language you speak to him',
   'speech.hear': 'Hear {voice}',
   'speech.kind_f': 'female',
   'speech.kind_m': 'male',

@@ -4,7 +4,9 @@ const LANGUAGES = {};
 const FALLBACK_LANGUAGE = 'en';
 const systemLanguage = () => navigator.languages.map(tag => tag.slice(0, 2)).find(code => LANGUAGES[code]) ?? FALLBACK_LANGUAGE;
 const languageInUse = () => LANGUAGES[cfg.lang] ? cfg.lang : systemLanguage();
-const locale = () => LANGUAGES[languageInUse()]['language.locale'];
+/* as Windows writes it; one the island is not written in stays as it came */
+const localeOf = code => LANGUAGES[code]?.['language.locale'] ?? code;
+const locale = () => localeOf(languageInUse());
 
 /* tr('download.count', { n: 2 }): the text in the user's language, with its {n} filled in.
    A text that depends on a count has one version for each plural form. */
