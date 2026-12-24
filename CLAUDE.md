@@ -64,6 +64,7 @@ When finished work is worth a version, say which one and why, and give me the co
 - `src-tauri/src/footprint/` measures what the island and Rick take, for the last page of the system tab. A new program started for Rick is noted there with its part (`roles::note`), or it counts as the island itself.
 - Logos of apps and sites are official files in `src/brands/`, shown with `brandLogo()`. Never draw one.
 - What the user writes is kept with `collection()` (`records.js`), never straight in `localStorage`, so a database can be added later.
+- A form filled with what is copied from another window adds itself to `HOLDS_OPEN` (`stays-open.js`), or a click there closes the island in the middle of it.
 - Show notices with `flash()`. It applies the queue, the user's notice settings and quiet hours.
 
 ## Rules that are easy to break

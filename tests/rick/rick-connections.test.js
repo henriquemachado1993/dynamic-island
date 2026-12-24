@@ -10,7 +10,7 @@ const USES = [use('look', 'see'), use('guess', 'see', { is_sure: false }), use('
 function load({ look = () => ({ fail: null, words: '', name: 'Bank', is_old: true, uses: USES }), signIn = () => ({}) } = {}) {
   const heard = [], sent = []; let n = 0;
   const known = {
-    P: {}, A: {}, S: {}, RICK_PARTS: {}, COMPUTER_ACTIONS: {}, clips: [{ text: 'copied: secret-1' }, { text: 'other' }], LONGEST_INSTRUCTIONS: 2000, crypto: { randomUUID: () => 'c' + ++n }, html: '', V: { x: () => '' }, key: () => 'x', draw() {},
+    P: {}, A: {}, S: {}, HOLDS_OPEN: [], RICK_PARTS: {}, COMPUTER_ACTIONS: {}, clips: [{ text: 'copied: secret-1' }, { text: 'other' }], LONGEST_INSTRUCTIONS: 2000, crypto: { randomUUID: () => 'c' + ++n }, html: '', V: { x: () => '' }, key: () => 'x', draw() {},
     tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join(' ') : ''), esc: text => String(text ?? '').replace(/</g, '&lt;'), I: name => `<i ${name}>`, bt: act => `[${act}]`, fix: (act, name) => ({ act, name }), fixButton: ({ act, name }) => `[${act}]${name}`, switchFor: (act, on) => `[${act} ${!!on}]`,
     partTitle: (...texts) => texts.join(' '), rowSaying: (...texts) => texts.join(' '), inCard: String, deleteRow: act => `[${act}]`, isDeleting: () => false, choiceOf: (act, options, chosen) => options.map(([value]) => `[${act}:${value}${value === chosen ? ' chosen' : ''}]`).join(''), plainWord: text => text.toLowerCase(),
     document: { addEventListener: (event, act) => heard.push([event, act]) }, view: { querySelector: () => ({}) },
@@ -122,4 +122,22 @@ test('what he does there is shown by its names, and an id nobody knows says so',
   assert.deepEqual(plain(rows(facts)).map(([value, name]) => [value, name]), [['Lunch · 32', 'id'], ['u-2', 'id. connect.nameless'], ['2026', 'due date']]);
   assert.equal(useName({ tool: 'clone_month', title: '', parts: ['expenses'] }), 'Clone month: expenses');
   assert.equal(useName({ tool: 'listAllNotes', title: '', parts: [] }), 'List all notes');
+});
+
+test('what was typed is still there after closing the island to copy the rest', () => {
+  const { A, S, HOLDS_OPEN, RICK_PARTS, type, page } = load(), holds = () => HOLDS_OPEN.some(isFilling => isFilling());
+  Object.assign(S, { tab: 'set', sub: 'rickconnect' });
+  assert.equal(holds(), false);
+  A.connectnew();
+  assert.equal(holds(), true);
+  type('connection', 'place', 'https://bank.com/mcp');
+  S.sub = 'rickai';
+  assert.equal(holds(), false);
+  S.sub = 'rickconnect'; RICK_PARTS.rickconnect.opens();
+  assert.match(page(), /value="https:\/\/bank\.com\/mcp"/);
+  // Going back gives it up, and an empty form is not worth keeping.
+  A.connectno();
+  assert.equal(holds(), false);
+  A.connectnew(); RICK_PARTS.rickconnect.opens();
+  assert.equal(holds(), false);
 });

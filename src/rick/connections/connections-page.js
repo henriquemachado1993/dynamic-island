@@ -56,9 +56,11 @@ function connectionPage(connection) {
 const closeUses = () => { openUse = useWords = ''; riskyChange = useTried = null; isShowingTrust = false };
 RICK_PARTS.rickconnect = {
   isMissing: () => connections.all().some(isConnectionWaiting),
-  opens() { openConnection = ''; draft = null; closeUses(); lookAtConnections() },
+  // What was typed is still there for who closed the island to copy the rest.
+  opens() { openConnection = ''; if (!isDraftBegun()) draft = null; closeUses(); lookAtConnections() },
   draw: () => { const open = connectionNamed(openConnection); return draft ? connectionForm() : open ? connectionPage(open) : connectionsList() }
 };
+HOLDS_OPEN.push(() => S.tab === 'set' && S.sub === 'rickconnect' && !!draft);
 
 document.addEventListener('input', ({ target }) => {
   const field = target.dataset?.text, open = connectionNamed(openConnection);

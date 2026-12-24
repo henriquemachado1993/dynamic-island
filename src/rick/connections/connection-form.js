@@ -5,6 +5,7 @@
 let draft = null;
 const emptyDraft = () => ({ id: '', way: 'address', access: 'key', name: '', place: '', header: '', key: '', variables: '', json: '', stage: '', wrong: '' });
 const DRAFT_FIELDS = ['name', 'place', 'header', 'key', 'variables', 'json'];
+const isDraftBegun = () => !!draft && !!(draft.id || draft.stage || DRAFT_FIELDS.some(field => draft[field].trim()));
 const WAYS_IN = ['address', 'program', 'json'], ACCESS_BY = ['none', 'key', 'login'];
 
 /* "http" is only taken inside the home (by_address.rs), and there the key can be read on the way */

@@ -30,6 +30,8 @@ async function saveKey(id) {
   pastingKeyOf = ''; openedFold = 'others'; draw();
   A.mindtest(id); draw();
 }
+/* the key is copied from the page of the service */
+HOLDS_OPEN.push(() => S.tab === 'set' && S.sub === 'rickai' && openedFold === 'keys' && !!pastingKeyOf);
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.text === 'rickkey') saveKey(e.target.dataset.keyOf) });
 Object.assign(A, {
   keypaste(id) { pastingKeyOf = id; refusedKey = '' },

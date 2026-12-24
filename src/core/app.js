@@ -358,14 +358,14 @@ listen('downloaded', path => { keep(path); flash('downloaded', 7000, { paths: [p
 // A click elsewhere is someone working: it closes the island but does not eat a notice they may not have seen.
 listen('outside', () => {
   if (S.note && !S.exp && !RANK[S.note.k]) next();
-  S.lost = true; close(); S.lost = false;
+  closeForOther();
 });
 listen('pointer', over => {
   clearTimeout(away);
   // One without a time limit waits for an answer.
   if (S.note?.ms && !S.drop && !S.exp && !typing()) arm(over ? 0 : 1600);
   if (!over) {
-    if (S.exp) away = setTimeout(() => { if (!typing() && !S.keys) close() }, 8000);
+    if (S.exp) away = setTimeout(() => { if (!typing() && !S.keys && !isHeldOpen()) close() }, 8000);
   }
 });
 T_.webview.getCurrentWebview().onDragDropEvent(({ payload: p }) => {

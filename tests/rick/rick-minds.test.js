@@ -9,6 +9,7 @@ const found = [
 const PLAN = { model: 'qwen3:4b', megabytes: 2500, is_slow_here: true };
 async function load(trial) {
   const cfg = { rick: { leaves: false, on: true, minds: [{ id: 'claude', on: true, model: 'haiku' }] } }, known = {
+    HOLDS_OPEN: [],
     SUB: {}, TAB_WIDTHS: {}, findings: { installer: true, github: true }, S: {}, WHEN_HELPED: [], listen() {}, HELPERS: Object.fromEntries(['claude', 'codex', 'copilot', 'github', 'grok', 'antigravity', 'ollama'].map(name => [name, { program: name + ' program', maker: name }])), fix: (act, name) => ({ act, name }), fixButton: ({ act, name }) => `<button data-do="${act}">${name}</button>`, 
     A: { sub() {} }, P: {}, cfg, BRAND_NAMES: { claude: 'Claude', copilot: 'Copilot', codex: 'Codex' }, saveRick: change => Object.assign(cfg.rick, change), store() {}, draw() {}, copied: [], flash() {}, invoke: async (command, given) => command === 'rick_test' ? trial : command === 'copy_text' ? known.copied.push(given.text) : command === 'rick_ollama_plan' ? PLAN : found, I: String, brandLogo: String, oneDecimal: String,
     document: { addEventListener() {} }, clips: [], toggle: (name, on, act) => `[${act}]`, bt: act => `<button data-do="${act}">`, esc: text => text.replace(/</g, '&lt;'), tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join(' ') : '')

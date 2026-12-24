@@ -12,7 +12,7 @@ function leaveKeys() {
   invoke('focusable', { on: false, back: !S.lost });
 }
 window.addEventListener('blur', () => setTimeout(() => {
-  if (S.keys && !document.hasFocus() && Date.now() - keysAt > 400) { S.lost = true; close(); S.lost = false }
+  if (S.keys && !document.hasFocus() && Date.now() - keysAt > 400) loseKeys();
 }, 100));
 
 /* ---------- moving the focus ---------- */
