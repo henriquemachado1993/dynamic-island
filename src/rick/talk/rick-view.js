@@ -10,8 +10,9 @@ function rickAskItem(asked) {
   // Each file is a line of its own: nothing is done to what was not shown.
   return rickLine(I(icon), what, detail) + rows.map(([name, about, sign]) => rickLine(I(sign), name, about)).join('');
 }
-/* what is deleted in another system comes by its ids, and stays deleted */
-const idsIn = facts => facts?.rows?.filter(({ name }) => /^(_?id|ids|uuid)$/i.test(name)).length || 1;
+/* What is deleted in another system comes by its ids, and stays deleted. The longest list is of what goes: beside it there
+   may be the id of where it is. */
+const idsIn = facts => { const names = (facts?.rows ?? []).map(({ name }) => name).filter(asksForId); return Math.max(1, ...names.map(name => names.filter(other => other === name).length)) };
 const askedFor = items => items.reduce((sum, { facts }) => sum + (facts?.items?.length ?? idsIn(facts)), 0);
 const isElsewhere = items => items.some(({ name }) => name === 'connection.use');
 function rickAskCard({ ticket, items, isDeleting, hasReadOutside, startsAt }) {

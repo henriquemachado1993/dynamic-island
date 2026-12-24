@@ -17,6 +17,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
+/// `said`: the words of the user in this conversation, where an id may come from too.
 /// `called`: how the AI names it, before a dot and the use.
 /// `waiting`: how many things the user let him do there are not as they were.
 struct Live { connection: Connection, called: String, session: Session, greeting: Greeting, uses: Vec<(Use, Allowed)>, waiting: usize, seen: Seen }
@@ -26,7 +27,7 @@ impl Down {
     fn is_resting(&self) -> bool { matches!(self.trouble, Trouble::Offline | Trouble::Slow) && self.since.elapsed() < RESTS_FOR }
 }
 #[derive(Default)]
-struct Open { live: Vec<Live>, down: Vec<Down> }
+struct Open { live: Vec<Live>, down: Vec<Down>, said: String }
 
 #[derive(Default)]
 pub struct Hub { open: Arc<Mutex<Open>>, is_told_here: AtomicBool }
@@ -157,6 +158,7 @@ impl Hub {
     pub fn is_back(&self, id: &str) { self.open().down.retain(|down| down.connection.id != id) }
     /// The connections where something changed since the user chose, by id.
     pub fn changed(&self) -> Vec<String> { self.open().live.iter().filter(|live| live.waiting > 0).map(|live| live.connection.id.clone()).collect() }
+    pub fn hear_user(&self, words: &str) { let mut open = self.open(); open.said.push_str(words); open.said.push('\n') }
     pub fn close(&self) { *self.open() = Open::default() }
 
     /// Whether the AI that was told last runs on this computer.
@@ -193,10 +195,11 @@ impl Hub {
     /// Whole and right before the user is asked, and what they read is what is sent.
     pub fn prepare(&self, named: &str, given: &Value) -> Result<Prepared, String> {
         let mut open = self.open();
+        let said = open.said.clone();
         let (live, at) = open.find(named, self.is_here())?;
         let (one, allowed) = &live.uses[at];
         let whole = one.filled(given, &unique_id())?;
-        if allowed.does != Does::See { if let Some(id) = live.seen.made_up(&Value::Object(whole.clone())) { return Err(format!("the id {id} did not come from {}: look the record up first", live.connection.name)) } }
+        if allowed.does != Does::See { if let Some(id) = live.seen.made_up(&Value::Object(whole.clone()), &said) { return Err(format!("the id {id} did not come from {}: look the record up first", live.connection.name)) } }
         if has_secret(&Value::Object(whole.clone()).to_string()) { return Err("there is something that looks like a password in the fields".into()) }
         let rows: Vec<_> = one.told(&whole).into_iter().map(|(name, value)| { let record = live.seen.brief(&value).map(|brief| brief.iter().map(|(name, value)| json!([name, value])).collect::<Vec<_>>()); json!({ "name": name, "value": value, "record": record }) }).collect();
         let facts = json!({ "connection": live.connection.name, "tool": one.tool, "title": one.title, "parts": one.parts, "does": allowed.does, "rows": rows });
@@ -266,6 +269,14 @@ mod tests {
         act(&hub, "financas.echo", json!({ "place": "all" })).unwrap();
         let facts = hub.prepare("financas.records/delete", &json!({ "id": "r-1" })).ok().unwrap().facts;
         assert_eq!((facts["does"].as_str(), facts["rows"][0]["record"][0][1].as_str()), (Some("delete"), Some("Lunch")));
+    }
+
+    #[test]
+    fn an_id_the_user_said_is_not_made_up() {
+        let hub = hub(&Fake::new(Era::New), |_| {});
+        hub.hear_user("delete the record r-1, please");
+        assert!(hub.prepare("financas.records/delete", &json!({ "id": "r-1" })).is_ok());
+        assert!(hub.prepare("financas.records/delete", &json!({ "id": "r-2" })).is_err());
     }
 
     #[test]

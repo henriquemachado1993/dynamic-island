@@ -140,7 +140,7 @@ A ilha guarda uma marca (hash) da descrição e dos campos de cada ferramenta e 
 - **As descrições das ferramentas também são texto de fora.** Só vão para a IA as das ligadas, cortadas em um tamanho máximo, e abaixo das instruções do usuário.
 - **A apresentação do sistema** (`instructions`) pode mudar a cada conexão e ninguém a revê: só vai para a IA quando o usuário confia nos textos daquela conexão.
 - **Senhas:** o que `secrets.rs` reconhece não vai no pedido e, no resultado, chega à IA escondido.
-- **Id inventado:** para mudar ou excluir, o id tem de ter vindo do sistema nesta conversa. Na pergunta, ele aparece pelo nome do registro (`seen.rs`).
+- **Id inventado:** para mudar ou excluir, o id tem de ter vindo do sistema, ou do que o usuário disse, nesta conversa. Um número só conta inteiro: o 12 de uma data não vale. Na pergunta, ele aparece pelo nome do registro (`seen.rs`).
 - **Dinheiro:** registrar um gasto pode. Mover dinheiro de verdade continua em "Nunca". A ilha não tem como reconhecer isso sozinha: cabe ao usuário deixar desligado o que paga ou transfere. ❓ Falta um aviso na tela.
 - **Para onde vai:** o que foi consultado vai para a IA em uso. "Só IA deste computador" impede isso, e nesse caso a conexão some quando a IA é da internet. No plano grátis do Google, os pedidos podem ser usados para melhorar os produtos deles.
 - **Registro do que foi feito:** ❓ ainda não existe, nem para as outras ações.

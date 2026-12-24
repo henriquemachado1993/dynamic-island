@@ -109,6 +109,7 @@ fn answer(app: &AppHandle, rick: &Rick, request: &Request, stop: &Stop) -> Told 
     let broke = |fail, by: &str, acted| Told { by: by.into(), fail: Some(fail), acted, ..Told::default() };
     let mut last = broke(Fail::NoMind, "", false);
     rick.hub.ready(&request.connections, stop);
+    rick.hub.hear_user(&request.text);
     for choice in order(&request.choices, request.may_leave, is_local) {
         let _ = app.emit("rick", json!({ "kind": "thinking", "details": choice.id }));
         let mut talk = match talk_with(rick, choice) { Ok(talk) => talk, Err(fail) => { last = broke(fail, &choice.id, false); continue } };

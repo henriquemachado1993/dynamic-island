@@ -58,7 +58,9 @@ function useName({ tool, title, parts }) {
 
 /* ---------- what he does there, as the user reads it ---------- */
 /* `facts` from Rust: { connection, tool, title, parts, does, rows: [{ name, value, record: [[name, value]] | null }] } */
-const isNamelessId = ({ name, record }) => !record && /^(_?id|ids|uuid)$/i.test(name);
+/* "id", "task_id" and "expenseIds", as in seen.rs */
+const asksForId = name => /(?:^|_|-)(?:ids?|uuids?)$/i.test(name) || /(?:Ids?|Uuids?|ID|UUID)$/.test(name);
+const isNamelessId = ({ name, record }) => !record && asksForId(name);
 const plainValue = value => ({ true: tr('connect.yes'), false: tr('connect.no') })[value] ?? value;
 const factRow = row => row.record ? [row.record.map(([, value]) => plainValue(value)).join(' · '), spacedName(row.name)] : [plainValue(row.value), isNamelessId(row) ? `${row.name}. ${tr('connect.nameless')}` : spacedName(row.name)];
 Object.assign(COMPUTER_ACTIONS, {
