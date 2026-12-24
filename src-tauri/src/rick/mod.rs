@@ -17,7 +17,7 @@ use minds::{Fail, Found, Stop};
 use page::{Page, Tickets};
 use request::{composed, order, rules, Choice, Request};
 use serde_json::{json, Value};
-use std::sync::Mutex;
+use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager, State};
 use turn::Talk;
@@ -45,6 +45,8 @@ impl Rick {
     fn free_for(&self) -> Option<Duration> {
         self.free_until.lock().unwrap().and_then(|until| until.checked_duration_since(Instant::now())).filter(|left| !left.is_zero())
     }
+    /// The page asks one thing at a time, so this waits only for an AI that is still opening.
+    fn wait_for_turn(&self) -> MutexGuard<'_, ()> { self.busy.lock().unwrap_or_else(PoisonError::into_inner) }
     fn mode(&self, chosen: Mode) -> Mode {
         if self.free_for().is_some() { Mode::Free } else { chosen }
     }
@@ -103,7 +105,7 @@ pub fn leave(app: &AppHandle) {
 
 #[tauri::command(async)]
 pub fn rick_ask(app: AppHandle, rick: State<Rick>, request: Request) -> Option<Told> {
-    let _one_at_a_time = rick.busy.try_lock().ok()?;
+    let _one_at_a_time = rick.wait_for_turn();
     let stop = Stop::default();
     *rick.stop.lock().unwrap() = Some(stop.clone());
     let told = answer(&app, &rick, &request, &stop);
@@ -111,7 +113,7 @@ pub fn rick_ask(app: AppHandle, rick: State<Rick>, request: Request) -> Option<T
     Some(told)
 }
 
-/// Opens the main AI while the user still types, because starting it is most of the wait. Nothing is sent to it.
+/// Opens the main AI while the user still types or speaks, because starting it is most of the wait. Nothing is sent to it.
 #[tauri::command(async)]
 pub fn rick_wake(app: AppHandle, rick: State<Rick>, choice: Choice) {
     let Ok(_one_at_a_time) = rick.busy.try_lock() else { return };
@@ -187,6 +189,18 @@ mod tests {
         assert_eq!(rick.mode(Mode::Auto), Mode::Free);
         std::thread::sleep(Duration::from_millis(60));
         assert_eq!(rick.mode(Mode::Manual), Mode::Manual);
+    }
+
+    #[test]
+    fn a_request_waits_for_the_ai_that_is_still_opening() {
+        let rick = Rick::default();
+        std::thread::scope(|scope| {
+            let opening = rick.busy.lock().unwrap();
+            let request = scope.spawn(|| drop(rick.wait_for_turn()));
+            std::thread::sleep(Duration::from_millis(30));
+            assert!(!request.is_finished());
+            drop(opening);
+        });
     }
 
     #[derive(serde::Deserialize)]
