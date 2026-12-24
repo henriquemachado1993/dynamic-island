@@ -55,7 +55,8 @@ O Rust fala com a tela pelo evento `rick`, com um **bilhete** por pergunta ou a�
 | `briefing.rs` | O que vai uma vez por conversa: instruções, rotinas e os sistemas conectados |
 | `connections/` | **Os sistemas conectados por MCP.** `hub.rs` abre, conta à IA e faz; `protocol.rs` fala as duas versões do MCP; `by_address.rs` e `by_program.rs`, os dois caminhos; `uses.rs` separa uma ferramenta em usos e confere os campos; `seen.rs` guarda os ids que já vieram; `vault.rs`, as chaves; `sign_in.rs`, o login pelo navegador. Explicado em [rick-conexoes.md](rick-conexoes.md) |
 | `trial.rs` | O botão Testar e o resultado para copiar |
-| `mod.rs` | O estado (conversa, prazo do Sem perguntas) e os comandos que a tela chama |
+| `mod.rs` | O estado da conversa e os comandos que a tela chama |
+| `free.rs` | O modo Sem perguntas: por quanto tempo está ligado, e o que continua depois de reiniciar |
 | `voice/` (Rust) | `ears.rs` é o processo que ouve; `engine.rs` chama os dois modelos (Silero acha a fala, Parakeet escreve); `utterance.rs` decide onde cada fala começa e termina; `pace.rs`, quanto dura a pausa que encerra; `sentence_end.rs` julga pelo tom, com a imagem do som feita em `spectrum.rs`; `parts.rs` diz o que a escuta precisa baixar, e `download.rs` baixa, confere pelo código SHA-256 e apaga, para a escuta e para as vozes; `windows_model.rs` roda modelos no próprio Windows |
 | `voice/speech/` (Rust) | As vozes: `mod.rs` tem o contrato `Mouth` e a lista `MAKERS`; `pocket_tts.rs`, `supertonic.rs` e `windows_voice.rs`, uma voz cada; `speaker.rs` fala com a escolhida, ou com a do Windows se ela falhar; `stretch.rs` muda a velocidade sem mudar o tom; `player.rs` toca |
 | `src/rick/voice/` | `rick-ears.js` é a conversa por voz; `turn-taking.js`, de quem é a vez de falar; `interrupting.js`, falar por cima dele; `spoken-words.js` limpa o que foi ouvido e reconhece "sim" e "não"; `voice-page.js` é a parte Ouvir dos ajustes; `speech-choice.js`, a parte Falar, e `speech-samples.js` toca os exemplos de `src/voices/` |
@@ -102,8 +103,10 @@ Para uma IA com chave (`RICK_MIND=gemini`), o dono guarda a chave na ilha instal
 - Todas as perguntas vêm **antes** de qualquer ação da mesma resposta. Um "não" cancela todas.
 - Botão de permitir só funciona 0,7 s depois de aparecer e com tudo lido (`ask-guard.js`, a mesma trava dos agentes).
 - Pergunta com a ilha fechada vira aviso, e dispensar o aviso é um "não".
-- O modo Sem perguntas não vem da tela: o Rust guarda o prazo de 15 minutos, que some ao reiniciar.
-- **"Sim" por voz** vale só para ação sensível. Apagar, reiniciar, desligar e qualquer pergunta depois de ler um texto pedem clique, porque a TV também fala. "Não" por voz vale sempre.
+- O modo Sem perguntas não vem da tela: o Rust guarda o prazo (`free.rs`), e só aceita os tempos da lista dele: 15 min, 30 min, 1 hora, 1 dia ou sem limite. Até 1 hora, some ao reiniciar. 1 dia e sem limite ficam em `rick-free.json`, em uma pasta fechada para as ações de arquivo do Rick.
+- **"Sim" por voz** ("sim", "pode", "permitir", "fazer"...) vale só para ação sensível. Apagar, reiniciar e desligar pedem clique, porque a TV também fala. Depois de ler um texto, só vale com o nome dele: "Rick, permitir" (`permitsByName`). "Não" por voz vale sempre.
+- Uma pergunta que saiu da tela não se aprova por voz: ela volta a aparecer, e é preciso dizer de novo.
+- Com uma pergunta esperando, o microfone não fecha por silêncio (`hear_while_asking`). A pergunta desiste sozinha em 3 minutos.
 - "Sim" e "não" só contam se forem a fala inteira. Com uma pergunta aberta, outras palavras não viram pedido.
 - **Chave de API** fica só no cofre do Windows. A tela a envia uma vez e nunca a recebe de volta; não vai para o registro, para o resultado do teste nem para o histórico da área de transferência. Desinstalar a apaga.
 - **Em tela cheia**, "sim" por voz só vale se a pergunta foi dita em voz alta. Pergunta que ninguém viu nem ouviu não se aprova.
@@ -375,7 +378,7 @@ O usuário escolhe quanto o Rick pergunta. A tabela acima é o modo **Automátic
 | **Apagar (3)** | **confirma** | **confirma** | **confirma** | **confirma** | faz, para a Lixeira |
 
 - **Planejar** mostra todos os passos e começa com um OK só. Esse OK não vale para apagar.
-- **Sem perguntas** fica fora do menu até ser liberado em Ajustes, com o aviso de que é por conta e risco do usuário. Deixa a esfera âmbar e volta ao modo anterior depois de **15 minutos** ou ao reiniciar.
+- **Sem perguntas** fica fora do menu até ser liberado em Ajustes, com o aviso de que é por conta e risco do usuário. Deixa a esfera âmbar e volta ao modo anterior no fim do tempo escolhido, com um aviso e um botão para ligar de novo. Sem limite tem um aviso próprio antes.
 - **O freio:** mesmo no Sem perguntas, depois de ler algo de fora (arquivo, site, mensagem), apagar ainda confirma até o fim do pedido.
 - Só um clique do usuário troca o modo. Nem a voz nem o Rick podem.
 - O que está em "Nunca" não existe em modo nenhum.
@@ -423,7 +426,7 @@ O usuário escolhe quanto o Rick pergunta. A tabela acima é o modo **Automátic
 
 ### Como a permissão aparece
 
-- **Sensível:** mostra a ação completa ("Mover 3 arquivos para Documentos", com a lista). Aceita clique ou "sim" por voz.
+- **Sensível:** mostra a ação completa ("Mover 3 arquivos para Documentos", com a lista). Aceita clique ou "sim" por voz ("Rick, permitir", se ele leu algo de fora).
 - **Sempre permitir:** só para uma ação de nível 2 e um alvo específico ("fechar o Spotify"). Nunca para o nível 3.
 - **Vários de uma vez:** uma lista só, com o que fazer em cada um. Você pode desmarcar.
 
@@ -556,7 +559,7 @@ Cada uma já é útil sozinha e só avança se passar.
 3. **Pastas:** todos os discos, com as exceções da seção 6.
 4. **Reiniciar e desligar** entram na primeira versão, com clique.
 5. **Resposta** falada e mostrada.
-6. **Permissões** em cinco modos, com o freio e o prazo de 15 minutos no Sem perguntas.
+6. **Permissões** em cinco modos, com o freio e o prazo de 15 minutos no Sem perguntas (desde 24/12/2026, o usuário escolhe o tempo).
 7. **IAs:** Claude, Codex, Copilot, Grok, Antigravity e Ollama.
 
 ## Próximo passo

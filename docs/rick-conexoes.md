@@ -116,7 +116,7 @@ Cada escolha vira um tipo que a porta já conhece, e os modos continuam valendo.
 | Consulta | Faz direto | `See` | Faz |
 | Consulta | Pergunta | `Sensitive` | Pergunta |
 | Altera | Faz direto | `Do` | Faz e mostra |
-| Altera | Pergunta | `Sensitive` | Pergunta, e "sim" por voz vale |
+| Altera | Pergunta | `Sensitive` | Pergunta, e "sim" por voz vale. Depois de consultar, "Rick, permitir" |
 | Exclui | Confirma (padrão) | `Delete` | Só com clique |
 | Exclui | Faz direto | `Delete`, direto | Exclui e mostra o que excluiu |
 
