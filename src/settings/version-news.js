@@ -6,11 +6,11 @@ const VERSION_NEWS = [
   { version: 'next', date: '',
     pt: {
       news: [],
-      fixed: ['O Rick não move nem copia mais pastas para onde o PowerShell as executa sozinho']
+      fixed: ['O Rick não move nem copia mais pastas para onde o PowerShell as executa sozinho', 'O Rick recusa scripts que mostrariam uma coisa na tela e fariam outra']
     },
     en: {
       news: [],
-      fixed: ['Rick no longer moves or copies folders to where PowerShell runs them by itself']
+      fixed: ['Rick no longer moves or copies folders to where PowerShell runs them by itself', 'Rick refuses scripts that would show one thing on the screen and do another']
     } },
   { version: '0.14.0', date: '2026-12-24',
     pt: {

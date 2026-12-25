@@ -96,6 +96,7 @@ Para uma IA com chave (`RICK_MIND=gemini`), o dono guarda a chave na ilha instal
 - **Scripts** (`SCRIPTS`, em `places.rs`) só no Sem restrições: criar, editar, mover e renomear sem perguntar. Nos outros modos o Rust recusa **antes** da pergunta e diz à IA qual modo os permite.
 - **Executar um script** pede um clique, sempre, e nunca vale "sim" por voz. A pergunta mostra o arquivo lido pelo Rust, não o que a IA disse, e é só isso que roda: o arquivo fica travado durante a execução, e se mudou depois da pergunta nada acontece. Script com letras invisíveis, grande demais para ler (20.000 caracteres) ou com a ilha aberta como administrador é recusado. Não recebe argumentos.
 - **O que o script escreve** volta para a IA como texto de fora, só o fim (5.000 caracteres) e com as senhas escondidas.
+- **O script mostrado é o que roda:** o Rust recusa os separadores de linha U+2028 e U+2029, que encerram um comentário em JavaScript sem parecer na tela, e arquivos em UTF-16, que só o PowerShell lê como aparecem.
 - **Parar um script** (o X, ou 5 minutos) encerra também tudo o que ele abriu. Se ele terminou sozinho, o que abriu continua, como um programa que era para ficar aberto.
 - A suspeita de "leu algo de fora" vale pela **conversa inteira**, não só pelo pedido: o texto continua lá.
 - Nada lido de fora vira lembrança, em modo nenhum.

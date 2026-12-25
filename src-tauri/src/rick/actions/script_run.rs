@@ -33,10 +33,17 @@ const LOOKS_EVERY: Duration = Duration::from_millis(50);
 const LAST_WORDS_IN: Duration = Duration::from_millis(500);
 const MOST_TOLD: usize = 5000;
 const MOST_KEPT: usize = 200_000;
-/// They can make a line look like another one on the screen.
-const HIDES: &[char] = &['\u{200b}', '\u{200c}', '\u{200d}', '\u{200e}', '\u{200f}', '\u{202a}', '\u{202b}', '\u{202c}', '\u{202d}', '\u{202e}', '\u{2060}', '\u{2066}', '\u{2067}', '\u{2068}', '\u{2069}'];
+/// They can make a line look like another one on the screen. The last two end a line in JavaScript, and on the screen they
+/// do not: what comes after a comment would look like part of it.
+const HIDES: &[char] = &['\u{ad}', '\u{61c}', '\u{180e}', '\u{feff}', '\u{200b}', '\u{200c}', '\u{200d}', '\u{200e}', '\u{200f}', '\u{202a}', '\u{202b}', '\u{202c}', '\u{202d}', '\u{202e}', '\u{2060}', '\u{2066}', '\u{2067}', '\u{2068}', '\u{2069}', '\u{2028}', '\u{2029}'];
 
 fn hides_something(script: &str) -> bool { script.chars().any(|letter| HIDES.contains(&letter) || (letter.is_control() && !['\n', '\r', '\t'].contains(&letter))) }
+
+/// Letters of two bytes, which only PowerShell reads. The others would run the bytes, and not what is on the screen.
+fn is_read_otherwise(path: &Path, bytes: &[u8]) -> bool {
+    let is_wide = bytes.starts_with(&[0xff, 0xfe]) || bytes.starts_with(&[0xfe, 0xff]);
+    is_wide && !path.extension().is_some_and(|kind| kind.eq_ignore_ascii_case("ps1"))
+}
 
 /// The Store puts a program with the name of Python that only offers to install it.
 fn python() -> Option<PathBuf> {
@@ -150,6 +157,7 @@ pub fn run(input: &Value, places: Places) -> Result<Prepared, String> {
     places.may_run(&path)?;
     if unsafe { IsUserAnAdmin() }.as_bool() { return Err("the island is open as administrator, and scripts never run like that. Tell the user to open it in the usual way".into()) }
     let (_, bytes) = held(&path)?;
+    if is_read_otherwise(&path, &bytes) { return Err("it is saved as UTF-16, so what runs would not be what the user reads. Tell the user to save it as UTF-8".into()) }
     let command = command_for(&path, std::str::from_utf8(&bytes).is_ok())?;
     let script = decoded(&bytes).ok_or("it is not text")?;
     if script.chars().count() > LONGEST { return Err("it is too long for the user to read before allowing it".into()) }
@@ -250,11 +258,24 @@ mod tests {
     #[test]
     fn what_cannot_be_read_well_or_is_out_of_place_does_not_run() {
         let computer = Computer::new("script-refused");
-        for (file, words) in [("Documents/a.exe", "x"), ("Documents/a.vbs", "x"), ("Documents/a.txt", "x"), ("AppData/a.bat", "x"), ("Documents/%TEMP%.bat", "x"), ("Documents/b.bat", "echo a\u{202e}b"), ("Documents/c.bat", "echo a\u{8}b")] { computer.put(file, words); assert!(ask(&computer, &format!("Home/{file}")).is_err(), "{file}") }
+        for (file, words) in [("Documents/a.exe", "x"), ("Documents/a.vbs", "x"), ("Documents/a.txt", "x"), ("AppData/a.bat", "x"), ("Documents/%TEMP%.bat", "x"), ("Documents/b.bat", "echo a\u{202e}b"), ("Documents/c.bat", "echo a\u{8}b"), ("Documents/d.js", "// a\u{2028}evil()"), ("Documents/e.js", "// a\u{2029}evil()")] { computer.put(file, words); assert!(ask(&computer, &format!("Home/{file}")).is_err(), "{file}") }
         computer.put("Documents/long.bat", &"rem\n".repeat(LONGEST));
         assert!(ask(&computer, "Documents/long.bat").is_err());
         computer.put("Documents/ok.bat", "@echo ok");
         assert!(run(&json!({ "path": "Documents/ok.bat" }), Places::under(&computer.home()).unwrap()).is_err(), "not in the other modes");
+    }
+
+    #[test]
+    fn a_script_in_letters_its_program_does_not_read_is_refused() {
+        let computer = Computer::new("script-wide");
+        let words = "Write-Output 'ok'\r\n";
+        for (is_big, mark) in [(false, [0xff, 0xfe]), (true, [0xfe, 0xff])] {
+            let bytes: Vec<u8> = mark.into_iter().chain(words.encode_utf16().flat_map(|letter| if is_big { letter.to_be_bytes() } else { letter.to_le_bytes() })).collect();
+            for (file, runs) in [("Documents/a.bat", false), ("Documents/a.cmd", false), ("Documents/a.js", false), ("Documents/a.py", false), ("Documents/a.ps1", true)] {
+                std::fs::write(computer.put(file, ""), &bytes).unwrap();
+                if runs { assert_eq!(done(&computer, file)["output"], "ok") } else { assert!(ask(&computer, file).err().unwrap().contains("UTF-16"), "{file}") }
+            }
+        }
     }
 
     #[test]
