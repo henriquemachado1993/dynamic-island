@@ -6,11 +6,11 @@ const VERSION_NEWS = [
   { version: 'next', date: '',
     pt: {
       news: [],
-      fixed: ['A aba Agora diz por que o clima não aparece, em vez de oferecer ligar o que já está ligado', 'O botão Acordado agora se chama Não dormir, que é o que ele faz', 'O botão de criar nota agora é um +', 'Sair e as configurações de localização parecem botões', 'Os Ajustes têm títulos e resumos iguais em todas as páginas, e a página Geral está em grupos', 'Os cartões dos lembretes seguem o visual do resto da ilha']
+      fixed: ['A aba Agora diz por que o clima não aparece, em vez de oferecer ligar o que já está ligado', 'O botão Acordado agora se chama Não dormir, que é o que ele faz', 'O botão de criar nota agora é um +', 'Sair e as configurações de localização parecem botões', 'Os Ajustes têm títulos e resumos iguais em todas as páginas, e a página Geral está em grupos', 'Os cartões dos lembretes seguem o visual do resto da ilha', 'Cada linha da aba Foco tem o seu ícone']
     },
     en: {
       news: [],
-      fixed: ['The Now tab says why there is no weather, instead of offering to turn on what is already on', 'In Portuguese, the button that keeps the computer awake has a clearer name', 'The button to create a note is now a +', 'Quit and the location settings look like buttons', 'The settings have the same titles and summaries on every page, and General is in groups', 'The cards of the reminders look like the rest of the island']
+      fixed: ['The Now tab says why there is no weather, instead of offering to turn on what is already on', 'In Portuguese, the button that keeps the computer awake has a clearer name', 'The button to create a note is now a +', 'Quit and the location settings look like buttons', 'The settings have the same titles and summaries on every page, and General is in groups', 'The cards of the reminders look like the rest of the island', 'Each line of the Focus tab has an icon of its own']
     } },
   { version: '0.16.0', date: '2026-12-25',
     pt: {
