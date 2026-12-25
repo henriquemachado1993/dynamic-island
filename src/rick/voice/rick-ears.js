@@ -146,7 +146,7 @@ function countEarsDown() { setTimeout(() => { if (rickEars?.closesAt) { draw(); 
 /* what can be said now, while nothing is being heard */
 const mayBeSaid = () => tr(rickTalk?.ask ? howToAnswer(rickTalk.ask) : rickBusy() ? 'rick.voice_wait' : 'rick.voice_listening');
 const earsText = () => rickEars.stage !== 'listening' ? tr('rick.voice_' + rickEars.stage) : rickEars.hint || (rickEars.closesAt ? tr('rick.voice_closing', { n: earsSecondsLeft() }) : mayBeSaid());
-const earsLine = () => rickEars ? `<small class="ears" role="status">${esc(earsText())}</small>` : '';
+const earsLine = () => rickEars ? `<small class="ears" role="status">${I('mic')}${esc(earsText())}</small>` : '';
 
 const showVoicePage = () => openRickPart('rickhear');
 const talkByKeys = () => A.rickears(true);

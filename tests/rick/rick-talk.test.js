@@ -333,3 +333,10 @@ test('the notice of an answer has room for two lines', async () => {
   askRick('x'); await tick(); S.exp = null; finish({ say: 'ok' }); await tick();
   assert.match(N.rickdone().join(), /class="two-lines">ok</);
 });
+
+test('where an answer came from is a single line', async () => {
+  const { askRick, hear, finish, V } = load({ exp: 'rick' });
+  askRick('x'); await tick(); await hear({ kind: 'looked', details: { connection: 'Bank' } });
+  finish({ say: 'ok', by: 'codex' }); await tick();
+  assert.match(V['x-rick'](), /<small class="by">rick\.by codex · connect\.looked_at Bank<\/small>/);
+});

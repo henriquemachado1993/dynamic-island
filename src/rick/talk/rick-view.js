@@ -37,12 +37,16 @@ const shutButton = () => bt('rickshut', 'x', tr('rick.close'), 'n sm');
 const voiceTools = () => typeButton() + (rickEars ? bt('rickears', 'x', tr('rick.voice_close'), 'n sm') : shutButton());
 /* the first time another one takes over, it says why */
 const TAKES_OVER = ['limit', 'signed_out', 'missing'];
-const takesOver = ({ by, instead_of: { id, fail } }) => `<small class="by">${tr('rick.takes_over_' + (TAKES_OVER.includes(fail) ? fail : 'offline'), { from: mindName(id), to: mindName(by) })}</small>`;
+const takesOver = ({ by, instead_of: { id, fail } }) => tr('rick.takes_over_' + (TAKES_OVER.includes(fail) ? fail : 'offline'), { from: mindName(id), to: mindName(by) });
 /* the AI was chosen in the settings: it is named only when another one answered in its place. One that failed did not
    answer, and is named in what went wrong. */
 const isAnother = ({ by }) => !!by && by !== mindsInUse()[0]?.id;
-const byAnother = told => told.fail ? '' : told.instead_of ? takesOver(told) : isAnother(told) ? `<small class="by">${tr('rick.by', { ai: mindName(told.by) })}</small>` : '';
-const lookedAtLine = ({ lookedAt }) => lookedAt ? `<small class="by">${tr('connect.looked_at', { name: esc(lookedAt.join(', ')) })}</small>` : '';
+const byAnother = told => told.fail ? '' : told.instead_of ? takesOver(told) : isAnother(told) ? tr('rick.by', { ai: mindName(told.by) }) : '';
+/* where the answer came from, in one line */
+function sourceLine({ told, lookedAt }) {
+  const parts = [byAnother(told), lookedAt && tr('connect.looked_at', { name: lookedAt.join(', ') })].filter(Boolean);
+  return parts.length ? `<small class="by">${esc(parts.length > 1 ? parts.map(part => part.replace(/\.$/, '')).join(' · ') : parts[0])}</small>` : '';
+}
 
 /* ---------- after a failure ---------- */
 const TRIES_AGAIN = ['limit', 'signed_out', 'offline', 'slow', 'format', 'endless', 'meddled'], NEEDS_ANOTHER = ['limit', 'missing', 'no_mind', 'offline'];
@@ -68,7 +72,7 @@ V['x-rick'] = () => {
   if (stage === 'thinking') return rickView(400, rickHead(esc(text), 'heard', bt('rickstop', 'x', tr('rick.stop'), 'n sm')) + done + (rickEars?.hint ? earsLine() : ''));
   const says = isToldByActs(told, acts) ? '' : `<div class="said${told.fail ? ' warned' : ''}${acts.length ? ' brief' : ''}" role="status">${rickSays(told)}</div>`;
   const width = hasMore(told) ? 480 : 400;
-  return rickView(width, rickHead(esc(text), 'before', voiceTools()) + says + waysOut(rickTalk) + moreOf(told) + done + (rickEars ? earsLine() : '') + lookedAtLine(rickTalk) + byAnother(told));
+  return rickView(width, rickHead(esc(text), 'before', voiceTools()) + says + waysOut(rickTalk) + moreOf(told) + done + sourceLine(rickTalk) + earsLine());
 };
 N.rickdone = () => [I(rickTalk.told.fail ? 'alert' : 'ok'), 'Rick', `<span class="two-lines">${rickSays(rickTalk.told)}</span>`, `<button class="p fix" data-do="seerick">${tr('common.view')}</button>`, 440];
 N.rickask = () => [I('hand'), tr('rick.waits'), rickTalk.ask ? askWords(rickTalk.ask)[0] : '', `<button class="p a fix" data-do="seerick">${tr('common.view')}</button>`, 400];
