@@ -77,24 +77,24 @@ test('letting him do more is explained first, and only a yes does it', async () 
     assert.deepEqual(plain(of(id)), before);
     A.riskno(); assert.deepEqual(plain(of(id)), before);
   }
-  A.usedirect('manage/expense/delete|yes'); A.riskyes(); A.use('manage/expense/delete');
+  A.usedirect('manage/expense/delete|yes'); A.riskyes(); A.useswitch('manage/expense/delete');
   assert.deepEqual(bank.told()[0].uses[1], { id: 'manage/expense/delete', mark: 'm1', does: 'delete', is_direct: true });
 });
 
 test('what nobody can tell goes as a change that asks', async () => {
-  const bank = load(); await bank.add(); bank.A.use('sync_v2');
+  const bank = load(); await bank.add(); bank.A.useswitch('sync_v2');
   assert.deepEqual(bank.told()[0].uses.at(-1), { id: 'sync_v2', mark: 'm1', does: 'change', is_direct: false });
 });
 
 test('what changed waits for the user, what is new comes turned off, and the choices stay', async () => {
   let uses = USES; const bank = load({ look: () => ({ uses }) }); await bank.add();
-  bank.A.use('manage/expense/create');
+  bank.A.useswitch('manage/expense/create');
   uses = [use('look', 'see'), use('manage/expense/create', 'change', { mark: 'm2' }), use('manage/expense/delete', 'delete', { mark: 'm2' }), use('forecast', 'see')];
   await bank.lookAtConnection('c1');
   assert.deepEqual(bank.told()[0].uses.map(({ id }) => id), ['look']);
   assert.ok(bank.RICK_PARTS.rickconnect.isMissing());
   assert.match(bank.page(), /group_review[^]*news_changed[^]*news_new/);
-  bank.A.use('manage/expense/create');
+  bank.A.useswitch('manage/expense/create');
   assert.equal(bank.told()[0].uses.length, 1, 'it has to be read first');
   bank.A.useseen('manage/expense/create');
   assert.deepEqual(bank.told()[0].uses[1], { id: 'manage/expense/create', mark: 'm2', does: 'change', is_direct: false });

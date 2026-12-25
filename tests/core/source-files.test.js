@@ -39,3 +39,17 @@ test('no name is declared by two scripts of a page, or the second would not load
     assert.doesNotThrow(() => new Script(together), page);
   }
 });
+
+/* the actions a script adds, such as `name(id) {` right inside Object.assign(A, {...}) */
+const actionsOf = file => [...readSource(file).replaceAll('\r\n', '\n').matchAll(/(?:const A = \{|Object\.assign\(A, \{)([\s\S]*?)\n\}\)?;/g)]
+  .flatMap(([, inside]) => [...inside.matchAll(/(?:^|\n|, ) {0,2}(?:async )?([a-z_]+)\([^()]*\) \{/g)].map(([, name]) => name));
+
+test('no action takes the name of another, unless it goes on with the one before', () => {
+  const owners = {}, taken = [];
+  for (const file of filesOf('index.html').filter(file => file.endsWith('.js'))) for (const name of new Set(actionsOf(file))) {
+    if (owners[name] && !readSource(file).includes(`= A.${name};`)) taken.push(`${name}: ${owners[name]}, ${file}`);
+    owners[name] = file;
+  }
+  assert.ok(Object.keys(owners).length > 200);
+  assert.deepEqual(taken, []);
+});

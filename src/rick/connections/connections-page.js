@@ -22,7 +22,7 @@ function connectionsList() {
 /* ---------- one connection ---------- */
 const asksAs = ({ does }) => tr(does === 'delete' ? 'connect.confirms' : 'connect.asks');
 const useState = use => use.news === 'changed' ? tr('connect.paused') : !use.isOn ? tr('connect.off') : use.isDirect ? tr('connect.direct') : asksAs(use);
-const useEntry = use => `<div class="use${use.isOn ? '' : ' is-off'}"><button class="use-tick" role="checkbox" aria-checked="${!!use.isOn && use.news !== 'changed'}" data-do="use:${esc(use.id)}" aria-label="${esc(useName(use))}">${I('ok')}</button><button class="g use-name" data-do="usemore:${esc(use.id)}" aria-expanded="${openUse === use.id}">${esc(useName(use))}${use.news ? `<span class="news">${tr('connect.news_' + use.news)}</span>` : ''}</button><small>${useState(use)}</small></div>${openUse === use.id ? useDetails(use) : ''}`;
+const useEntry = use => `<div class="use${use.isOn ? '' : ' is-off'}"><button class="use-tick" role="checkbox" aria-checked="${!!use.isOn && use.news !== 'changed'}" data-do="useswitch:${esc(use.id)}" aria-label="${esc(useName(use))}">${I('ok')}</button><button class="g use-name" data-do="usemore:${esc(use.id)}" aria-expanded="${openUse === use.id}">${esc(useName(use))}${use.news ? `<span class="news">${tr('connect.news_' + use.news)}</span>` : ''}</button><small>${useState(use)}</small></div>${openUse === use.id ? useDetails(use) : ''}`;
 const useLine = (label, control) => `<div class="use-line"><span>${tr(label)}</span>${control}</div>`;
 const RISKS = { direct: 'connect.risk_direct', gone: 'connect.risk_gone', does: 'connect.risk_does' };
 const triedText = ({ took, wrong }) => wrong == null ? tr('connect.tried', { n: took }) : wrong;
@@ -84,7 +84,7 @@ Object.assign(A, {
   connecttrust() { isShowingTrust = !isShowingTrust },
   connectset(what) { changeConnection({ [what]: !connectionNamed(openConnection)[what] }) },
   connectforget() { const id = openConnection; S.confirming = ''; connections.remove(id); delete connectionLooks[id]; invoke('rick_connection_key', { id, access: null }); openConnection = '' },
-  use(id) {
+  useswitch(id) {
     const use = useNamed(id);
     // One that changed is read before it is turned on again.
     if (use.news === 'changed') { openUse = id; return }

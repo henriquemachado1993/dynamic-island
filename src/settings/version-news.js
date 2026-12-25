@@ -3,6 +3,15 @@
    the release gives it its number and its day (scripts/release-news.js). */
 
 const VERSION_NEWS = [
+  { version: 'next',
+    pt: {
+      news: [],
+      fixed: ['Escolher entre Uso geral e Também programo volta a funcionar, em Ajustes › Abas']
+    },
+    en: {
+      news: [],
+      fixed: ['Choosing between Everyday and I also code works again, in Settings › Tabs']
+    } },
   { version: '0.15.1', date: '2026-12-25',
     pt: {
       news: [],
