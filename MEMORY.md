@@ -34,7 +34,7 @@ Decisions and findings that the code does not explain. Keep it short: one line e
 - The introduction of the first use: each choice counts at once, closing it keeps the step and skipping ends it for good. Starting with Windows comes on by the user's choice, but is only done with Continue, so nothing changes in Windows unseen. An AI picked there replaces the one picked before, instead of leaving it as the spare (2026-12-25).
 - Tips on buttons are ours (`button-tips.js`), because those of the browser cannot be styled and stay behind. Only what has no name on screen gets one: a tip that repeats the text beside it is noise (2026-12-25).
 - Themes: each one is only a ground and a colour (`themes.js`), and the rest is worked out from them so that it reads. A colour half way between black and white cannot be a ground, so it is moved. Urgent reminders, screen capture and the tips keep their own colours in every theme (2026-12-25).
-- The colour follows the theme or stays as picked. Whoever used the island before the themes keeps the one they had picked, on black (2026-12-25).
+- The colour follows the theme, Windows or neither. Whoever used the island before the themes keeps the one they had picked, on black (2026-12-25).
 - The app was called Ilha. Internal names keep it on purpose: changing the identifier `dev.ilha.app` would lose everyone's settings.
 
 - Rick's connections (MCP): the island is the one connected, never the AI, so that all of them use the same systems through the same door. What the user may choose was asked to be free: even deleting can go without a question, after a warning. The client is ours, without the official library, because only the tools are used (2026-12-24).

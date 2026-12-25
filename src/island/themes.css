@@ -6,5 +6,6 @@
 .theme-look::before{content:"";width:11px;height:11px;border-radius:50%;background:var(--ca)}.theme-look::after{content:"";flex:1;height:5px;border-radius:3px;background:var(--cf);opacity:.8}
 .theme-look.any{background:conic-gradient(#ff6b6b,#ffd166,#6fd3a1,#5aa9ff,#b58cff,#ff6b6b)}.theme-look.any::before,.theme-look.any::after{display:none}
 .theme-card>.hint{padding:6px 12px 0}
-/* the colour of the theme is cut by its ground */
+/* the colour of the theme is cut by its ground, and that of Windows has its four panes */
 .seg .sw.followed.theme{background:linear-gradient(135deg,var(--bg) 42%,var(--k) 43%)!important;box-shadow:inset 0 0 0 1px rgb(var(--fg)/.3)}.seg .sw.followed.theme[aria-pressed=true]{box-shadow:0 0 0 2px rgb(var(--fg))}
+.seg .sw.followed.windows{display:grid;place-items:center}.sw.windows::after{content:"";width:11px;height:11px;background:linear-gradient(#fff,#fff) 0 0/5px 5px,linear-gradient(#fff,#fff) 100% 0/5px 5px,linear-gradient(#fff,#fff) 0 100%/5px 5px,linear-gradient(#fff,#fff) 100% 100%/5px 5px;background-repeat:no-repeat;filter:drop-shadow(0 0 1px #0008)}

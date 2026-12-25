@@ -17,7 +17,7 @@ function openThemes(saved = {}, { isLight = false } = {}) {
   return {
     cfg, S, A, ranges, paints, root, ...loaded,
     type: value => heard.input({ target: { dataset: { text: 'color' }, value } }), slide: (part, value) => heard.input({ target: { dataset: { in: part }, value: String(value) } }),
-    windowsTurns(isNowLight) { windows.matches = isNowLight; windows.changed() }
+    windowsTurns(isNowLight) { windows.matches = isNowLight; windows.changed() }, windowsPaints: color => told.windows_color(color)
   };
 }
 module.exports = { openThemes };

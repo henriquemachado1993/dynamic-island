@@ -61,7 +61,7 @@ const mixer = () => `<div class="card mixer" style="${mixStyle()}">${mixSlider('
   <div class="hint"${wasMoved() ? '' : ' hidden'}>${tr('settings.color_moved')}</div></div>`;
 const followed = (from, hex, name) => hex ? swatch('color', 'colorfrom:' + from, name, ' followed ' + from, ` style="--k:${hex}"`) : '';
 const colorName = () => tr(cfg.accfrom === 'own' ? COLORS.find(([hex]) => hex === cfg.acc)?.[1] ?? 'settings.own_color' : 'settings.color_' + cfg.accfrom);
-const colorRow = () => line(`${tr('settings.color')}<small class="wrap">${colorName()}</small>`, `<div class="seg">${followed('theme', themeNamed(themeInUse()).acc, 'settings.color_theme')}${readySwatches('color')}${anySwatch('color', 'settings.own_color')}</div>`)
+const colorRow = () => line(`${tr('settings.color')}<small class="wrap">${colorName()}</small>`, `<div class="seg">${followed('theme', themeNamed(themeInUse()).acc, 'settings.color_theme')}${followed('windows', windowsColor, 'settings.color_windows')}${readySwatches('color')}${anySwatch('color', 'settings.own_color')}</div>`)
   + (S.mixing === 'color' ? mixer() : '');
 const groundRow = () => line(tr('settings.ground'), `<div class="seg">${readySwatches('ground')}${anySwatch('ground', 'settings.own_ground')}</div>`) + (S.mixing === 'ground' ? mixer() : '');
 

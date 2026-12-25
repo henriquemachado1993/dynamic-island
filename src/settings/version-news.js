@@ -5,11 +5,11 @@
 const VERSION_NEWS = [
   { version: 'next', date: '',
     pt: {
-      news: [['A ilha tem temas: claro, escuro, seis cores prontas ou o seu', 'Em Ajustes › Aparência. Ela também pode seguir o modo claro ou escuro do Windows']],
+      news: [['A ilha tem temas: claro, escuro, seis cores prontas ou o seu', 'Em Ajustes › Aparência. Ela também pode seguir o modo claro ou escuro do Windows'], ['A cor da ilha pode ser a do Windows', 'Em Ajustes › Aparência › Cor. Muda junto quando você trocar no Windows']],
       fixed: []
     },
     en: {
-      news: [['The island has themes: light, dark, six ready colors or your own', 'In Settings › Appearance. It can also follow the light or dark mode of Windows']],
+      news: [['The island has themes: light, dark, six ready colors or your own', 'In Settings › Appearance. It can also follow the light or dark mode of Windows'], ['The color of the island can be the one of Windows', 'In Settings › Appearance › Color. It changes along when you change it in Windows']],
       fixed: []
     } },
   { version: '0.17.0', date: '2026-12-25',

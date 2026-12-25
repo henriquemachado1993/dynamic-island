@@ -90,7 +90,7 @@ test('the window to draw on a picture stays dark, so it gets a colour that reads
 });
 
 /* what stands on a colour that no theme changes */
-const FIXED = /\.count,|\.levels \.|\.p\.stop|\[data-tone=|remindurgent|\.ext\{/;
+const FIXED = /\.count,|\.levels \.|\.p\.stop|\[data-tone=|remindurgent|\.ext\{|\.sw\.windows/;
 test('no style writes in white by itself, or it would not be seen on a light theme', () => {
   const styles = sourceFiles.filter(file => file.endsWith('.css') && !file.startsWith('capture/') && !file.endsWith('button-tips.css'));
   for (const file of styles) for (const [rule, name] of readSource(file).replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]*)\{[^{}]*\}/g)) {

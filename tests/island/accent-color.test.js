@@ -54,3 +54,16 @@ test('its sliders have names of their own, so none moves something else', () => 
   assert.equal(own.length, 3);
   for (const name of own) assert.doesNotMatch(others, new RegExp(`\\b${name}\\b`));
 });
+
+test('the colour of Windows goes along with it, and is offered once it is known', () => {
+  const { A, cfg, paints, colorRow, windowsPaints } = openThemes();
+  assert.doesNotMatch(colorRow(), /colorfrom:windows/);
+  windowsPaints('#0078d7');
+  assert.match(colorRow(), /colorfrom:windows" aria-pressed="false"/);
+  assert.equal(cfg.acc, '#ff8a66');
+  A.colorfrom('windows');
+  assert.equal(cfg.acc, '#0078d7');
+  windowsPaints('#ffb900');
+  assert.deepEqual([cfg.acc, paints['--acc']], ['#ffb900', '#ffb900']);
+  assert.match(colorRow(), /colorfrom:windows" aria-pressed="true"/);
+});

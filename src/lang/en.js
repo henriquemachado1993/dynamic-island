@@ -263,6 +263,7 @@ LANGUAGES.en = {
   'settings.color_code': 'Code',
   'settings.color_moved': 'Adjusted a little, so it can be read.',
   'settings.color_theme': 'From the theme',
+  'settings.color_windows': 'From Windows',
   'settings.ground': 'Background',
   'settings.own_ground': 'Your own background',
   'settings.petrol': 'Petrol',

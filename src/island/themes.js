@@ -25,8 +25,10 @@ const themeKey = () => cfg.follow ? (lightWindows.matches ? 'daytheme' : 'nightt
 const themeInUse = () => cfg[themeKey()];
 const themeNamed = name => name === OWN_THEME ? { ground: cfg.ownground, acc: OWN_THEME_COLOR } : THEMES[name] ?? THEMES.dark;
 const themeName = name => tr('theme.' + name);
-/* 'theme' goes along with the theme, and 'own' stays as it was picked */
-const colorChosen = () => cfg.accfrom === 'own' ? cfg.acc : themeNamed(themeInUse()).acc;
+/* the colour chosen in Windows, once it says it */
+let windowsColor = null;
+/* 'theme' and 'windows' go along with what they follow, and 'own' stays as it was picked */
+const colorChosen = () => cfg.accfrom === 'windows' ? windowsColor ?? cfg.acc : cfg.accfrom === 'own' ? cfg.acc : themeNamed(themeInUse()).acc;
 
 /* ---------- what comes from the two colours ---------- */
 const inkFor = ground => contrastOf(WHITE, ground) >= contrastOf(NEARLY_BLACK, ground) ? WHITE : NEARLY_BLACK;
@@ -76,3 +78,10 @@ function paintTheme() {
 function repaint() { paintTheme(); store('cfg', cfg); if (view) draw() }
 
 lightWindows.addEventListener('change', () => { if (cfg.follow) repaint() });
+function hearWindowsColor(color) {
+  if (!color || color === windowsColor) return;
+  windowsColor = color;
+  if (cfg.accfrom === 'windows') repaint();
+}
+listen('windows_color', hearWindowsColor);
+invoke('windows_color').then(hearWindowsColor);

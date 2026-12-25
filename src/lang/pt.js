@@ -263,6 +263,7 @@ LANGUAGES.pt = {
   'settings.color_code': 'Código',
   'settings.color_moved': 'Ajustei um pouco, para dar para ler.',
   'settings.color_theme': 'A do tema',
+  'settings.color_windows': 'A do Windows',
   'settings.ground': 'Fundo',
   'settings.own_ground': 'Seu fundo',
   'settings.petrol': 'Petróleo',
