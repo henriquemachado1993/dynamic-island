@@ -27,6 +27,9 @@ pub struct Request {
     /// Whether he may add to them by himself.
     #[serde(default)]
     pub learns: bool,
+    /// Whether he may tell the AI what this computer is made of.
+    #[serde(default)]
+    pub knows_pc: bool,
     /// What the user chose about past conversations.
     #[serde(default)]
     pub past: Keeps,

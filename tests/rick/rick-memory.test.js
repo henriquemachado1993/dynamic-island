@@ -12,11 +12,11 @@ function load({ kept = [], learns = true, isSecret = false, past = [] } = {}) {
     }),
     rickMemoriesPut: one => { records = [...records, { ...one, changedAt: clock++ }] },
     ISLAND_ACTIONS: {}, P: {}, A: { confirm(what) { known.S.confirming = what } }, V: { set: () => '' }, S: { tab: 'set', sub: 'rickmemory', confirming: '' }, RICK_PARTS: {}, HOLDS_OPEN: [], cfg: { rick: { learns, keepsPast: true, pastDays: 30 } }, missing: () => () => '', goneText: () => 'gone', html: '', view: { querySelector: () => ({ blur() { known.blurs++ } }) }, blurs: 0, key: () => 'set', draw() {}, typeIn() {}, I: String, bt: act => `[${act}]`,
-    tr: key => key, esc: text => String(text).replace(/</g, '&lt;'), COMPUTER_ACTIONS: {}, choiceOf: (act, options) => options.map(([value]) => `[${act}:${value}]`).join(''), deleteButton: what => `[ask:${what}]`, flash() {}, locale: () => 'en', addDays: (time, days) => time + days * 86400000, localTime: time => new Date(time).toISOString().slice(0, 16), lookOf: ({ name, input }) => ({ what: name, detail: input.name }), rickTalk: { text: 'x' },
-    invoke: async (command, given) => { if (command === 'rick_is_secret') return isSecret; sent.push([command, given]); if (command === 'rick_past') return past; if (given.ids) past = past.filter(({ id }) => !given.ids.includes(id)); else past = []; return true }, sayAtOnce: (text, say) => said.push(say), offerUndo: (tab, text, restore) => { known.undo = restore }, undoRow: () => '', saveRick: change => Object.assign(known.cfg.rick, change),
+    tr: key => key, esc: text => String(text).replace(/</g, '&lt;'), COMPUTER_ACTIONS: {}, foldRow: (name, title, summary, inside) => inside(), wokenAt: 9, choiceOf: (act, options) => options.map(([value]) => `[${act}:${value}]`).join(''), deleteButton: what => `[ask:${what}]`, flash() {}, locale: () => 'en', addDays: (time, days) => time + days * 86400000, localTime: time => new Date(time).toISOString().slice(0, 16), lookOf: ({ name, input }) => ({ what: name, detail: input.name }), rickTalk: { text: 'x' },
+    invoke: async (command, given) => { if (command === 'rick_is_secret') return isSecret; sent.push([command, given]); if (command === 'rick_past') return past; if (command === 'rick_computer') return [['processor', 'Fast <8>']]; if (command === 'rick_hear_anew') return; if (given.ids) past = past.filter(({ id }) => !given.ids.includes(id)); else past = []; return true }, sayAtOnce: (text, say) => said.push(say), offerUndo: (tab, text, restore) => { known.undo = restore }, undoRow: () => '', saveRick: change => Object.assign(known.cfg.rick, change),
     partTitle: String, inCard: String, rowSaying: (...parts) => parts.join(' '), switchFor: act => `[${act}]`, isDeleting: what => known.S.confirming === 'delete-' + what, deleteRow: act => `[${act}]`, document: { addEventListener: (event, act) => { events[event] = act } }
   };
-  const loaded = loadScripts(['rick-memory.js', 'rick-past.js', 'past-page.js', 'memory-page.js'], known, ['memoriesToTell', 'keepLearned', 'rememberAtOnce', 'memoryNamed']);
+  const loaded = loadScripts(['rick-memory.js', 'rick-past.js', 'computer-facts.js', 'past-page.js', 'memory-page.js'], known, ['memoriesToTell', 'keepLearned', 'rememberAtOnce', 'memoryNamed']);
   return { ...known, ...loaded, known, said, sent, events, texts: () => records.map(({ text }) => text), records: () => records, page: () => known.RICK_PARTS.rickmemory.draw() };
 }
 const OLINDA = { id: '11111111-aaaa', text: 'Mora em Olinda', isAsked: false };
@@ -123,4 +123,14 @@ test('starting from zero takes the memories and every conversation, after a yes'
   A.startover(); await tick();
   assert.deepEqual(texts(), []);
   assert.equal(sent.find(([command]) => command === 'rick_past_forget')[1].ids, null);
+});
+
+test('this computer is told only when it is turned on, and all that goes is shown before', async () => {
+  const { A, page, cfg, sent } = await talksOpen([]);
+  A.memoryside('about');
+  assert.ok(!cfg.rick.knowsPc);
+  assert.match(page(), /rick\.pc_processor[^]*Fast &lt;8>/);
+  A.rickpc();
+  assert.ok(cfg.rick.knowsPc);
+  assert.ok(sent.some(([command]) => command === 'rick_hear_anew'), 'the AI that is open does not know yet');
 });

@@ -19,6 +19,7 @@ mod passwords;
 pub mod request;
 mod resting;
 mod round;
+mod this_computer;
 mod trial;
 mod turn;
 pub mod voice;
@@ -106,6 +107,7 @@ impl Rick {
         drop(kept);
         self.close_what_is_left();
     }
+    fn computer(&self, past: Keeps) -> Vec<this_computer::Fact> { this_computer::facts(&this_computer::opened_programs(self.past.done(past).into_iter())) }
     fn mode(&self, chosen: Mode) -> Mode {
         if self.free.is_on() { Mode::Free } else { chosen }
     }
@@ -139,7 +141,10 @@ impl Around for Asked<'_> {
     fn briefing(&self, is_here: bool) -> String { (if self.request.learns { "" } else { KEEPS_NOTHING }).to_string() + &briefing(&self.request.instructions, &self.rick.hub.told(is_here), is_here) }
     fn has_only_here(&self) -> bool { self.request.has_only_here() || self.rick.hub.has_only_here() }
     fn past_reach(&self) -> Reach { self.rick.past.reach(self.request.past) }
-    fn past(&self, allowed: Reach, is_here: bool, before: Option<u64>) -> String { self.rick.past.told(self.request.past, allowed, is_here, before) }
+    fn opening(&self, allowed: Reach, is_here: bool, before: Option<u64>) -> String {
+        let computer = if self.request.knows_pc { this_computer::told(&self.rick.computer(self.request.past)) } else { String::new() };
+        computer + &self.rick.past.told(self.request.past, allowed, is_here, before)
+    }
     fn answers(&self, talk: &mut Talk, conversation: &mut Conversation, message: &str, is_here: bool) -> Result<Ending, Broken> {
         let (rick, mode) = (self.rick, self.rick.mode(self.request.mode));
         let page = Page::new(self.app, &rick.tickets, &rick.undos, &rick.joining, &rick.hub, Before { past: &rick.past, keeps: self.request.past, allowed: talk.allowed() }, self.stop, is_here, mode);
@@ -240,6 +245,16 @@ pub fn rick_forget_talk(rick: State<Rick>) {
     let _one_at_a_time = rick.busy.lock().unwrap_or_else(PoisonError::into_inner);
     if let Some(began) = rick.conversation().began() { rick.past.forget(|one| one.id >= began); }
     rick.forgets_talk();
+}
+
+/// What an AI would be told about this computer, for the user to see.
+#[tauri::command(async)]
+pub fn rick_computer(rick: State<Rick>, past: Keeps) -> Vec<this_computer::Fact> { rick.computer(past) }
+/// The user changed what an AI is told when it opens, so the one that is open closes.
+#[tauri::command(async)]
+pub fn rick_hear_anew(rick: State<Rick>) {
+    let _one_at_a_time = rick.busy.lock().unwrap_or_else(PoisonError::into_inner);
+    rick.closes_who_heard();
 }
 
 /// The past conversations, the newest first. What is over by now goes away.

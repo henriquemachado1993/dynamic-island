@@ -46,6 +46,9 @@ pub fn most_memory() -> u64 {
     main_card().map_or(0, |card| card.memory)
 }
 
+/// Of the biggest card, in bytes.
+pub fn main_name_and_memory() -> Option<(String, u64)> { main_card().map(|card| (card.name, card.memory)) }
+
 /// Counters name the card by its number, as in "pid_4_luid_0x00000000_0x0001189F_phys_0_eng_0_engtype_3D".
 fn mark_of(luid: LUID) -> String {
     format!("luid_0x{:08x}_0x{:08x}", luid.HighPart, luid.LowPart)

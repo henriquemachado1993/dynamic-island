@@ -82,6 +82,11 @@ impl Past {
         kept.reach.unwrap_or_else(|| { kept.read(); kept.reach.unwrap_or_default() })
     }
 
+    /// All that was done in them that any AI may know of.
+    pub fn done(&self, keeps: Keeps) -> Vec<String> {
+        if !keeps.is_on { return vec![] }
+        self.open().read_since(keeps.begins_at()).into_iter().filter(|one| one.reach == Reach::Anywhere).flat_map(|one| one.done).collect()
+    }
     /// For an AI that just opened. `before`: from there on it hears the conversation itself.
     pub fn told(&self, keeps: Keeps, allowed: Reach, is_here: bool, before: Option<u64>) -> String {
         if !keeps.is_on { return String::new() }

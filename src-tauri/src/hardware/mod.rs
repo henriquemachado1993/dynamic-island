@@ -2,7 +2,7 @@
 //! nothing is polled for that; free space and batteries are read again only while they matter.
 
 mod controllers;
-mod drives;
+pub mod drives;
 pub mod monitors;
 mod plugged;
 

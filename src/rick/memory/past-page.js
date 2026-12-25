@@ -19,7 +19,7 @@ const startOverRow = () => inCard(isDeleting('everything') ? deleteRow('startove
 
 const keepPastFor = days => { saveRick({ pastDays: days }); shorterPast = null; readPast() };
 Object.assign(A, {
-  rickpast() { saveRick({ keepsPast: !cfg.rick.keepsPast }) },
+  rickpast() { saveRick({ keepsPast: !cfg.rick.keepsPast }); invoke('rick_hear_anew'); wokenAt = 0 },
   pastfor(days) { if (pastOlderThan(+days).length) shorterPast = +days; else keepPastFor(+days) },
   pastshorter() { keepPastFor(shorterPast) },
   pastday(day) { openPastDay = openPastDay === day ? '' : day },

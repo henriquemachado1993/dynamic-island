@@ -148,6 +148,12 @@ fn network_drives(letters: Vec<String>) -> Vec<Drive> {
     rx.recv_timeout(NETWORK_PATIENCE).unwrap_or_default()
 }
 
+/// The ones inside the computer: letter, free and total. The others may be asleep, or far.
+pub fn inside() -> Vec<(String, u64, u64)> {
+    let is_fixed = |letter: &String| unsafe { GetDriveTypeW(&HSTRING::from(format!("{letter}\\"))) } == FIXED;
+    letters().into_iter().filter(is_fixed).filter(|letter| !is_external(letter)).filter_map(|letter| space(&letter).map(|(free, total)| (letter, free, total))).collect()
+}
+
 pub fn read() -> Vec<Drive> {
     // Without this Windows may ask for a disk in an empty reader.
     unsafe {

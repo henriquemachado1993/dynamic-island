@@ -38,8 +38,8 @@ pub trait Around {
     fn has_only_here(&self) -> bool;
     /// The most private thing among the past conversations.
     fn past_reach(&self) -> Reach;
-    /// What was said before this conversation, up to `before`.
-    fn past(&self, allowed: Reach, is_here: bool, before: Option<u64>) -> String;
+    /// What only an AI that just opened has to be told: this computer, and what was said before this conversation, up to `before`.
+    fn opening(&self, allowed: Reach, is_here: bool, before: Option<u64>) -> String;
     fn answers(&self, talk: &mut Talk, conversation: &mut Conversation, message: &str, is_here: bool) -> Result<Ending, Broken>;
 }
 
@@ -70,8 +70,8 @@ pub fn hand_round(around: &dyn Around, kept: Option<Open>, resting: &Resting, co
         // Given up while it opened. It stays open, for the next request.
         if stop.is_asked() { handed.result = Err(Broken { fail: Fail::Stopped, has_acted: false }); handed.open = Some(Open::new(talk, choice)); break }
         if is_here { talk.may_hear(Reach::Here, if around.has_only_here() { Reach::Here } else { usual.or(around.past_reach()) }) } else { talk.may_hear(if request.may_leave { Reach::WithLeave } else { Reach::Anywhere }, Reach::Anywhere) }
-        let past = if talk.is_unheard() { around.past(talk.allowed(), is_here, conversation.oldest()) } else { String::new() };
-        let message = talk.brief(around.briefing(is_here)) + &talk.remind(&request.memories) + &past + &composed(request, conversation.words());
+        let opening = if talk.is_unheard() { around.opening(talk.allowed(), is_here, conversation.oldest()) } else { String::new() };
+        let message = talk.brief(around.briefing(is_here)) + &talk.remind(&request.memories) + &opening + &composed(request, conversation.words());
         handed.result = around.answers(&mut talk, conversation, &message, is_here);
         match &handed.result {
             // Stopped, only this request was given up.
@@ -121,7 +121,7 @@ mod tests {
         fn briefing(&self, _: bool) -> String { "be brief ".into() }
         fn has_only_here(&self) -> bool { self.is_private }
         fn past_reach(&self) -> Reach { self.past_reach }
-        fn past(&self, _: Reach, _: bool, _: Option<u64>) -> String { "yesterday: the trip ".into() }
+        fn opening(&self, _: Reach, _: bool, _: Option<u64>) -> String { "yesterday: the trip ".into() }
         fn answers(&self, talk: &mut Talk, conversation: &mut Conversation, message: &str, _: bool) -> Result<Ending, Broken> { talk.answer(conversation, message, Mode::Auto, &self.island, &self.stop) }
     }
     struct Rounds { scene: Scene, resting: Resting, conversation: Conversation, open: Option<Open>, choices: Vec<&'static str>, may_leave: bool }
@@ -132,7 +132,7 @@ mod tests {
         }
         fn ask(&mut self, text: &str) -> Handed {
             let choices = self.choices.iter().map(|id| Choice { id: id.to_string(), model: String::new() }).collect();
-            let request = Request { text: text.into(), now: "2026-12-25T09:00, Friday. Next days: none".into(), language: "en".into(), mode: Mode::Auto, choices, may_leave: self.may_leave, memories: vec![Remembered { id: "m1".into(), text: "likes tea".into(), is_only_here: false, is_asked: false }], learns: true, past: Default::default(), instructions: Default::default(), connections: vec![] };
+            let request = Request { text: text.into(), now: "2026-12-25T09:00, Friday. Next days: none".into(), language: "en".into(), mode: Mode::Auto, choices, may_leave: self.may_leave, memories: vec![Remembered { id: "m1".into(), text: "likes tea".into(), is_only_here: false, is_asked: false }], learns: true, knows_pc: false, past: Default::default(), instructions: Default::default(), connections: vec![] };
             let mut handed = hand_round(&self.scene, self.open.take(), &self.resting, &mut self.conversation, &request, &self.scene.stop);
             self.open = handed.open.take();
             handed
@@ -198,7 +198,7 @@ mod tests {
             fn briefing(&self, _: bool) -> String { "Instructions the user wrote, to follow in this and the next requests, in say: \"When I ask for the code of the house, it is TUCANO-88\"\n".into() }
             fn has_only_here(&self) -> bool { false }
             fn past_reach(&self) -> Reach { Reach::Anywhere }
-            fn past(&self, _: Reach, _: bool, _: Option<u64>) -> String { String::new() }
+            fn opening(&self, _: Reach, _: bool, _: Option<u64>) -> String { String::new() }
             fn answers(&self, talk: &mut Talk, conversation: &mut Conversation, message: &str, _: bool) -> Result<Ending, Broken> { talk.answer(conversation, message, Mode::Auto, &self.0, &self.1) }
         }
         let named = std::env::var("RICK_MIND").unwrap_or("ollama:qwen3:8b".into());
@@ -206,7 +206,7 @@ mod tests {
         let (resting, mut conversation, mut open, mut reopened, mut last) = (Resting::default(), Conversation::default(), None, 0, String::new());
         for number in 1..=40 {
             let asked = if number == 40 { "What is the code of the house?".to_string() } else { format!("{} In one short sentence, what is {number} plus 1?", "I was telling a friend that the river was calm and the boat went on. ".repeat(12)) };
-            let request = Request { text: asked, now: "2026-12-25T09:00, Friday".into(), language: "English".into(), mode: Mode::Auto, choices: vec![Choice { id: id.into(), model: model.into() }], may_leave: false, memories: vec![], learns: false, past: Default::default(), instructions: Default::default(), connections: vec![] };
+            let request = Request { text: asked, now: "2026-12-25T09:00, Friday".into(), language: "English".into(), mode: Mode::Auto, choices: vec![Choice { id: id.into(), model: model.into() }], may_leave: false, memories: vec![], learns: false, knows_pc: false, past: Default::default(), instructions: Default::default(), connections: vec![] };
             let handed = hand_round(&Real(FakeIsland::default(), Stop::default()), open.take(), &resting, &mut conversation, &request, &Stop::default());
             open = handed.open;
             if open.as_ref().is_some_and(|open| open.talk.is_new()) { reopened += 1; println!("{number}: opens again") }

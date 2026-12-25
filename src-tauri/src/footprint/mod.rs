@@ -33,7 +33,7 @@ struct Reading { total: u64, used: u64, parts: Vec<Part>, card_memory: u64 }
 type Times = HashMap<(u32, u64), u64>;
 struct Before { at: Instant, times: Times }
 
-fn memory_of_computer() -> (u64, u64) {
+pub fn memory_of_computer() -> (u64, u64) {
     let mut memory = MEMORYSTATUSEX { dwLength: size_of::<MEMORYSTATUSEX>() as u32, ..Default::default() };
     if unsafe { GlobalMemoryStatusEx(&mut memory) }.is_err() { return (0, 0) }
     (memory.ullTotalPhys, memory.ullTotalPhys - memory.ullAvailPhys)

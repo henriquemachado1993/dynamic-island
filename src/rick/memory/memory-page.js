@@ -15,7 +15,7 @@ function memoryRows() {
   const memories = newestMemories();
   return memories.length ? `<div class="card">${memories.map(memoryRow).join('')}</div><div class="hint">${tr('rick.only_here_hint')}</div>${forgetAllRow()}` : `<div class="row"><span class="g">${tr('rick.memory_none')}</span></div>`;
 }
-const learnsRow = () => inCard(rowSaying(tr('rick.learns'), tr('rick.learns_hint'), switchFor('ricklearns', cfg.rick.learns, tr('rick.learns'))));
+const learnsRow = () => inCard(rowSaying(tr('rick.learns'), tr('rick.learns_hint'), switchFor('ricklearns', cfg.rick.learns, tr('rick.learns'))) + computerRows());
 
 /* one left empty was a slip: forgetting has its own button */
 function endRewriting() {
@@ -27,7 +27,7 @@ function endRewriting() {
 }
 const aboutUser = () => learnsRow() + undoRow('set') + memoryRows();
 RICK_PARTS.rickmemory = {
-  opens() { forgetting = ''; openPastDay = ''; shorterPast = null; endRewriting(); readPast() },
+  opens() { forgetting = ''; openPastDay = ''; shorterPast = null; endRewriting(); readPast(); readComputer() },
   draw: () => partTitle(tr('rick.part_memory'), tr('rick.memory_hint')) + `<div class="memory-sides">${choiceOf('memoryside', [['about', tr('rick.side_about')], ['talks', tr('rick.side_talks')]], memorySide)}</div>` + (memorySide === 'about' ? aboutUser() : pastPart()) + startOverRow()
 };
 HOLDS_OPEN.push(() => S.tab === 'set' && S.sub === 'rickmemory' && !!rewriting);
