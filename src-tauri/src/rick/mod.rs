@@ -15,6 +15,7 @@ pub mod minds;
 mod page;
 mod passwords;
 pub mod request;
+mod resting;
 mod round;
 mod trial;
 mod turn;
@@ -31,7 +32,8 @@ use joining::Joining;
 use minds::{Fail, Found, Mind, Stop};
 use page::{Page, Tickets};
 use request::{order, rules, Choice, Request};
-use round::{hand_round, Gone, without_outside, Around, Handed, Open};
+use resting::{Gone, Resting};
+use round::{hand_round, without_outside, Around, Handed, Open};
 use serde_json::{json, Value};
 use std::sync::{Mutex, MutexGuard, PoisonError, TryLockError};
 use std::time::Duration;
@@ -49,6 +51,7 @@ pub struct Rick {
     kept: Mutex<Option<Open>>,
     /// Only for who has the turn.
     conversation: Mutex<Conversation>,
+    resting: Resting,
     /// Held for the whole request: one at a time.
     busy: Mutex<()>,
     stop: Mutex<Option<Stop>>,
@@ -130,7 +133,7 @@ fn answer(app: &AppHandle, rick: &Rick, request: &Request, stop: &Stop) -> Told 
     rick.hub.ready(&request.connections, stop);
     rick.hub.hear_user(&request.text);
     let kept = rick.kept.lock().unwrap().take();
-    let Handed { by, result, instead_of, open } = hand_round(&Asked { app, rick, request, stop }, kept, &mut rick.conversation(), request, stop);
+    let Handed { by, result, instead_of, open } = hand_round(&Asked { app, rick, request, stop }, kept, &rick.resting, &mut rick.conversation(), request, stop);
     if let Some(open) = open { keep(app, open) }
     match result {
         Ok(ending) => Told { say: ending.say, language: ending.language, more: ending.more, by, refused: ending.was_refused, instead_of, ..Told::default() },
@@ -170,7 +173,7 @@ pub fn rick_wake(app: AppHandle, rick: State<Rick>, choices: Vec<Choice>, may_le
     std::thread::scope(|scope| {
         scope.spawn(|| rick.hub.ready(&connections, &stop));
         let usable = order(&choices, may_leave, is_local);
-        let Some(choice) = usable.first().copied() else { return };
+        let Some(choice) = rick.resting.awake(&choices, &usable).first().copied() else { return };
         let kept = {
             let mut kept = rick.kept.lock().unwrap();
             let left = without_outside(kept.take(), &rick.conversation());
@@ -180,7 +183,7 @@ pub fn rick_wake(app: AppHandle, rick: State<Rick>, choices: Vec<Choice>, may_le
         // Another one still in use stays until this one answers, or it would close for one that is out.
         if kept.is_none() && rick.kept.lock().unwrap().as_ref().is_some_and(|other| usable.contains(&&other.choice)) { return }
         let talk = kept.map(|kept| Ok(kept.talk)).unwrap_or_else(|| open_mind(choice).map(|mind| Talk::new(mind, is_local(&choice.id))));
-        if let Ok(talk) = talk { keep(&app, Open::new(talk, choice)) }
+        match talk { Ok(talk) => keep(&app, Open::new(talk, choice)), Err(fail) => rick.resting.rests(choice, fail) }
     });
     rick.close_what_is_left();
 }
@@ -249,6 +252,7 @@ pub fn rick_key(rick: State<Rick>, id: String, key: Option<String>) -> bool {
     if !minds::maker(&id).is_some_and(|maker| maker.needs_key) { return false }
     // The one still open has the old key.
     *rick.kept.lock().unwrap() = None;
+    rick.resting.is_over(&id);
     if let Ok(_nobody_asks) = rick.busy.try_lock() { rick.close_what_is_left() }
     key.map_or_else(|| minds::key_vault::forget(&id), |key| minds::key_vault::keep(&id, &key))
 }
@@ -259,8 +263,10 @@ pub fn forget_keys() {
 }
 
 #[tauri::command(async)]
-pub fn rick_test(app: AppHandle, choice: Choice) -> trial::Trial {
-    trial::try_out(&choice, &app.package_info().version.to_string())
+pub fn rick_test(app: AppHandle, rick: State<Rick>, choice: Choice) -> trial::Trial {
+    let trial = trial::try_out(&choice, &app.package_info().version.to_string());
+    if trial.is_good() { rick.resting.is_over(&choice.id) }
+    trial
 }
 
 #[cfg(test)]

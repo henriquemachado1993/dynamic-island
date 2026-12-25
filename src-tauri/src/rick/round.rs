@@ -3,6 +3,7 @@
 use super::conversation::{Conversation, Reach};
 use super::minds::{Fail, Later, Mind, Stop};
 use super::request::{composed, order, Choice, Request};
+use super::resting::{Gone, Resting};
 use super::turn::{Broken, Ending, Talk};
 use std::time::Instant;
 
@@ -31,20 +32,16 @@ pub trait Around {
     fn answers(&self, talk: &mut Talk, conversation: &mut Conversation, message: &str, is_here: bool) -> Result<Ending, Broken>;
 }
 
-/// Who did not answer, and why.
-#[derive(Clone, Debug, PartialEq, serde::Serialize)]
-pub struct Gone { pub id: String, pub fail: Fail }
-
 pub struct Handed { pub by: String, pub result: Result<Ending, Broken>, pub instead_of: Option<Gone>, pub open: Option<Open> }
 
-pub fn hand_round(around: &dyn Around, kept: Option<Open>, conversation: &mut Conversation, request: &Request, stop: &Stop) -> Handed {
+pub fn hand_round(around: &dyn Around, kept: Option<Open>, resting: &Resting, conversation: &mut Conversation, request: &Request, stop: &Stop) -> Handed {
     let is_meant_here = request.choices.first().is_some_and(|main| around.is_here(&main.id));
     let usual = if is_meant_here { Reach::WithLeave } else { Reach::Anywhere };
     let (mut kept, mut gone) = (without_outside(kept, conversation), None);
     conversation.begins(&request.text, request.hour(), usual);
     let usable = order(&request.choices, request.may_leave, |id| around.is_here(id));
     let mut handed = Handed { by: String::new(), result: Err(Broken { fail: Fail::NoMind, has_acted: false }), instead_of: None, open: None };
-    for choice in usable {
+    for choice in resting.awake(&request.choices, &usable) {
         let is_here = around.is_here(&choice.id);
         around.thinks(&choice.id);
         conversation.starts_over();
@@ -53,6 +50,7 @@ pub fn hand_round(around: &dyn Around, kept: Option<Open>, conversation: &mut Co
         let mut talk = match opened {
             Ok(talk) => talk,
             Err(fail) => {
+                resting.rests(choice, fail);
                 gone.get_or_insert(Gone { id: choice.id.clone(), fail });
                 handed.result = Err(Broken { fail, has_acted: false });
                 continue;
@@ -72,6 +70,7 @@ pub fn hand_round(around: &dyn Around, kept: Option<Open>, conversation: &mut Co
                 break;
             }
             Err(Broken { fail, has_acted }) => {
+                resting.rests(choice, *fail);
                 Open::new(talk, choice).let_go();
                 // Once something was done, another AI would do it again.
                 if *has_acted || !fail.is_out() { break }
@@ -81,7 +80,7 @@ pub fn hand_round(around: &dyn Around, kept: Option<Open>, conversation: &mut Co
     }
     if let Some(left) = kept { left.let_go() }
     match &handed.result {
-        Ok(_) if request.choices.first().is_some_and(|main| main.id != handed.by) => handed.instead_of = gone,
+        Ok(_) if request.choices.first().is_some_and(|main| main.id != handed.by) => { let news = resting.news(); handed.instead_of = gone.or(news) }
         Ok(_) => {}
         Err(broken) => conversation.breaks(broken.fail),
     }
@@ -116,16 +115,16 @@ mod tests {
         fn has_only_here(&self) -> bool { self.is_private }
         fn answers(&self, talk: &mut Talk, conversation: &mut Conversation, message: &str, _: bool) -> Result<Ending, Broken> { talk.answer(conversation, message, Mode::Auto, &self.island, &self.stop) }
     }
-    struct Rounds { scene: Scene, conversation: Conversation, open: Option<Open>, choices: Vec<&'static str>, may_leave: bool }
+    struct Rounds { scene: Scene, resting: Resting, conversation: Conversation, open: Option<Open>, choices: Vec<&'static str>, may_leave: bool }
     impl Rounds {
         fn new(choices: &[&'static str], scripts: &[(&str, Vec<Script>)]) -> Self {
             let scene = Scene { scripts: RefCell::new(scripts.iter().map(|(id, all)| (id.to_string(), all.clone())).collect()), ..Default::default() };
-            Rounds { scene, conversation: Conversation::default(), open: None, choices: choices.to_vec(), may_leave: false }
+            Rounds { scene, resting: Resting::default(), conversation: Conversation::default(), open: None, choices: choices.to_vec(), may_leave: false }
         }
         fn ask(&mut self, text: &str) -> Handed {
             let choices = self.choices.iter().map(|id| Choice { id: id.to_string(), model: String::new() }).collect();
             let request = Request { text: text.into(), now: "2026-12-25T09:00, Friday. Next days: none".into(), language: "en".into(), mode: Mode::Auto, choices, may_leave: self.may_leave, memories: Vec::<Remembered>::new(), instructions: Default::default(), connections: vec![] };
-            let mut handed = hand_round(&self.scene, self.open.take(), &mut self.conversation, &request, &self.scene.stop);
+            let mut handed = hand_round(&self.scene, self.open.take(), &self.resting, &mut self.conversation, &request, &self.scene.stop);
             self.open = handed.open.take();
             handed
         }
@@ -134,6 +133,26 @@ mod tests {
     }
     fn ok() -> Result<Value, Fail> { says(&[]) }
     fn timer() -> Result<Value, Fail> { says(&[("timer.create", json!({ "seconds": 1200, "name": "coffee" }))]) }
+
+    #[test]
+    fn the_next_ai_goes_on_with_the_subject_and_keeps_it() {
+        let mut rounds = Rounds::new(&["claude", "codex"], &[("claude", vec![vec![timer(), Err(Fail::Limit)], vec![ok()]]), ("codex", vec![vec![ok(), ok(), ok()]])]);
+        assert_eq!(rounds.ask("a timer of 20 for the coffee").by, "claude");
+        let first = rounds.ask("make it 10");
+        assert_eq!((first.by.as_str(), first.instead_of), ("codex", Some(Gone { id: "claude".into(), fail: Fail::Limit })));
+        let heard = rounds.last_heard();
+        for told in ["a timer of 20 for the coffee", "timer.create", "2026-12-25T09:00", "be brief", "Request: make it 10"] { assert!(heard.contains(told), "{told}: {heard}") }
+        for words in ["now 5", "thanks"] {
+            let next = rounds.ask(words);
+            assert_eq!((next.by.as_str(), next.instead_of), ("codex", None));
+            assert!(!rounds.last_heard().contains("coffee"), "told once");
+        }
+        assert_eq!(rounds.opened(), ["claude", "codex"], "the one that answers stays open, and the other rests");
+        rounds.resting.is_over("claude");
+        assert_eq!(rounds.ask("and now?").by, "claude");
+        let heard = rounds.last_heard();
+        for told in ["coffee", "make it 10", "now 5", "thanks"] { assert!(heard.contains(told), "{told}: {heard}") }
+    }
 
     #[test]
     fn a_failure_forgets_nothing() {
@@ -146,6 +165,19 @@ mod tests {
             let heard = rounds.last_heard();
             for told in ["a timer of 20", "make it 10", "broke off"] { assert!(heard.contains(told), "{told}: {heard}") }
         }
+    }
+
+    #[test]
+    fn what_broke_off_after_acting_is_known_by_the_next_and_not_done_by_it() {
+        let acts = Ok(json!({ "say": "", "done": false, "actions": [{ "name": "music.next", "input": {} }, { "name": "notes.search", "input": { "words": "x" } }] }));
+        let mut rounds = Rounds::new(&["claude", "codex"], &[("claude", vec![vec![acts, Err(Fail::Limit)]]), ("codex", vec![vec![ok()]])]);
+        let broken = rounds.ask("skip it and look").result.unwrap_err();
+        assert_eq!((broken.has_acted, rounds.opened().len()), (true, 1));
+        let next = rounds.ask("go on");
+        assert_eq!((next.by.as_str(), next.instead_of.map(|gone| gone.fail)), ("codex", Some(Fail::Limit)), "it rests, and the user hears why");
+        let heard = rounds.last_heard();
+        assert!(heard.contains("music.next") && heard.contains("skip it and look"));
+        assert_eq!(heard.matches("\"result\"").count(), 1, "what was read for another AI is not told: {heard}");
     }
 
     #[test]
@@ -200,6 +232,32 @@ mod tests {
             rounds.ask("and now?").result.unwrap();
             assert_eq!(rounds.last_heard().contains("the plan"), leaves, "{is_private} {may_leave}");
         }
+    }
+
+    #[test]
+    fn the_main_one_hears_what_was_said_to_a_local_one_in_its_place() {
+        let script = || [("claude", vec![vec![Err(Fail::Limit)], vec![ok()]]), ("ollama", vec![vec![ok()]])];
+        for (is_private, hears) in [(false, true), (true, false)] {
+            let mut rounds = Rounds::new(&["claude", "ollama"], &script());
+            rounds.scene.is_private = is_private;
+            assert_eq!(rounds.ask("the plan").by, "ollama");
+            rounds.resting.is_over("claude");
+            assert_eq!(rounds.ask("and now?").by, "claude");
+            assert_eq!(rounds.last_heard().contains("the plan"), hears);
+        }
+    }
+
+    #[test]
+    fn a_local_ai_that_heard_something_private_keeps_it_for_the_whole_conversation() {
+        let mut rounds = Rounds::new(&["claude", "ollama"], &[("claude", vec![vec![Err(Fail::Limit)], vec![ok()]]), ("ollama", vec![vec![ok(), ok()]])]);
+        rounds.scene.is_private = true;
+        rounds.ask("one");
+        // Forgotten in the settings, it is still in what that AI heard.
+        rounds.scene.is_private = false;
+        rounds.ask("two");
+        rounds.resting.is_over("claude");
+        rounds.ask("three").result.unwrap();
+        assert!(!rounds.last_heard().contains("two"), "{}", rounds.last_heard());
     }
 
     #[test]
