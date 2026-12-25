@@ -89,6 +89,8 @@ LANGUAGES.pt = {
   'sound.no_output': 'Sem saída de áudio',
 
   'now.enable_weather': 'Ativar clima',
+  'now.no_weather': 'Clima indisponível',
+  'now.no_location': 'Localização desligada',
   'now.paused': 'Pausada',
   'now.capture': 'Capturar',
   'now.lock': 'Bloquear',

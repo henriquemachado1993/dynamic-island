@@ -12,7 +12,7 @@ function load(happens = {}) {
     tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join(' ') : ''), esc: text => String(text).replace(/</g, '&lt;'), I: String, T: String, bt: act => `<button data-do="${act}">`, agentSign: agent => `<sign ${agent}>`, brandLogo: String, BRAND_NAMES: { claude: 'Claude' },
     agentName: ({ title }) => title, doingNow: () => 'doing', ring: String, nameOf: ({ name }) => name, cover: () => '', inUse: () => '', appIcon: () => '', pullState: () => ['', '', 'checks'], undoRow: () => '[undo]',
     dueTime: ({ at }) => at, isPending: ({ doneAt }) => !doneAt, isSameDay: (a, b) => new Date(a).toDateString() === new Date(b).toDateString(), whenText: time => 'At ' + new Date(time).getHours(), lowerFirst: text => text[0].toLowerCase() + text.slice(1),
-    weather: null, usage: null, tabOn: () => false, showCal: false, now: () => '', calendar: () => '[calendar]', askLine: () => '[ask]', switchRows: () => '[switches]', actions: () => '[actions]', lead: () => undefined, ...happens
+    weather: null, weatherError: false, weatherBlocked: () => false, usage: null, tabOn: () => false, showCal: false, now: () => '', calendar: () => '[calendar]', askLine: () => '[ask]', switchRows: () => '[switches]', actions: () => '[actions]', lead: () => undefined, ...happens
   };
   return { ...known, finished, ...loadScripts(['now-rows.js', 'now-page.js'], known, ['nextReminder', 'happening']) };
 }
@@ -79,4 +79,12 @@ test('the calendar takes the place of everything below the time', () => {
   const page = load({ ...everything, showCal: true }).H.now();
   assert.match(page, /\[calendar]/);
   assert.doesNotMatch(page, /row live|\[ask]/);
+});
+
+test('without the weather it says why, and offers to turn it on only when it is off', () => {
+  const corner = more => load({ tabOn: () => true, cfg: { rick: { on: false }, forecast: true }, ...more }).H.now();
+  assert.match(corner(), /weather\.loading/);
+  assert.match(corner({ weatherError: true }), /now\.no_weather/);
+  assert.match(corner({ weatherError: true, weatherBlocked: () => true }), /now\.no_location/);
+  assert.match(corner({ cfg: { rick: { on: false }, forecast: false } }), /now\.enable_weather/);
 });

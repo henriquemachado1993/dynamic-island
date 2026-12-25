@@ -89,6 +89,8 @@ LANGUAGES.en = {
   'sound.no_output': 'No audio output',
 
   'now.enable_weather': 'Turn on weather',
+  'now.no_weather': 'Weather unavailable',
+  'now.no_location': 'Location is off',
   'now.paused': 'Paused',
   'now.capture': 'Capture',
   'now.lock': 'Lock',

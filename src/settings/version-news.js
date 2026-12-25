@@ -3,6 +3,15 @@
    the release gives it its number and its day (scripts/release-news.js). */
 
 const VERSION_NEWS = [
+  { version: 'next', date: '',
+    pt: {
+      news: [],
+      fixed: ['A aba Agora diz por que o clima não aparece, em vez de oferecer ligar o que já está ligado']
+    },
+    en: {
+      news: [],
+      fixed: ['The Now tab says why there is no weather, instead of offering to turn on what is already on']
+    } },
   { version: '0.16.0', date: '2026-12-25',
     pt: {
       news: [['Uma apresentação ajuda a configurar a ilha na primeira vez', 'Aparência, o que ligar, agentes de IA e o Rick. Para ver de novo: Ajustes › Geral › Rever a apresentação']],

@@ -1,7 +1,8 @@
 /* The first tab: the time, what is happening, what comes next, and the controls used every day. */
 
+const whyNoWeather = () => !cfg.forecast ? 'now.enable_weather' : weatherBlocked() ? 'now.no_location' : weatherError ? 'now.no_weather' : 'weather.loading';
 const weatherCorner = () => {
-  if (!weather) return tabOn('weather') ? `<button class="hint" data-do="tab:weather">${tr('now.enable_weather')}</button>` : '';
+  if (!weather) return tabOn('weather') ? `<button class="hint${weatherBlocked() && cfg.forecast ? ' warned' : ''}" data-do="tab:weather">${tr(whyNoWeather())}</button>` : '';
   const { weather_code: code, is_day, temperature_2m } = weather.current, [symbol, name] = sky(code, is_day);
   return `<button class="wnow" data-do="tab:weather"><span>${I(symbol)}${deg(temperature_2m)}</span><small>${name}</small></button>`;
 };
