@@ -48,6 +48,7 @@ O Rust fala com a tela pelo evento `rick`, com um **bilhete** por pergunta ou a�
 | `conversation.rs` | **A conversa, que é do Rick e não da IA:** as últimas 8 trocas, com a hora, o que foi feito, se algo veio de fora e até onde podem ir (`Reach`) |
 | `round.rs` | A vez de cada IA: tenta a principal, passa para a reserva e leva a conversa junto. Deixa aberta a que respondeu |
 | `past.rs` | **As conversas de outros dias**, no arquivo `rick-past.jsonl`: guarda, vence, conta à IA que abre, procura (`talk.find`) e apaga |
+| `this_computer.rs` | **As peças do computador**, só com o botão ligado. A tela mostra o mesmo texto que vai (`computer-facts.js`) |
 | `resting.rs` | As IAs no limite ou fora do ar, que descansam antes de uma nova tentativa |
 | `turn.rs` | O laço. Não conhece nem a IA nem a tela, só os contratos `Mind` e `Island` |
 | `minds/` | **Um arquivo por IA**. `later.rs` reabre a mesma IA só no pedido seguinte, depois de um parado; `mod.rs` tem o contrato, os motivos de falha e a lista `MAKERS`; `line_program.rs` serve a todo programa que fica aberto falando JSON por linha, `rpc.rs` aos que usam JSON-RPC e `acp.rs` aos que falam ACP (Copilot e Grok); `trouble.rs` guarda o que o programa disse ao falhar, só para o teste |
@@ -144,6 +145,8 @@ Para uma IA com chave (`RICK_MIND=gemini`), o dono guarda a chave na ilha instal
 - **Conversas passadas** (`past.rs`): cada IA que abre ouve as 20 trocas mais novas (5 no Ollama), de antes da conversa atual, e procura as outras com `talk.find`. Ficam em um arquivo, e não em `collection()`, porque a tela tem pouco espaço e regrava tudo a cada mudança. O arquivo está em uma pasta fechada para as ações do Rick.
 - **Nada lido de fora vai para o arquivo:** dessas trocas ficam as palavras da pessoa e o nome do que foi feito. Dos comandos simples, só timers, pomodoros e lembretes.
 - **Apagar vale na hora:** some do arquivo e da conversa atual, e a IA que ouviu fecha. "Esquece essa conversa" apaga também do arquivo o que é dela. Escolher um prazo menor pergunta antes, porque apaga.
+- **Conhecer este computador** começa desligado. Lido só quando uma IA abre, nunca em um timer. Ficam de fora os nomes do computador e do usuário, números de série, rede, discos externos e o nome dado a cada disco. O espaço livre é arredondado. Por acesso remoto, as telas não vão, porque o Windows mostra as do outro computador.
+- **Mudar o que a IA ouve ao abrir** (este botão ou o das conversas) fecha a que está aberta (`rick_hear_anew`).
 - **O que uma IA pesquisou não vai para outra:** ela lê de novo se precisar. Vão só os resultados do que foi feito.
 - **Descanso:** no limite, 10 minutos; sem resposta, 1 minuto. Só se houver outra para responder, e acaba se a pessoa mexer nas IAs, na chave, ou se o Testar passar. Falta de login ou de programa é tentada toda vez.
 - **A conversa não enche:** entre um pedido e outro, uma IA quase cheia é reaberta e ouve as últimas trocas, as instruções e as lembranças (`goes_on`, em `round.rs`). O Ollama age em 75% dos 8.192 tokens, pela contagem dele mesmo; as outras, em 200.000 caracteres. Um só pedido que traga texto demais ainda pode passar do limite do Ollama.
@@ -241,7 +244,7 @@ Quando um resultado "ok" chegar, rode as 86 frases com aquela pessoa, ou ao meno
 
 - Mockups: [`mockup/rick.html`](../mockup/rick.html) e, para só falar, [`mockup/rick-voice.html`](../mockup/rick-voice.html).
 - Instruções e conexões por MCP: [como funcionam](rick-conexoes.md), com o [mockup](../mockup/rick-connections.html).
-- Conversa e memória: [o plano](rick-memoria.md). As fases 1 a 4 estão feitas; a 5 (seu computador), ainda fora do código.
+- Conversa e memória: [o plano](rick-memoria.md). As cinco fases estão feitas.
 
 ## 1. O que é
 

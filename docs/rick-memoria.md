@@ -1,6 +1,6 @@
 # Rick: conversa e memória
 
-**Situação em 25/12/2026: as fases 1 a 4 estão prontas. Falta a 5.** Como o Rick funciona hoje está em [rick.md](rick.md). Ao terminar cada fase, o que mudou vai para lá.
+**Situação em 25/12/2026: as cinco fases estão prontas.** Como o Rick funciona hoje está em [rick.md](rick.md). Ao terminar cada fase, o que mudou vai para lá.
 
 Como fica na tela: [mockup](../mockup/rick-memory.html).
 
@@ -117,7 +117,9 @@ O resumo são as últimas trocas encurtadas, sem gastar uma IA para escrevê-lo.
 
 **Passa quando** "o que eu te pedi ontem?" acerta, ele acha uma conversa de 20 dias atrás, e uma troca apagada não aparece mais.
 
-### Fase 5 · Seu computador
+### Fase 5 · Seu computador ✅
+
+**Feita em 25/12/2026.** No app real, desligado ele diz que não sabe; ligado, acertou a memória e a placa, e avaliou um jogo. Os programas são os que ele abriu nas conversas passadas que ainda estão guardadas.
 
 **O que muda para a pessoa:** "meu PC roda esse jogo?" tem resposta sem ela explicar nada.
 
