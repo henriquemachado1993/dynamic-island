@@ -70,7 +70,8 @@ document.addEventListener('keydown', e => {
 document.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('resize', fitPicture);
 async function start() {
-  if (cfg.acc) document.documentElement.style.setProperty('--acc', cfg.acc);
+  const color = cfg.accdark ?? cfg.acc;
+  if (color) document.documentElement.style.setProperty('--acc', color);
   picture = new Image();
   picture.src = await core.invoke('marking_picture');
   await picture.decode();

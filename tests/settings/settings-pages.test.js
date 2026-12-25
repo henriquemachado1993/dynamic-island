@@ -39,7 +39,7 @@ function loadHome({ problems = 0, ...S } = {}) {
   const known = {
     A: {}, S: { sub: '', ...S }, SUB: {}, H: {}, TAB_SHOWN: {}, cfg: { pos: 'top', side: 'center', acc: '#ff8a66', keys: null },
     auto: false, findings: {}, checks: () => Array(problems).fill({ state: 'missing' }), toSolve: () => true, checkSummary: () => 'to solve',
-    tr: text, esc: String, I: () => '', back: () => '', isNotch: () => false, colorName: () => '', colorRow: () => '', spotName: () => 'top', orderedTabs: () => [1, 2], codes: () => false,
+    tr: text, esc: String, I: () => '', back: () => '', isNotch: () => false, themeName: () => '', themeInUse: () => '', themeRows: () => '', colorRow: () => '', spotName: () => 'top', orderedTabs: () => [1, 2], codes: () => false,
     noticeSummary: () => '', rickSummary: () => '', gamesSummary: () => '', languageRow: () => '', shortcutsSummary: () => '', captureSummary: () => '', toggle: () => '', checkupRow: () => '', welcomeAgainRow: () => '', versionRow: () => '[news]', logRow: () => '', updateRows: () => '[updates]', updateHint: () => '', appVersion: '1.0.0', newsDot: () => '', updateAlert: () => ''
   };
   return { ...known, ...loadScripts(['settings-pages.js'], known, ['SUB']) };

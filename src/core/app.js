@@ -32,7 +32,7 @@ const store = (k, v) => { localStorage[k] = JSON.stringify(v) };
 const isl = $('#isl'), frame = $('#frame'), dock = $('#dock'), bub = $('#bub');
 /* the shortcut to open, as it comes */
 const OPEN_KEYS = { mods: 9, code: 73, label: 'Alt + Win + I' };
-const cfg = { pos: 'top', side: 'center', gamemode: true, playbreak: '0', power: false, poweraway: '10', ping: false, shape: 'pill', mon: 'main', size: '1', sound: true, acc: '#ff8a66', hide: false, cover: true, forecast: true, agents: [], keys: OPEN_KEYS, off: [], tabs: [], hidden: [], github: false, remindsound: true, motion: 'native', limitsas: 'left', updates: false, log: false, quiet: { on: false, from: 22, to: 7 }, chats: { on: false, muted: [] }, chatprivacy: 'sender', lang: 'auto', ...load('cfg', {}) };
+const cfg = { pos: 'top', side: 'center', gamemode: true, playbreak: '0', power: false, poweraway: '10', ping: false, shape: 'pill', mon: 'main', size: '1', sound: true, theme: 'dark', follow: false, daytheme: 'light', nighttheme: 'dark', ownground: '#12343b', acc: '#ff8a66', accfrom: load('cfg', {}).acc ? 'own' : 'theme', hide: false, cover: true, forecast: true, agents: [], keys: OPEN_KEYS, off: [], tabs: [], hidden: [], github: false, remindsound: true, motion: 'native', limitsas: 'left', updates: false, log: false, quiet: { on: false, from: 22, to: 7 }, chats: { on: false, muted: [] }, chatprivacy: 'sender', lang: 'auto', ...load('cfg', {}) };
 let weather = null, usage = null, warned = 0, sys = null, art = null, shelf = load('shelf', []), auto = false;
 const S = { exp: null, note: null, drop: false, tab: 'now', first: null };
 
@@ -87,7 +87,7 @@ const bt = (d, i, l, c = '', f) => `<button class="b ${c}" data-do="${d}" aria-l
 const hub = () => bt('hub', 'grid', tr('island.hub'), 'n');
 const rng = (k, l, max = 100, style = '') => `<input type="range" min="0" max="${max}" data-in="${k}" aria-label="${l}" style="${style}">`;
 const C = h => `<button class="c" data-do="open" aria-label="${tr('island.open')}">${h}</button>`;
-const note = (icon, title, sub, right = '', w = 340) => `<div class="x r note" style="--w:${w}px;padding:12px 16px 12px 12px"><span class="b" style="color:var(--acc)">${icon}</span><div class="g"><b>${title}</b><small>${sub}</small></div>${right}</div>`;
+const note = (icon, title, sub, right = '', w = 340) => `<div class="x r note" style="--w:${w}px;padding:12px 16px 12px 12px"><span class="b" style="color:var(--accink)">${icon}</span><div class="g"><b>${title}</b><small>${sub}</small></div>${right}</div>`;
 
 const mb = bytes => oneDecimal(bytes / 1048576) + ' MB';
 
@@ -100,7 +100,7 @@ const bars = { cpu: () => sys?.cpu ?? 0, ram: () => sys?.ram ?? 0 };
 const ranges = { vol: () => sys?.muted ? 0 : sys?.volume ?? 0, seek: () => songTime() };
 
 const V = {
-  idle: () => C(`${weather ? `${I(sky(weather.current.weather_code, weather.current.is_day)[0])}${deg(weather.current.temperature_2m)}<span style="width:8px"></span>` : ''}${lead() ? `${mark()}<span style="color:${leftColor(100 - lead().percent)}" data-tip="${shareText(100 - lead().percent)}">${shownShare(100 - lead().percent)}%</span>` : sys?.battery != null ? `${I(sys.charging ? 'bolt' : 'batt')}<span${sys.battery <= 20 && !sys.charging ? ' style="color:#ff5a4d"' : ''}>${T('bat')}</span>` : ''}<span class="sp"></span>${T('hm')}`),
+  idle: () => C(`${weather ? `${I(sky(weather.current.weather_code, weather.current.is_day)[0])}${deg(weather.current.temperature_2m)}<span style="width:8px"></span>` : ''}${lead() ? `${mark()}<span style="color:${leftColor(100 - lead().percent)}" data-tip="${shareText(100 - lead().percent)}">${shownShare(100 - lead().percent)}%</span>` : sys?.battery != null ? `${I(sys.charging ? 'bolt' : 'batt')}<span${sys.battery <= 20 && !sys.charging ? ' style="color:var(--bad,#ff5a4d)"' : ''}>${T('bat')}</span>` : ''}<span class="sp"></span>${T('hm')}`),
   'c-music': () => C(`${coverWithSource(1)}<span class="sp"></span><span class="sp"></span>${eq()}`),
   'c-down': () => C(`${I('down')}<span class="sp"></span>${T('dl')}`),
   'x-down': () => {
@@ -110,14 +110,14 @@ const V = {
   },
   vol: () => `<div class="r" style="padding:4px 18px 4px 4px;width:320px">${bt('cmd:mute', sys?.muted ? 'mute' : 'vol', sys?.muted ? tr('common.unmute') : tr('common.mute'), 'n')}${rng('vol', tr('common.volume'))}<span style="width:44px;text-align:right">${T('vol')}</span></div>`,
   caps: () => `<div class="c" style="padding:0 16px 0 12px">${I('caps')}${tr(sys?.caps ? 'caps.on' : 'caps.off')}</div>`,
-  drop: () => `<div class="x" style="--w:340px;padding:12px"><div class="zone" style="min-height:110px;border-color:var(--acc);color:#fff">${tr('shelf.drop')}</div></div>`,
+  drop: () => `<div class="x" style="--w:340px;padding:12px"><div class="zone" style="min-height:110px;border-color:var(--accink)">${tr('shelf.drop')}</div></div>`,
   'x-hub': () => `<div class="x" style="--w:${tabWidth()}px"><div class="tabs" role="tablist">${orderedTabs().map(([k, i]) => `<button role="tab" data-tab-item="${k}" aria-selected="${S.tab === k}" data-do="tab:${k}" data-tip="${tr('tab.' + k)}" aria-label="${tr('tab.' + k)}">${I(i)}${tabBadge(k)}</button>`).join('')}</div><div class="pane">${H[S.tab]()}</div></div>`
 };
 
 /* notices: what each one says, given its data. Closed, the island becomes the notice; open, it shows as a strip */
 const N = {
   charge: () => [I('bolt', 1), sys.charging ? tr('battery.charging') : tr('battery.on_battery'), tr('battery.computer'), `<span class="pct">${T('bat')}</span>`],
-  battery: d => [I('batt'), tr('battery.low'), d.step > 1 ? tr('battery.plug_now') : tr('battery.plug'), `<span class="pct" style="color:#ff5a4d">${T('bat')}</span>`],
+  battery: d => [I('batt'), tr('battery.low'), d.step > 1 ? tr('battery.plug_now') : tr('battery.plug'), `<span class="pct" style="color:var(--bad,#ff5a4d)">${T('bat')}</span>`],
   output: () => [I('out'), tr('sound.output'), esc(outputTitle(sys?.output ?? '').title), '', 360],
   limit: d => [I('gauge'), tr('usage.warning', { share: shareText(100 - d.percent) }), esc(d.reset ? tr('usage.warning_reset', { limit: label(d.label), when: claudeResetText(d.reset) }) : label(d.label)), '', 400],
   copied: d => [I('ok'), tr('clip.copied'), esc(d.text)],
@@ -259,7 +259,7 @@ const keep = p => { shelf = [p, ...shelf.filter(x => x !== p)].slice(0, 20); sto
 
 function apply() {
   dock.className = `${cfg.pos} ${cfg.side} ${cfg.shape}`; dock.style.setProperty('--s', cfg.size);
-  store('cfg', cfg); paintAccent(); applyLanguage(); applyMotion();
+  store('cfg', cfg); paintTheme(); applyLanguage(); applyMotion();
   if (view) fit();
 }
 

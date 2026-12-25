@@ -9,7 +9,7 @@ async function load({ rick = { mode: 'auto', mayUnlimited: true }, left = { is_o
   const known = {
     openRickPart: page => { known.opened = page }, A: {}, N: {}, S: { note: null }, RICK_PARTS: {}, cfg: { rick }, saveRick: change => Object.assign(rick, change), draw() {}, next() { known.S.note = null }, clearTimeout() {},
     setTimeout: (act, ms) => waits.push([act, ms]), flash: kind => flashed.push(kind), tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join(' ') : ''), I: String,
-    orb: mode => `(${mode})`, choiceOf: (act, options, chosen) => options.map(([value]) => `[${act}:${value}${value === chosen ? ' chosen' : ''}]`).join(''), rowSaying: (...texts) => texts.join(' '), fix: act => act, fixButton: act => `[${act}]`, partTitle: () => '', inCard: String, foldRow: (name, title) => `[${name}] ${title}`,
+    asInk: String, orb: mode => `(${mode})`, choiceOf: (act, options, chosen) => options.map(([value]) => `[${act}:${value}${value === chosen ? ' chosen' : ''}]`).join(''), rowSaying: (...texts) => texts.join(' '), fix: act => act, fixButton: act => `[${act}]`, partTitle: () => '', inCard: String, foldRow: (name, title) => `[${name}] ${title}`,
     async invoke(command, given) {
       sent.push(given ? `${command} ${given.lasts}` : command);
       if (command === 'rick_free_on') left = { is_on: true, seconds: SECONDS[given.lasts] };

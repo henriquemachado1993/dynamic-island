@@ -9,7 +9,7 @@ Object.assign(P, {
   bt: '<path d="M7 7.500l10 9L12 21V3l5 4.500-10 9"/>'
 });
 const KIND_SYMBOLS = { headphones: 'out', speaker: 'speaker', keyboard: 'keyboard', mouse: 'mouse', gamepad: 'gamepad', phone: 'phone', other: 'bt' };
-const charge = n => n == null ? '' : `<span class="btl" style="--acc:${n <= 20 ? '#ff5a4d' : '#32d74b'}"><svg class="ring" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="10" stroke-dasharray="62.8" style="stroke-dashoffset:${62.8 * (1 - n / 100)}"/></svg>${n}%</span>`;
+const charge = n => n == null ? '' : `<span class="btl" style="--accink:${n <= 20 ? 'var(--bad,#ff5a4d)' : 'var(--good,#32d74b)'}"><svg class="ring" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="10" stroke-dasharray="62.8" style="stroke-dashoffset:${62.8 * (1 - n / 100)}"/></svg>${n}%</span>`;
 
 const joined = {};
 /* The battery often arrives a few seconds after the connection, so the notice reads the live device. */

@@ -4,12 +4,10 @@ const hintLine = text => `<div class="hint">${text}</div>`;
 const intoRow = (page, symbol, title, summary, mark = '') => `<button class="row into" data-do="sub:${page}">${I(symbol)}<span class="g">${title}<small>${summary}</small></span>${mark}${I('more')}</button>`;
 
 /* ---------- appearance ---------- */
-const lookSummary = () => [tr(isNotch() ? 'settings.notch' : 'settings.pill'), spotName(cfg.pos, cfg.side), colorName()].join(' · ');
-SUB.look = () => back(tr('settings.look')) + shapeRow() + placeRow()
+const lookSummary = () => [tr(isNotch() ? 'settings.notch' : 'settings.pill'), spotName(cfg.pos, cfg.side), themeName(themeInUse())].join(' · ');
+SUB.look = () => back(tr('settings.look')) + themeRows() + colorRow() + toggle(tr('settings.cover_color'), cfg.cover, 'cover') + shapeRow() + placeRow()
   + line(tr('settings.monitor'), seg('mon', [['main', tr('settings.main_monitor')], ['mouse', tr('settings.mouse_monitor')]]))
   + line(tr('settings.size'), seg('size', [['.9', tr('settings.small')], ['1', tr('settings.medium')], ['1.15', tr('settings.large')]]))
-  + colorRow()
-  + toggle(tr('settings.cover_color'), cfg.cover, 'cover')
   + `<div class="group-title">${tr('settings.animation')}</div>` + motionRow();
 
 /* ---------- general ---------- */

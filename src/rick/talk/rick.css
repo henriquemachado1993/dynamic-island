@@ -4,31 +4,31 @@
 .rick-ball.home{left:0;translate:-26px 18px;scale:.83}.bottom .rick-ball.home{translate:-26px -18px}.notch .rick-ball.home{translate:-40px 24px}.notch.bottom .rick-ball.home{translate:-40px -24px}
 .rick-ball canvas{transition:scale .35s var(--spring)}#seat:hover~#frame .rick-ball.home canvas{scale:1.1}
 .rick-ball canvas{position:absolute;width:54px;height:54px;margin:-27px}
-.ball-button{flex:none;display:grid;place-items:center;border-radius:50%}.ball-button:hover{background:#ffffff1f}
+.ball-button{flex:none;display:grid;place-items:center;border-radius:50%}.ball-button:hover{background:rgb(var(--fg)/.122)}
 .ball-place{display:block;width:36px;height:36px;border-radius:50%}
 /* for who asked Windows for less motion, a ring says that the microphone is open */
-.ball-place.is-open,#seat.is-open{box-shadow:0 0 0 2px #4ade80}
-.mood.is-free{background:#ff5a4d;color:#000}
+.ball-place.is-open,#seat.is-open{box-shadow:0 0 0 2px var(--good,#4ade80)}
+.mood.is-free{background:var(--danger,#ff5a4d);color:var(--on-bad,#000)}
 canvas.orb{display:block;width:62px;height:62px;margin:-10px}.now-head .ball-button{align-self:center;margin-left:-4px}
 /* the conversation with Rick: a line, that grows only with what there is to show */
 .x.rick{display:flex;flex-direction:column;gap:8px;padding:8px}.rick .pane.list{margin-top:0}
 .rick>:not(.rick-line,.pane,.ask-line,[data-asking]){margin-inline:8px}
 .rick-line{display:flex;gap:10px;align-items:center;min-height:36px}.rick-line .field{flex:1;min-width:0}.rick-line .b{flex:none}.rick-line .b+.b{margin-left:-8px}
 .rick-line .g{font-size:15px;line-height:1.35;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.rick-line .waits{color:#ffffffa8}.rick-line .heard{font-weight:600}.rick-line .before{font-size:14px;color:#ffffffc4}
+.rick-line .waits{color:rgb(var(--fg)/calc(.659 + var(--firm)))}.rick-line .heard{font-weight:600}.rick-line .before{font-size:14px;color:rgb(var(--fg)/calc(.769 + var(--firm)))}
 .rick [data-asking]>.r:first-child{padding:0 8px}.rick .answer-place{margin-top:8px}
-.rick .said{font-size:16px;font-weight:600;line-height:1.4;overflow-wrap:anywhere;user-select:text}.rick .said.brief{font-size:14px;font-weight:400}.rick .said.warned{color:#ffb02e;font-size:15px}
+.rick .said{font-size:16px;font-weight:600;line-height:1.4;overflow-wrap:anywhere;user-select:text}.rick .said.brief{font-size:14px;font-weight:400}.rick .said.warned{color:var(--warn,#ffb02e);font-size:15px}
 /* what is read and not heard */
-.told-more{max-height:260px;margin-right:-4px;padding-right:0}.told-more>.card{padding:6px 0}.told-text{padding:2px 4px 6px;font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;color:#ffffffe0}
+.told-more{max-height:260px;margin-right:-4px;padding-right:0}.told-more>.card{padding:6px 0}.told-text{padding:2px 4px 6px;font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;color:rgb(var(--fg)/calc(.878 + var(--firm)))}
 .told-row{position:relative;display:flex;align-items:baseline;gap:12px;padding:6px 12px;font-size:14px;line-height:1.35;user-select:text}.told-row>span{flex:1;min-width:0;overflow-wrap:anywhere}.told-row>b{font-weight:600;font-variant-numeric:tabular-nums;text-align:right;overflow-wrap:anywhere;max-width:60%}
-.told-row:has(>i){padding-bottom:12px}.told-row>i{position:absolute;left:12px;bottom:5px;height:3px;max-width:calc(100% - 24px);border-radius:2px;background:var(--acc)}.told-row.total{box-shadow:inset 0 1px #ffffff26;font-weight:600}
+.told-row:has(>i){padding-bottom:12px}.told-row>i{position:absolute;left:12px;bottom:5px;height:3px;max-width:calc(100% - 24px);border-radius:2px;background:var(--accink)}.told-row.total{box-shadow:inset 0 1px rgb(var(--fg)/.149);font-weight:600}
 .rick>[data-do=rickread]{align-self:flex-start}
-.rick .by,.rick .thinks,.rick .ears{font-size:13px;color:#ffffffa8;white-space:normal;text-wrap:pretty}.rick .ears{display:flex;align-items:center;gap:6px}.rick .ears svg.i{width:15px;height:15px}
-.ways-out{gap:8px}.rick .ask-line .rick-line:not(:has(.ball-place)) .field{padding-left:14px}.p.a.danger{background:#ff5a4d;color:#1a0505}
-.rick-act{flex:none}.rick-act b{font-size:15px}.rick-act.undone{opacity:.55}.did{color:#4ade80;display:grid}
-.rick-item{display:flex;gap:12px;padding:10px 12px}.rick-item+.rick-item{box-shadow:inset 0 1px #ffffff12}.rick .rick-item b,.rick .rick-item small{white-space:pre-wrap;overflow:visible;overflow-wrap:anywhere;font-family:"Segoe UI Variable Text","Segoe UI",sans-serif}.rick .rick-item b{font-size:15px;color:#fff}
-.rick-fact{display:flex;align-items:baseline;gap:12px;padding:5px 12px;font:14px/1.35 "Segoe UI Variable Text","Segoe UI",sans-serif;box-shadow:inset 0 1px #ffffff12}.rick-fact span{flex:none;max-width:45%;color:#ffffffa8;overflow-wrap:anywhere}.rick .rick-fact b{flex:1;min-width:0;text-align:right;font-weight:600;white-space:pre-wrap;overflow:visible;overflow-wrap:anywhere;color:#fff}
-.ask-text .rick-whole{font:13px/19px Consolas,monospace;color:#ffffffe0;box-shadow:inset 0 1px #ffffff12}
-.rick-piece{padding:8px 12px 0;font:600 13px/1.35 "Segoe UI Variable Text","Segoe UI",sans-serif;color:#ffffffa8;box-shadow:inset 0 1px #ffffff12}.ask-text .rick-piece+.rick-whole{padding-top:4px;box-shadow:none}.ask-text .rick-whole.gone{color:#ff9d8f}.ask-text .rick-whole.added{color:#86e8a8}
+.rick .by,.rick .thinks,.rick .ears{font-size:13px;color:rgb(var(--fg)/calc(.659 + var(--firm)));white-space:normal;text-wrap:pretty}.rick .ears{display:flex;align-items:center;gap:6px}.rick .ears svg.i{width:15px;height:15px}
+.ways-out{gap:8px}.rick .ask-line .rick-line:not(:has(.ball-place)) .field{padding-left:14px}.p.a.danger{background:var(--danger,#ff5a4d);color:var(--on-bad,#1a0505)}
+.rick-act{flex:none}.rick-act b{font-size:15px}.rick-act.undone{opacity:.8}.did{color:var(--good,#4ade80);display:grid}
+.rick-item{display:flex;gap:12px;padding:10px 12px}.rick-item+.rick-item{box-shadow:inset 0 1px rgb(var(--fg)/.071)}.rick .rick-item b,.rick .rick-item small{white-space:pre-wrap;overflow:visible;overflow-wrap:anywhere;font-family:"Segoe UI Variable Text","Segoe UI",sans-serif}.rick .rick-item b{font-size:15px;color:rgb(var(--fg))}
+.rick-fact{display:flex;align-items:baseline;gap:12px;padding:5px 12px;font:14px/1.35 "Segoe UI Variable Text","Segoe UI",sans-serif;box-shadow:inset 0 1px rgb(var(--fg)/.071)}.rick-fact span{flex:none;max-width:45%;color:rgb(var(--fg)/calc(.659 + var(--firm)));overflow-wrap:anywhere}.rick .rick-fact b{flex:1;min-width:0;text-align:right;font-weight:600;white-space:pre-wrap;overflow:visible;overflow-wrap:anywhere;color:rgb(var(--fg))}
+.ask-text .rick-whole{font:13px/19px Consolas,monospace;color:rgb(var(--fg)/calc(.878 + var(--firm)));box-shadow:inset 0 1px rgb(var(--fg)/.071)}
+.rick-piece{padding:8px 12px 0;font:600 13px/1.35 "Segoe UI Variable Text","Segoe UI",sans-serif;color:rgb(var(--fg)/calc(.659 + var(--firm)));box-shadow:inset 0 1px rgb(var(--fg)/.071)}.ask-text .rick-piece+.rick-whole{padding-top:4px;box-shadow:none}.ask-text .rick-whole.gone{color:var(--bad,#ff9d8f)}.ask-text .rick-whole.added{color:var(--good,#86e8a8)}
 /* the microphone open */
-.card .bar{display:block;height:5px;margin-top:8px;border-radius:3px;background:#ffffff1f;overflow:hidden}.card .bar i{display:block;height:100%;border-radius:3px;background:var(--acc)}
+.card .bar{display:block;height:5px;margin-top:8px;border-radius:3px;background:rgb(var(--fg)/.122);overflow:hidden}.card .bar i{display:block;height:100%;border-radius:3px;background:var(--accink)}

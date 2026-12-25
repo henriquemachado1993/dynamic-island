@@ -3,6 +3,15 @@
    the release gives it its number and its day (scripts/release-news.js). */
 
 const VERSION_NEWS = [
+  { version: 'next', date: '',
+    pt: {
+      news: [['A ilha tem temas: claro, escuro, seis cores prontas ou o seu', 'Em Ajustes › Aparência. Ela também pode seguir o modo claro ou escuro do Windows']],
+      fixed: []
+    },
+    en: {
+      news: [['The island has themes: light, dark, six ready colors or your own', 'In Settings › Appearance. It can also follow the light or dark mode of Windows']],
+      fixed: []
+    } },
   { version: '0.17.0', date: '2026-12-25',
     pt: {
       news: [['Os ícones mostram o nome em uma dica com o visual da ilha', 'Passe o mouse e espere meio segundo. Um texto cortado também aparece inteiro'], ['A atualização acontece no próprio aviso', 'Mostra o quanto já baixou, e o botão O que muda leva às novidades'], ['Continue a conversa com o Rick digitando, logo abaixo da resposta', 'O campo aparece com o microfone fechado'], ['Quando uma IA falha, o Rick diz qual foi e o que fazer', 'Com os botões Tentar de novo e Escolher uma IA'], ['O Rick mostra que está pensando', 'Depois de 8 segundos, diz qual IA está demorando']],

@@ -52,8 +52,8 @@ test('the time Claude writes in English becomes a date', () => {
 test('a limit is told as used or as left, and the color always means what is left', () => {
   const [left, used] = ['left', 'used'].map(limitsas => load({ limitsas }));
   assert.deepEqual([left.shareText(18), used.shareText(18)], ['usage.left 18', 'usage.used 82']);
-  assert.match(left.shareBar(18), /width:18%;background:#ffb02e/);
-  assert.match(used.shareBar(18), /width:82%;background:#ffb02e/);
+  assert.match(left.shareBar(18), /width:18%;background:var\(--warn,#ffb02e\)/);
+  assert.match(used.shareBar(18), /width:82%;background:var\(--warn,#ffb02e\)/);
 });
 
 test('Grok and Antigravity are told as not read, and never as a limit reached', () => {

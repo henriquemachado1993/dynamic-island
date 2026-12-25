@@ -10,7 +10,7 @@ function open(saved, { minds = [], isAuto = false } = {}) {
   const A = { hub() { S.exp = 'hub'; S.tab = 'now' }, rickon() { cfg.rick.on = !cfg.rick.on } };
   const known = {
     cfg, S, A, asked, localStorage: saved ? { cfg: 'saved' } : {}, TABS: [['now', ''], ['claude', ''], ['github', ''], ['set', '']], NOTICES: [], P: {}, SUB: {}, PAGE_INSIDE: {}, V: { 'x-hub': () => 'the hub' }, HELPERS: { claude: { maker: 'Anthropic' }, codex: { maker: 'OpenAI' } },
-    auto: isAuto, tr: (key, values) => key + (values?.maker ?? ''), esc: String, I: String, store() {}, draw() {}, switchAgents() {}, line: ANYTHING, back: ANYTHING, toggle: ANYTHING, placeRow: ANYTHING, colorRow: ANYTHING, orb: ANYTHING, brandLogo: ANYTHING, hearingRow: () => '[voice]',
+    auto: isAuto, tr: (key, values) => key + (values?.maker ?? ''), esc: String, I: String, store() {}, draw() {}, switchAgents() {}, line: ANYTHING, back: ANYTHING, toggle: ANYTHING, placeRow: ANYTHING, colorRow: ANYTHING, firstThemes: ANYTHING, orb: ANYTHING, brandLogo: ANYTHING, hearingRow: () => '[voice]',
     invoke: async (name, { set }) => { asked.push([name, set]); return set },
     rowSaying: (title, hint, control = '') => `${title} ${hint} ${control}\n`, switchFor: (act, isOn) => `[${act} ${!!isOn}]`, choiceOf: (act, options, chosen) => `[${act} ${options.map(([id]) => id)} ${chosen}]`,
     update: { possible: true }, shortcutWorks: () => true, keysOf: () => ({ label: 'Alt + Win + I' }), lookAround: () => read.push('programs'), githubOn: () => false, findMinds: () => read.push('minds'), readRickVoice: () => read.push('voice'), openRickPart: page => { S.sub = page },

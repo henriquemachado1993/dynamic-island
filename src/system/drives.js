@@ -10,7 +10,7 @@ const DRIVE_NAMES = { internal: 'drive.internal', external: 'drive.external', ne
 function driveRow({ letter, name, free, total, place, device }) {
   const used = 1 - free / total;
   const button = device ? bt('eject:' + letter, 'eject', tr('drive.eject'), 'n sm') : '';
-  return `<div class="row drive-row"><button class="g" data-do="opendrive:${letter}" data-tip="${tr('drive.open')}"><span class="r"><b class="g">${esc(name) || tr(DRIVE_NAMES[place])} <i>${letter}</i></b><small>${ejecting === letter ? tr('drive.ejecting') : tr('drive.free', { free: sizeText(free), total: sizeText(total) })}</small></span><span class="track"><i style="width:${Math.round(used * 100)}%${used > ALMOST_FULL ? ';background:#ffb02e' : ''}"></i></span></button>${button}</div>`;
+  return `<div class="row drive-row"><button class="g" data-do="opendrive:${letter}" data-tip="${tr('drive.open')}"><span class="r"><b class="g">${esc(name) || tr(DRIVE_NAMES[place])} <i>${letter}</i></b><small>${ejecting === letter ? tr('drive.ejecting') : tr('drive.free', { free: sizeText(free), total: sizeText(total) })}</small></span><span class="track"><i style="width:${Math.round(used * 100)}%${used > ALMOST_FULL ? ';background:var(--warn,#ffb02e)' : ''}"></i></span></button>${button}</div>`;
 }
 const drivesCard = () => hardware.drives.length ? `<div class="group-title">${tr('drive.title')}</div><div class="card">${hardware.drives.map(driveRow).join('')}</div>` : '';
 

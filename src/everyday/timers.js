@@ -74,7 +74,7 @@ values.tl = id => { const t = timerBy(id); return t ? fmt(Math.ceil(leftOf(t))) 
 values.sw = () => fmt(watchTime());
 rings.timer = id => { const t = timerBy(id); return t ? leftOf(t) / t.all : 0 };
 N.tdone = d => [I('timer'), esc(d.title), esc(d.sub), d.again ? `<button class="p" style="flex:none" data-do="again">${tr('timer.repeat')}</button>` : '', 380];
-V['c-timer'] = () => { const t = front(); return C(`${ring(t.id)}<span class="sp"></span><span style="color:var(--acc)">${T('tl:' + t.id)}</span>`) };
+V['c-timer'] = () => { const t = front(); return C(`${ring(t.id)}<span class="sp"></span><span style="color:var(--accink)">${T('tl:' + t.id)}</span>`) };
 summary.timer = () => { const t = front(); return [ring(t.id), esc(timers.length > 1 ? tr('timer.and_more', { name: nameOf(t), n: timers.length - 1 }) : nameOf(t)), T('tl:' + t.id)] };
 const timerRow = t => `<div class="row">${ring(t.id)}<button class="g txt" data-do="tshow:${t.id}">${esc(nameOf(t))}</button><b>${T('tl:' + t.id)}</b>${bt('tpause:' + t.id, t.end ? 'pause' : 'play', t.end ? tr('common.pause') : tr('common.resume'), 'n sm', 1)}${bt('tstop:' + t.id, 'x', tr('timer.end'), 'n sm')}</div>`;
 V['x-timer'] = () => {
@@ -85,7 +85,7 @@ V['x-timer'] = () => {
     <div class="r" style="margin-top:16px;gap:8px"><button class="p a" data-do="tpause:${t.id}">${t.end ? tr('common.pause') : tr('common.resume')}</button><button class="p" data-do="tmore:${t.id}">+5 min</button>${t.pomo ? `<button class="p" data-do="tskip:${t.id}">${tr('timer.skip')}</button>` : ''}<button class="p" data-do="tstop:${t.id}">${tr('timer.end')}</button></div>
     ${others.length ? `<div class="pane list">${others.map(timerRow).join('')}</div>` : ''}</div>`;
 };
-V['c-watch'] = () => C(`${I('stopwatch')}<span class="sp"></span><span style="color:var(--acc)">${T('sw')}</span>`);
+V['c-watch'] = () => C(`${I('stopwatch')}<span class="sp"></span><span style="color:var(--accink)">${T('sw')}</span>`);
 V['x-watch'] = () => watch ? `<div class="x" style="--w:360px"><div class="r"><div class="g"><small>${tr('timer.stopwatch')}</small><span class="big">${T('sw')}</span></div>${hub()}</div><div class="r" style="margin-top:16px;gap:8px"><button class="p a" data-do="swtoggle">${watch.start ? tr('common.pause') : tr('common.resume')}</button><button class="p" data-do="swstop">${tr('timer.reset')}</button></div></div>` : V['x-hub']();
 summary.watch = () => [I('stopwatch'), tr('timer.stopwatch'), T('sw')];
 

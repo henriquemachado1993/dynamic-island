@@ -14,7 +14,7 @@ const MODE_ANSWERS = {
   run: 'never never never never confirms'
 };
 const modeColumns = () => [...RICK_MODES, 'free'];
-const modeHead = mode => `<th scope="col" style="--tint:${MODE_COLORS[mode].tint}"${modeInUse() === mode ? ' class="in-use"' : ''}>${tr('rick.mode_' + mode)}</th>`;
+const modeHead = mode => `<th scope="col" style="--tint:${asInk(MODE_COLORS[mode].tint)}"${modeInUse() === mode ? ' class="in-use"' : ''}>${tr('rick.mode_' + mode)}</th>`;
 const modeLine = ([kind, answers]) => `<tr><th scope="row">${tr('rick.can_' + kind)}</th>${answers.split(' ').map(answer => `<td class="${answer}">${tr('rick.answer_' + answer)}</td>`).join('')}</tr><tr class="about"><td colspan="${modeColumns().length + 1}">${tr(`rick.can_${kind}_hint`)}</td></tr>`;
 const modeTable = () => `<div class="folded"><table class="mode-table"><thead><tr><td></td>${modeColumns().map(modeHead).join('')}</tr></thead><tbody>${Object.entries(MODE_ANSWERS).map(modeLine).join('')}</tbody></table>
   <p>${tr('rick.table_never')}</p><p>${tr('rick.table_plan')}</p><p>${tr('rick.table_outside')}</p></div>`;

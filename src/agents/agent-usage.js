@@ -43,7 +43,7 @@ const limitsOf = agent => agent === 'claude' ? (usage?.limits ?? []).map(claudeL
 
 /* ---------- how it is shown ---------- */
 /* the color always tells what is left, whichever of the two numbers the user prefers to read */
-const leftColor = left => left <= 5 ? '#ff5a4d' : left <= 20 ? '#ffb02e' : '#4ade80';
+const leftColor = left => left <= 5 ? 'var(--bad,#ff5a4d)' : left <= 20 ? 'var(--warn,#ffb02e)' : 'var(--good,#4ade80)';
 const shownShare = left => cfg.limitsas === 'used' ? 100 - left : left;
 const shareText = left => tr(cfg.limitsas === 'used' ? 'usage.used' : 'usage.left', { percent: shownShare(left) });
 const shareBar = left => `<i style="width:${shownShare(left)}%;background:${leftColor(left)}"></i>`;

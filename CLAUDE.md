@@ -66,6 +66,7 @@ When finished work is worth a version, say which one and why, and give me the co
 - Logos of apps and sites are official files in `src/brands/`, shown with `brandLogo()`. Never draw one.
 - What the user writes is kept with `collection()` (`records.js`), never straight in `localStorage`, so a database can be added later.
 - A form filled with what is copied from another window adds itself to `HOLDS_OPEN` (`stays-open.js`), or a click there closes the island in the middle of it.
+- Colours in the styles come from the theme (`src/island/themes.js`): `rgb(var(--fg)/.08)` and never `#ffffff14`, `var(--bg)` for the ground, `--accink` for lines and letters in the user's colour, `--acc` with `--on` for what has something written on it, and `var(--good,#4ade80)`, `--warn` or `--bad` for what has a meaning.
 - Show notices with `flash()`. It applies the queue, the user's notice settings and quiet hours.
 
 ## Rules that are easy to break

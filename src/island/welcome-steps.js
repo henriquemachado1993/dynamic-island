@@ -45,7 +45,7 @@ const rickPresented = () => `<div class="r welcome-rick">${orb()}<div class="g">
 /* ---------- the steps ---------- */
 const WELCOME_STEPS = {
   use: () => welcomeTitle('welcome.use', 'welcome.use_hint') + `<div class="choices">${useChoice('general', 'home')}${useChoice('coder', 'code')}</div>`,
-  look: () => welcomeTitle('welcome.look', 'welcome.look_hint') + `<div class="choices">${['pill', 'notch'].map(shapeChoice).join('')}</div>` + placeRow() + colorRow(),
+  look: () => welcomeTitle('welcome.look', 'welcome.look_hint') + `<div class="choices">${['pill', 'notch'].map(shapeChoice).join('')}</div>` + placeRow() + firstThemes() + colorRow(),
   on: () => welcomeTitle('welcome.on', 'welcome.on_hint') + welcomeSwitch('poweron', 'starts', cfg.welcome.starts, 'welcomestarts')
     + welcomeSwitch('chat', 'messages', cfg.chats.on, 'chats') + (S.messagesBlocked ? `<button class="row" data-do="msgprivacy"><span class="g wrap">${tr('chat.blocked')}</span></button>` : '')
     + welcomeSwitch('cloud', 'weather', cfg.forecast, 'forecast') + (update.possible ? welcomeSwitch('update', 'updates', cfg.updates, 'updates') : ''),

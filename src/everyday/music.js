@@ -8,8 +8,12 @@ Object.assign(P, {
 
 /* ---------- colour of the cover ---------- */
 let tone = null;
-const paintTone = () => dock.style.setProperty('--art', (cfg.cover && tone) || cfg.acc);
-/* the strongest colour, lifted enough to read on black; greyscale covers keep the accent */
+function paintTone() {
+  const color = (cfg.cover && tone) || fromHex(cfg.acc), on = groundInUse();
+  const fill = on.color(color);
+  for (const [name, value] of [['--art', toHex(fill)], ['--art-ink', toHex(on.line(color))], ['--art-on', writtenOn(fill)]]) dock.style.setProperty(name, value);
+}
+/* the strongest colour; greyscale covers keep the one of the island */
 function toneOf(px) {
   const bins = Array.from({ length: 24 }, () => [0, 0, 0, 0]);
   for (let i = 0; i < px.length; i += 4) {
@@ -21,8 +25,7 @@ function toneOf(px) {
   }
   const best = bins.sort((a, b) => b[3] - a[3])[0];
   if (best[3] < px.length / 4 * 0.02) return null;
-  const c = lifted(best.slice(0, 3).map(v => v / best[3] / 255));
-  return `rgb(${c.map(v => Math.round(v * 255)).join(' ')})`;
+  return best.slice(0, 3).map(v => v / best[3] / 255);
 }
 function readTone(src) {
   tone = null; paintTone();
@@ -99,7 +102,7 @@ V['x-music'] = () => {
   const words = lyrics();
   return `<div class="x${words ? ' halves' : ''}" style="--w:${words ? 760 : 400}px"><div><div class="r">${coverWithSource()}<div class="g"><b>${esc(m.title)}</b><small>${esc(m.artist)}</small></div>${eq()}${hub()}</div>
     ${many.length > 1 ? `<div class="seg players">${many.map((p, i) => `<button data-do="player:${i}" aria-pressed="${p.id === m.app}">${esc(p.name)}</button>`).join('')}</div>` : ''}
-    ${m.duration > 0 ? `<div class="r" style="margin:12px 0 4px"><small>${T('mt')}</small>${rng('seek', tr('music.position'), Math.round(m.duration), '--fc:var(--acc)')}<small>${T('ml')}</small></div>` : ''}
+    ${m.duration > 0 ? `<div class="r" style="margin:12px 0 4px"><small>${T('mt')}</small>${rng('seek', tr('music.position'), Math.round(m.duration), '--fc:var(--accink)')}<small>${T('ml')}</small></div>` : ''}
     <div class="r" style="justify-content:center;margin-top:6px">${bt('lyrics', 'lyrics', tr('music.lyrics'), cfg.lyrics ? 'lit' : 'n')}${bt('cmd:prev', 'prev', tr('music.previous'), 'n', 1)}${bt('cmd:toggle', m.playing ? 'pause' : 'play', m.playing ? tr('common.pause') : tr('music.play'), 'on', 1)}${bt('cmd:next', 'next', tr('music.next'), 'n', 1)}${bt('mixer', 'mixer', tr('mixer.title'), 'n')}</div>
     </div>${words ? `<div class="side">${words}</div>` : ''}</div>`;
 };
