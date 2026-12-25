@@ -54,3 +54,9 @@ test('no version goes out without saying what is new, and the date is of the day
   assert.deepEqual(newsToSend(before).map(({ version }) => version), ['0.4.0']);
   assert.ok(newsToSend(require('node:fs').readFileSync(NEWS_FILE, 'utf8')).length);
 });
+
+test('what waits for the next version is written so that the release can number it', () => {
+  const written = require('node:fs').readFileSync(require('node:path').join(__dirname, '../..', NEWS_FILE), 'utf8');
+  if (newsIn(written)[0].version !== 'next') return;
+  assert.equal(newsIn(newsFor(written, '99.0.0'))[0].version, '99.0.0');
+});
