@@ -3,7 +3,7 @@
    the release gives it its number and its day (scripts/release-news.js). */
 
 const VERSION_NEWS = [
-  { version: 'next', date: '',
+  { version: '0.16.0', date: '2026-12-25',
     pt: {
       news: [['Uma apresentação ajuda a configurar a ilha na primeira vez', 'Aparência, o que ligar, agentes de IA e o Rick. Para ver de novo: Ajustes › Geral › Rever a apresentação']],
       fixed: ['Escolher entre Uso geral e Também programo volta a funcionar, em Ajustes › Abas']
