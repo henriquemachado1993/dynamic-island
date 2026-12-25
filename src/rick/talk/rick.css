@@ -23,7 +23,7 @@ canvas.orb{display:block;width:62px;height:62px;margin:-10px}.now-head .ball-but
 .told-row{position:relative;display:flex;align-items:baseline;gap:12px;padding:6px 12px;font-size:14px;line-height:1.35;user-select:text}.told-row>span{flex:1;min-width:0;overflow-wrap:anywhere}.told-row>b{font-weight:600;font-variant-numeric:tabular-nums;text-align:right;overflow-wrap:anywhere;max-width:60%}
 .told-row:has(>i){padding-bottom:12px}.told-row>i{position:absolute;left:12px;bottom:5px;height:3px;max-width:calc(100% - 24px);border-radius:2px;background:var(--acc)}.told-row.total{box-shadow:inset 0 1px #ffffff26;font-weight:600}
 .rick>[data-do=rickread]{align-self:flex-start}
-.rick .by,.rick .ears{font-size:13px;color:#ffffffa8;white-space:normal;text-wrap:pretty}.rick .ears{display:flex;align-items:center;gap:6px}.rick .ears svg.i{width:15px;height:15px}
+.rick .by,.rick .thinks,.rick .ears{font-size:13px;color:#ffffffa8;white-space:normal;text-wrap:pretty}.rick .ears{display:flex;align-items:center;gap:6px}.rick .ears svg.i{width:15px;height:15px}
 .ways-out{gap:8px}
 .rick-act{flex:none}.rick-act b{font-size:15px}.rick-act.undone{opacity:.55}.did{color:#4ade80;display:grid}
 .rick-item{display:flex;gap:12px;padding:10px 12px}.rick-item+.rick-item{box-shadow:inset 0 1px #ffffff12}.rick .rick-item b,.rick .rick-item small{white-space:pre-wrap;overflow:visible;overflow-wrap:anywhere;font-family:"Segoe UI Variable Text","Segoe UI",sans-serif}.rick .rick-item b{font-size:15px;color:#fff}

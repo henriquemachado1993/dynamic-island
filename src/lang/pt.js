@@ -1031,6 +1031,8 @@ LANGUAGES.pt = {
   'rick.delete_items': { one: 'Apagar {n} item', other: 'Apagar {n} itens' },
   'rick.stop': 'Parar',
   'rick.the_ai': 'A IA',
+  'rick.still_thinking': 'Ainda pensando. {ai} está demorando',
+  'rick.thinking': 'Pensando...',
   'rick.by': 'Respondido por {ai}',
   'rick.takes_over_limit': 'O limite do {from} acabou. O {to} continua daqui.',
   'rick.takes_over_offline': 'O {from} não respondeu. O {to} continua daqui.',

@@ -1031,6 +1031,8 @@ LANGUAGES.en = {
   'rick.delete_items': { one: 'Delete {n} item', other: 'Delete {n} items' },
   'rick.stop': 'Stop',
   'rick.the_ai': 'The AI',
+  'rick.still_thinking': 'Still thinking. {ai} is taking a while',
+  'rick.thinking': 'Thinking...',
   'rick.by': 'Answered by {ai}',
   'rick.takes_over_limit': '{from} reached its limit. {to} goes on from here.',
   'rick.takes_over_offline': '{from} did not answer. {to} goes on from here.',

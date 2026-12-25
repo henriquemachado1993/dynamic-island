@@ -3,6 +3,8 @@
 
 /* { text, stage: 'thinking' | 'asking' | 'done', by, acts, ask, told, doneAt } */
 let rickTalk = null;
+/* from here on he says that he is still at it */
+const TAKES_LONG_MS = 8000;
 const RICK_TOLD_MS = 9000, WAKES_AGAIN_MS = 240000;
 RANK.rickdone = 2; RANK.rickask = 4;
 const rickBusy = () => !!rickTalk && rickTalk.stage !== 'done';
@@ -16,6 +18,7 @@ async function askRick(text, isSpoken = false) {
   dropRickNotice('rickdone');
   if (isSpoken) breakSilence(talk);
   isRickTyped = false; S.exp = 'rick'; draw();
+  setTimeout(() => { if (rickTalk === talk && rickBusy()) draw() }, TAKES_LONG_MS);
   await Promise.all([readRadios(), forgettingTalk]);
   // Given up before it went out, it never does.
   const askedAt = Date.now(), told = talk.isStopped ? { say: '', by: '', refused: false, fail: 'stopped' } : await invoke('rick_ask', { request: {
@@ -69,7 +72,7 @@ function dropRickNotice(kind = 'rickask') {
 }
 function answerRick(isYes) {
   const { ticket } = rickTalk.ask;
-  rickTalk.ask = null; dropRickNotice(); rickTalk.stage = 'thinking';
+  rickTalk.ask = null; dropRickNotice(); rickTalk.stage = 'thinking'; rickTalk.wasAsked = true;
   invoke('rick_reply', { ticket, value: isYes });
 }
 

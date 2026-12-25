@@ -59,6 +59,12 @@ function waysOut(talk) {
   return ways.length ? `<div class="r ways-out">${ways.map(([act, name], at) => `<button class="p fix${at ? '' : ' a'}" data-do="${act}">${tr(name)}</button>`).join('')}</div>` : '';
 }
 
+/* ---------- while he thinks ---------- */
+P.halt = '<rect x="6" y="6" width="12" height="12" rx="3" fill="currentColor"/>';
+/* a question in the middle is time of the user, not his */
+const takesLong = ({ askedAt, wasAsked }) => !wasAsked && Date.now() - askedAt >= TAKES_LONG_MS;
+const thinkingLine = talk => `<small class="thinks">${takesLong(talk) ? tr('rick.still_thinking', { ai: esc(aiName(talk.by)) }) : tr('rick.thinking')}</small>`;
+
 const rickView = (width, inside) => `<div class="x rick" style="--w:${width}px">${inside}</div>`;
 /* what was done already says it */
 const isToldByActs = ({ say, refused, fail }, acts) => !say && !refused && !fail && acts.length > 0;
@@ -69,7 +75,7 @@ V['x-rick'] = () => {
   if (isRickTyped) return rickView(400, askLine(ballPlace(), bt('rickears', 'mic', tr('rick.voice_open'), 'n sm') + shutButton()));
   if (!rickTalk) return rickView(360, rickHead(rickEars ? esc(earsText()) : tr('rick.voice_open'), 'waits', voiceTools()));
   const done = acts.length ? `<div class="pane list">${acts.map(rickAct).join('')}</div>` : '';
-  if (stage === 'thinking') return rickView(400, rickHead(esc(text), 'heard', bt('rickstop', 'x', tr('rick.stop'), 'n sm')) + done + (rickEars?.hint ? earsLine() : ''));
+  if (stage === 'thinking') return rickView(400, rickHead(esc(text), 'heard', bt('rickstop', 'halt', tr('rick.stop'), 'sm')) + thinkingLine(rickTalk) + done + (rickEars?.hint ? earsLine() : ''));
   const says = isToldByActs(told, acts) ? '' : `<div class="said${told.fail ? ' warned' : ''}${acts.length ? ' brief' : ''}" role="status">${rickSays(told)}</div>`;
   const width = hasMore(told) ? 480 : 400;
   return rickView(width, rickHead(esc(text), 'before', voiceTools()) + says + waysOut(rickTalk) + moreOf(told) + done + sourceLine(rickTalk) + earsLine());

@@ -328,6 +328,16 @@ test('an answer can always be closed, by a button of its own', async () => {
   assert.match((await answered({ fail: 'offline' })).page(), /rickshut/);
 });
 
+test('after some seconds he says that he is still thinking, but not when the user took the time', async () => {
+  const { askRick, hear, V, A, clock } = load({ exp: 'rick' });
+  askRick('x'); await tick(); hear({ kind: 'thinking', details: 'claude' }); await tick();
+  assert.match(V['x-rick'](), /rickstop[^]*rick\.thinking/);
+  clock.now += 8000;
+  assert.match(V['x-rick'](), /rick\.still_thinking Claude/);
+  await hear(question); A.rickanswer('5,allow');
+  assert.doesNotMatch(V['x-rick'](), /still_thinking/);
+});
+
 test('the notice of an answer has room for two lines', async () => {
   const { askRick, S, finish, N } = load({ exp: 'rick' });
   askRick('x'); await tick(); S.exp = null; finish({ say: 'ok' }); await tick();
