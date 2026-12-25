@@ -40,8 +40,10 @@ test('the parts of the last answer add up to the time shown', () => {
   assert.match(page(), /time_heard 0\.6[^]*time_ai 1\.7[^]*time_voice 0\.1/);
 });
 
-test('what does not open is marked as missing', () => {
+test('what does not open is marked as missing, and what was not downloaded is only offered', () => {
   const { RICK_PARTS } = load({ broken: 'no Visual C++' });
   assert.equal(RICK_PARTS.rickhear.isMissing(), true);
   assert.equal(load().RICK_PARTS.rickhear.isMissing(), false);
+  const { isMissing, isOffered } = load({ is_here: false }).RICK_PARTS.rickhear;
+  assert.deepEqual([isMissing(), isOffered(), RICK_PARTS.rickhear.isOffered()], [false, true, false]);
 });

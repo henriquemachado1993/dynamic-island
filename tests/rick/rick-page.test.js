@@ -9,8 +9,8 @@ function load({ on = true, minds = ['claude'], isHere = true, broken = '' } = {}
     mindsInUse: () => minds.map(id => ({ id })), mindsReady: () => minds.map(id => ({ id })), mindName: String, hearingSummary: () => broken || 'hearing', speakingSummary: () => 'Vera', voiceBroken: broken, voicePercent: null, shortcutRow: name => `[shortcut ${name}]`, ballButton: String, orb: () => ''
   };
   const loaded = loadScripts(['rick-page.js', 'rick-settings.js'], known, ['RICK_PARTS', 'RICK_MENU', 'openRickPart', 'foldRow']);
-  const missing = { rickai: !minds.length, rickhear: !isHere || !!broken };
-  for (const page of Object.keys(loaded.RICK_MENU)) loaded.RICK_PARTS[page] ??= { draw: () => `(${page})`, opens: () => opened.push(page), isMissing: () => !!missing[page] };
+  const missing = { rickai: !minds.length, rickhear: !!broken }, offered = { rickhear: !isHere && !broken };
+  for (const page of Object.keys(loaded.RICK_MENU)) loaded.RICK_PARTS[page] ??= { draw: () => `(${page})`, opens: () => opened.push(page), isMissing: () => !!missing[page], isOffered: () => !!offered[page] };
   return { ...known, ...loaded, opened, page: () => known.SUB[known.S.sub]() };
 }
 
@@ -24,7 +24,8 @@ test('every part has its place at the side, and only his page is wide', () => {
 
 test('the first part asks for one step at a time, and marks it at the side', () => {
   assert.match(load({ minds: [], isHere: false }).page(), /start_no_ai[^]*"sub:rickai">check\.choose/);
-  assert.match(load({ isHere: false }).page(), /start_no_ears[^]*"sub:rickhear">rick\.voice_download/);
+  assert.match(load({ isHere: false }).page(), /start_written[^]*rick\.optional[^]*"sub:rickhear">rick\.voice_download/);
+  assert.doesNotMatch(load({ isHere: false }).page(), /<i alert>/, 'who only types is missing nothing');
   assert.match(load({ broken: 'no Visual C++' }).page(), /no Visual C\+\+[^]*"sub:rickhear">check\.solve/);
   assert.match(load().page(), /start_ready/);
   assert.doesNotMatch(load().page(), /<i alert>/);

@@ -38,7 +38,9 @@ const voiceInterrupts = () => rowSaying(tr('rick.voice_interrupts'), interruptsH
 const voiceMinutes = () => rowSaying(tr('rick.voice_silence'), tr('rick.voice_silence_hint'), choiceOf('voiceminutes', VOICE_MINUTES.map(minutes => [minutes, minutes + ' min']), cfg.rick.voice.minutes));
 const hearingChoices = () => `<div class="card">${voicePace()}${cfg.rick.voice.speaks ? voiceInterrupts() : ''}${voiceMinutes()}</div>`;
 RICK_PARTS.rickhear = {
-  isMissing: () => !!voiceBroken || rickVoice?.is_here === false,
+  isMissing: () => !!voiceBroken,
+  // Typing does all the same, so what is not downloaded is only offered.
+  isOffered: () => !voiceBroken && rickVoice?.is_here === false,
   opens: () => readRickVoice(),
   draw: () => partTitle(tr('rick.part_hear'), tr('rick.voice_hint')) + (rickVoice ? (rickVoice.is_here ? hearingChoices() : '') + `<div class="card">${rickVoice.is_here ? lastTimes() : ''}${hearingRow()}</div>` : '')
 };
