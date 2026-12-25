@@ -45,6 +45,7 @@ fn text_of(answer: &Value) -> Option<String> {
 }
 
 impl Mind for OpenAi {
+    fn keeps_its_place(&self) -> bool { true }
     fn say(&mut self, text: &str, stop: &Stop) -> Result<Value, Fail> {
         stop.writes_unseen();
         let (key, model, rules) = (&self.key, &self.model, &self.rules);

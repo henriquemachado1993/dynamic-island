@@ -45,6 +45,7 @@ O Rust fala com a tela pelo evento `rick`, com um **bilhete** por pergunta ou a�
 | `src-tauri/src/rick/catalog.rs` | A **lista fechada** de ações, os campos de cada uma e o tipo (`See`, `Do`, `Sensitive`, `Delete`) |
 | `gate.rs` | A **única porta**: modo + tipo + "leu algo de fora?" → fazer, perguntar, confirmar ou nunca |
 | `joining.rs` | O que a pessoa diz depois do pedido, antes de algo ser feito |
+| `recall.rs` | O resumo da conversa, para continuar com uma IA recém-aberta depois de o usuário parar um pedido (`minds/later.rs` a abre só no pedido seguinte) |
 | `turn.rs` | O laço. Não conhece nem a IA nem a tela, só os contratos `Mind` e `Island` |
 | `minds/` | **Um arquivo por IA**. `mod.rs` tem o contrato, os motivos de falha e a lista `MAKERS`; `line_program.rs` serve a todo programa que fica aberto falando JSON por linha, `rpc.rs` aos que usam JSON-RPC e `acp.rs` aos que falam ACP (Copilot e Grok); `trouble.rs` guarda o que o programa disse ao falhar, só para o teste |
 | `actions/` (Rust) | **O que ele faz no computador.** `mod.rs` tem o contrato `Prepared` e a lista `PREPARERS`; `places.rs` diz onde ele pode mexer e `secrets.rs` reconhece senhas: todo caminho passa pelos dois. `file_orders.rs` move, copia, renomeia e apaga por `shell_move.rs` (o próprio Windows) e `recycle_bin.rs` traz de volta; `documents.rs` lê e cria textos e páginas (`WRITABLE` diz os tipos) e tem o limite de cada arquivo (`too_long`); `file_change.rs` troca um trecho; `script_run.rs` executa um script; `file_search.rs`, `programs.rs`, `open_windows.rs`, `sites.rs` e `power.rs` fazem o que o nome diz; `undo.rs` guarda como desfazer |
@@ -131,6 +132,7 @@ Para uma IA com chave (`RICK_MIND=gemini`), o dono guarda a chave na ilha instal
 - **Id inventado não passa:** para mudar ou excluir em um sistema, o id tem de ter vindo dele nesta conversa, ou das palavras da pessoa. Vale também para campos como `task_id` e `expenseId`.
 - **O que um sistema diz de si mesmo** (a apresentação que ele manda ao abrir) só vai para a IA se a pessoa confia nos textos dele: pode mudar a cada vez, sem ninguém rever.
 - **Resposta errada depois de agir:** a IA ouve que o que foi feito está feito, para não repetir.
+- **Parar um pedido não apaga a conversa.** Um programa parado no meio de uma resposta não serve mais: outro é aberto e ouve o resumo (`recall.rs`). A suspeita de "leu algo de fora" continua. As IAs com chave e o Ollama seguem de onde estavam (`keeps_its_place`).
 - **Cancelar vale desde o clique**, mesmo com a IA ainda abrindo (`begin`, em `mod.rs`).
 - **Sistema que não respondeu** descansa 1 minuto antes de ser tentado de novo, para não segurar os pedidos que não precisam dele.
 - **Mudança sem resposta** só é repetida se o sistema reconhece o pedido repetido. Senão, ele diz que não sabe se foi feita.

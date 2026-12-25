@@ -112,6 +112,7 @@ impl Ollama {
     }
 }
 impl Mind for Ollama {
+    fn keeps_its_place(&self) -> bool { true }
     fn say(&mut self, text: &str, stop: &Stop) -> Result<Value, Fail> {
         self.messages.push(json!({ "role": "user", "content": text }));
         // The server of Ollama ends by itself now and then, on the graphics card or on the form of the answer. It comes

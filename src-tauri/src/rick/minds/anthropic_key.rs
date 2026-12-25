@@ -62,6 +62,7 @@ fn without_the_declined(mut answer: BetaMessage) -> BetaMessage {
 }
 
 impl Mind for Anthropic {
+    fn keeps_its_place(&self) -> bool { true }
     fn say(&mut self, text: &str, stop: &Stop) -> Result<Value, Fail> {
         stop.writes_unseen();
         let asked = self.talk.clone().add_message(BetaMessageParam::user(text));

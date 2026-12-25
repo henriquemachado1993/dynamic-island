@@ -46,6 +46,7 @@ fn text_of(answer: &Value) -> Option<String> {
 }
 
 impl Mind for Gemini {
+    fn keeps_its_place(&self) -> bool { true }
     fn say(&mut self, text: &str, stop: &Stop) -> Result<Value, Fail> {
         stop.writes_unseen();
         let (key, path, rules) = (&self.key, format!("models/{}:{WRITES}", self.model), &self.rules);

@@ -9,6 +9,7 @@ mod codex;
 mod copilot;
 mod gemini;
 mod grok;
+mod later;
 pub mod key_vault;
 pub mod line_program;
 pub mod ollama;
@@ -18,6 +19,7 @@ mod rpc;
 pub mod trouble;
 pub mod web;
 
+pub use later::Later;
 use serde_json::Value;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -81,6 +83,9 @@ impl Stop {
 /// One conversation with an AI, kept open because starting it is most of the wait.
 pub trait Mind: Send {
     fn say(&mut self, text: &str, stop: &Stop) -> Result<Value, Fail>;
+    /// Whether it can go on after being stopped in the middle of an answer, as if that had not been asked. A program that
+    /// still writes the old answer cannot.
+    fn keeps_its_place(&self) -> bool { false }
 }
 
 /// The choice of the AI itself, for those that do not list their models.

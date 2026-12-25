@@ -11,6 +11,7 @@ mod joining;
 pub mod minds;
 mod page;
 mod passwords;
+mod recall;
 pub mod request;
 mod trial;
 mod turn;
@@ -118,10 +119,17 @@ fn answer(app: &AppHandle, rick: &Rick, request: &Request, stop: &Stop) -> Told 
         let (is_here, mode) = (is_local(&choice.id), rick.mode(request.mode));
         let page = Page::new(app, &rick.tickets, &rick.undos, &rick.joining, &rick.hub, stop, is_here, mode);
         let message = talk.brief(briefing(&request.instructions, &rick.hub.told(is_here), is_here)) + &composed(request, is_here);
+        talk.begins(&request.text);
         match talk.answer(&message, mode, &page, stop) {
             Ok(ending) => { keep(app, talk, choice); return Told { say: ending.say, language: ending.language, more: ending.more, by: choice.id.clone(), refused: ending.was_refused, ..Told::default() } }
             Err(broken) => {
                 last = broke(broken.fail, &choice.id, broken.has_acted);
+                // Only this request was given up, not what was said before it.
+                if broken.fail == Fail::Stopped {
+                    if talk.is_mind_lost() { talk.goes_on_with(Box::new(minds::Later::new(choice))) }
+                    keep(app, talk, choice);
+                    return last;
+                }
                 // Once something was done, another AI would do it again.
                 if broken.has_acted || !broken.fail.is_out() { return last }
             }
