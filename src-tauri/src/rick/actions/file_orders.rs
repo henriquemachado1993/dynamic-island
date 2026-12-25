@@ -95,6 +95,8 @@ fn send(input: &Value, places: Places, is_copy: bool) -> Result<Prepared, String
     if !is_copy && seen.iter().any(|one| one.path.parent() == Some(&folder)) { return Err("it is already in that folder".into()) }
     let mut names = vec![];
     for one in &seen { let name = free_name(&folder, &one.name(), &names); names.push(name) }
+    // An open folder may have closed ones inside, such as those PowerShell runs by itself: the name taken there counts too.
+    if names.iter().any(|name| !places.is_open(&folder.join(name))) { return Err(NOT_ALLOWED.into()) }
     let made = missing_folders(&folder);
     let facts = json!({ "items": seen.iter().map(|one| one.facts(&places)).collect::<Vec<_>>(), "to": places.spoken(&folder), "is_new": !made.is_empty() });
     Ok(Prepared::new(facts, move |stop| {
@@ -194,6 +196,18 @@ mod tests {
         computer.put("Documents/a (2).txt", "worked on it");
         assert!(done.undo.unwrap()().is_err());
         assert!(has(&computer, "Documents/a (2).txt"));
+    }
+
+    #[test]
+    fn nothing_becomes_a_folder_that_runs_by_itself() {
+        let computer = Computer::new("move-closed");
+        for file in ["Downloads/zip/PowerShell/profile.ps1", "Desktop/WindowsPowerShell/profile.ps1"] { computer.put(file, "x"); }
+        for path in ["Downloads/zip/PowerShell", "Desktop/WindowsPowerShell"] {
+            let input = json!({ "paths": [path], "folder": "Documents" });
+            for places in [again(&computer), again(&computer).with_scripts(true)] { assert_eq!(relocate(&input, places).err().unwrap(), NOT_ALLOWED, "{path}") }
+            assert_eq!(copy(&input, again(&computer)).err().unwrap(), NOT_ALLOWED, "{path}");
+            assert!(relocate(&json!({ "paths": [path], "folder": "Documents/old" }), again(&computer)).is_ok(), "{path}");
+        }
     }
 
     #[test]

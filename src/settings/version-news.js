@@ -3,6 +3,15 @@
    the release gives it its number and its day (scripts/release-news.js). */
 
 const VERSION_NEWS = [
+  { version: 'next', date: '',
+    pt: {
+      news: [],
+      fixed: ['O Rick não move nem copia mais pastas para onde o PowerShell as executa sozinho']
+    },
+    en: {
+      news: [],
+      fixed: ['Rick no longer moves or copies folders to where PowerShell runs them by itself']
+    } },
   { version: '0.14.0', date: '2026-12-24',
     pt: {
       news: [
