@@ -94,7 +94,7 @@ LANGUAGES.pt = {
   'now.paused': 'Pausada',
   'now.capture': 'Capturar',
   'now.lock': 'Bloquear',
-  'now.keep_awake': 'Acordado',
+  'now.keep_awake': 'Não dormir',
   'usage.used': '{percent}% usado',
   'usage.show_as': 'Mostrar os limites como',
   'usage.as_used': 'Usado',

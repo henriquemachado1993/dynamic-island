@@ -6,11 +6,11 @@ const VERSION_NEWS = [
   { version: 'next', date: '',
     pt: {
       news: [],
-      fixed: ['A aba Agora diz por que o clima não aparece, em vez de oferecer ligar o que já está ligado']
+      fixed: ['A aba Agora diz por que o clima não aparece, em vez de oferecer ligar o que já está ligado', 'O botão Acordado agora se chama Não dormir, que é o que ele faz']
     },
     en: {
       news: [],
-      fixed: ['The Now tab says why there is no weather, instead of offering to turn on what is already on']
+      fixed: ['The Now tab says why there is no weather, instead of offering to turn on what is already on', 'In Portuguese, the button that keeps the computer awake has a clearer name']
     } },
   { version: '0.16.0', date: '2026-12-25',
     pt: {

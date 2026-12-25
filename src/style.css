@@ -257,7 +257,7 @@ button.row:hover,.row.file:hover{background:#ffffff26}.row .g{overflow:hidden;te
 .lead{display:grid;place-items:center;width:24px;flex:none}.live.needs .lead{color:#ffb02e}
 .more-line{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;padding:7px 12px;font-size:13px;color:#ffffffa8}.more-line:hover{color:#fff}.more-line span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.more-line svg.i{width:15px;height:15px}.more-line[aria-expanded=true] svg.i{rotate:180deg}
 .row.next,.row.plan{min-height:40px;padding-block:3px}.next svg.i{width:18px;height:18px;color:#ffffffa8}.plan b{flex:none;font-size:13px}
-.quick.daily button{padding:6px 4px;font-size:12.500px;white-space:nowrap}
+.quick.daily button{align-content:start;padding:6px 4px;font-size:12.500px;text-wrap:balance}
 /* quick answers, ports and the agent's branch */
 .answer-place:empty{display:none}.answer-place{margin-top:6px}.answer b{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:anywhere;user-select:text}
 .command{min-height:44px}.command b,.command .g small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.answer-place .command b{font-size:15px}
