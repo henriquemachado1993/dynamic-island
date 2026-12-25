@@ -5,11 +5,11 @@
 const VERSION_NEWS = [
   { version: 'next', date: '',
     pt: {
-      news: [],
+      news: [['O Rick sabe do que você pediu com os comandos simples', 'Depois de “timer 20 min café”, diga “agora faz de 10”']],
       fixed: ['O Rick não perde mais o assunto quando troca de IA, quando uma falha acontece ou depois de 5 minutos parado', 'Uma IA no limite não atrasa mais cada pedido ao Rick', 'O Rick não move nem copia mais pastas para onde o PowerShell as executa sozinho', 'O Rick recusa scripts que mostrariam uma coisa na tela e fariam outra', 'O Rick não copia mais a sua pasta pessoal inteira, que levava junto senhas e dados de programas', 'Parar um pedido ao Rick não apaga mais a conversa', 'Os programas conectados ao Rick fecham também quando um pedido falha', 'Uma gravação de tela interrompida não se perde mais quando o disco está cheio']
     },
     en: {
-      news: [],
+      news: [['Rick knows what you asked with the simple orders', 'After “timer 20 min tea”, say “now make it 10”']],
       fixed: ['Rick no longer loses the subject when he changes AI, when something fails or after 5 idle minutes', 'An AI at its limit no longer delays every request to Rick', 'Rick no longer moves or copies folders to where PowerShell runs them by itself', 'Rick refuses scripts that would show one thing on the screen and do another', 'Rick no longer copies your whole personal folder, which took passwords and data of programs along', 'Stopping a request to Rick no longer forgets the conversation', 'The programs connected to Rick also close when a request fails', 'A screen recording that was interrupted is no longer lost when the disk is full']
     } },
   { version: '0.14.0', date: '2026-12-24',

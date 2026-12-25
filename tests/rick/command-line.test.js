@@ -5,6 +5,7 @@ const { loadScripts } = require('../load-scripts.js');
 function load({ hidden = [], media = null, sum = null, question = '', read = null } = {}) {
   const done = [], notices = [], kept = [];
   const known = {
+    told: [], tellOrder: (text, { name }) => known.told.push([text, name]),
     A: { tstop: id => done.push('stop ' + id), run: what => done.push(what), tab: tab => done.push('tab ' + tab), capture() {}, awake() {} }, N: {}, S: { exp: 'hub', note: null }, question, read, view: null,
     sys: { volume: 60, muted: true, media }, screens: [], watch: null, control: (order, value) => done.push([order, value].filter(part => part !== undefined).join(' ')), invoke() {}, tabOn: tab => !hidden.includes(tab),
     addTimer: (seconds, name) => { done.push(`timer ${seconds} ${name}`); return { id: 7 } }, span: seconds => seconds / 60 + ' min', notes: { add: note => { kept.push(note); return { id: 'n' } }, remove: () => kept.pop() },
@@ -36,9 +37,10 @@ test('a sum wins over a word that had to be fixed', () => {
 });
 
 test('Enter does it and offers to take it back, once', () => {
-  const { doTyped, A, S, done, notices } = load({ question: 'timer 1', read: { name: 'timer.create', input: { seconds: 60, name: 'tea' } } });
+  const { doTyped, A, S, done, notices, known } = load({ question: 'timer 1', read: { name: 'timer.create', input: { seconds: 60, name: 'tea' } } });
   assert.equal(doTyped(), true);
   assert.deepEqual(done, ['timer 60 tea']);
+  assert.deepEqual(known.told, [['timer 1', 'timer.create']], 'Rick knows of it');
   assert.equal(notices.length, 1);
   S.note = { k: 'commanded', data: notices[0] };
   A.undocommand();

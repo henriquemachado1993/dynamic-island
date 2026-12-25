@@ -25,7 +25,7 @@ use actions::undo::Undos;
 use briefing::briefing;
 use catalog::More;
 use connections::{Connection, Hub};
-use conversation::Conversation;
+use conversation::{Conversation, Reach};
 use free::{Free, Lasts, Left};
 use gate::Mode;
 use joining::Joining;
@@ -194,6 +194,16 @@ pub fn rick_goes_on(rick: State<Rick>) { rick.joining.speaks() }
 /// What was said then, or nothing if it was a noise. Says whether the request was still going.
 #[tauri::command]
 pub fn rick_join(rick: State<Rick>, words: String) -> bool { rick.joining.add(&words) }
+
+/// Something the island did by itself, as the user wrote or said it.
+#[derive(serde::Deserialize)]
+pub struct Order { words: String, now: String, name: String, input: Value, main: Choice }
+/// It waits for the next request to be told to an AI.
+#[tauri::command(async)]
+pub fn rick_tell_order(rick: State<Rick>, order: Order) {
+    let reach = if is_local(&order.main.id) { Reach::WithLeave } else { Reach::Anywhere };
+    rick.conversation().takes_order(&order.words, request::hour(&order.now), reach, &order.name, &order.input);
+}
 
 #[tauri::command]
 pub fn rick_reply(rick: State<Rick>, ticket: u64, value: Value) {

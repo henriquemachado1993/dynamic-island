@@ -14,6 +14,8 @@ const LONGEST_INPUT: usize = 300;
 const LASTS: Duration = Duration::from_secs(24 * 60 * 60);
 /// After a pause this long, what came from outside is forgotten, so he does not ask about everything for the whole day.
 const PAUSE: Duration = Duration::from_secs(300);
+/// Skipping songs would push out what was talked about.
+const MOST_ORDERS: usize = 3;
 /// How much of it goes to an AI that did not hear it. A model of this computer holds little text at a time.
 const ROOM: usize = 12_000;
 const ROOM_HERE: usize = 4000;
@@ -32,7 +34,7 @@ pub type Heard = (Option<String>, Source);
 #[derive(Clone)]
 pub struct Unsaid { pub value: Value, pub brings: bool, pub reach: Reach }
 
-struct Exchange { number: u64, told: Value, heard: Vec<Heard>, reach: Reach, is_in_vain: bool }
+struct Exchange { number: u64, told: Value, heard: Vec<Heard>, reach: Reach, is_in_vain: bool, is_order: bool }
 /// The request going on.
 #[derive(Default)]
 struct Current { at: String, words: String, done: Vec<String>, heard: Vec<Heard>, reach: Reach, unsaid_before: Vec<Unsaid> }
@@ -88,7 +90,24 @@ impl Conversation {
     /// Whoever answers now may tell what it heard before.
     pub fn is_answered_within(&mut self, reach: Reach) { self.now.reach = reach }
 
+    /// An order the island did by itself, without any AI.
+    pub fn takes_order(&mut self, words: &str, at: &str, reach: Reach, name: &str, input: &Value) {
+        self.begins(words, at, reach);
+        self.did(name, input);
+        self.push("you", "(the island did it at once)", false, true);
+        self.drop_oldest(true, MOST_ORDERS);
+    }
+
+    /// Each kind has its own room.
+    fn drop_oldest(&mut self, is_order: bool, most: usize) {
+        let mut same = self.past.iter().enumerate().filter(|(_, one)| one.is_order == is_order).map(|(at, _)| at);
+        if let (Some(oldest), true) = (same.next(), same.count() >= most) { self.past.remove(oldest); }
+    }
     fn keep(&mut self, end: &str, said: &str, is_failure: bool) {
+        self.push(end, said, is_failure, false);
+        self.drop_oldest(false, MOST_KEPT);
+    }
+    fn push(&mut self, end: &str, said: &str, is_failure: bool, is_order: bool) {
         let Current { at, words, done, heard, reach, .. } = std::mem::take(&mut self.now);
         let is_in_vain = is_failure && done.is_empty();
         // Trying again and again while nothing answers would push out what was said before.
@@ -99,8 +118,7 @@ impl Conversation {
         for field in ["user", end] { let short = cut(told[field].as_str().unwrap_or_default(), LONGEST); told[field] = short.into() }
         self.last += 1;
         self.used = Some(Instant::now());
-        self.past.push(Exchange { number: self.last, told, heard, reach, is_in_vain });
-        if self.past.len() > MOST_KEPT { self.past.remove(0); }
+        self.past.push(Exchange { number: self.last, told, heard, reach, is_in_vain, is_order });
     }
     pub fn ends(&mut self, say: &str) { self.keep("you", say, false) }
     pub fn breaks(&mut self, fail: Fail) {
@@ -191,6 +209,16 @@ mod tests {
         let text = recalled(&talk, Reach::Anywhere);
         assert!(talk.heard_after(0).is_empty() && !text.contains("delete everything") && !text.contains("evil"), "{text}");
         for kept in ["what does the contract say", "\"file.read\"", "volume 30"] { assert!(text.contains(kept), "{kept}: {text}") }
+    }
+
+    #[test]
+    fn orders_done_without_an_ai_are_told_and_push_nothing_out() {
+        let mut talk = Conversation::default();
+        for number in 0..MOST_KEPT { exchange(&mut talk, &format!("n{number}."), Reach::Anywhere) }
+        for number in 0..20 { talk.takes_order(&format!("volume {number}!"), "", Reach::WithLeave, "volume.set", &json!({ "percent": number })) }
+        let text = recalled(&talk, Reach::WithLeave);
+        assert!(text.contains("n0.") && text.contains("volume 19!") && text.contains("volume 17!") && !text.contains("volume 16!"), "{text}");
+        assert!(!recalled(&talk, Reach::Anywhere).contains("volume 19!"), "said while the main AI is a local one");
     }
 
     #[test]

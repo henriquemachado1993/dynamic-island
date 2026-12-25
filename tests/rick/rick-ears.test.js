@@ -6,6 +6,7 @@ const tick = () => new Promise(setImmediate);
 function load({ ready = true, isHere = true, mic = null, orders = {} } = {}) {
   const woken = [], sent = [], asked = [], answers = [], heard = {};
   const known = {
+    told: [], tellOrder: (text, { name }) => known.told.push([text, name]),
     speaks: ['pt-BR', 'en-US'], LANGUAGES: { pt: {}, en: {} }, localeOf: code => ({ pt: 'pt-BR', en: 'en-US' })[code] ?? code,
     WHEN_CLOSED: [], isl: { matches: () => false }, typing: () => false, typeIn() {}, close() { known.S.exp = null }, clearTimeout() {}, question: '', hearLoudness() {}, speechChosen: () => ({ maker: 'pocket', voice: 'alba' }), speechSpeed: () => 1, woken, wakeRick: () => woken.push(1), rickWords: ({ say }) => say,
     A: { rickanswer: choice => answers.push(choice), rickstop: () => answers.push('stop'), tab() {} }, V: {}, SUB: {}, HEARD: {}, summary: {}, TAB_SHOWN: {}, opened: [], openRickPart: page => known.opened.push(page), S: { exp: null, covered: false }, sys: { mic_app: mic }, cfg: { rick: { on: true } }, rickTalk: null, RICK_LOOKS: {},
@@ -35,6 +36,7 @@ test('an order that needs no AI is done at once and can be undone', async () => 
   const ears = load({ ready: false, orders: { 'Volume 30': { name: 'volume.set', input: { percent: 30 } } } });
   await ears.open(); await ears.say('Volume 30.');
   assert.equal(ears.talk().acts[0].detail, '30%');
+  assert.deepEqual(ears.told, [['Volume 30', 'volume.set']], 'Rick knows of it');
   assert.equal(typeof ears.talk().acts[0].undo, 'function');
   await ears.say('Conte uma história');
   assert.match(ears.earsText(), /voice_no_ai Conte uma história/);

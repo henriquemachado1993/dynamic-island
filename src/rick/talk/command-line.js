@@ -22,6 +22,7 @@ function doTyped() {
   if (!read) return false;
   if (read.needs || whyNot(read)) return true;
   const { icon, says, run } = ISLAND_ACTIONS[read.name], [what, detail] = says(read.input);
+  tellOrder(question.trim(), read);
   question = '';
   const field = view?.querySelector('[data-text="question"]');
   if (field) { field.value = ''; field.blur() }

@@ -222,6 +222,17 @@ mod tests {
     }
 
     #[test]
+    fn an_order_done_by_the_island_is_known_by_the_ai_that_is_open() {
+        let mut rounds = Rounds::new(&["claude"], &[("claude", vec![vec![ok(), ok(), ok()]])]);
+        rounds.ask("hi");
+        rounds.conversation.takes_order("timer 20 min coffee", "", Reach::Anywhere, "timer.create", &json!({ "seconds": 1200 }));
+        rounds.ask("make it 10");
+        assert!(rounds.last_heard().contains("timer 20 min coffee") && !rounds.last_heard().contains("\"hi\""));
+        rounds.ask("thanks");
+        assert!(!rounds.last_heard().contains("coffee"));
+    }
+
+    #[test]
     fn what_a_local_ai_was_told_leaves_only_as_the_user_allowed() {
         for (is_private, may_leave, leaves) in [(false, false, false), (false, true, true), (true, true, false)] {
             let mut rounds = Rounds::new(&["ollama"], &[("ollama", vec![vec![ok()]]), ("claude", vec![vec![ok()]])]);
