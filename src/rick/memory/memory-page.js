@@ -10,10 +10,10 @@ const forgetRow = ({ id, text }) => `<div class="row"><span class="g wrap">${tr(
 const rewriteRow = ({ text }) => `<div class="row"><input class="field g" data-text="rickmemory" maxlength="${LONGEST_MEMORY}" value="${esc(text)}" aria-label="${tr('rick.memory_rewrite')}" autocomplete="off"><button class="p a fix" data-do="memorywritten">${tr('rick.memory_written')}</button></div>`;
 const memoryRow = memory => forgetting === memory.id ? forgetRow(memory) : rewriting?.id === memory.id ? rewriteRow(memory)
   : `<div class="row"><button class="g wrap memory-text" data-do="memoryrewrite:${esc(memory.id)}" data-tip="${tr('rick.memory_rewrite')}">${esc(memory.text)}</button>${memoryReach(memory)}${bt('forget:' + esc(memory.id), 'x', tr('rick.forget'), 'n sm')}</div>`;
-const forgetAllRow = () => inCard(isDeleting(ALL_MEMORIES) ? deleteRow('forgetall', tr('rick.forget_all_ask')) : `<button class="row" data-do="confirm:delete-${ALL_MEMORIES}">${I('trash')}<span class="g">${tr('rick.forget_all')}</span></button>`);
+const forgetAllRow = () => (isDeleting(ALL_MEMORIES) ? deleteRow('forgetall', tr('rick.forget_all_ask')) : `<button class="row" data-do="confirm:delete-${ALL_MEMORIES}">${I('trash')}<span class="g">${tr('rick.forget_all')}<small class="wrap">${tr('rick.forget_all_hint')}</small></span></button>`);
 function memoryRows() {
   const memories = newestMemories();
-  return memories.length ? `<div class="card">${memories.map(memoryRow).join('')}</div><div class="hint">${tr('rick.only_here_hint')}</div>${forgetAllRow()}` : `<div class="row"><span class="g">${tr('rick.memory_none')}</span></div>`;
+  return memories.length ? `<div class="card">${memories.map(memoryRow).join('')}</div><div class="hint">${tr('rick.only_here_hint')}</div>` : `<div class="row"><span class="g">${tr('rick.memory_none')}</span></div>`;
 }
 const learnsRow = () => inCard(rowSaying(tr('rick.learns'), tr('rick.learns_hint'), switchFor('ricklearns', cfg.rick.learns, tr('rick.learns'))) + computerRows());
 
@@ -28,7 +28,7 @@ function endRewriting() {
 const aboutUser = () => learnsRow() + undoRow('set') + memoryRows();
 RICK_PARTS.rickmemory = {
   opens() { forgetting = ''; openPastDay = ''; shorterPast = null; endRewriting(); readPast(); readComputer() },
-  draw: () => partTitle(tr('rick.part_memory'), tr('rick.memory_hint')) + `<div class="memory-sides">${choiceOf('memoryside', [['about', tr('rick.side_about')], ['talks', tr('rick.side_talks')]], memorySide)}</div>` + (memorySide === 'about' ? aboutUser() : pastPart()) + startOverRow()
+  draw: () => partTitle(tr('rick.part_memory'), tr('rick.memory_hint')) + `<div class="memory-sides">${choiceOf('memoryside', [['about', tr('rick.side_about')], ['talks', tr('rick.side_talks')]], memorySide)}</div>` + (memorySide === 'about' ? aboutUser() : pastPart()) + inCard((memorySide === 'about' && rickMemories.all().length ? forgetAllRow() : '') + startOverRow())
 };
 HOLDS_OPEN.push(() => S.tab === 'set' && S.sub === 'rickmemory' && !!rewriting);
 document.addEventListener('input', ({ target }) => {

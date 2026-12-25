@@ -15,7 +15,7 @@ function pastList() {
   return pastTalks.length ? inCard(pastDays().map(pastDay).join('')) : `<div class="row"><span class="g">${tr('rick.past_none')}</span></div>`;
 }
 const pastPart = () => inCard(rowSaying(tr('rick.keeps_past'), tr('rick.keeps_past_hint'), switchFor('rickpast', cfg.rick.keepsPast, tr('rick.keeps_past'))) + (cfg.rick.keepsPast ? keptForRow() : '')) + pastList();
-const startOverRow = () => inCard(isDeleting('everything') ? deleteRow('startover', tr('rick.start_over_ask'), tr('rick.start_over_hint')) : `<button class="row" data-do="confirm:delete-everything">${I('redo')}<span class="g">${tr('rick.start_over')}</span></button>`);
+const startOverRow = () => (isDeleting('everything') ? deleteRow('startover', tr('rick.start_over_ask'), tr('rick.start_over_hint')) : `<button class="row" data-do="confirm:delete-everything">${I('trash')}<span class="g">${tr('rick.start_over')}<small class="wrap">${tr('rick.start_over_keeps')}</small></span></button>`);
 
 const keepPastFor = days => { saveRick({ pastDays: days }); shorterPast = null; readPast() };
 Object.assign(A, {

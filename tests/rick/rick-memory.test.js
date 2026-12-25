@@ -134,3 +134,12 @@ test('this computer is told only when it is turned on, and all that goes is show
   assert.ok(cfg.rick.knowsPc);
   assert.ok(sent.some(([command]) => command === 'rick_hear_anew'), 'the AI that is open does not know yet');
 });
+
+test('each way of deleting says what goes, and the memories only where there are some', async () => {
+  const { page, A } = load({ kept: [OLINDA] });
+  assert.match(page(), /forget_all_hint[^]*start_over_keeps/);
+  A.memoryside('talks');
+  assert.doesNotMatch(page(), /forget_all_hint/);
+  assert.match(page(), /start_over_keeps/);
+  assert.doesNotMatch(load().page(), /forget_all_hint/);
+});
