@@ -20,6 +20,11 @@ fn open(path: &Path, wanted: Option<&IMFAttributes>) -> Result<IMFSourceReader> 
     }
 }
 
+/// Whether there is something to save in it. One that was cut before its beginning was written does not even open.
+pub fn is_readable(path: &Path) -> bool {
+    open(path, None).is_ok_and(|reader| unsafe { reader.GetNativeMediaType(0, 0) }.is_ok())
+}
+
 fn attributes(kind: Option<(&GUID, &GUID)>, flag: Option<&GUID>) -> Result<IMFAttributes> {
     unsafe {
         let mut made = None;

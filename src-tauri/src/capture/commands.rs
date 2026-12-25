@@ -142,9 +142,23 @@ fn keep_draft(draft: &PathBuf, path: PathBuf) -> Result<(PathBuf, i64), String> 
         return Ok((path, time));
     }
     let _ = std::fs::remove_file(&path);
-    std::fs::copy(draft, &path).map_err(text)?;
+    // In the same drive this takes no room, and a full one is why a copy fails the most.
+    if std::fs::rename(draft, &path).is_ok() {
+        return Ok((path, 0));
+    }
+    std::fs::copy(draft, &path).map_err(|e| { let _ = std::fs::remove_file(&path); text(e) })?;
     let _ = std::fs::remove_file(draft);
     Ok((path, 0))
+}
+
+/// None when there is nothing to save yet. The draft goes away only when it was saved, or when it cannot be read: that
+/// one would not be read tomorrow either. With the drive full, it waits for the next time.
+fn save_left_over(draft: &PathBuf, new_path: impl FnOnce() -> Result<PathBuf, String>) -> Option<(PathBuf, i64)> {
+    if !video_file::is_readable(draft) {
+        let _ = std::fs::remove_file(draft);
+        return None;
+    }
+    new_path().and_then(|path| keep_draft(draft, path)).inspect_err(|why| crate::problem_log::note("recording left over", || why.clone())).ok()
 }
 
 #[tauri::command(async)]
@@ -179,11 +193,7 @@ pub fn recover_recording(app: AppHandle, recording: State<Recording>, naming: Na
     }
     let mut last = None;
     for draft in std::fs::read_dir(drafts(&app).ok()?).ok()?.flatten().map(|entry| entry.path()) {
-        let is_empty = std::fs::metadata(&draft).map_or(true, |file| file.len() == 0);
-        let saved = if is_empty { Err(String::new()) } else { new_path(&app, &naming, true).and_then(|path| video_file::copy_part(&draft, &path, 0, None).map(|time| (path.clone(), time)).map_err(|e| { let _ = std::fs::remove_file(&path); text(e) })) };
-        // One that cannot be read now would not be read tomorrow either.
-        let _ = std::fs::remove_file(&draft);
-        if let Ok((path, time)) = saved {
+        if let Some((path, time)) = save_left_over(&draft, || new_path(&app, &naming, true)) {
             last = Some(announce(path, Kind::Video, String::new(), (0, 0), time as f64 / SECOND as f64));
         }
     }
@@ -255,4 +265,37 @@ pub fn read_words(path: PathBuf) -> Result<String, String> {
 #[tauri::command(async)]
 pub fn pick_folder(app: AppHandle) -> Option<PathBuf> {
     super::folder_picker::pick(app.get_webview_window("main")?.hwnd().ok()?.0 as isize)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A place of its own, with a draft that has these bytes.
+    fn draft_with(name: &str, bytes: &[u8]) -> (PathBuf, PathBuf) {
+        let folder = std::env::temp_dir().join(format!("island-draft-{name}-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let draft = folder.join("draft.mp4");
+        std::fs::write(&draft, bytes).unwrap();
+        (folder, draft)
+    }
+
+    #[test]
+    fn a_draft_that_could_not_be_saved_stays() {
+        let (folder, draft) = draft_with("stays", b"a video");
+        assert!(keep_draft(&draft, folder.join("not there").join("a.mp4")).is_err());
+        assert_eq!(std::fs::read(&draft).unwrap(), b"a video");
+        let (path, _) = keep_draft(&draft, folder.join("a.mp4")).unwrap();
+        assert!(std::fs::read(path).unwrap() == b"a video" && !draft.exists());
+        std::fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn only_a_draft_that_cannot_be_read_is_thrown_away() {
+        for bytes in [&b""[..], b"cut before its beginning"] {
+            let (folder, draft) = draft_with("broken", bytes);
+            assert!(save_left_over(&draft, || panic!("nothing to save")).is_none() && !draft.exists());
+            std::fs::remove_dir_all(folder).unwrap();
+        }
+    }
 }
