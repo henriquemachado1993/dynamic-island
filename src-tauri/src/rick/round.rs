@@ -59,7 +59,7 @@ pub fn hand_round(around: &dyn Around, kept: Option<Open>, resting: &Resting, co
         // Given up while it opened. It stays open, for the next request.
         if stop.is_asked() { handed.result = Err(Broken { fail: Fail::Stopped, has_acted: false }); handed.open = Some(Open::new(talk, choice)); break }
         if is_here { talk.may_hear(Reach::Here, if around.has_only_here() { Reach::Here } else { usual }) } else { talk.may_hear(if request.may_leave { Reach::WithLeave } else { Reach::Anywhere }, Reach::Anywhere) }
-        let message = talk.brief(around.briefing(is_here)) + &composed(request, conversation.words(), is_here);
+        let message = talk.brief(around.briefing(is_here)) + &talk.remind(&request.memories) + &composed(request, conversation.words());
         handed.result = around.answers(&mut talk, conversation, &message, is_here);
         match &handed.result {
             Ok(_) => { handed.open = Some(Open::new(talk, choice)); break }
@@ -91,7 +91,7 @@ pub fn hand_round(around: &dyn Around, kept: Option<Open>, resting: &Resting, co
 mod tests {
     use super::super::fake::{says, volume, FakeIsland, FakeMind};
     use super::super::gate::Mode;
-    use super::super::request::Remembered;
+    use super::super::memories::Remembered;
     use super::*;
     use serde_json::{json, Value};
     use std::cell::RefCell;
@@ -123,7 +123,7 @@ mod tests {
         }
         fn ask(&mut self, text: &str) -> Handed {
             let choices = self.choices.iter().map(|id| Choice { id: id.to_string(), model: String::new() }).collect();
-            let request = Request { text: text.into(), now: "2026-12-25T09:00, Friday. Next days: none".into(), language: "en".into(), mode: Mode::Auto, choices, may_leave: self.may_leave, memories: Vec::<Remembered>::new(), instructions: Default::default(), connections: vec![] };
+            let request = Request { text: text.into(), now: "2026-12-25T09:00, Friday. Next days: none".into(), language: "en".into(), mode: Mode::Auto, choices, may_leave: self.may_leave, memories: vec![Remembered { id: "m1".into(), text: "likes tea".into(), is_only_here: false, is_asked: false }], learns: true, instructions: Default::default(), connections: vec![] };
             let mut handed = hand_round(&self.scene, self.open.take(), &self.resting, &mut self.conversation, &request, &self.scene.stop);
             self.open = handed.open.take();
             handed
@@ -141,7 +141,7 @@ mod tests {
         let first = rounds.ask("make it 10");
         assert_eq!((first.by.as_str(), first.instead_of), ("codex", Some(Gone { id: "claude".into(), fail: Fail::Limit })));
         let heard = rounds.last_heard();
-        for told in ["a timer of 20 for the coffee", "timer.create", "2026-12-25T09:00", "be brief", "Request: make it 10"] { assert!(heard.contains(told), "{told}: {heard}") }
+        for told in ["a timer of 20 for the coffee", "timer.create", "2026-12-25T09:00", "be brief", "likes tea", "Request: make it 10"] { assert!(heard.contains(told), "{told}: {heard}") }
         for words in ["now 5", "thanks"] {
             let next = rounds.ask(words);
             assert_eq!((next.by.as_str(), next.instead_of), ("codex", None));

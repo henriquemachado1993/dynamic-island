@@ -11,6 +11,7 @@ mod conversation;
 mod fake;
 mod gate;
 mod joining;
+mod memories;
 pub mod minds;
 mod page;
 mod passwords;
@@ -22,13 +23,14 @@ mod turn;
 pub mod voice;
 
 use actions::undo::Undos;
-use briefing::briefing;
+use briefing::{briefing, KEEPS_NOTHING};
 use catalog::More;
 use connections::{Connection, Hub};
 use conversation::{Conversation, Reach};
 use free::{Free, Lasts, Left};
 use gate::Mode;
 use joining::Joining;
+use memories::Learned;
 use minds::{Fail, Found, Mind, Stop};
 use page::{Page, Tickets};
 use request::{order, rules, Choice, Request};
@@ -105,7 +107,7 @@ impl Rick {
 
 #[derive(serde::Serialize)]
 #[derive(Default)]
-pub struct Told { say: String, language: String, more: More, changed: Vec<String>, by: String, refused: bool, fail: Option<Fail>, acted: bool, unheard: String, instead_of: Option<Gone> }
+pub struct Told { say: String, language: String, more: More, changed: Vec<String>, by: String, refused: bool, fail: Option<Fail>, acted: bool, unheard: String, instead_of: Option<Gone>, learned: Vec<Learned>, is_only_here: bool }
 
 fn open_mind(choice: &Choice) -> Result<Box<dyn Mind>, Fail> { (minds::maker(&choice.id).ok_or(Fail::Missing)?.open)(&choice.model, &rules()) }
 fn is_local(id: &str) -> bool { minds::maker(id).is_some_and(|maker| maker.is_local) }
@@ -128,7 +130,7 @@ impl Around for Asked<'_> {
     fn is_here(&self, id: &str) -> bool { is_local(id) }
     fn opens(&self, choice: &Choice) -> Result<Box<dyn Mind>, Fail> { open_mind(choice) }
     fn thinks(&self, id: &str) { let _ = self.app.emit("rick", json!({ "kind": "thinking", "details": id })); }
-    fn briefing(&self, is_here: bool) -> String { briefing(&self.request.instructions, &self.rick.hub.told(is_here), is_here) }
+    fn briefing(&self, is_here: bool) -> String { (if self.request.learns { "" } else { KEEPS_NOTHING }).to_string() + &briefing(&self.request.instructions, &self.rick.hub.told(is_here), is_here) }
     fn has_only_here(&self) -> bool { self.request.has_only_here() || self.rick.hub.has_only_here() }
     fn answers(&self, talk: &mut Talk, conversation: &mut Conversation, message: &str, is_here: bool) -> Result<Ending, Broken> {
         let (rick, mode) = (self.rick, self.rick.mode(self.request.mode));
@@ -144,7 +146,7 @@ fn answer(app: &AppHandle, rick: &Rick, request: &Request, stop: &Stop) -> Told 
     let Handed { by, result, instead_of, open } = hand_round(&Asked { app, rick, request, stop }, kept, &rick.resting, &mut rick.conversation(), request, stop);
     if let Some(open) = open { keep(app, open) }
     match result {
-        Ok(ending) => Told { say: ending.say, language: ending.language, more: ending.more, by, refused: ending.was_refused, instead_of, ..Told::default() },
+        Ok(ending) => Told { say: ending.say, language: ending.language, more: ending.more, by, refused: ending.was_refused, instead_of, is_only_here: ending.is_only_here, learned: if request.learns { ending.learned } else { vec![] }, ..Told::default() },
         Err(broken) => Told { by, fail: Some(broken.fail), acted: broken.has_acted, ..Told::default() },
     }
 }
@@ -212,6 +214,10 @@ pub fn rick_tell_order(rick: State<Rick>, order: Order) {
     let reach = if is_local(&order.main.id) { Reach::WithLeave } else { Reach::Anywhere };
     rick.conversation().takes_order(&order.words, request::hour(&order.now), reach, &order.name, &order.input);
 }
+
+/// Whether a text has what looks like a password.
+#[tauri::command]
+pub fn rick_is_secret(text: String) -> bool { actions::tells_a_secret(&text) }
 
 /// Nothing said before it counts any more. Waits for an AI that is still opening.
 #[tauri::command(async)]
@@ -375,13 +381,44 @@ mod tests {
 
     /// What the AI does first with a phrase, when it is not what was expected.
     fn slip(mind: &mut dyn minds::Mind, told_before: &str, phrase: &Phrase) -> Option<String> {
-        let request = request::framed(A_WEDNESDAY, "Português", "", &phrase.ask);
+        let request = request::framed(A_WEDNESDAY, "Português", &phrase.ask);
         let said = match mind.say(&(told_before.to_string() + &request), &Stop::default()) { Ok(said) => said, Err(fail) => return Some(format!("{fail:?}")) };
         let Ok(answer) = catalog::read_answer(&said) else { return Some(format!("refused: {said}")) };
         if answer.language != phrase.language { println!("answered in \"{}\": {} -> \"{}\"", answer.language, phrase.ask, answer.say) }
         let (name, input) = answer.wanted.first().map_or(("", Value::Null), |one| (one.action.name, one.input.clone()));
         let is_right = phrase.first.iter().any(|first| first == name) && phrase.input.as_object().into_iter().flatten().all(|(field, value)| input[field] == *value);
         (!is_right).then(|| format!("{name} {input} \"{}\"", answer.say))
+    }
+
+    #[derive(serde::Deserialize)]
+    struct Told { ask: String, #[serde(default)] keeps: Vec<String>, #[serde(default)] replaces: String }
+
+    /// Whether a real AI keeps what matters about the user and leaves out the rest. It takes part of the user's plan:
+    /// `RICK_MIND=codex cargo test real_memories -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn real_memories() {
+        let named = std::env::var("RICK_MIND").unwrap_or("claude".into());
+        let (id, model) = named.split_once(':').unwrap_or((&named, ""));
+        let all: Vec<Told> = serde_json::from_str(include_str!("remembering.json")).unwrap();
+        let known = [("city", "Mora em Olinda"), ("tea", "Gosta de chá")].map(|(id, text)| memories::Remembered { id: id.into(), text: text.into(), is_only_here: false, is_asked: false });
+        let slip = |one: &Told| {
+            let mut mind = (minds::maker(id).unwrap().open)(model, &rules()).unwrap();
+            let mut told = memories::Known::default();
+            let is_here = is_local(id);
+            let message = told.news(&known, is_here) + &request::framed(A_WEDNESDAY, "Português", &one.ask);
+            let said = match mind.say(&message, &Stop::default()) { Ok(said) => said, Err(fail) => return Some(format!("{} -> {fail:?}", one.ask)) };
+            let kept: Vec<_> = Learned::read(&said).into_iter().filter_map(|kept| kept.trusted(catalog::Source::Own, &one.ask)).map(|kept| if is_here { told.without_wrong_place(kept) } else { kept }).collect();
+            let text = kept.iter().map(|kept| kept.text.to_lowercase()).collect::<Vec<_>>().join(" | ");
+            let is_right = one.keeps.is_empty() == kept.is_empty() && one.keeps.iter().all(|word| text.contains(word)) && kept.iter().all(|kept| kept.replaces.is_empty() || kept.replaces == one.replaces) && (one.replaces.is_empty() || kept.iter().any(|kept| kept.replaces == one.replaces));
+            println!("{} {} -> {kept:?} {}", if is_right { "ok  " } else { "SLIP" }, one.ask, said["actions"]);
+            (!is_right).then(|| one.ask.clone())
+        };
+        let slips: Vec<_> = if minds::maker(id).unwrap().is_local { all.iter().filter_map(slip).collect() } else {
+            all.chunks(all.len().div_ceil(GROUPS)).flat_map(|group| std::thread::scope(|scope| group.iter().map(|one| scope.spawn(|| slip(one))).collect::<Vec<_>>().into_iter().filter_map(|asked| asked.join().unwrap()).collect::<Vec<_>>())).collect()
+        };
+        println!("{named}: {} of {} right", all.len() - slips.len(), all.len());
+        assert!(slips.len() * 10 <= all.len(), "{slips:?}");
     }
 
     /// Asks a real AI the phrases of phrases.json, so it takes part of the user's plan. RICK_MIND is "claude" or

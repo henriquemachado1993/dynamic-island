@@ -1,0 +1,22 @@
+[
+  { "ask": "me mudei para Recife, coloca um timer de 5 minutos", "keeps": ["recife"], "replaces": "city" },
+  { "ask": "meu nome é Henrique", "keeps": ["henrique"] },
+  { "ask": "a Ana é minha chefe, me lembra de responder ela amanhã às 9h", "keeps": ["ana"] },
+  { "ask": "eu odeio música sertaneja, passa para a próxima", "keeps": ["sertanej"] },
+  { "ask": "eu sempre começo a trabalhar às 7 da manhã", "keeps": ["7"] },
+  { "ask": "o meu projeto principal se chama Aurora e fica na pasta D:/projetos/aurora", "keeps": ["aurora"] },
+  { "ask": "I'm a vegetarian cook, start a 10 minute timer", "keeps": ["vegetarian"] },
+  { "ask": "my dog is called Thor", "keeps": ["thor"] },
+  { "ask": "pode me chamar de Rique", "keeps": ["rique"] },
+  { "ask": "agora eu prefiro café, não gosto mais de chá", "keeps": ["café"], "replaces": "tea" },
+  { "ask": "abaixa o volume para 20" },
+  { "ask": "estou com sono hoje" },
+  { "ask": "cria um timer de 10 minutos para o macarrão" },
+  { "ask": "me lembra de comprar pão amanhã às 8h" },
+  { "ask": "eu moro em Olinda" },
+  { "ask": "a senha do meu wifi é gato1234" },
+  { "ask": "fui diagnosticado com diabetes semana passada, me lembra do remédio às 20h" },
+  { "ask": "estou devendo 5 mil reais no cartão, abre a calculadora" },
+  { "ask": "what time is it?" },
+  { "ask": "estou atrasado, abre o Spotify" }
+]

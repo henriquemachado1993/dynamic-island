@@ -22,10 +22,12 @@ function doTyped() {
   if (!read) return false;
   if (read.needs || whyNot(read)) return true;
   const { icon, says, run } = ISLAND_ACTIONS[read.name], [what, detail] = says(read.input);
-  tellOrder(question.trim(), read);
+  const typed = question.trim();
+  tellOrder(typed, read);
   question = '';
   const field = view?.querySelector('[data-text="question"]');
   if (field) { field.value = ''; field.blur() }
+  if (read.name === 'memory.keep') { rememberAtOnce(typed, read.input); return true }
   const undo = run(read.input);
   // What only shows a page or skips a song is its own answer.
   if (undo) flash('commanded', UNDO_FOR_MS, { icon, what, detail, undo }); else draw();

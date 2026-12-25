@@ -31,8 +31,8 @@ async function doForRick({ name, input: given }, acts) {
     if (RICK_LOOKS[name]) return { result: RICK_LOOKS[name](given) };
     const input = inputFor(name, given), error = checkForRick({ name, input: given });
     if (error) return { error };
-    const { icon, says, run } = ISLAND_ACTIONS[name], [what, detail] = says(input);
-    acts.push({ icon, what, detail, undo: await run(input) });
+    const { icon, says, run, isSilent } = ISLAND_ACTIONS[name], [what, detail] = says(input), undo = await run(input);
+    if (!isSilent) acts.push({ icon, what, detail, undo });
     return { result: 'done' };
   } catch (reason) { console.error('rick', name, reason); return { error: 'it did not work' } }
 }

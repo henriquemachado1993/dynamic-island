@@ -10,8 +10,5 @@ const asksToForget = text => FORGETS_TALK.test(plainWord(text).split(/[^a-z0-9]+
 function forgetTalk(text, isSpoken = false) {
   wokenAt = 0;
   forgettingTalk = invoke('rick_forget_talk');
-  dropRickNotice('rickdone');
-  rickTalk = { text, stage: 'done', by: '', acts: [], ask: null, isSpoken, doneAt: Date.now(), told: { say: tr('rick.talk_forgotten'), by: '', refused: false, fail: null } };
-  isRickTyped = false; S.exp = 'rick'; foldLater(); draw();
-  if (isSpoken) tellAloud(rickTalk);
+  sayAtOnce(text, tr('rick.talk_forgotten'), isSpoken);
 }

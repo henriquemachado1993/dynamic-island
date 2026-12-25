@@ -1,6 +1,7 @@
 //! Everything Rick can do: a closed list. What is not here does not exist for the AI, whatever it answers. The kind of
 //! each action is written here, so no AI chooses how much permission it needs.
 
+use super::memories::Learned;
 use super::actions::KINDS;
 use serde_json::{json, Map, Value};
 
@@ -104,7 +105,7 @@ pub const ACTIONS: &[Action] = &[
     action("tab.open", Kind::Do, "show a tab of the island; focus has the timers, claude the AI agents, shelf the files, clip what was copied, sys the system, set the settings", &[("tab", Field::OneOf(TABS), NEEDED)]),
     action("screen.lock", Kind::Do, "lock the computer", &[]),
     action("photo.take", Kind::Do, "take a picture of the screen", &[]),
-    action("memory.keep", Kind::Do, "remember a fact or preference for good, only when the user asks you to remember it as something about them, not as a reminder", &[("text", Field::Text, NEEDED)]),
+    action("memory.keep", Kind::Do, "remember a fact or preference for good, only when the user asks you to remember it as something about them, not as a reminder; replaces is the id of the remembered fact it corrects", &[("text", Field::Text, NEEDED), ("replaces", Field::Text, OPTIONAL)]),
     action("file.open", Kind::Do, "open a document or a folder for the user to see", &[("path", Field::Path, NEEDED)]),
     action("program.open", Kind::Do, "open an installed program or game by its name", &[("name", Field::Text, NEEDED)]),
     action("site.open", Kind::Do, "open a page of the web, or a search as https://www.google.com/search?q=words", &[("address", Field::Text, NEEDED)]),
@@ -249,8 +250,8 @@ impl Action {
 
 pub fn schema() -> Value {
     json!({
-        "type": "object", "additionalProperties": false, "required": ["language", "say", "show", "rows", "actions", "done"],
-        "properties": { "language": { "type": "string" }, "say": { "type": "string" }, "show": { "type": "string" }, "rows": { "type": "array", "items": Row::schema() }, "actions": { "type": "array", "items": { "anyOf": ACTIONS.iter().map(Action::schema).collect::<Vec<_>>() } }, "done": { "type": "boolean" } }
+        "type": "object", "additionalProperties": false, "required": ["language", "say", "show", "rows", "actions", "remember", "done"],
+        "properties": { "language": { "type": "string" }, "say": { "type": "string" }, "show": { "type": "string" }, "rows": { "type": "array", "items": Row::schema() }, "actions": { "type": "array", "items": { "anyOf": ACTIONS.iter().map(Action::schema).collect::<Vec<_>>() } }, "remember": Learned::schema(), "done": { "type": "boolean" } }
     })
 }
 
@@ -290,7 +291,7 @@ impl More {
 }
 
 /// `language` is the one of `say`, as "pt", or empty when it was not told.
-pub struct Answer { pub say: String, pub language: String, pub more: More, pub wanted: Vec<Wanted>, pub is_done: bool }
+pub struct Answer { pub say: String, pub language: String, pub more: More, pub wanted: Vec<Wanted>, pub learned: Vec<Learned>, pub is_done: bool }
 
 /// "pt" of "pt-BR". Only the voice depends on it, so a wrong one refuses nothing.
 fn language_code(told: &Value) -> String {
@@ -313,7 +314,7 @@ pub fn read_answer(answer: &Value) -> Result<Answer, String> {
         let input = asked.get("input").cloned().unwrap_or_else(|| json!({}));
         Ok(Wanted { action, input: action.check(&input)? })
     }).collect::<Result<_, String>>()?;
-    Ok(Answer { say, language: language_code(&answer["language"]), more: More::read(answer), wanted, is_done })
+    Ok(Answer { say, language: language_code(&answer["language"]), more: More::read(answer), wanted, learned: Learned::read(answer), is_done })
 }
 
 #[cfg(test)]

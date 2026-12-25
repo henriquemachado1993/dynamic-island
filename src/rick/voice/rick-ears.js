@@ -42,6 +42,7 @@ const hintEars = (text, isForHim = false) => { if (rickEars) rickEars.hint = tex
 
 /* an order that needs no AI is done at once, and shown like any other answer */
 async function doSpoken(text, { name, input }) {
+  if (name === 'memory.keep') { tellOrder(text, { name, input }); return rememberAtOnce(text, input, true) }
   const { icon, says, run } = ISLAND_ACTIONS[name], [what, detail] = says(input);
   rickTalk = { text, stage: 'done', by: '', acts: [{ icon, what, detail, undo: await run(input) }], ask: null, doneAt: Date.now(), told: { say: '', by: '', refused: false, fail: null } };
   tellOrder(text, { name, input });

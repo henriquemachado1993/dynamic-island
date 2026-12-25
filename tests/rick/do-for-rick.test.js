@@ -56,12 +56,11 @@ test('what he looks at brings only what was asked for', async () => {
   assert.equal((await doForRick({ name: 'notes.search', input: { words: 'other' } }, [])).result.length, 0);
 });
 
-test('a memory says whether it may leave this computer', async () => {
+test('a memory says whether it may leave this computer, and keeping one leaves no line on the screen', async () => {
   const { doForRick, memoriesToTell, kept } = load(), acts = [];
   await doForRick({ name: 'memory.keep', input: { text: 'likes tea' } }, acts);
-  assert.deepEqual(JSON.parse(JSON.stringify(memoriesToTell())), [{ id: 'new', text: 'likes tea', is_only_here: false }]);
-  acts[0].undo();
-  assert.equal(kept.rickmemory.size, 0);
+  assert.deepEqual(JSON.parse(JSON.stringify(memoriesToTell())), [{ id: 'new', text: 'likes tea', is_only_here: false, is_asked: true }]);
+  assert.deepEqual([acts, kept.rickmemory.size], [[], 1]);
 });
 
 test('a made up id or a past time is told before the user is asked', () => {

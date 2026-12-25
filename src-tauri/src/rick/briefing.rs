@@ -28,6 +28,9 @@ impl Instructions {
     }
 }
 
+/// The user turned off what he keeps by himself.
+pub const KEEPS_NOTHING: &str = "The user does not want you to keep anything by yourself: remember is always [].\n";
+
 pub fn briefing(instructions: &Instructions, systems: &str, is_local: bool) -> String {
     // The list of actions is the same for every AI, and says what the others can write.
     let room = if is_local { format!("The text of a file you write has up to {MOST_IN_A_FILE_HERE} letters, not more.\n") } else { String::new() };

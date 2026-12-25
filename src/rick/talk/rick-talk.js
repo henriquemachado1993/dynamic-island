@@ -20,10 +20,11 @@ async function askRick(text, isSpoken = false) {
   // Given up before it went out, it never does.
   const askedAt = Date.now(), told = talk.isStopped ? { say: '', by: '', refused: false, fail: 'stopped' } : await invoke('rick_ask', { request: {
     text: talk.text, now: nowForRick(), language: tr('language.name'),
-    mode: cfg.rick.mode, choices: mindsInUse(), may_leave: cfg.rick.leaves, memories: memoriesToTell(), instructions: instructionsToTell(), connections: connectionsToTell()
+    mode: cfg.rick.mode, choices: mindsInUse(), may_leave: cfg.rick.leaves, memories: memoriesToTell(), learns: cfg.rick.learns, instructions: instructionsToTell(), connections: connectionsToTell()
   } });
   // What changed in a system since the user chose is waiting for them in the settings.
   told?.changed?.forEach(lookAtConnection);
+  if (told) keepLearned(told);
   talk.told = told ?? { say: '', by: talk.by, refused: false, fail: 'offline' };
   talk.aiTook = Date.now() - askedAt; talk.stage = 'done'; talk.ask = null; talk.doneAt = Date.now();
   // One that failed was closed, so the next one opens ahead again.
@@ -33,6 +34,13 @@ async function askRick(text, isSpoken = false) {
   // Closed meanwhile, he tells it as a notice.
   if (S.exp !== 'rick') flash('rickdone', RICK_TOLD_MS); else { foldLater(); draw() }
   if (isSpoken) tellAloud(talk);
+}
+/* an answer that needs no AI */
+function sayAtOnce(text, say, isSpoken = false) {
+  dropRickNotice('rickdone');
+  rickTalk = { text, stage: 'done', by: '', acts: [], ask: null, isSpoken, doneAt: Date.now(), told: { say, by: '', refused: false, fail: null } };
+  isRickTyped = false; S.exp = 'rick'; foldLater(); draw();
+  if (isSpoken) tellAloud(rickTalk);
 }
 const HEARD_FROM_RICK = {
   thinking({ details }) { rickTalk.by = details },
