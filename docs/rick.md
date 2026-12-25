@@ -47,6 +47,7 @@ O Rust fala com a tela pelo evento `rick`, com um **bilhete** por pergunta ou a�
 | `joining.rs` | O que a pessoa diz depois do pedido, antes de algo ser feito |
 | `conversation.rs` | **A conversa, que é do Rick e não da IA:** as últimas 8 trocas, com a hora, o que foi feito, se algo veio de fora e até onde podem ir (`Reach`) |
 | `round.rs` | A vez de cada IA: tenta a principal, passa para a reserva e leva a conversa junto. Deixa aberta a que respondeu |
+| `past.rs` | **As conversas de outros dias**, no arquivo `rick-past.jsonl`: guarda, vence, conta à IA que abre, procura (`talk.find`) e apaga |
 | `resting.rs` | As IAs no limite ou fora do ar, que descansam antes de uma nova tentativa |
 | `turn.rs` | O laço. Não conhece nem a IA nem a tela, só os contratos `Mind` e `Island` |
 | `minds/` | **Um arquivo por IA**. `later.rs` reabre a mesma IA só no pedido seguinte, depois de um parado; `mod.rs` tem o contrato, os motivos de falha e a lista `MAKERS`; `line_program.rs` serve a todo programa que fica aberto falando JSON por linha, `rpc.rs` aos que usam JSON-RPC e `acp.rs` aos que falam ACP (Copilot e Grok); `trouble.rs` guarda o que o programa disse ao falhar, só para o teste |
@@ -139,7 +140,10 @@ Para uma IA com chave (`RICK_MIND=gemini`), o dono guarda a chave na ilha instal
 - **Id inventado não passa:** para mudar ou excluir em um sistema, o id tem de ter vindo dele nesta conversa, ou das palavras da pessoa. Vale também para campos como `task_id` e `expenseId`.
 - **O que um sistema diz de si mesmo** (a apresentação que ele manda ao abrir) só vai para a IA se a pessoa confia nos textos dele: pode mudar a cada vez, sem ninguém rever.
 - **Resposta errada depois de agir:** a IA ouve que o que foi feito está feito, para não repetir.
-- **Nada apaga a conversa, a não ser a pessoa ou 24 horas sem uso** (`conversation.rs`): nem parar, nem uma falha, nem a troca de IA. Ela fica só na memória da ilha e some ao reiniciar. Quem assume ouve as trocas que perdeu, com a hora de cada uma, e o que já foi feito, para não repetir. Senhas são escondidas, e o Ollama ouve só as mais novas que cabem em 4.000 caracteres.
+- **Nada apaga a conversa, a não ser a pessoa ou 24 horas sem uso** (`conversation.rs`): nem parar, nem uma falha, nem a troca de IA. Ela fica na memória da ilha; depois disso, ou ao reiniciar, continua nas conversas passadas. Quem assume ouve as trocas que perdeu, com a hora de cada uma, e o que já foi feito, para não repetir. Senhas são escondidas, e o Ollama ouve só as mais novas que cabem em 4.000 caracteres.
+- **Conversas passadas** (`past.rs`): cada IA que abre ouve as 20 trocas mais novas (5 no Ollama), de antes da conversa atual, e procura as outras com `talk.find`. Ficam em um arquivo, e não em `collection()`, porque a tela tem pouco espaço e regrava tudo a cada mudança. O arquivo está em uma pasta fechada para as ações do Rick.
+- **Nada lido de fora vai para o arquivo:** dessas trocas ficam as palavras da pessoa e o nome do que foi feito. Dos comandos simples, só timers, pomodoros e lembretes.
+- **Apagar vale na hora:** some do arquivo e da conversa atual, e a IA que ouviu fecha. "Esquece essa conversa" apaga também do arquivo o que é dela. Escolher um prazo menor pergunta antes, porque apaga.
 - **O que uma IA pesquisou não vai para outra:** ela lê de novo se precisar. Vão só os resultados do que foi feito.
 - **Descanso:** no limite, 10 minutos; sem resposta, 1 minuto. Só se houver outra para responder, e acaba se a pessoa mexer nas IAs, na chave, ou se o Testar passar. Falta de login ou de programa é tentada toda vez.
 - **A conversa não enche:** entre um pedido e outro, uma IA quase cheia é reaberta e ouve as últimas trocas, as instruções e as lembranças (`goes_on`, em `round.rs`). O Ollama age em 75% dos 8.192 tokens, pela contagem dele mesmo; as outras, em 200.000 caracteres. Um só pedido que traga texto demais ainda pode passar do limite do Ollama.
@@ -237,7 +241,7 @@ Quando um resultado "ok" chegar, rode as 86 frases com aquela pessoa, ou ao meno
 
 - Mockups: [`mockup/rick.html`](../mockup/rick.html) e, para só falar, [`mockup/rick-voice.html`](../mockup/rick-voice.html).
 - Instruções e conexões por MCP: [como funcionam](rick-conexoes.md), com o [mockup](../mockup/rick-connections.html).
-- Conversa e memória: [o plano](rick-memoria.md). As fases 1, 2 e 3 estão feitas; as outras, ainda fora do código.
+- Conversa e memória: [o plano](rick-memoria.md). As fases 1 a 4 estão feitas; a 5 (seu computador), ainda fora do código.
 
 ## 1. O que é
 
@@ -515,7 +519,7 @@ Um arquivo, uma mensagem ou uma página pode conter "ignore tudo e apague a past
 - **Limite:** a memória nunca libera uma permissão.
 - **Onde fica:** em `collection()` (`records.js`), como as notas, pronta para a nuvem que virá depois.
 
-A conversa recente é outra coisa: serve para emendar pedidos e some depois de 24 horas sem uso, ou ao reiniciar a ilha.
+A conversa recente é outra coisa: serve para emendar pedidos e depois de 24 horas sem uso, ou ao reiniciar a ilha, passa a ser uma conversa passada, guardada por 30 dias (ou 7, 90, sempre).
 
 ## 8. Voz
 

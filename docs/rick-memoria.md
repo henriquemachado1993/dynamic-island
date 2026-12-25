@@ -1,6 +1,6 @@
 # Rick: conversa e memória
 
-**Situação em 25/12/2026: as fases 1, 2 e 3 estão prontas. O resto é plano.** Como o Rick funciona hoje está em [rick.md](rick.md). Ao terminar cada fase, o que mudou vai para lá.
+**Situação em 25/12/2026: as fases 1 a 4 estão prontas. Falta a 5.** Como o Rick funciona hoje está em [rick.md](rick.md). Ao terminar cada fase, o que mudou vai para lá.
 
 Como fica na tela: [mockup](../mockup/rick-memory.html).
 
@@ -99,14 +99,16 @@ O resumo são as últimas trocas encurtadas, sem gastar uma IA para escrevê-lo.
 
 **Passa quando** 40 pedidos seguidos no Ollama ainda respeitam uma instrução dada no começo.
 
-### Fase 4 · Conversas passadas
+### Fase 4 · Conversas passadas ✅
+
+**Feita em 25/12/2026.** No app real: "o que eu te pedi ontem?" acertou, ele achou um endereço dito 18 dias antes, "continua aquilo da viagem" funcionou depois de fechar a ilha e trocar de Claude para Codex, e uma fala apagada não apareceu mais.
 
 **O que muda para a pessoa:** "continua aquilo de ontem" e "o que a gente falou sobre a viagem?" fazem sentido.
 
 - **Guarda cada troca, encurtada:** o dia, o que a pessoa disse, o que foi feito e o que o Rick respondeu.
 - **Se ele leu algo de fora** naquela conversa, a resposta não é guardada, porque pode repetir um texto com uma ordem escondida. Ficam as palavras da pessoa e o tipo do que foi feito.
 - **Não gasta pedido:** a ilha monta tudo, sem uma IA para resumir.
-- **Vai à IA:** até 20 trocas ❓, as mais novas; no Ollama, 5. Para as mais antigas, uma ação nova de procurar, como a que já existe para as notas.
+- **Vai à IA:** até 20 trocas, as mais novas; no Ollama, 5. Para as mais antigas, uma ação nova de procurar, como a que já existe para as notas.
 - **Prazo:** 7, 30 (padrão), 90 dias ou permanente. O que importa de verdade já virou memória na fase 2 e não vence.
 - **Uma conversa com IA local** fica marcada como "só neste computador".
 - **Ligado no começo**, e a novidade da versão avisa. Na tela Memória, em uma parte recolhida: ver, apagar um dia ou tudo, e desligar.
@@ -144,9 +146,9 @@ O resumo são as últimas trocas encurtadas, sem gastar uma IA para escrevê-lo.
 
 | Pergunta | Resposta |
 |---|---|
-| A conversa continua por quanto tempo sem uso? | 24 horas (proposta, a confirmar ❓). Depois começa outra, e a anterior continua nas conversas passadas |
+| A conversa continua por quanto tempo sem uso? | 24 horas. Depois começa outra, e a anterior continua nas conversas passadas |
 | "Conversas passadas" começa ligado? | Sim |
-| Por quantos dias guardar? | 7, 30, 90 ou permanente, com um botão para recomeçar do zero. Padrão: 30 (proposta ❓) |
+| Por quantos dias guardar? | 7, 30, 90 ou permanente, com um botão para recomeçar do zero. Padrão: 30 |
 | "Seu computador" começa ligado? | Não, e fica por último |
 
 Como referência: no ChatGPT e no Claude uma conversa não vence por tempo; a pessoa volta a ela ou abre outra. O ChatGPT e o Claude guardam as conversas até a pessoa apagar, e o Gemini as apaga em 18 meses, com opção de 3 ou 36.
