@@ -111,6 +111,8 @@ Object.assign(A, {
   askrick() { giveToRick() },
   // The same lock of the agents' permissions: a double click, or an unread list, answers nothing.
   rickanswer(choice) { const [ticket, verdict] = choice.split(','); if (rickTalk?.ask?.ticket === +ticket && takesAnswer(rickAskId(+ticket), verdict)) answerRick(verdict === 'allow') },
+  /* what was already done is not to be done twice, so then it is not offered */
+  rickagain() { if (canAskAgain(rickTalk)) askRick(rickTalk.text, rickTalk.isSpoken) },
   rickstop() { if (rickTalk) rickTalk.isStopped = true; invoke('rick_stop') },
   async rickundo(at) {
     const act = rickTalk.acts[at], undo = act.undo;

@@ -34,7 +34,7 @@ function mindState({ id, on }, place) {
   if (!found.is_here) return tr('rick.not_here');
   if (!found.models.length) return tr('rick.model_missing');
   if (test?.isGoing) return tr('rick.testing');
-  if (test) return test.took != null ? tr('rick.took', { time: oneDecimal(test.took / 1000) }) : tr('rick.fail_' + test.fail);
+  if (test) return test.took != null ? tr('rick.took', { time: oneDecimal(test.took / 1000) }) : tr('rick.fail_' + test.fail, { ai: mindName(id) });
   if (needsTest(id)) return tr('rick.test_first');
   return !on ? tr(ABOUT_MINDS[id] ?? 'rick.is_online') : tr(place ? 'rick.reserve' : 'rick.main');
 }

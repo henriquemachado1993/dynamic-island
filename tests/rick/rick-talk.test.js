@@ -7,8 +7,8 @@ function load({ exp = 'hub', takes = true, isVoiceHere = true } = {}) {
   const sent = [], notices = [], heard = {}, later = [], folds = [], undos = [], aloud = [], clock = { now: 1e12 }; let finish;
   const known = {
     RICK_PARTS: {},
-    WHEN_CLOSED: [], isl: { matches: () => false }, typing: () => !!known.isTyping, typeIn() {}, close() { known.S.exp = null }, clearTimeout() {}, rickEars: null, rickVoice: { is_here: isVoiceHere }, ballPlace: () => '[ball]', askLine: () => '[ask]', closeEars() {},
-    asksForId: name => /^(ids?|.*(_id|Id)s?)$/.test(name), A: {}, N: {}, V: {}, RANK: {}, SENT_AWAY: {}, waiting: [], S: { exp, note: null }, cfg: { rick: { on: true, mode: 'auto', minds: [{ id: 'claude', on: true, model: '' }], leaves: false } }, BRAND_NAMES: { claude: 'Claude' }, view: null, question: '', document: { addEventListener() {} },
+    WHEN_CLOSED: [], isl: { matches: () => false }, typing: () => !!known.isTyping, isAtWindow: true, focused: [], typeIn: name => known.focused.push(name), close() { known.S.exp = null }, clearTimeout() {}, rickEars: null, rickVoice: { is_here: isVoiceHere }, ballPlace: () => '[ball]', askLine: (before, after) => `[ask]${after}`, closeEars() {},
+    asksForId: name => /^(ids?|.*(_id|Id)s?)$/.test(name), A: {}, N: {}, V: {}, RANK: {}, SENT_AWAY: {}, waiting: [], S: { exp, note: null }, cfg: { rick: { on: true, mode: 'auto', minds: [{ id: 'claude', on: true, model: '' }], leaves: false } }, BRAND_NAMES: { claude: 'Claude' }, view: null, question: '', document: { addEventListener() {}, hasFocus: () => known.isAtWindow },
     listen: (event, act) => { heard[event] = act }, draw() {}, readRadios: async () => {}, next() { known.S.note = null }, nowForRick: () => '2026-12-23T15:00', memoriesToTell: () => [], pastChoice: () => ({ is_on: true, days: 30 }), keepLearned: ({ learned }) => known.learned.push(...learned ?? []), learned: [], connectionsToTell: () => [], lookAtConnection: id => known.lookedAgain.push(id), lookedAgain: [], instructionsToTell: () => ({ text: 'be brief', is_only_here: false, routines: [] }), maySpeak: () => !!known.isHeard, languageOfAnswer: () => 'pt-BR', sayAloud: async text => { aloud.push(text) }, cutRick() {}, spokenWords: text => text.toLowerCase().split(/[^a-zê]+/).filter(Boolean), takesAnswer: () => takes, isFree: () => false, hub: () => '', bt: String, I: String,
     plainWord: text => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, ''), tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join(' ') : ''), esc: text => String(text).replace(/</g, '&lt;'), flash: (kind, ms) => notices.push(kind), lookOf: ({ input: { text } }) => ({ icon: 'note', what: 'Note', detail: text, whole: text === 'page' ? [{ text: '<b>all</b>' }] : [], rows: [] }), computerAct: ({ undo }) => ({ icon: 'file', what: 'Moved', detail: '', undo: undo && (() => undos.shift()) }), checkForRick: () => '', doForRick: async () => ({ result: 'done' }),
     earsLine: () => '', earsText: () => 'listening', tellAloud: ({ told }) => aloud.push(told.say), askAloud() {}, breakSilence() {}, setTimeout: (act, wait) => { (/foldTimer|isRickUsed/.test(act) ? folds : later).push(act); return 0 }, Date: class extends Date { static now() { return clock.now } }, invoke: (command, given) => { sent.push([command, given]); return command === 'rick_ask' ? new Promise(done => { finish = done }) : Promise.resolve() }, mindTests: {}, P: {}, oneDecimal: String, brandLogo: String
@@ -90,7 +90,7 @@ test('closed meanwhile, he answers with a notice', async () => {
   askRick('x'); await tick(); S.exp = null;
   finish({ say: 'Done <now>' }); await tick();
   assert.deepEqual(notices, ['rickdone']);
-  assert.ok(N.rickdone().includes('Done &lt;now>'));
+  assert.ok(N.rickdone().join().includes('Done &lt;now>'));
   assert.equal(rickBusy(), false);
 });
 
@@ -209,9 +209,9 @@ test('deleting in another system never promises an undo, and counts each record'
   assert.match(V['x-rick'](), /rick\.delete_items 2/);
 });
 
-test('the AI is named only when it failed or another one took its place', async () => {
+test('who answered is named only when another one took the place of the main, never on a failure', async () => {
   const { askRick, finish, V } = load();
-  for (const [told, isNamed] of [[{ say: 'a' }, false], [{ say: 'a', by: 'codex' }, true], [{ fail: 'limit' }, true]]) {
+  for (const [told, isNamed] of [[{ say: 'a' }, false], [{ say: 'a', by: 'codex' }, true], [{ fail: 'limit' }, false]]) {
     askRick('x'); await tick(); finish(told); await tick();
     assert.equal(/rick\.by /.test(V['x-rick']()), isNamed, JSON.stringify(told));
   }
@@ -298,4 +298,26 @@ test('an AI that was closed for being full opens ahead again at once', async () 
   const woken = () => sent.filter(([command]) => command === 'rick_wake').length;
   wakeRick();
   for (const [is_asleep, times] of [[false, 1], [true, 2]]) { askRick('x'); await tick(); finish({ say: 'a', is_asleep }); await tick(); wakeRick(); assert.equal(woken(), times) }
+});
+
+const answered = async (told, given = {}, isSpoken = false) => {
+  const rick = load({ exp: 'rick', ...given });
+  rick.askRick('x', isSpoken); await tick(); rick.finish(told); await tick();
+  return { ...rick, page: () => rick.V['x-rick']() };
+};
+
+test('a failure names the AI, and offers to try again and to choose another', async () => {
+  const { page, A, sent } = await answered({ fail: 'limit' });
+  assert.match(page(), /rick\.fail_limit Claude[^]*"rickagain"[^]*"ricksettings"/);
+  A.rickagain(); await tick();
+  assert.deepEqual(sent.filter(([command]) => command === 'rick_ask').map(([, { request }]) => request.text), ['x', 'x']);
+});
+
+test('after something was done, a failure does not offer to do it all again', async () => {
+  const { askRick, hear, finish, V, A, sent } = load({ exp: 'rick' });
+  askRick('x'); await tick(); await hear({ kind: 'did', details: { undo: 1 } });
+  finish({ fail: 'offline' }); await tick();
+  assert.doesNotMatch(V['x-rick'](), /rickagain/);
+  A.rickagain(); await tick();
+  assert.equal(sent.filter(([command]) => command === 'rick_ask').length, 1);
 });
