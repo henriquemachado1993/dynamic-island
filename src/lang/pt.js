@@ -878,6 +878,8 @@ LANGUAGES.pt = {
   'update.restarts': 'A ilha fecha e volta sozinha',
   'update.install': 'Atualizar',
   'update.getting': 'Baixando: {percent}%',
+  'update.installing': 'Instalando. A ilha já volta',
+  'update.getting_version': 'Baixando a {version}',
   'update.not_installed': 'Não foi instalada. Nada mudou aqui.',
   'update.done': 'Atualizada para a versão {version}',
   'news.title': 'Novidades',

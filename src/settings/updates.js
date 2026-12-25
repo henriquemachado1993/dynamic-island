@@ -4,6 +4,7 @@
 Object.assign(P, { update: '<path d="M12 4v10M8 10.500l4 4 4-4M5 16.500v1a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-1"/>' });
 Object.assign(RANK, { update: 2, updated: 2 });
 
+const UPDATE_TOLD_FOR_MS = 15000;
 const UPDATE_LOOKED_EVERY_MS = 24 * 3600000, UPDATE_CHECKED_EVERY_MS = 3600000, UPDATE_FIRST_LOOK_MS = 10000;
 /* the island opens with Windows, often before the internet does */
 const UPDATE_TRIES_AGAIN_MS = 60000, MOST_TRIES_AGAIN = 5;
@@ -28,7 +29,7 @@ async function lookForUpdate() {
 function tellUpdate() {
   if (!updateFound() || updateTold === update.version || !allowed('update')) return;
   updateTold = update.version;
-  flash('update', 15000, { version: update.version });
+  flash('update', UPDATE_TOLD_FOR_MS, { version: update.version });
 }
 async function watchUpdates() {
   if (!cfg.updates || !update.possible) return;
@@ -40,15 +41,23 @@ async function watchFromStart(triesLeft = MOST_TRIES_AGAIN) {
   if (update.step === 'failed' && !update.version && triesLeft) setTimeout(() => watchFromStart(triesLeft - 1), UPDATE_TRIES_AGAIN_MS);
 }
 async function installUpdate() {
-  Object.assign(update, { step: 'getting', percent: 0 }); draw();
+  Object.assign(update, { step: 'getting', percent: 0 }); noticeStays(0); draw();
   // When it works, the island closes before answering.
-  try { await T_.core.invoke('install_update') } catch (reason) { console.error('install update', reason); update.step = 'failed'; draw() }
+  try { await T_.core.invoke('install_update') } catch (reason) { console.error('install update', reason); update.step = 'failed'; noticeStays(UPDATE_TOLD_FOR_MS); draw() }
 }
 listen('update_progress', percent => { update.percent = percent; draw() });
 
 /* ---------- how it is shown ---------- */
+const changesButton = () => newsAhead().length ? `<button class="p fix" data-do="seechanges">${tr('news.changes')}</button>` : '';
 const updateButton = (act, name) => `<button class="p a fix" data-do="${act}">${tr(name)}</button>`;
-N.update = ({ version }) => [I('update'), tr('update.found', { version: esc(version) }), tr('update.restarts'), updateButton('getupdate', 'update.install'), 440];
+/* all of it happens in the notice: from here on nobody has to look for where the download is */
+const UPDATE_NOTICES = {
+  getting: version => [tr(update.percent < 100 ? 'update.getting_version' : 'update.installing', { version }), `<span class="track notice-track"><i data-bar="update" style="width:${update.percent}%"></i></span>`, `<b class="num">${update.percent}%</b>`],
+  failed: version => [tr('update.found', { version }), tr('update.not_installed'), updateButton('getupdate', 'common.retry')],
+  found: version => [tr('update.found', { version }), tr('update.restarts'), changesButton() + updateButton('getupdate', 'update.install')]
+};
+N.update = ({ version }) => [I('update'), ...(UPDATE_NOTICES[update.step] ?? UPDATE_NOTICES.found)(esc(version)), 540];
+const noticeStays = ms => { if (S.note?.k === 'update') { S.note.ms = ms; arm(ms) } };
 
 const UPDATE_TEXTS = {
   looking: () => tr('update.looking'), none: () => tr('update.none'), getting: () => tr('update.getting', { percent: update.percent }),
@@ -94,5 +103,7 @@ Object.assign(A, {
   updates() { cfg.updates = !cfg.updates; store('cfg', cfg); if (cfg.updates) watchUpdates() },
   lookupdate() { lookForUpdate() },
   peeknews() { isPeekingNews = !isPeekingNews },
-  getupdate() { if (S.note?.k === 'update') { next(); S.exp = 'hub'; S.tab = 'set'; S.sub = 'general' } installUpdate() }
+  /* the first page of the settings has the new version at its top */
+  seechanges() { if (S.note?.k === 'update') next(); S.exp = 'hub'; A.tab('set'); isPeekingNews = true },
+  getupdate() { installUpdate() }
 });

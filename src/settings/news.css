@@ -6,3 +6,5 @@
 .changes ul{list-style:none;margin:0;padding:0;display:grid;gap:9px}.changes li{position:relative;padding-left:16px;text-wrap:pretty;overflow-wrap:anywhere}.changes li::before{content:"";position:absolute;left:2px;top:.55em;width:6px;height:6px;border-radius:50%;background:var(--acc)}.changes small{display:block;font-size:13px;color:#ffffffa8}
 .changes .mended{gap:6px;color:#ffffffd9}.changes .mended li::before{background:#ffffff61}
 .next-news>b{display:block;margin:10px 0 0 12px;font-weight:600}.news-ends{justify-content:flex-end}.card .row.news-ends{gap:8px;padding-block:4px 8px}
+/* how much of the new version was downloaded, in its notice */
+.notice-track{display:block;margin:7px 0 4px}.strip .notice-track{margin:0}

@@ -10,7 +10,7 @@ function setUp({ newer = null, on = true, installed = true, quiet = false, kept 
   const known = {
     P: {}, N: {}, A: {}, S: {}, RANK: {}, cfg: { updates: on }, T_: { core }, Date: class extends Date { static now() { return clock.now } },
     load: (key, other) => kept[key] ?? other, store: (key, value) => { kept[key] = value }, allowed: () => !state.quiet, invoke: async () => installed, listen: (event, hear) => { heard[event] = hear },
-    flash: (kind, _, given) => flashed.push(kind + ' ' + given.version), draw() {}, next() {}, later: [], setTimeout: (act, wait) => { known.later.push([act, wait]) }, setInterval() {}, tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks) : ''), I: String, esc: String,
+    flash: (kind, _, given) => flashed.push(kind + ' ' + given.version), draw() {}, next() { known.S.note = null }, armed: [], arm: ms => { known.armed.push(ms) }, later: [], setTimeout: (act, wait) => { known.later.push([act, wait]) }, setInterval() {}, tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks) : ''), I: String, esc: String,
     toggle: (label, value, act) => `[${act} ${value}]`, hintLine: String, appVersion: '0.9.0', owed: [], oweNews: before => known.owed.push(before), changesOf: ({ version }) => `(${version})`, newsBetween: (all, after, upTo) => all.filter(({ version }) => version > after && version <= upTo)
   };
   return { ...known, asked, flashed, heard, clock, state, kept, ...loadScripts(['updates.js'], known, ['watchUpdates', 'startUpdates', 'updateRows', 'updateAlert', 'tellUpdated', 'installUpdate', 'updateFound']) };
@@ -113,4 +113,33 @@ test('the release points to the file as GitHub names it', () => {
   const { version, platforms, news } = releaseManifest({ version: '1.2.3', signature: 'abc\n', news: [{ version: '1.2.3' }] });
   assert.deepEqual([version, platforms['windows-x86_64'].signature], ['1.2.3', 'abc']);
   assert.deepEqual(news, [{ version: '1.2.3' }]);
+});
+
+test('the notice itself shows the download, stays until it ends, and offers to try again', async () => {
+  const { startUpdates, watchUpdates, N, A, S, heard, armed, state } = setUp({ newer: '1.0.0' }), notice = () => N.update({ version: '1.0.0' }).join(' ');
+  await startUpdates(); await watchUpdates();
+  assert.match(notice(), /update\.found 1\.0\.0.*data-do="getupdate"/);
+  S.note = { k: 'update', ms: 15000 }; state.fails = true;
+  A.getupdate();
+  heard.update_progress(40);
+  assert.equal(S.exp, undefined, 'nothing else opens');
+  assert.equal(S.note.ms, 0);
+  assert.match(notice(), /update\.getting_version 1\.0\.0.*width:40%.*40%/);
+  assert.doesNotMatch(notice(), /data-do/);
+  heard.update_progress(100);
+  assert.match(notice(), /update\.installing/);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.match(notice(), /update\.not_installed.*data-do="getupdate"/);
+  assert.deepEqual(armed, [0, 15000]);
+});
+
+test('what changes is one click away from the notice, at the top of the settings', async () => {
+  const { startUpdates, watchUpdates, N, A, S, updateAlert } = setUp({ newer: '1.0.0', news: [{ version: '1.0.0' }] });
+  A.tab = tab => { S.tab = tab };
+  await startUpdates(); await watchUpdates();
+  S.note = { k: 'update' };
+  assert.match(N.update({ version: '1.0.0' }).join(' '), /data-do="seechanges"/);
+  A.seechanges();
+  assert.deepEqual([S.note, S.exp, S.tab], [null, 'hub', 'set']);
+  assert.match(updateAlert(), /\(1\.0\.0\)/);
 });

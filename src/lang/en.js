@@ -878,6 +878,8 @@ LANGUAGES.en = {
   'update.restarts': 'The island closes and comes back by itself',
   'update.install': 'Update',
   'update.getting': 'Downloading: {percent}%',
+  'update.installing': 'Installing. The island will be right back',
+  'update.getting_version': 'Downloading {version}',
   'update.not_installed': 'It was not installed. Nothing changed here.',
   'update.done': 'Updated to version {version}',
   'news.title': 'What is new',
