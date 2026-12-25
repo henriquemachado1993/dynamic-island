@@ -5,7 +5,7 @@ Object.assign(P, {
   drive: '<rect x="3.500" y="6" width="17" height="12" rx="2.500"/><path d="M3.500 13.500h17M16.500 16h.01M13.500 16h.01"/>', screen: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 20.500h6M12 17v3.500"/>',
   printer: '<path d="M7 9V4h10v5M7 17H4.500V9h15v8H17M7 14h10v6H7z"/>', plugs: '<path d="M9 3v5M15 3v5M6.500 8h11v3.500a5.500 5.500 0 0 1-11 0zM12 17v4"/>'
 });
-Object.assign(KIND_SYMBOLS, { drive: 'drive', camera: 'cam', headset: 'out', microphone: 'mic', audio: 'speaker', printer: 'printer', input: 'mouse', network: 'plugs', monitor: 'screen', other: 'usb' });
+Object.assign(KIND_SYMBOLS, { drive: 'drive', camera: 'cam', headset: 'out', microphone: 'mic', audio: 'speaker', printer: 'printer', input: 'mouse', network: 'plugs', monitor: 'screen', bluetooth: 'bt', other: 'usb' });
 /* { devices, drives, controllers } from hardware/mod.rs */
 let hardware = { devices: [], drives: [], controllers: [] };
 const deviceName = ({ name, kind }) => esc(name) || tr('device.' + kind);
@@ -65,13 +65,13 @@ function watchControllers() {
 N.padlow = pad => [I('gamepad'), tr('pad.low_battery'), esc(pad.name), controllerCharge(pad), 380];
 
 /* ---------- the list ---------- */
-/* what has nothing to say to the user, and what is already among the drives */
-const UNLISTED = ['other', 'drive'];
+/* what has nothing to say to the user, such as the part of the computer that makes Bluetooth, and what is already among the drives */
+const UNLISTED = ['other', 'drive', 'bluetooth'];
 const controllerRow = pad => `<div class="row">${I('gamepad')}<span class="g">${esc(pad.name)}</span>${controllerCharge(pad)}</div>`;
 function deviceRows() {
   const pads = hardware.controllers.filter(({ battery, level }) => battery != null || level), rows = new Set();
   const known = hardware.devices.filter(({ kind }) => !UNLISTED.includes(kind) && !(kind === 'gamepad' && pads.length));
-  for (const device of known) rows.add(`<div class="row">${I(KIND_SYMBOLS[device.kind])}<span class="g">${deviceName(device)}</span>${device.name ? `<small>${tr('device.' + device.kind)}</small>` : ''}</div>`);
+  for (const device of known) rows.add(`<div class="row">${I(KIND_SYMBOLS[device.kind])}<span class="g">${deviceName(device)}</span><small>${tr(device.name ? 'device.' + device.kind : 'device.usb')}</small></div>`);
   return bluetoothRows() + pads.map(controllerRow).join('') + [...rows].join('');
 }
 const devicesCard = () => { const rows = deviceRows(); return rows && `<div class="group-title">${tr('device.connected')}</div><div class="card">${rows}</div>` };

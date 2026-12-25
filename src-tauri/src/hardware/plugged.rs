@@ -10,7 +10,7 @@ pub struct Device {
     pub id: String,
     /// Empty when the device does not say anything useful.
     pub name: String,
-    /// "drive", "gamepad", "camera", "headset", "speaker", "microphone", "audio", "printer", "phone", "keyboard", "mouse", "input", "network", "monitor" or "other".
+    /// "drive", "gamepad", "camera", "headset", "speaker", "microphone", "audio", "printer", "phone", "keyboard", "mouse", "input", "network", "bluetooth", "monitor" or "other".
     pub kind: &'static str,
 }
 
@@ -105,6 +105,11 @@ fn is_whole_device(id: &str) -> bool {
     pieces.next() == Some("USB") && pieces.next().is_some_and(|model| model.starts_with("VID_") && model.matches('&').count() == 1)
 }
 
+/// What makes the computer's own Bluetooth, inside it or on a plug. The sound of a paired headset hangs from it, so its parts would name it a sound device.
+fn makes_bluetooth(class: &str, kinds: &[String]) -> bool {
+    class.eq_ignore_ascii_case("Bluetooth") || kinds.iter().any(|kind| kind.to_uppercase().contains("CLASS_E0&SUBCLASS_01&PROT_01"))
+}
+
 /// A hub is only a way to more plugs.
 fn is_hub(kinds: &[String]) -> bool {
     kinds.iter().map(|kind| kind.to_uppercase()).any(|kind| kind.contains("CLASS_09") || kind.contains("_HUB"))
@@ -112,14 +117,16 @@ fn is_hub(kinds: &[String]) -> bool {
 
 fn read_device(id: String) -> Option<Device> {
     let node = locate(&id)?;
-    if is_hub(&texts_of(node, &DEVPKEY_Device_CompatibleIds)) {
+    let kinds = texts_of(node, &DEVPKEY_Device_CompatibleIds);
+    if is_hub(&kinds) {
         return None;
     }
     let mut parts = Parts::default();
     gather(node, &mut parts);
     let said = |node: u32| [&DEVPKEY_Device_BusReportedDeviceDesc, &DEVPKEY_Device_FriendlyName, &DEVPKEY_NAME].map(|key| text_of(node, key));
     let names: Vec<String> = said(node).into_iter().chain(children(node).into_iter().flat_map(said)).collect();
-    Some(Device { name: choose_name(&id, &names), kind: kind(&parts), id })
+    let kind = if makes_bluetooth(&text_of(node, &DEVPKEY_Device_Class), &kinds) { "bluetooth" } else { kind(&parts) };
+    Some(Device { name: choose_name(&id, &names), kind, id })
 }
 
 /// Two parts of the same thing, such as both sides of a USB 3 plug, are told apart only by their id.
@@ -178,6 +185,13 @@ mod tests {
         assert!(is_whole_device("USB\\VID_0951&PID_16DF\\1"));
         assert!(!is_whole_device("USB\\VID_0951&PID_16DF&MI_00\\1"));
         assert!(!is_whole_device("USB\\VID_046D&PID_C539&LAMPARRAY\\SLOT00"));
+    }
+
+    #[test]
+    fn the_bluetooth_of_the_computer_is_not_one_of_its_devices() {
+        assert!(makes_bluetooth("Bluetooth", &[]));
+        assert!(makes_bluetooth("USB", &["USB\\Class_E0&SubClass_01&Prot_01".into()]));
+        assert!(!makes_bluetooth("MEDIA", &["USB\\Class_01&SubClass_01".into()]));
     }
 
     #[test]

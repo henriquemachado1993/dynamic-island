@@ -64,3 +64,10 @@ test('an Xbox controller that Bluetooth already knows is not counted twice', () 
   heard.hardware({ devices: [], drives: [], controllers: [{ id: 'xbox 0', name: 'Xbox', battery: null, level: 'low', charging: false }] });
   assert.deepEqual(flashed, []);
 });
+
+test('the Bluetooth of the computer is not listed, and what has no name says where it is plugged', () => {
+  const { heard, devicesCard } = load();
+  heard.hardware({ devices: [{ id: 'a', kind: 'bluetooth', name: 'Intel Wireless Bluetooth' }, { id: 'b', kind: 'input', name: '' }], drives: [], controllers: [] });
+  assert.doesNotMatch(devicesCard(), /Intel/);
+  assert.match(devicesCard(), /device\.input<\/span><small>device\.usb/);
+});

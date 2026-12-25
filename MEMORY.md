@@ -60,6 +60,7 @@ Decisions and findings that the code does not explain. Keep it short: one line e
 - Grok Build runs the hooks in `~/.claude/settings.json` too, so its conversations looked like Claude Code's. It sets `GROK_HOOK_EVENT` on them, and the island leaves those out (`agent_pipe.rs`).
 - Antigravity's calls have no id: the results are the rows right after, in order. Its real store is a private SQLite, and `transcript_full.jsonl` is a copy for reading. `transcript.jsonl` has long texts cut (`antigravity.rs`).
 - `gh` ends with 4 when signed out, but with 1 and "HTTP 401" when the token stopped working.
+- The Bluetooth adapter is told apart by its own class or by the USB class E0/01/01: the sound of paired headsets hangs from it, so by its parts it looked like a sound device (`plugged.rs`).
 - An external hard disk says it is fixed, like the ones inside: what tells it apart is the USB bus (`drives.rs`).
 - The yellow border around what is captured goes away with `SetIsBorderRequired(false)`, without the permission Microsoft's page asks of Store apps. Tested on Windows 11 with the border on and off (`capture/source.rs`).
 - A window over the whole screen makes Windows say a full screen app is running, so the island hid from its own dark layer (`overlay::OPEN`).
