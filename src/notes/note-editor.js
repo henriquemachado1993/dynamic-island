@@ -22,7 +22,7 @@ function readableNote({ text }) {
   let n = 0;
   return markdown(text)
     .replace(/<span class="tick"/g, tick => `${tick} tabindex="0" data-do="notetick:${n++}"`)
-    .replace(/<span class="link" title="([^"]*)"/g, (link, address) => /^https?:/.test(address) ? `${link} tabindex="0" data-do="notelink:${address}"` : link);
+    .replace(/<span class="link" data-tip="([^"]*)"/g, (link, address) => /^https?:/.test(address) ? `${link} tabindex="0" data-do="notelink:${address}"` : link);
 }
 const noteHead = ({ pinned }) => `<div class="r note-head">${bt('leavenote', 'back', tr('notes.all'), 'n sm')}
   <div class="seg">${[[false, 'notes.read'], [true, 'notes.write']].map(([writing, name]) => `<button data-do="${writing ? 'writenote' : 'readnote'}" aria-pressed="${isWriting === writing}">${tr(name)}</button>`).join('')}</div>

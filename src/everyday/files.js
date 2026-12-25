@@ -17,8 +17,8 @@ async function loadThumb(path) {
 H.shelf = () => {
   const some = shelf.filter(p => picked.has(p)).length;
   shelf.forEach(p => { if (!(p in thumbs)) loadThumb(p) });
-  return `${shelf.map((p, i) => `<div class="row file" data-drag="${i}" title="${tr('shelf.hint')}"><span class="ext${thumbs[p] ? ' pic' : ''}" style="${thumbs[p] ? '' : `background:${tint(base(p))}`}" data-do="mark:${i}" role="checkbox" tabindex="0" aria-checked="${picked.has(p)}" title="${tr('shelf.select')}">${thumbs[p] ? `<img src="${esc(thumbs[p])}" alt="">` : esc(ext(base(p)))}</span><span class="g" tabindex="0" data-name="${i}">${esc(base(p))}</span>${bt('reveal:' + i, 'fold', tr('download.reveal'), 'n sm')}${bt('remove:' + i, 'x', tr('shelf.remove'), 'n sm')}</div>`).join('')}
-    ${shelf.length ? `<div class="quick four"><div data-drag="all" title="${tr('shelf.drag_hint')}">${I('tray')}${some ? tr('shelf.drag_some', { n: some }) : tr('shelf.drag_all')}</div><button data-do="zip"${zipping ? ' disabled' : ''}>${I('zip')}${zipping ? tr('shelf.zipping') : tr('shelf.zip')}</button><button data-do="share">${I('share')}${tr('shelf.share')}</button><button data-do="clearshelf">${I('x')}${some ? tr('shelf.clear_some', { n: some }) : tr('shelf.clear_all')}</button></div>` : ''}
+  return `${shelf.map((p, i) => `<div class="row file" data-drag="${i}" data-tip="${tr('shelf.hint')}"><span class="ext${thumbs[p] ? ' pic' : ''}" style="${thumbs[p] ? '' : `background:${tint(base(p))}`}" data-do="mark:${i}" role="checkbox" tabindex="0" aria-checked="${picked.has(p)}" aria-label="${tr('shelf.select')}" data-tip="${tr('shelf.select')}">${thumbs[p] ? `<img src="${esc(thumbs[p])}" alt="">` : esc(ext(base(p)))}</span><span class="g" tabindex="0" data-name="${i}">${esc(base(p))}</span>${bt('reveal:' + i, 'fold', tr('download.reveal'), 'n sm')}${bt('remove:' + i, 'x', tr('shelf.remove'), 'n sm')}</div>`).join('')}
+    ${shelf.length ? `<div class="quick four"><div data-drag="all" data-tip="${tr('shelf.drag_hint')}">${I('tray')}${some ? tr('shelf.drag_some', { n: some }) : tr('shelf.drag_all')}</div><button data-do="zip"${zipping ? ' disabled' : ''}>${I('zip')}${zipping ? tr('shelf.zipping') : tr('shelf.zip')}</button><button data-do="share">${I('share')}${tr('shelf.share')}</button><button data-do="clearshelf">${I('x')}${some ? tr('shelf.clear_some', { n: some }) : tr('shelf.clear_all')}</button></div>` : ''}
     <div class="zone">${shelf.length ? tr('shelf.more') : tr('shelf.empty')}</div>`;
 };
 /* dragging a selected file takes the whole selection along */
@@ -58,7 +58,7 @@ listen('clip', text => copied({ text }));
 listen('clip_image', ({ kept, ...image }) => { clips = clips.filter(({ img }) => !img || kept.includes(img)); copied(image) });
 const clipBy = u => [...pins, ...clips].find(c => c.u === +u);
 const clipName = c => c.img ? tr('clip.image', { width: c.w, height: c.h }) : c.text.replace(/\s+/g, ' ').trim();
-const clipRow = on => c => `<div class="row"><button class="g txt" data-do="copy:${c.u}" title="${tr('clip.copy_again')}">${c.img ? `<img class="shot" src="${esc(c.thumb)}" alt=""><span>${clipName(c)}</span>` : esc(clipName(c).slice(0, 120))}</button>${bt('pin:' + c.u, 'pin', on ? tr('clip.unpin') : tr('clip.pin'), `sm ${on ? 'lit' : 'n'}`)}</div>`;
+const clipRow = on => c => `<div class="row"><button class="g txt" data-do="copy:${c.u}" data-tip="${tr('clip.copy_again')}">${c.img ? `<img class="shot" src="${esc(c.thumb)}" alt=""><span>${clipName(c)}</span>` : esc(clipName(c).slice(0, 120))}</button>${bt('pin:' + c.u, 'pin', on ? tr('clip.unpin') : tr('clip.pin'), `sm ${on ? 'lit' : 'n'}`)}</div>`;
 function clipRows() {
   const q = plain(clipQuery.trim()), hit = c => !q || plain(c.img ? clipName(c) : c.text).includes(q);
   const rows = pins.filter(hit).map(clipRow(true)).join('') + clips.filter(hit).map(clipRow(false)).join('');

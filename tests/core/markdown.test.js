@@ -8,13 +8,13 @@ const { markdown } = loadScripts(['markdown.js'], { esc }, ['markdown']);
 test('nothing written by an agent becomes a tag of its own', () => {
   for (const text of ['<img src=x onerror=alert(1)>', '`<script>`', '```\n</pre><script>x</script>\n```', '[a"onclick="x](javascript:alert(1))', '| <b> |\n|---|\n| <i onclick=x> |', '```"><script>\nx\n```']) {
     const tags = markdown(text).match(/<[^>]*>/g) ?? [];
-    for (const tag of tags) assert.match(tag, /^<\/?(p|pre|code|br|div|table|tr|td|th|span)( (class|title)="[^"<>]*")*>$/, `${text} -> ${tag}`);
+    for (const tag of tags) assert.match(tag, /^<\/?(p|pre|code|br|div|table|tr|td|th|span)( (class|data-tip)="[^"<>]*")*>$/, `${text} -> ${tag}`);
   }
 });
 
 test('text, code and headings', () => {
   assert.equal(markdown('## Title\nsome **bold** and `a*b*c`'), '<h2>Title</h2><p>some <strong>bold</strong> and <code>a*b*c</code></p>');
-  assert.equal(markdown('```js\nif (a) {\n\n}\n```\nafter'), '<pre class="code" title="js">if (a) {\n\n}</pre><p>after</p>');
+  assert.equal(markdown('```js\nif (a) {\n\n}\n```\nafter'), '<pre class="code">if (a) {\n\n}</pre><p>after</p>');
   assert.equal(markdown('snake_case_name and 2 * 3 * 4'), '<p>snake_case_name and 2 * 3 * 4</p>');
 });
 
@@ -37,5 +37,5 @@ test('links never closed do not hold the island', () => {
   const started = performance.now();
   markdown('![a]('.repeat(2400));
   assert.ok(performance.now() - started < 3000);
-  assert.match(markdown('[site](https://a.com "its title")'), /title="https:\/\/a\.com">site</);
+  assert.match(markdown('[site](https://a.com "its title")'), /data-tip="https:\/\/a\.com">site</);
 });

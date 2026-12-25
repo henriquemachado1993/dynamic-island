@@ -94,5 +94,5 @@ function wakeOrb() { clearTimeout(orbTimer); if (!orbFrame) orbFrame = requestAn
 function orb(mode = '') { wakeOrb(); return `<canvas class="orb" data-mode="${mode}" aria-hidden="true"></canvas>` }
 
 /* where he is called: a click opens the microphone */
-const ballButton = inside => `<button class="ball-button" data-do="rickball" aria-label="${tr('rick.voice_open')}" title="${tr('rick.voice_open')}">${inside}</button>`;
+const ballButton = inside => `<button class="ball-button" data-do="rickball" aria-label="${tr('rick.voice_open')}" data-tip="${tr('rick.voice_open')}">${inside}</button>`;
 const ballPlace = () => ballButton(`<span class="ball-place${rickEars && lessMotion.matches ? ' is-open' : ''}"></span>`);

@@ -38,7 +38,7 @@ const radioState = radio => {
 };
 const radioButton = radio => {
   const [symbol, name] = RADIO_LOOKS[radio], on = radios[radio];
-  return `<button data-do="radio:${radio}" title="${radioState(radio)}" aria-pressed="${on}"${switching === radio ? ' disabled' : ''}>${I(symbol)}<span class="g"><b>${name}</b><small>${radioState(radio)}</small></span></button>`;
+  return `<button data-do="radio:${radio}" aria-pressed="${on}"${switching === radio ? ' disabled' : ''}>${I(symbol)}<span class="g"><b>${name}</b><small>${radioState(radio)}</small></span></button>`;
 };
 const confirmRow = () => `<div class="row confirming"><span class="g wrap">${lostWithout(confirming)}</span><button class="p fix" data-do="radiokeep">${tr('check.cancel')}</button><button class="p a fix" data-do="radiooff">${tr('radio.turn_off')}</button></div>`;
 const radioButtons = () => {
@@ -48,7 +48,7 @@ const radioButtons = () => {
 /* its number in the list is what the slider keeps: an id has characters HTML and data-t give a meaning to */
 const screenName = ({ id, name }) => esc(name) || tr(id === 'built-in' ? 'radio.own_screen' : 'device.monitor');
 const lightSlider = (screen, at) => `<input type="range" min="0" max="100" data-in="light" data-name="${at}" aria-label="${tr('radio.brightness')}: ${screenName(screen)}">`;
-const lightRow = (screen, at) => `<div class="row" title="${screenName(screen)}">${I('bright')}${screens.length > 1 ? `<span class="who">${screenName(screen)}</span>` : ''}${lightSlider(screen, at)}<span class="lvl num">${T('light:' + at)}</span></div>`;
+const lightRow = (screen, at) => `<div class="row">${I('bright')}${screens.length > 1 ? `<span class="who">${screenName(screen)}</span>` : ''}${lightSlider(screen, at)}<span class="lvl num">${T('light:' + at)}</span></div>`;
 const lightRows = () => screens.length > 1 ? `<div class="card">${screens.map(lightRow).join('')}</div>` : screens.map(lightRow).join('');
 const switchRows = () => (confirming ? confirmRow() : radioButtons()) + lightRows();
 

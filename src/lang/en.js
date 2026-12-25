@@ -82,7 +82,6 @@ LANGUAGES.en = {
   'battery.plug_now': 'Plug in the charger now',
 
   'sound.output': 'Audio output',
-  'sound.change': 'Change where the sound comes out',
   'sound.not_changed': 'Windows did not change it',
   'sound.through': '{device}, through {program}',
   'sound.taken_back': '{program} took the sound back. Change it in that program.',

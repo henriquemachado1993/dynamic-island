@@ -5,7 +5,7 @@ function inlineMarkdown(text) {
   // Code and addresses are set aside, so their signs are not taken for formatting.
   const kept = [];
   const keep = html => `${CODE_MARK}${kept.push(html) - 1}${CODE_MARK}`;
-  const link = address => keep(`<span class="link" title="${address}">`);
+  const link = address => keep(`<span class="link" data-tip="${address}">`);
   return esc(text.replaceAll(CODE_MARK, ''))
     .replace(/(`+)([^`]|[^`][\s\S]*?[^`])\1(?!`)/g, (_, ticks, code) => keep(`<code>${code.trim()}</code>`))
     // Each part starts where the one before cannot go on: otherwise a link never closed takes minutes to give up on.
@@ -24,7 +24,7 @@ function takeFence(lines, at) {
   const [, mark, language] = lines[at].match(FENCE);
   let end = at + 1;
   while (end < lines.length && !lines[end].trim().startsWith(mark)) end++;
-  return [`<pre class="code"${language ? ` title="${esc(language)}"` : ''}>${esc(lines.slice(at + 1, end).join('\n'))}</pre>`, end + 1];
+  return [`<pre class="code">${esc(lines.slice(at + 1, end).join('\n'))}</pre>`, end + 1];
 }
 function takeTable(lines, at) {
   const cells = line => line.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map(cell => inlineMarkdown(cell.trim().replaceAll('\\|', '|')));

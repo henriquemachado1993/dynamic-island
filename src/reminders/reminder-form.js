@@ -8,7 +8,7 @@ const option = (act, name, on) => `<button data-do="${act}" aria-pressed="${!!on
 
 function dayChoices({ at }) {
   const now = new Date(), known = Object.entries(DAY_CHOICES).find(([, day]) => at && isSameDay(at, day(now)))?.[0];
-  return `<div class="seg">${option('remindday:', tr('remind.no_day'), !at)}${Object.keys(DAY_CHOICES).map(choice => option('remindday:' + choice, tr('remind.' + choice), choice === known)).join('')}<button data-do="pickday" aria-pressed="${!!at && !known}" aria-expanded="${pickingDay}" aria-label="${tr('remind.pick_day')}" title="${tr('remind.pick_day')}">${at && !known ? dayText(at) : I('days')}</button></div>
+  return `<div class="seg">${option('remindday:', tr('remind.no_day'), !at)}${Object.keys(DAY_CHOICES).map(choice => option('remindday:' + choice, tr('remind.' + choice), choice === known)).join('')}<button data-do="pickday" aria-pressed="${!!at && !known}" aria-expanded="${pickingDay}" aria-label="${tr('remind.pick_day')}" data-tip="${tr('remind.pick_day')}">${at && !known ? dayText(at) : I('days')}</button></div>
     ${pickingDay ? calendar(date => `remindday:${+date}`, at && new Date(at)) : ''}`;
 }
 /* a time that is not one of the usual ones shows in the field, as the chosen one */

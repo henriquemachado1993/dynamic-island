@@ -54,7 +54,7 @@ const askExtras = ({ extras = [] }) => extras.map(([name, value]) => `<div class
 /* The two usual ones first and always in the same order; the others are smaller, away from them. What allows starts
    turned off: ask-guard.js turns it on once everything was in view. */
 const APPROVALS = ['allow', 'always'];
-const answerButton = (ask, verdict, name, look = 'p') => `<button class="${look}" data-do="ask:${ask.ask},${verdict}"${APPROVALS.includes(verdict) ? ' disabled' : ''}${verdict === 'always' ? ` title="${tr('agent.always_hint')}"` : ''}>${tr(name)}</button>`;
+const answerButton = (ask, verdict, name, look = 'p') => `<button class="${look}" data-do="ask:${ask.ask},${verdict}"${APPROVALS.includes(verdict) ? ' disabled' : ''}${verdict === 'always' ? ` data-tip="${tr('agent.always_hint')}"` : ''}>${tr(name)}</button>`;
 const canAlways = ({ always = [], too_long }) => always.length > 0 && !too_long;
 const alwaysHint = ask => canAlways(ask) ? `<div class="hint always">${tr('agent.always_saves', { rules: esc(ask.always.join(', ')) })}</div>` : '';
 const askButtons = ask => `<div class="r answers">${ask.too_long ? '' : answerButton(ask, 'allow', 'agent.allow', 'p a')}${answerButton(ask, 'deny', 'agent.deny')}<span class="g"></span>${canAlways(ask) ? answerButton(ask, 'always', 'agent.always', 'quiet-act') : ''}${answerButton(ask, 'terminal', 'agent.in_terminal', 'quiet-act')}</div>`;

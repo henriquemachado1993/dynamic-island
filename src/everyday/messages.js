@@ -50,7 +50,7 @@ const invitation = () => `<div class="zone">${tr('chat.invitation')}</div>
   <div class="hint">${tr('chat.how')}</div>
   ${S.messagesBlocked ? `<button class="row" data-do="msgprivacy"><span class="g wrap">${tr('chat.blocked')}</span></button>` : ''}<button class="p a flat" data-do="chats">${tr('chat.start')}</button>`;
 const chatOptions = () => line(tr('chat.show'), seg('chatprivacy', [['full', tr('chat.everything')], ['sender', tr('chat.name_only')], ['hidden', tr('chat.nothing')]]))
-  + `<div class="chips">${CHAT_BRANDS.map(app => `<button data-do="chatmute:${app}" aria-pressed="${!cfg.chats.muted.includes(app)}" >${brandLogo(app)}</button>`).join('')}</div>
+  + `<div class="chips">${CHAT_BRANDS.map(app => `<button data-do="chatmute:${app}" aria-pressed="${!cfg.chats.muted.includes(app)}" data-tip="${BRAND_NAMES[app]}">${brandLogo(app)}</button>`).join('')}</div>
   <button class="hint" data-do="chats">${tr('chat.stop')}</button>`;
 H.msgs = () => {
   if (!cfg.chats.on) return invitation();

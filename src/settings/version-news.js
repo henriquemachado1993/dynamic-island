@@ -5,11 +5,11 @@
 const VERSION_NEWS = [
   { version: 'next', date: '',
     pt: {
-      news: [],
+      news: [['Os ícones mostram o nome em uma dica com o visual da ilha', 'Passe o mouse e espere meio segundo. Um texto cortado também aparece inteiro']],
       fixed: ['A aba Agora diz por que o clima não aparece, em vez de oferecer ligar o que já está ligado', 'O botão Acordado agora se chama Não dormir, que é o que ele faz', 'O botão de criar nota agora é um +', 'Sair e as configurações de localização parecem botões', 'Os Ajustes têm títulos e resumos iguais em todas as páginas, e a página Geral está em grupos', 'Os cartões dos lembretes seguem o visual do resto da ilha', 'Cada linha da aba Foco tem o seu ícone', 'Na lista de notas, a hora não se mistura mais com o texto', 'O Bluetooth do próprio computador não aparece mais como um aparelho de som conectado', 'A data, as posições da ilha e o círculo dos lembretes ficaram mais fáceis de clicar', 'O limite do Claude só aparece na aba Agora depois de algum uso']
     },
     en: {
-      news: [],
+      news: [['Icons show their name in a tip that looks like the island', 'Point at one and wait half a second. A text cut short also shows itself whole']],
       fixed: ['The Now tab says why there is no weather, instead of offering to turn on what is already on', 'In Portuguese, the button that keeps the computer awake has a clearer name', 'The button to create a note is now a +', 'Quit and the location settings look like buttons', 'The settings have the same titles and summaries on every page, and General is in groups', 'The cards of the reminders look like the rest of the island', 'Each line of the Focus tab has an icon of its own', 'In the list of notes, the time no longer blends into the text', 'The Bluetooth of the computer itself is no longer listed as a sound device', 'The date, the positions of the island and the circle of the reminders are easier to click', 'The limit of Claude is on the Now tab only after some use']
     } },
   { version: '0.16.0', date: '2026-12-25',

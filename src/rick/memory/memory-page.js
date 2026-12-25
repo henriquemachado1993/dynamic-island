@@ -5,11 +5,11 @@ const LONGEST_MEMORY = 200, ALL_MEMORIES = 'memories';
 let memorySide = 'about';
 /* the ids of the one about to be forgotten and of the one being written, with the text it had */
 let forgetting = '', rewriting = null;
-const memoryReach = ({ id, isOnlyHere }) => `<button class="reach${isOnlyHere ? ' is-here' : ''}" data-do="memoryhere:${esc(id)}" title="${tr('rick.memory_reach')}">${tr(isOnlyHere ? 'rick.only_here' : 'rick.any_ai')}</button>`;
+const memoryReach = ({ id, isOnlyHere }) => `<button class="reach${isOnlyHere ? ' is-here' : ''}" data-do="memoryhere:${esc(id)}" data-tip="${tr('rick.memory_reach')}">${tr(isOnlyHere ? 'rick.only_here' : 'rick.any_ai')}</button>`;
 const forgetRow = ({ id, text }) => `<div class="row"><span class="g wrap">${tr('rick.forget_ask')}<small>${esc(text)}</small></span><button class="p fix" data-do="forgetnot">${tr('check.cancel')}</button><button class="p a fix" data-do="forgetnow:${esc(id)}">${tr('rick.forget')}</button></div>`;
 const rewriteRow = ({ text }) => `<div class="row"><input class="field g" data-text="rickmemory" maxlength="${LONGEST_MEMORY}" value="${esc(text)}" aria-label="${tr('rick.memory_rewrite')}" autocomplete="off"><button class="p a fix" data-do="memorywritten">${tr('rick.memory_written')}</button></div>`;
 const memoryRow = memory => forgetting === memory.id ? forgetRow(memory) : rewriting?.id === memory.id ? rewriteRow(memory)
-  : `<div class="row"><button class="g wrap memory-text" data-do="memoryrewrite:${esc(memory.id)}" title="${tr('rick.memory_rewrite')}">${esc(memory.text)}</button>${memoryReach(memory)}${bt('forget:' + esc(memory.id), 'x', tr('rick.forget'), 'n sm')}</div>`;
+  : `<div class="row"><button class="g wrap memory-text" data-do="memoryrewrite:${esc(memory.id)}" data-tip="${tr('rick.memory_rewrite')}">${esc(memory.text)}</button>${memoryReach(memory)}${bt('forget:' + esc(memory.id), 'x', tr('rick.forget'), 'n sm')}</div>`;
 const forgetAllRow = () => inCard(isDeleting(ALL_MEMORIES) ? deleteRow('forgetall', tr('rick.forget_all_ask')) : `<button class="row" data-do="confirm:delete-${ALL_MEMORIES}">${I('trash')}<span class="g">${tr('rick.forget_all')}</span></button>`);
 function memoryRows() {
   const memories = newestMemories();

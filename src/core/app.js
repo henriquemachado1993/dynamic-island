@@ -83,7 +83,7 @@ const eq = () => `<span class="eq${sys?.media?.playing ? '' : ' off'}"><i></i><i
 const rings = {};
 const ring = (id, l) => `<svg class="ring${l ? ' l' : ''}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="10" stroke-dasharray="62.8" data-ring="${id}"/></svg>`;
 const T = k => `<span class="num" data-t="${k}"></span>`;
-const bt = (d, i, l, c = '', f) => `<button class="b ${c}" data-do="${d}" aria-label="${l}" title="${l}">${I(i, f)}</button>`;
+const bt = (d, i, l, c = '', f) => `<button class="b ${c}" data-do="${d}" aria-label="${l}" data-tip="${l}">${I(i, f)}</button>`;
 const hub = () => bt('hub', 'grid', tr('island.hub'), 'n');
 const rng = (k, l, max = 100, style = '') => `<input type="range" min="0" max="${max}" data-in="${k}" aria-label="${l}" style="${style}">`;
 const C = h => `<button class="c" data-do="open" aria-label="${tr('island.open')}">${h}</button>`;
@@ -100,7 +100,7 @@ const bars = { cpu: () => sys?.cpu ?? 0, ram: () => sys?.ram ?? 0 };
 const ranges = { vol: () => sys?.muted ? 0 : sys?.volume ?? 0, seek: () => songTime() };
 
 const V = {
-  idle: () => C(`${weather ? `${I(sky(weather.current.weather_code, weather.current.is_day)[0])}${deg(weather.current.temperature_2m)}<span style="width:8px"></span>` : ''}${lead() ? `${mark()}<span style="color:${leftColor(100 - lead().percent)}" title="${shareText(100 - lead().percent)}">${shownShare(100 - lead().percent)}%</span>` : sys?.battery != null ? `${I(sys.charging ? 'bolt' : 'batt')}<span${sys.battery <= 20 && !sys.charging ? ' style="color:#ff5a4d"' : ''}>${T('bat')}</span>` : ''}<span class="sp"></span>${T('hm')}`),
+  idle: () => C(`${weather ? `${I(sky(weather.current.weather_code, weather.current.is_day)[0])}${deg(weather.current.temperature_2m)}<span style="width:8px"></span>` : ''}${lead() ? `${mark()}<span style="color:${leftColor(100 - lead().percent)}" data-tip="${shareText(100 - lead().percent)}">${shownShare(100 - lead().percent)}%</span>` : sys?.battery != null ? `${I(sys.charging ? 'bolt' : 'batt')}<span${sys.battery <= 20 && !sys.charging ? ' style="color:#ff5a4d"' : ''}>${T('bat')}</span>` : ''}<span class="sp"></span>${T('hm')}`),
   'c-music': () => C(`${coverWithSource(1)}<span class="sp"></span><span class="sp"></span>${eq()}`),
   'c-down': () => C(`${I('down')}<span class="sp"></span>${T('dl')}`),
   'x-down': () => {
@@ -111,7 +111,7 @@ const V = {
   vol: () => `<div class="r" style="padding:4px 18px 4px 4px;width:320px">${bt('cmd:mute', sys?.muted ? 'mute' : 'vol', sys?.muted ? tr('common.unmute') : tr('common.mute'), 'n')}${rng('vol', tr('common.volume'))}<span style="width:44px;text-align:right">${T('vol')}</span></div>`,
   caps: () => `<div class="c" style="padding:0 16px 0 12px">${I('caps')}${tr(sys?.caps ? 'caps.on' : 'caps.off')}</div>`,
   drop: () => `<div class="x" style="--w:340px;padding:12px"><div class="zone" style="min-height:110px;border-color:var(--acc);color:#fff">${tr('shelf.drop')}</div></div>`,
-  'x-hub': () => `<div class="x" style="--w:${tabWidth()}px"><div class="tabs" role="tablist">${orderedTabs().map(([k, i]) => `<button role="tab" data-tab-item="${k}" aria-selected="${S.tab === k}" data-do="tab:${k}" title="${tr('tab.' + k)}" aria-label="${tr('tab.' + k)}">${I(i)}${tabBadge(k)}</button>`).join('')}</div><div class="pane">${H[S.tab]()}</div></div>`
+  'x-hub': () => `<div class="x" style="--w:${tabWidth()}px"><div class="tabs" role="tablist">${orderedTabs().map(([k, i]) => `<button role="tab" data-tab-item="${k}" aria-selected="${S.tab === k}" data-do="tab:${k}" data-tip="${tr('tab.' + k)}" aria-label="${tr('tab.' + k)}">${I(i)}${tabBadge(k)}</button>`).join('')}</div><div class="pane">${H[S.tab]()}</div></div>`
 };
 
 /* notices: what each one says, given its data. Closed, the island becomes the notice; open, it shows as a strip */
@@ -365,6 +365,7 @@ listen('pointer', over => {
   // One without a time limit waits for an answer.
   if (S.note?.ms && !S.drop && !S.exp && !typing()) arm(over ? 0 : 1600);
   if (!over) {
+    hideTip();
     if (S.exp) away = setTimeout(() => { if (!typing() && !S.keys && !isHeldOpen()) close() }, 8000);
   }
 });

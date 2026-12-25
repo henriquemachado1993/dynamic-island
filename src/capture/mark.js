@@ -11,11 +11,11 @@ const SYMBOLS = {
 const INKS = ['#ff453a', '#ffd60a', '#32d74b', '#0a84ff', '#ffffff', '#000000'];
 let picture = null, tool = 'arrow', color = INKS[0], shapes = [], current = null, isSaving = false;
 
-const toolButton = name => `<button class="tool" data-tool="${name}" aria-pressed="${name === tool}" aria-label="${tr('mark.' + name)}" title="${tr('mark.' + name)}"><svg viewBox="0 0 24 24" aria-hidden="true">${SYMBOLS[name]}</svg></button>`;
+const toolButton = name => `<button class="tool" data-tool="${name}" aria-pressed="${name === tool}" aria-label="${tr('mark.' + name)}" data-tip="${tr('mark.' + name)}"><svg viewBox="0 0 24 24" aria-hidden="true">${SYMBOLS[name]}</svg></button>`;
 function drawTools() {
   tools.innerHTML = Object.keys(MARK_TOOLS).map(toolButton).join('') + '<i class="split"></i>'
     + INKS.map((ink, i) => `<button class="ink" style="--k:${ink}" data-ink="${ink}" aria-pressed="${ink === color}" aria-label="${tr('mark.color', { n: i + 1 })}"></button>`).join('')
-    + `<i class="split"></i><button class="tool" data-undo aria-label="${tr('mark.undo')}" title="${tr('mark.undo')} (Ctrl+Z)"${shapes.length ? '' : ' disabled'}><svg viewBox="0 0 24 24" aria-hidden="true">${SYMBOLS.undo}</svg></button><span class="g"></span>`
+    + `<i class="split"></i><button class="tool" data-undo aria-label="${tr('mark.undo')}" data-tip="${tr('mark.undo')} (Ctrl+Z)"${shapes.length ? '' : ' disabled'}><svg viewBox="0 0 24 24" aria-hidden="true">${SYMBOLS.undo}</svg></button><span class="g"></span>`
     + `<button class="word" data-leave>${tr('check.cancel')}</button><button class="word main" data-save${isSaving ? ' disabled' : ''}>${tr('mark.save')}</button>`;
 }
 function drawPicture() {

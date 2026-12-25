@@ -90,7 +90,7 @@ function planCard({ agent, plan }) {
 }
 function filesCard(session, files) {
   if (!files.length) return '';
-  return `<div class="side-title"><b>${tr('agent.files', { n: files.length })}</b>${changeCount(totalChange(files))}</div>${files.map((file, i) => `<button class="changed-file" data-do="agentfile:${i}" aria-pressed="${S.agentFile === file.path}" title="${esc(localPath(session, file.path))}">${I('file')}<span>${esc(base(file.path))}</span>${changeCount(file)}</button>`).join('')}`;
+  return `<div class="side-title"><b>${tr('agent.files', { n: files.length })}</b>${changeCount(totalChange(files))}</div>${files.map((file, i) => `<button class="changed-file" data-do="agentfile:${i}" aria-pressed="${S.agentFile === file.path}" data-tip="${esc(localPath(session, file.path))}">${I('file')}<span>${esc(base(file.path))}</span>${changeCount(file)}</button>`).join('')}`;
 }
 
 /* ---------- the panel ---------- */

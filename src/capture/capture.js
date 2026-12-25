@@ -12,7 +12,7 @@ const REACHES = ['part', 'window', 'screen'];
 const choosingSeg = (act, options, chosen) => `<div class="seg">${options.map(([value, label]) => `<button data-do="${act}:${value}" aria-pressed="${value === chosen}">${label}</button>`).join('')}</div>`;
 function captureSwitch(name, symbol) {
   const on = captureChoice(name), label = tr(on ? 'capture.is_on' : 'capture.is_off', { what: tr('capture.' + name) });
-  return `<button class="b ${on ? 'lit' : 'dim'}" data-do="capflip:${name}" aria-label="${label}" title="${label}" aria-pressed="${on}">${I(symbol)}</button>`;
+  return `<button class="b ${on ? 'lit' : 'dim'}" data-do="capflip:${name}" aria-label="${label}" data-tip="${label}" aria-pressed="${on}">${I(symbol)}</button>`;
 }
 const choosingBar = () => choosingSeg('capkind', [['photo', tr('capture.photo')], ['video', tr('capture.video')]], S.choosing)
   + choosingSeg('capreach', REACHES.map(reach => [reach, tr('capture.' + reach)]), captureChoice('reach')) + '<i class="split"></i>'

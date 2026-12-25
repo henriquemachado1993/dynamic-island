@@ -32,6 +32,7 @@ Decisions and findings that the code does not explain. Keep it short: one line e
 - Screen capture stays on the computer: no upload and no webcam in the video, left out on 2026-12-23. The microphone starts off, and throwing a recording away asks first.
 - The capture shortcuts come off like the others, with free combinations offered: Win + Shift + R, Win + Shift + S and Win + Alt + R belong to Windows (2026-12-23).
 - The introduction of the first use: each choice counts at once, closing it keeps the step and skipping ends it for good. Starting with Windows comes on by the user's choice, but is only done with Continue, so nothing changes in Windows unseen. An AI picked there replaces the one picked before, instead of leaving it as the spare (2026-12-25).
+- Tips on buttons are ours (`button-tips.js`), because those of the browser cannot be styled and stay behind. Only what has no name on screen gets one: a tip that repeats the text beside it is noise (2026-12-25).
 - The app was called Ilha. Internal names keep it on purpose: changing the identifier `dev.ilha.app` would lose everyone's settings.
 
 - Rick's connections (MCP): the island is the one connected, never the AI, so that all of them use the same systems through the same door. What the user may choose was asked to be free: even deleting can go without a question, after a warning. The client is ours, without the official library, because only the tools are used (2026-12-24).

@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { loadScripts } = require('../load-scripts.js');
 
 function load({ on = true, less = false, ears = null } = {}) {
-  const looks = new Set(['off']), woken = [], shapes = [], seat = { title: '', label: '', setAttribute: (name, text) => { seat.label = text }, classList: { contains: look => looks.has(look), toggle: (look, isOn) => { if (isOn) looks.add(look); else looks.delete(look) } } };
+  const looks = new Set(['off']), woken = [], shapes = [], seat = { dataset: {}, label: '', setAttribute: (name, text) => { seat.label = text }, classList: { contains: look => looks.has(look), toggle: (look, isOn) => { if (isOn) looks.add(look); else looks.delete(look) } } };
   const known = {
     $: () => seat, SHAPES: shapes, S: { exp: null, note: null }, cfg: { rick: { on } }, isTucked: () => !!known.S.tucked, areaChanges: () => shapes.push('told'), rickEars: ears, lessMotion: { matches: less }, tr: key => key,
     modeInUse: () => known.S.free ? 'free' : 'auto', ballCanvas: { drawnMode: 'auto' }, wakeOrb: () => woken.push(1)
@@ -18,7 +18,7 @@ test('he is beside the closed island whatever it shows, notices too, and takes c
   S.note = { k: 'vol' };
   assert.equal(isEmpty(), false);
   assert.equal(shapes[0], seat);
-  assert.deepEqual([seat.title, seat.label], ['rick.voice_open', 'rick.voice_open']);
+  assert.deepEqual([seat.dataset.tip, seat.label], ['rick.voice_open', 'rick.voice_open']);
 });
 
 test('with the island open, tucked, waiting for a file or choosing what to capture he is not there', () => {

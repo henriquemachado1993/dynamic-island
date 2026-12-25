@@ -82,7 +82,6 @@ LANGUAGES.pt = {
   'battery.plug_now': 'Ligue o carregador agora',
 
   'sound.output': 'Saída de áudio',
-  'sound.change': 'Trocar por onde o som sai',
   'sound.not_changed': 'O Windows não trocou',
   'sound.through': '{device}, pelo {program}',
   'sound.taken_back': '{program} tomou o som de volta. Troque nesse programa.',

@@ -35,7 +35,7 @@ const cutText = () => tr('capture.cut_part', { from: fmt(taken.cut.from), to: fm
 function captureCard() {
   const { made } = taken, place = shelf.indexOf(made.path);
   const picture = made.thumb ? `<img src="${esc(made.thumb)}" alt="">` : I(made.kind === 'photo' ? 'shot' : 'video');
-  return `<div class="x capture-card"><div class="r"><span class="capture-thumb"${place < 0 ? '' : ` data-drag="${place}"`} title="${tr('capture.drag')}">${picture}</span><div class="g"><b>${captureTitle(taken)}</b><small>${captureFacts(made)}</small><small aria-live="polite">${esc(taken.busy || taken.said || base(made.path))}</small></div>${bt('capclose', 'x', tr('capture.close'), 'n')}</div>
+  return `<div class="x capture-card"><div class="r"><span class="capture-thumb"${place < 0 ? '' : ` data-drag="${place}"`} data-tip="${tr('capture.drag')}">${picture}</span><div class="g"><b>${captureTitle(taken)}</b><small>${captureFacts(made)}</small><small aria-live="polite">${esc(taken.busy || taken.said || base(made.path))}</small></div>${bt('capclose', 'x', tr('capture.close'), 'n')}</div>
     ${taken.cut ? cutLine(taken) : `<div class="quick capture-acts">${CAPTURE_ACTS[made.kind](made)}${captureAct('capreveal', 'fold', 'capture.reveal')}</div>`}</div>`;
 }
 V.captured = () => taken ? captureCard() : '';

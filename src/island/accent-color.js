@@ -71,7 +71,7 @@ function showMix() {
   paint();
 }
 const mixStyle = () => { const { hue, vivid } = mixInUse(); return `--hue:${Math.round(hue)};--vivid:${Math.round(vivid)}%` };
-const swatch = (act, label, on, look, more = '') => `<button class="sw${look}" data-do="${act}" aria-pressed="${on}" aria-label="${label}" title="${label}"${more}></button>`;
+const swatch = (act, label, on, look, more = '') => `<button class="sw${look}" data-do="${act}" aria-pressed="${on}" aria-label="${label}" data-tip="${label}"${more}></button>`;
 const mixSlider = (part, max) => { const name = tr('settings.color_' + part); return `<div class="r"><span>${name}</span>${rng('mix' + part, name, max)}</div>` };
 const mixer = () => `<div class="card mixer" style="${mixStyle()}">${mixSlider('hue', 359)}${mixSlider('vivid', 100)}${mixSlider('light', 100)}
   <div class="r"><span>${tr('settings.color_code')}</span><input class="field" data-text="color" value="${mixHex()}" maxlength="7" autocomplete="off" spellcheck="false" aria-label="${tr('settings.color_code')}"></div>

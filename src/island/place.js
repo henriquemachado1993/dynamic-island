@@ -3,7 +3,7 @@
 const SIDES = ['left', 'center', 'right'], EDGES = ['top', 'bottom'];
 const place = () => invoke('place', { bottom: cfg.pos === 'bottom', side: cfg.side, follow: cfg.mon === 'mouse' });
 const spotName = (edge, side) => `${tr('settings.' + edge)}, ${tr('settings.' + side)}`;
-const spotButton = (edge, side) => `<button data-do="spot:${edge},${side}" aria-pressed="${cfg.pos === edge && cfg.side === side}" aria-label="${spotName(edge, side)}" title="${spotName(edge, side)}"></button>`;
+const spotButton = (edge, side) => `<button data-do="spot:${edge},${side}" aria-pressed="${cfg.pos === edge && cfg.side === side}" aria-label="${spotName(edge, side)}" data-tip="${spotName(edge, side)}"></button>`;
 const placeRow = () => `<div class="row place-row"><span class="g wrap">${tr('settings.position')}<small class="wrap">${tr('settings.drag_hint')}</small></span><div class="spots">${EDGES.flatMap(edge => SIDES.map(side => spotButton(edge, side))).join('')}</div></div>`;
 A.spot = choice => { [cfg.pos, cfg.side] = choice.split(','); apply(); place() };
 

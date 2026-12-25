@@ -12,5 +12,5 @@ function seatRick() {
   seat.classList.toggle('is-open', !!rickEars && lessMotion.matches);
   // Its colour says how much he asks, which may change with nothing else on the island.
   if (ballCanvas.drawnMode !== modeInUse()) wakeOrb();
-  if (seat.title !== says) { seat.title = says; seat.setAttribute('aria-label', says) }
+  if (seat.dataset.tip !== says) { seat.dataset.tip = says; seat.setAttribute('aria-label', says) }
 }

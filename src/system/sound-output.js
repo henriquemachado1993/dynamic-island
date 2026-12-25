@@ -42,7 +42,7 @@ const outputTrouble = () => S.outputTrouble ? `<div class="hint">${S.outputTroub
 function outputRows() {
   const { symbol, title, detail } = outputNow(), now = `${I(symbol)}${outputText(title, detail)}`;
   if (outputs.length < 2) return `<div class="row output-now">${now}</div>`;
-  return `<button class="row output-now" data-do="pickoutput" aria-expanded="${!!S.pickingOutput}" title="${tr('sound.change')}">${now}${I('more')}</button>`
+  return `<button class="row output-now" data-do="pickoutput" aria-expanded="${!!S.pickingOutput}">${now}${I('more')}</button>`
     + (S.pickingOutput ? `<div class="output-list">${outputs.map(outputChoice).join('')}</div>` : '') + outputTrouble();
 }
 const outputCard = () => `<div class="card outputs">${outputRows()}</div>`;

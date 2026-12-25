@@ -21,7 +21,7 @@ function reminderWhen(reminder) {
   if (reminder.note) parts.push(esc(reminder.note.split('\n')[0]));
   return parts.join('<i class="gap"></i>');
 }
-const reminderRow = reminder => `<div class="row reminder${isDue(reminder) ? ' late' : ''}"><button class="tick" role="checkbox" aria-checked="${!!reminder.doneAt}" data-do="${reminder.doneAt ? 'unfinish' : 'tickoff'}:${esc(reminder.id)}" aria-label="${tr('remind.done')}" title="${tr('remind.done')}"></button>
+const reminderRow = reminder => `<div class="row reminder${isDue(reminder) ? ' late' : ''}"><button class="tick" role="checkbox" aria-checked="${!!reminder.doneAt}" data-do="${reminder.doneAt ? 'unfinish' : 'tickoff'}:${esc(reminder.id)}" aria-label="${tr('remind.done')}" data-tip="${tr('remind.done')}"></button>
   <button class="g" data-do="openreminder:${esc(reminder.id)}"><span class="reminder-title">${levelMark(reminder)}${esc(reminder.title)}</span><small>${reminderWhen(reminder)}</small></button></div>`;
 function reminderRows() {
   const found = inList(reminderList).sort(reminderList === 'done' ? (a, b) => b.doneAt - a.doneAt : byTime);
