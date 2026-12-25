@@ -76,9 +76,10 @@ const PREPARERS: &[(&str, Prepare)] = &[
     ("computer.shutdown", power::shut_down),
 ];
 
-/// None for what the page does. `may_script`: the mode without limits is on.
-pub fn prepare(name: &str, input: &Value, may_script: bool) -> Option<Result<Prepared, String>> {
-    let (_, prepare) = PREPARERS.iter().find(|(known, _)| *known == name)?;
+/// None for what the page does. `may_script`: the mode without limits is on. `is_here`: the AI runs on this computer.
+pub fn prepare(name: &str, input: &Value, may_script: bool, is_here: bool) -> Option<Result<Prepared, String>> {
+    let (_, usual) = PREPARERS.iter().find(|(known, _)| *known == name)?;
+    let prepare = if is_here && name == "file.read" { documents::read_here } else { *usual };
     Some(Places::here().and_then(|places| prepare(input, places.with_scripts(may_script))))
 }
 
@@ -102,6 +103,6 @@ mod tests {
     #[test]
     fn everything_done_here_is_in_the_catalog() {
         for (name, _) in PREPARERS { assert!(ACTIONS.iter().any(|action| action.name == *name), "{name}") }
-        assert!(prepare("volume.set", &Value::Null, true).is_none());
+        assert!(prepare("volume.set", &Value::Null, true, false).is_none());
     }
 }

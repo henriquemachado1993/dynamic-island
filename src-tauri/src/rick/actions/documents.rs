@@ -13,6 +13,7 @@ use std::path::Path;
 pub const MOST_READ: u64 = 4_000_000;
 /// About ten pages: more would fill the conversation, and a local model has less room.
 const MOST_TOLD: usize = 12_000;
+const MOST_TOLD_HERE: usize = 4000;
 const NOT_TEXT: &str = "only plain text and Word documents can be read for now. Offer to open it instead";
 pub const HAS_SECRET: &str = "it has what looks like a password, a key or a card number, so it is not read. Tell the user, without guessing what is in it";
 /// What is only read or shown. What runs with a double click, as .js does on Windows, is not here.
@@ -66,7 +67,10 @@ fn words_of(path: &Path) -> Option<String> {
 }
 
 /// What is told is what was looked at here, even if the file changes while the user decides.
-pub fn read(input: &Value, places: Places) -> Result<Prepared, String> {
+pub fn read(input: &Value, places: Places) -> Result<Prepared, String> { read_up_to(MOST_TOLD, input, places) }
+/// For a model of this computer. It asks for the rest when it needs it.
+pub fn read_here(input: &Value, places: Places) -> Result<Prepared, String> { read_up_to(MOST_TOLD_HERE, input, places) }
+fn read_up_to(most: usize, input: &Value, places: Places) -> Result<Prepared, String> {
     let path = places.existing(text(input, "path"))?;
     if !path.is_file() { return Err("it is a folder: use files.find to see what is in it".into()) }
     let words = words_of(&path).ok_or(NOT_TEXT)?;
@@ -74,7 +78,7 @@ pub fn read(input: &Value, places: Places) -> Result<Prepared, String> {
     // One letter for the end of a line, as the AI writes it back when it changes a piece.
     let words = words.trim().replace("\r\n", "\n");
     let from = input["from"].as_u64().unwrap_or(0) as usize;
-    let told: String = words.chars().skip(from).take(MOST_TOLD).collect();
+    let told: String = words.chars().skip(from).take(most).collect();
     let next = from + told.chars().count();
     let goes_on_from = (next < words.chars().count()).then_some(next);
     let facts = json!({ "items": [Seen::look(&path)?.facts(&places)] });
@@ -126,6 +130,8 @@ mod tests {
         assert_eq!(read_it(&computer, "Documents/a.txt").unwrap()["goes_on_from"], MOST_TOLD);
         let rest = (read(&json!({ "path": "Documents/a.txt", "from": MOST_TOLD }), again(&computer)).unwrap().act)(&Stop::default()).unwrap().result;
         assert_eq!(rest, json!({ "text": "ééééé", "goes_on_from": null }));
+        let here = (read_here(&json!({ "path": "Documents/a.txt" }), again(&computer)).unwrap().act)(&Stop::default()).unwrap().result;
+        assert_eq!(here["goes_on_from"], MOST_TOLD_HERE);
         std::fs::write(&path, [1, 0, 2, 0, 0]).unwrap();
         assert_eq!(read_it(&computer, "Documents/a.txt").unwrap_err(), NOT_TEXT);
     }

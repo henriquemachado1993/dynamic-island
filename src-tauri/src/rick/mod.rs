@@ -107,7 +107,7 @@ impl Rick {
 
 #[derive(serde::Serialize)]
 #[derive(Default)]
-pub struct Told { say: String, language: String, more: More, changed: Vec<String>, by: String, refused: bool, fail: Option<Fail>, acted: bool, unheard: String, instead_of: Option<Gone>, learned: Vec<Learned>, is_only_here: bool }
+pub struct Told { say: String, language: String, more: More, changed: Vec<String>, by: String, refused: bool, fail: Option<Fail>, acted: bool, unheard: String, instead_of: Option<Gone>, learned: Vec<Learned>, is_only_here: bool, is_asleep: bool }
 
 fn open_mind(choice: &Choice) -> Result<Box<dyn Mind>, Fail> { (minds::maker(&choice.id).ok_or(Fail::Missing)?.open)(&choice.model, &rules()) }
 fn is_local(id: &str) -> bool { minds::maker(id).is_some_and(|maker| maker.is_local) }
@@ -144,10 +144,12 @@ fn answer(app: &AppHandle, rick: &Rick, request: &Request, stop: &Stop) -> Told 
     rick.hub.hear_user(&request.text);
     let kept = rick.kept.lock().unwrap().take();
     let Handed { by, result, instead_of, open } = hand_round(&Asked { app, rick, request, stop }, kept, &rick.resting, &mut rick.conversation(), request, stop);
+    // It opens again as soon as the user is about to ask something.
+    let is_asleep = open.as_ref().is_none_or(|open| open.talk.is_new());
     if let Some(open) = open { keep(app, open) }
     match result {
-        Ok(ending) => Told { say: ending.say, language: ending.language, more: ending.more, by, refused: ending.was_refused, instead_of, is_only_here: ending.is_only_here, learned: if request.learns { ending.learned } else { vec![] }, ..Told::default() },
-        Err(broken) => Told { by, fail: Some(broken.fail), acted: broken.has_acted, ..Told::default() },
+        Ok(ending) => Told { is_asleep, say: ending.say, language: ending.language, more: ending.more, by, refused: ending.was_refused, instead_of, is_only_here: ending.is_only_here, learned: if request.learns { ending.learned } else { vec![] }, ..Told::default() },
+        Err(broken) => Told { is_asleep, by, fail: Some(broken.fail), acted: broken.has_acted, ..Told::default() },
     }
 }
 
@@ -193,7 +195,7 @@ pub fn rick_wake(app: AppHandle, rick: State<Rick>, choices: Vec<Choice>, may_le
         // Another one still in use stays until this one answers, or it would close for one that is out.
         if kept.is_none() && rick.kept.lock().unwrap().as_ref().is_some_and(|other| usable.contains(&&other.choice)) { return }
         let talk = kept.map(|kept| Ok(kept.talk)).unwrap_or_else(|| open_mind(choice).map(|mind| Talk::new(mind, is_local(&choice.id))));
-        match talk { Ok(talk) => keep(&app, Open::new(talk, choice)), Err(fail) => rick.resting.rests(choice, fail) }
+        match talk { Ok(mut talk) => { talk.wakes(); keep(&app, Open::new(talk, choice)) } Err(fail) => rick.resting.rests(choice, fail) }
     });
     rick.close_what_is_left();
 }

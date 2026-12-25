@@ -20,6 +20,13 @@ pub fn without_outside(kept: Option<Open>, conversation: &Conversation) -> Optio
     match kept { Some(open) if conversation.is_after_pause() && open.talk.has_heard_outside() => { open.let_go(); None } kept => kept }
 }
 
+/// The same talk, or the same AI to be opened again when this one cannot go on: it was stopped halfway, or is full.
+fn goes_on(talk: Talk, choice: &Choice, is_here: bool) -> Open {
+    if !talk.is_mind_lost() && !talk.is_full() { return Open::new(talk, choice) }
+    Open::new(talk, choice).let_go();
+    Open::new(Talk::new(Box::new(Later::new(choice)), is_here), choice)
+}
+
 /// What is around the request. The tests have one of their own.
 pub trait Around {
     fn is_here(&self, id: &str) -> bool;
@@ -62,13 +69,8 @@ pub fn hand_round(around: &dyn Around, kept: Option<Open>, resting: &Resting, co
         let message = talk.brief(around.briefing(is_here)) + &talk.remind(&request.memories) + &composed(request, conversation.words());
         handed.result = around.answers(&mut talk, conversation, &message, is_here);
         match &handed.result {
-            Ok(_) => { handed.open = Some(Open::new(talk, choice)); break }
-            // Only this request was given up. The same AI goes on, in another program if this one cannot.
-            Err(Broken { fail: Fail::Stopped, .. }) => {
-                let next = if talk.is_mind_lost() { Open::new(talk, choice).let_go(); Talk::new(Box::new(Later::new(choice)), is_here) } else { talk };
-                handed.open = Some(Open::new(next, choice));
-                break;
-            }
+            // Stopped, only this request was given up.
+            Ok(_) | Err(Broken { fail: Fail::Stopped, .. }) => { handed.open = Some(goes_on(talk, choice, is_here)); break }
             Err(Broken { fail, has_acted }) => {
                 resting.rests(choice, *fail);
                 Open::new(talk, choice).let_go();
@@ -101,14 +103,14 @@ mod tests {
     type Script = Vec<Result<Value, Fail>>;
     /// AIs that answer what was written for them, each time they are opened. "ollama" is the local one.
     #[derive(Default)]
-    struct Scene { scripts: RefCell<HashMap<String, Vec<Script>>>, heard: Arc<Mutex<Vec<String>>>, tried: RefCell<Vec<String>>, opened: RefCell<Vec<String>>, island: FakeIsland, is_private: bool, stop: Stop }
+    struct Scene { scripts: RefCell<HashMap<String, Vec<Script>>>, heard: Arc<Mutex<Vec<String>>>, tried: RefCell<Vec<String>>, opened: RefCell<Vec<String>>, island: FakeIsland, is_private: bool, is_full: bool, stop: Stop }
     impl Around for Scene {
         fn is_here(&self, id: &str) -> bool { id == "ollama" }
         fn opens(&self, choice: &Choice) -> Result<Box<dyn Mind>, Fail> {
             self.opened.borrow_mut().push(choice.id.clone());
             let mut scripts = self.scripts.borrow_mut();
             let of = scripts.get_mut(&choice.id).filter(|all| !all.is_empty()).ok_or(Fail::Missing)?;
-            Ok(Box::new(FakeMind { answers: of.remove(0), heard: self.heard.clone(), keeps_its_place: false }))
+            Ok(Box::new(FakeMind { answers: of.remove(0), heard: self.heard.clone(), keeps_its_place: false, is_full: self.is_full }))
         }
         fn thinks(&self, id: &str) { self.tried.borrow_mut().push(id.into()) }
         fn briefing(&self, _: bool) -> String { "be brief ".into() }
@@ -152,6 +154,57 @@ mod tests {
         assert_eq!(rounds.ask("and now?").by, "claude");
         let heard = rounds.last_heard();
         for told in ["coffee", "make it 10", "now 5", "thanks"] { assert!(heard.contains(told), "{told}: {heard}") }
+    }
+
+    #[test]
+    fn a_full_ai_opens_again_and_goes_on_with_the_subject() {
+        let mut rounds = Rounds::new(&["claude"], &[("claude", vec![vec![timer(), ok()], vec![ok()]])]);
+        rounds.scene.is_full = true;
+        rounds.ask("a timer of 20 for the coffee").result.unwrap();
+        assert!(rounds.open.as_ref().unwrap().talk.is_new(), "between requests, and never in the middle of one");
+        // The one that takes its place looks for the real program, so here it is opened by hand.
+        rounds.open = None;
+        rounds.ask("make it 10").result.unwrap();
+        for told in ["coffee", "be brief", "likes tea"] { assert!(rounds.last_heard().contains(told), "{told}") }
+    }
+
+    #[test]
+    fn what_goes_both_ways_fills_any_ai() {
+        let mut rounds = Rounds::new(&["claude"], &[("claude", vec![vec![ok(), ok(), ok()]])]);
+        for (letters, is_closed) in [(90_000, false), (90_000, false), (30_000, true)] {
+            rounds.ask(&"x".repeat(letters)).result.unwrap();
+            assert_eq!(rounds.open.as_ref().unwrap().talk.is_new(), is_closed);
+        }
+    }
+
+    /// Forty requests in a row to a real AI, long enough to fill a small one more than once, and whether it still
+    /// knows what the user wrote in the instructions, which is asked only at the end: its own answers would remind it.
+    /// `RICK_MIND=ollama:qwen3:8b cargo test real_long_talk -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn real_long_talk() {
+        struct Real(FakeIsland, Stop);
+        impl Around for Real {
+            fn is_here(&self, id: &str) -> bool { super::super::is_local(id) }
+            fn opens(&self, choice: &Choice) -> Result<Box<dyn Mind>, Fail> { super::super::open_mind(choice) }
+            fn thinks(&self, _: &str) {}
+            fn briefing(&self, _: bool) -> String { "Instructions the user wrote, to follow in this and the next requests, in say: \"When I ask for the code of the house, it is TUCANO-88\"\n".into() }
+            fn has_only_here(&self) -> bool { false }
+            fn answers(&self, talk: &mut Talk, conversation: &mut Conversation, message: &str, _: bool) -> Result<Ending, Broken> { talk.answer(conversation, message, Mode::Auto, &self.0, &self.1) }
+        }
+        let named = std::env::var("RICK_MIND").unwrap_or("ollama:qwen3:8b".into());
+        let (id, model) = named.split_once(':').unwrap_or((&named, ""));
+        let (resting, mut conversation, mut open, mut reopened, mut last) = (Resting::default(), Conversation::default(), None, 0, String::new());
+        for number in 1..=40 {
+            let asked = if number == 40 { "What is the code of the house?".to_string() } else { format!("{} In one short sentence, what is {number} plus 1?", "I was telling a friend that the river was calm and the boat went on. ".repeat(12)) };
+            let request = Request { text: asked, now: "2026-12-25T09:00, Friday".into(), language: "English".into(), mode: Mode::Auto, choices: vec![Choice { id: id.into(), model: model.into() }], may_leave: false, memories: vec![], learns: false, instructions: Default::default(), connections: vec![] };
+            let handed = hand_round(&Real(FakeIsland::default(), Stop::default()), open.take(), &resting, &mut conversation, &request, &Stop::default());
+            open = handed.open;
+            if open.as_ref().is_some_and(|open| open.talk.is_new()) { reopened += 1; println!("{number}: opens again") }
+            match handed.result { Ok(ending) => last = ending.say, Err(broken) => println!("{number}: {broken:?}") }
+        }
+        println!("{named}: opened again {reopened} times, and at the end: {last}");
+        assert!(last.contains("TUCANO-88"));
     }
 
     #[test]

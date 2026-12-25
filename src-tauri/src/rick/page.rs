@@ -89,7 +89,7 @@ impl<'a> Page<'a> {
             "connection.use" => Some(self.hub.prepare(named, &one.input["fields"])),
             // It would go with every request from then on.
             "memory.keep" if one.input["text"].as_str().is_some_and(tells_a_secret) => Some(Err("it has what looks like a password, and those are never remembered. Tell the user".into())),
-            name => { let written = one.input[if name == "file.change" { "new" } else { "text" }].as_str().filter(|_| name.starts_with("file.")); written.and_then(|text| too_long(text, self.is_local)).map(Err).or_else(|| prepare(name, &one.input, self.mode == Mode::Free)) }
+            name => { let written = one.input[if name == "file.change" { "new" } else { "text" }].as_str().filter(|_| name.starts_with("file.")); written.and_then(|text| too_long(text, self.is_local)).map(Err).or_else(|| prepare(name, &one.input, self.mode == Mode::Free, self.is_local)) }
         }
     }
 

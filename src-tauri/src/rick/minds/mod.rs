@@ -86,6 +86,10 @@ pub trait Mind: Send {
     /// Whether it can go on after being stopped in the middle of an answer, as if that had not been asked. A program that
     /// still writes the old answer cannot.
     fn keeps_its_place(&self) -> bool { false }
+    /// Little more fits in it. Some forget the beginning without a word, and that is where the instructions of the user are.
+    fn is_full(&self) -> bool { false }
+    /// One that opens only when it is spoken to opens now, because the user is about to.
+    fn wakes(&mut self) {}
 }
 
 /// The choice of the AI itself, for those that do not list their models.

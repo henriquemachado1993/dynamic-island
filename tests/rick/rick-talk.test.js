@@ -292,3 +292,10 @@ test('what he noticed about the user is kept and never shown', async () => {
   assert.deepEqual(learned.map(({ text }) => text), ['Lives in Recife']);
   assert.doesNotMatch(V['x-rick'](), /Lives in Recife/);
 });
+
+test('an AI that was closed for being full opens ahead again at once', async () => {
+  const { askRick, finish, wakeRick, sent } = load();
+  const woken = () => sent.filter(([command]) => command === 'rick_wake').length;
+  wakeRick();
+  for (const [is_asleep, times] of [[false, 1], [true, 2]]) { askRick('x'); await tick(); finish({ say: 'a', is_asleep }); await tick(); wakeRick(); assert.equal(woken(), times) }
+});

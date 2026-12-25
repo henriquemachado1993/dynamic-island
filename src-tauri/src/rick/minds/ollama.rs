@@ -94,7 +94,12 @@ pub fn unload() -> bool {
 
 /// Changing how much text fits loads the model again, so it is the same everywhere.
 const ROOM: u32 = 8192;
-struct Ollama { model: String, schema: Value, messages: Vec<Value> }
+/// Past its room, Ollama drops the oldest messages and says nothing. Measured: from about 7400 on, an instruction given at
+/// the start is no longer followed. What is left here is for one more request with what it brings.
+const FULL_AT: u64 = ROOM as u64 * 3 / 4;
+/// `taken`: how much of the room the last answer took, in tokens, as Ollama counted it.
+struct Ollama { model: String, schema: Value, messages: Vec<Value>, taken: u64 }
+fn taken_in(answer: &Value) -> u64 { ["prompt_eval_count", "eval_count"].iter().filter_map(|part| answer[part].as_u64()).sum() }
 
 fn open(model: &str, rules: &Rules) -> Result<Box<dyn Mind>, Fail> {
     if !is_running() { return Err(Fail::Offline) }
@@ -102,7 +107,7 @@ fn open(model: &str, rules: &Rules) -> Result<Box<dyn Mind>, Fail> {
     // One picked before and gone since is not changed for another behind the user's back.
     let model = if model.is_empty() { usable.first() } else { usable.iter().find(|name| *name == model) }.ok_or(Fail::Missing)?;
     load(model.clone());
-    Ok(Box::new(Ollama { model: model.clone(), schema: rules.schema.clone(), messages: vec![json!({ "role": "system", "content": rules.system })] }))
+    Ok(Box::new(Ollama { model: model.clone(), schema: rules.schema.clone(), messages: vec![json!({ "role": "system", "content": rules.system })], taken: 0 }))
 }
 
 impl Ollama {
@@ -113,12 +118,14 @@ impl Ollama {
 }
 impl Mind for Ollama {
     fn keeps_its_place(&self) -> bool { true }
+    fn is_full(&self) -> bool { self.taken >= FULL_AT }
     fn say(&mut self, text: &str, stop: &Stop) -> Result<Value, Fail> {
         self.messages.push(json!({ "role": "user", "content": text }));
         // The server of Ollama ends by itself now and then, on the graphics card or on the form of the answer. It comes
         // back soon, and then any JSON will do: the catalog checks it the same way.
         let again = |fail: Fail, wait: &Duration| if fail == Fail::Offline { std::thread::sleep(*wait); self.ask(&json!("json"), stop) } else { Err(fail) };
         let answer = COMES_BACK_IN.iter().fold(self.ask(&self.schema, stop), |answer, wait| answer.or_else(|fail| again(fail, wait))).inspect_err(|_| { self.messages.pop(); })?;
+        self.taken = taken_in(&answer);
         let said = answer["message"]["content"].as_str().unwrap_or_default();
         self.messages.push(json!({ "role": "assistant", "content": said }));
         // What is not JSON goes back to the loop as a wrong answer, which gives it one more chance.
@@ -135,6 +142,12 @@ mod tests {
         let tags = json!({ "models": [{ "name": "huge", "size": 17_000_000_000u64 }, { "name": "small", "size": 2_000_000_000u64 }, { "name": "qwen3:8b", "size": 5_200_000_000u64 }, { "name": "embeddinggemma:latest" }, { "name": "gpt-oss:120b-cloud" }, { "name": "big", "remote_host": "https://ollama.com" }] });
         assert_eq!(usable(&tags), ["qwen3:8b", "small", "huge"]);
         assert!(usable(&json!({})).is_empty());
+    }
+
+    #[test]
+    fn it_is_full_before_ollama_drops_the_beginning() {
+        let with = |answer: Value| Ollama { model: String::new(), schema: Value::Null, messages: vec![], taken: taken_in(&answer) }.is_full();
+        assert_eq!([with(json!({ "prompt_eval_count": 6100, "eval_count": 20 })), with(json!({ "prompt_eval_count": 6100, "eval_count": 60 })), with(json!({}))], [false, true, false]);
     }
 
     #[test]

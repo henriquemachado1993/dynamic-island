@@ -10,9 +10,10 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 /// Gives ready answers, wrong and ill-meant ones too, and keeps what it was told.
-pub struct FakeMind { pub answers: Vec<Result<Value, Fail>>, pub heard: Arc<Mutex<Vec<String>>>, pub keeps_its_place: bool }
+pub struct FakeMind { pub answers: Vec<Result<Value, Fail>>, pub heard: Arc<Mutex<Vec<String>>>, pub keeps_its_place: bool, pub is_full: bool }
 impl Mind for FakeMind {
     fn keeps_its_place(&self) -> bool { self.keeps_its_place }
+    fn is_full(&self) -> bool { self.is_full }
     fn say(&mut self, text: &str, _: &Stop) -> Result<Value, Fail> {
         self.heard.lock().unwrap().push(text.into());
         if self.answers.is_empty() { Err(Fail::Offline) } else { self.answers.remove(0) }

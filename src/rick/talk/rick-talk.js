@@ -27,8 +27,8 @@ async function askRick(text, isSpoken = false) {
   if (told) keepLearned(told);
   talk.told = told ?? { say: '', by: talk.by, refused: false, fail: 'offline' };
   talk.aiTook = Date.now() - askedAt; talk.stage = 'done'; talk.ask = null; talk.doneAt = Date.now();
-  // One that failed was closed, so the next one opens ahead again.
-  if (talk.told.fail) wokenAt = 0;
+  // One that failed or had no more room was closed, so it opens ahead again.
+  if (talk.told.fail || talk.told.is_asleep) wokenAt = 0;
   const unheard = talk.told.unheard || talk.unheard;
   if (unheard) return askRick(unheard, isSpoken);
   // Closed meanwhile, he tells it as a notice.
