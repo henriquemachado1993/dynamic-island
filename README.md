@@ -78,6 +78,10 @@ He understands Portuguese, English and other European languages. The keyboard bu
 
 He remembers what you were talking about, so "make it 10" works after a pause, a failure or a change of AI. Simple orders count too: after `timer 20 min tea`, he knows what to make 10. There is no conversation to open or close: it ends after a day without a request or when the island closes, and "forget this conversation" ends it at once.
 
+### What he remembers
+
+Tell him something once, such as "I moved to Recife" or "Ana is my boss", and he knows it from then on, with any AI. He keeps it without asking, on this computer, and it is all in **Settings, Rick, Memory**, where you correct it, forget it, let only a local AI see it, or turn off **Keep by himself**. Passwords never get in, nothing read from a file, site or connection does, and health, money, religion, politics and intimacy stay out unless you ask.
+
 ### What he can do
 
 | | For example |
@@ -88,7 +92,7 @@ He remembers what you were talking about, so "make it 10" works after a pause, a
 | **Files, on any drive** | Find, open, move, copy, rename, make and delete: "put yesterday's PDF in Documents" |
 | **Read a file** | "What does the contract in Documents say about the deadline?", for text and Word files. PDF is not read yet |
 | **Programs and sites** | Open, show, minimize and close: "open Spotify and close the browser" |
-| **Memory** | "Remember that I prefer short answers". Only what you ask him to |
+| **Memory** | He keeps by himself what matters about you, or what you ask: "remember that I prefer short answers" |
 | **Your other systems** | "How much did I spend on groceries this month?", in what you [connect](#connecting-your-systems) to him |
 
 One request can have several of these. Simple orders, such as `timer 10 min`, are done without any AI.
@@ -328,7 +332,7 @@ These are the only cases where something leaves your computer:
 | Speed test | [Cloudflare](https://speed.cloudflare.com) | Meaningless bytes, for about 17 seconds. Only when you press Measure |
 | Exchange rates | [Frankfurter](https://frankfurter.dev) | Nothing about you: the same table of rates everyone gets, at most twice a day. Only when you type a conversion of money |
 | New versions | GitHub, where the releases are | The request for the newest version, once a day, and the download when you press Update. Off until you turn it on, except when you press Look now |
-| Rick, the assistant | The AI you turn on: Claude, Codex, Copilot, Grok or Antigravity, through the program of each that you already use; Anthropic, OpenAI or Google directly, with an API key kept in the Windows Credential Manager; or Ollama, which stays on this computer | Your request, the time, what you asked Rick to remember, the last things said in the conversation, with the last three simple orders done without any AI (never the text of a note), when the AI in use did not hear them (what a local AI heard goes to one on the internet only if you allow it, and never what is marked to stay on this computer), and what the request needs, such as your reminders, the notes with the words you said (without the lines that seem to have a password), the names of the files he looks for, the names of your open programs, or the text of a file you let him read (never one that seems to have a password). Off until you turn it on, for each AI |
+| Rick, the assistant | The AI you turn on: Claude, Codex, Copilot, Grok or Antigravity, through the program of each that you already use; Anthropic, OpenAI or Google directly, with an API key kept in the Windows Credential Manager; or Ollama, which stays on this computer | Your request, the time, what Rick remembers about you (turned on with him; it is in Settings, Rick, Memory, where you can turn it off), the last things said in the conversation, with the last three simple orders done without any AI (never the text of a note), when the AI in use did not hear them (what a local AI heard goes to one on the internet only if you allow it, and never what is marked to stay on this computer), and what the request needs, such as your reminders, the notes with the words you said (without the lines that seem to have a password), the names of the files he looks for, the names of your open programs, or the text of a file you let him read (never one that seems to have a password). Off until you turn it on, for each AI |
 | Rick's connections | The systems you connect, at the address you type, and the page where you sign in to them. A program you connect runs on this computer and may use the internet by itself | What a request needs, with the key or the sign-in of that system, kept in the Windows Credential Manager and never given to an AI. What comes back goes to the AI in use, unless you choose only AI on this computer. Your instructions and routines go to it too. None until you add one |
 | Rick's voice | GitHub and Hugging Face, once, when you download it, and once more if a new version of the island adds a part to it. The same for each voice of Rick you choose to download | Nothing but the request for the files. The sound of your voice never leaves the computer and is not kept: only the text goes to the AI you chose |
 | Installing Claude Code, GitHub CLI or Grok Build from the checkup | winget, from Microsoft | The name of the program to install; only when you confirm |

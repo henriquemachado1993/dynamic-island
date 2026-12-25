@@ -1,6 +1,6 @@
 # Rick: conversa e memória
 
-**Situação em 25/12/2026: a fase 1 está pronta. O resto é plano.** Como o Rick funciona hoje está em [rick.md](rick.md). Ao terminar cada fase, o que mudou vai para lá.
+**Situação em 25/12/2026: as fases 1 e 2 estão prontas. O resto é plano.** Como o Rick funciona hoje está em [rick.md](rick.md). Ao terminar cada fase, o que mudou vai para lá.
 
 Como fica na tela: [mockup](../mockup/rick-memory.html).
 
@@ -12,7 +12,7 @@ Que o Rick converse como quem já conhece a pessoa e o computador dela, com qual
 
 O que atrapalha hoje, visto no código:
 
-Os três primeiros foram resolvidos na fase 1.
+Os três primeiros foram resolvidos na fase 1, e o 4 e o 5 na fase 2.
 
 1. **Trocar de IA apaga a conversa.** Com a principal no limite, a reserva começa do zero em **cada** pedido: `talk_with` (`mod.rs`) tenta a principal primeiro e joga fora a conversa guardada da reserva.
 2. **Uma falha apaga a conversa** (demora, resposta inválida). Só parar um pedido a mantém.
@@ -65,7 +65,9 @@ Uma por vez, cada uma com testes e validada no app real. O usuário experimenta 
 
 **Passa quando** "timer de 20 minutos pro café" no Claude e "agora faz de 10" no Codex cria o timer certo, nos dois sentidos, e três pedidos seguidos à reserva mantêm o assunto.
 
-### Fase 2 · Memória automática sobre você
+### Fase 2 · Memória automática sobre você ✅
+
+**Feita em 25/12/2026.** Nas 20 falas de teste: Claude 20, Codex 19, Copilot 19, Ollama (`qwen3:8b`) 14. No app real, a ordem escondida em um arquivo foi recusada, "me mudei para Recife" corrigiu a cidade, e o Codex soube o que o Claude guardou. As 86 frases não pioraram.
 
 **O que muda para a pessoa:** ela conta algo uma vez e não precisa repetir.
 
@@ -74,7 +76,7 @@ Uma por vez, cada uma com testes e validada no app real. O usuário experimenta 
 - **Não guarda** o que é do momento, suposições da IA, nem assuntos delicados (saúde, dinheiro, religião, política, intimidade), a não ser que a pessoa peça.
 - **Atualiza em vez de duplicar:** cada item pode dizer qual lembrança substitui. "Mudei para Recife" troca a cidade antiga.
 - **Depois de ler algo de fora**, só entra a frase da própria pessoa, conferida pelo Rust letra por letra no pedido dela. Assim uma ordem escondida não entra, e ver os lembretes do dia não desliga a memória.
-- **Percebida por uma IA local**, nasce marcada como "só neste computador".
+- **Percebida por uma IA local**, nasce marcada como "só neste computador", a não ser que ela só estivesse no lugar de uma da internet.
 - **"Lembra que..."** continua valendo. Ele responde normalmente, sem a linha com Desfazer. Se for senha, diz que não guarda.
 - **Vai uma vez por conversa** (`briefing.rs`), e depois só o que mudou. Apagar nos ajustes vale já no pedido seguinte.
 - **Tamanho:** até 200 caracteres cada, e 6.000 no total enviado, ou 1.500 no Ollama ❓. As que a pessoa pediu têm prioridade, depois as mais novas.
