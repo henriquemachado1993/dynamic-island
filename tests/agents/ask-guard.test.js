@@ -54,3 +54,12 @@ test('one that is not on screen is never answered', () => {
   show(cardOf(1)); pass(1000); show(); pass(1000); answer('1,deny');
   assert.deepEqual(answered, []);
 });
+
+test('why a button is locked is a tip of the island, and leaves with the lock', () => {
+  const { show, scrollTo } = load(), card = cardOf(1, 300);
+  show(card);
+  assert.equal(card.buttons[0].dataset.tip, 'ask.read_first');
+  assert.equal(card.buttons[0].title, undefined);
+  scrollTo(card, 200);
+  assert.equal(card.buttons[0].dataset.tip, undefined);
+});

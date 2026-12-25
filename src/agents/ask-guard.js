@@ -18,7 +18,8 @@ function guardAsk(card) {
     const verdict = button.dataset.do.split(',')[1];
     if (!APPROVALS.includes(verdict)) return;
     button.disabled = !isWhole;
-    button.title = !isWhole ? tr('ask.read_first') : verdict === 'always' ? tr('agent.always_hint') : '';
+    const why = !isWhole ? tr('ask.read_first') : verdict === 'always' ? tr('agent.always_hint') : '';
+    if (why) button.dataset.tip = why; else delete button.dataset.tip;
   });
 }
 /* called by draw(). Any change in what is asked may have moved the others, so all of them settle again. */

@@ -67,5 +67,5 @@ test('the keys are told apart from the name, and only a text cut short shows its
 });
 
 test('no page uses the tip of the browser', () => {
-  assert.deepEqual(sourceScripts.filter(file => /\btitle="|\.title = says/.test(readSource(file))), []);
+  assert.deepEqual(sourceScripts.filter(file => /\btitle="|(?:button|seat|element)\.title = /.test(readSource(file))), []);
 });
