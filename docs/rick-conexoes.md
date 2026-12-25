@@ -18,7 +18,7 @@ Você configura uma vez, e todas as IAs do Rick usam:
 | Configurar | Uma vez | Uma vez em cada IA |
 | Permissões | As do Rick, iguais em todas | As de cada programa, fora do nosso controle |
 | Ollama e IAs com chave | Funcionam | Não se conectam sozinhos |
-| Trocar para a IA reserva | Nada muda | A reserva pode não ter a conexão |
+| Trocar para a IA reserva | Nada muda, e a conversa continua | A reserva pode não ter a conexão |
 
 As ferramentas e os MCPs próprios de cada IA continuam desligados, como hoje.
 

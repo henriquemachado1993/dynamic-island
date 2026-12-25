@@ -35,6 +35,7 @@ Decisions and findings that the code does not explain. Keep it short: one line e
 
 - Rick's connections (MCP): the island is the one connected, never the AI, so that all of them use the same systems through the same door. What the user may choose was asked to be free: even deleting can go without a question, after a warning. The client is ours, without the official library, because only the tools are used (2026-12-24).
 - Rick's mode without questions became Unrestricted: it writes scripts, but running one and deleting always take a click, because a script that runs goes around every other rule (2026-12-24).
+- Rick's conversation belongs to him and not to the AI, so a change of AI or a failure keeps the subject for a day. An AI at its limit rests 10 minutes. The reason of the change is told once. A button for a new conversation was tried and taken out: the user wants one conversation that never seems to start over (2026-12-25).
 
 ## Left for later
 

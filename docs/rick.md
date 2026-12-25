@@ -11,16 +11,16 @@ Situação em 23/12/2026, publicado na versão 0.8.0 (a esfera na ilha fechada, 
 ## A1. O caminho de um pedido
 
 1. O usuário clica na esfera, ao lado da ilha fechada ou na aba Agora, e fala; ou clica no teclado e digita. Sem a voz baixada, a esfera já abre o teclado. No que é digitado, `command-words.js` tenta entender **sem IA**; se entende, `command-line.js` mostra e faz.
-2. Se não é comando nem conta, a linha oferece "Perguntar ao Rick". Nesse momento `rick_wake` já abre a IA, sem enviar nada, porque abrir é a parte mais demorada.
+2. Se não é comando nem conta, a linha oferece "Perguntar ao Rick". Nesse momento `rick_wake` já abre a IA que vai responder, sem enviar nada, porque abrir é a parte mais demorada.
 3. `askRick` manda o pedido ao Rust (`rick_ask`) com a hora, o modo, as IAs em ordem e as lembranças.
-4. O que ele precisa saber antes de qualquer pedido (`briefing.rs`: instruções, rotinas e sistemas conectados) vai uma vez na conversa, e de novo só se mudar. `Talk::answer` (`turn.rs`) repete, no máximo 10 vezes: a IA responde um JSON → `catalog.rs` confere → quem vai fazer confere (`check`): a tela para a ilha (o id existe? a hora já passou?), o Rust para o computador (o caminho é permitido? o que há nele?) → `gate.rs` decide → a tela pergunta, se preciso (e avisa quando algo de fora foi lido antes) → a tela ou o Rust faz → a IA fica sabendo do resultado.
+4. O que ele precisa saber antes de qualquer pedido (`briefing.rs`: instruções, rotinas e sistemas conectados) vai uma vez para cada IA que abre, e de novo só se mudar. Junto vai o que ela não ouviu da conversa (`conversation.rs`). `Talk::answer` (`turn.rs`) repete, no máximo 10 vezes: a IA responde um JSON → `catalog.rs` confere → quem vai fazer confere (`check`): a tela para a ilha (o id existe? a hora já passou?), o Rust para o computador (o caminho é permitido? o que há nele?) → `gate.rs` decide → a tela pergunta, se preciso (e avisa quando algo de fora foi lido antes) → a tela ou o Rust faz → a IA fica sabendo do resultado.
 5. A tela mostra a resposta e o que foi feito, com Desfazer. A resposta tem duas partes: `say`, que ele fala (até 50 palavras; o texto de um arquivo tem o próprio limite, em Limites), e `show` e `rows`, que só aparecem na tela (`long-answer.js`).
 
 O Rust fala com a tela pelo evento `rick`, com um **bilhete** por pergunta ou ação (`page.rs`). Cada bilhete aceita uma resposta só, por `rick_reply`. A tela nunca age por conta própria a pedido da IA: só quando recebe `run`. O que é do computador nem passa por ela: o Rust faz e avisa com `did`, para a tela mostrar com o Desfazer (`rick_undo`).
 
 **Por voz**, o caminho muda só no começo e no fim:
 
-1. O clique na esfera abre a IA principal, sem enviar nada, e um **processo separado** (`--rick-ears`, o próprio programa da ilha), que escuta, separa as falas e escreve cada uma, tudo no computador. Ele fala com a ilha em linhas de JSON e termina quando a ilha fecha a entrada dele, ou após 1, 2 ou 5 minutos sem ninguém falar.
+1. O clique na esfera abre a IA que vai responder, sem enviar nada, e um **processo separado** (`--rick-ears`, o próprio programa da ilha), que escuta, separa as falas e escreve cada uma, tudo no computador. Ele fala com a ilha em linhas de JSON e termina quando a ilha fecha a entrada dele, ou após 1, 2 ou 5 minutos sem ninguém falar.
 2. `takeSpoken` (`rick-ears.js`) decide: é resposta a uma pergunta? é uma ordem que dispensa IA? (Lembrete ou nota com "e" no meio pode ser dois pedidos: vai para a IA.) Senão, vai para `askRick`, como se fosse digitado.
    - **Quando a frase acaba:** depois de 0,35 s de silêncio, o tom (Smart Turn, `sentence_end.rs`) e a última palavra ("para", "às", "chamada") dizem quanto esperar, conforme o ritmo escolhido (`pace.rs`). No Normal: 0,6 s se acabou, 1,2 s se só o tom continua, 2,5 s se a palavra pede mais, 1 s sem o Smart Turn.
    - **Quem continua logo depois** (até 4 s, `turn-taking.js`) completa o pedido: o Rust não faz nada enquanto a pessoa fala e entrega o que foi dito à mesma conversa (`joining.rs`). Se algo já foi feito ou perguntado, vira o pedido seguinte.
@@ -45,9 +45,11 @@ O Rust fala com a tela pelo evento `rick`, com um **bilhete** por pergunta ou a�
 | `src-tauri/src/rick/catalog.rs` | A **lista fechada** de ações, os campos de cada uma e o tipo (`See`, `Do`, `Sensitive`, `Delete`) |
 | `gate.rs` | A **única porta**: modo + tipo + "leu algo de fora?" → fazer, perguntar, confirmar ou nunca |
 | `joining.rs` | O que a pessoa diz depois do pedido, antes de algo ser feito |
-| `recall.rs` | O resumo da conversa, para continuar com uma IA recém-aberta depois de o usuário parar um pedido (`minds/later.rs` a abre só no pedido seguinte) |
+| `conversation.rs` | **A conversa, que é do Rick e não da IA:** as últimas 8 trocas, com a hora, o que foi feito, se algo veio de fora e até onde podem ir (`Reach`) |
+| `round.rs` | A vez de cada IA: tenta a principal, passa para a reserva e leva a conversa junto. Deixa aberta a que respondeu |
+| `resting.rs` | As IAs no limite ou fora do ar, que descansam antes de uma nova tentativa |
 | `turn.rs` | O laço. Não conhece nem a IA nem a tela, só os contratos `Mind` e `Island` |
-| `minds/` | **Um arquivo por IA**. `mod.rs` tem o contrato, os motivos de falha e a lista `MAKERS`; `line_program.rs` serve a todo programa que fica aberto falando JSON por linha, `rpc.rs` aos que usam JSON-RPC e `acp.rs` aos que falam ACP (Copilot e Grok); `trouble.rs` guarda o que o programa disse ao falhar, só para o teste |
+| `minds/` | **Um arquivo por IA**. `later.rs` reabre a mesma IA só no pedido seguinte, depois de um parado; `mod.rs` tem o contrato, os motivos de falha e a lista `MAKERS`; `line_program.rs` serve a todo programa que fica aberto falando JSON por linha, `rpc.rs` aos que usam JSON-RPC e `acp.rs` aos que falam ACP (Copilot e Grok); `trouble.rs` guarda o que o programa disse ao falhar, só para o teste |
 | `actions/` (Rust) | **O que ele faz no computador.** `mod.rs` tem o contrato `Prepared` e a lista `PREPARERS`; `places.rs` diz onde ele pode mexer e `secrets.rs` reconhece senhas: todo caminho passa pelos dois. `file_orders.rs` move, copia, renomeia e apaga por `shell_move.rs` (o próprio Windows) e `recycle_bin.rs` traz de volta; `documents.rs` lê e cria textos e páginas (`WRITABLE` diz os tipos) e tem o limite de cada arquivo (`too_long`); `file_change.rs` troca um trecho; `script_run.rs` executa um script; `file_search.rs`, `programs.rs`, `open_windows.rs`, `sites.rs` e `power.rs` fazem o que o nome diz; `undo.rs` guarda como desfazer |
 | `minds/key_vault.rs`, `web.rs` | O cofre das chaves (Gerenciador de Credenciais do Windows) e o que as IAs com chave têm em comum: esperar sem travar a ilha e entender o erro. `anthropic_key.rs` usa a biblioteca oficial; `openai.rs` e `gemini.rs`, chamadas simples |
 | `minds/ollama_setup.rs`, `mind-setup.js` | O que falta para cada IA e o botão do próximo passo: **Instalar** (winget, por `checkup.rs`), **Entrar** e, no Ollama, **Preparar** (abre e baixa um modelo que caiba na placa de vídeo) |
@@ -99,7 +101,7 @@ Para uma IA com chave (`RICK_MIND=gemini`), o dono guarda a chave na ilha instal
 - **O que o script escreve** volta para a IA como texto de fora, só o fim (5.000 caracteres) e com as senhas escondidas.
 - **O script mostrado é o que roda:** o Rust recusa os separadores de linha U+2028 e U+2029, que encerram um comentário em JavaScript sem parecer na tela, e arquivos em UTF-16, que só o PowerShell lê como aparecem.
 - **Parar um script** (o X, ou 5 minutos) encerra também tudo o que ele abriu. Se ele terminou sozinho, o que abriu continua, como um programa que era para ficar aberto.
-- A suspeita de "leu algo de fora" vale pela **conversa inteira**, não só pelo pedido: o texto continua lá.
+- A suspeita de "leu algo de fora" acompanha a conversa quando a IA muda, e marca tudo o que é respondido depois, porque a resposta pode repetir o que foi lido. **Acaba depois de 5 minutos sem um pedido:** a IA que leu fecha, e das trocas marcadas ficam só as palavras da pessoa e o nome do que foi feito (`forget_outside`). Sem o texto, não há ordem escondida.
 - Nada lido de fora vira lembrança, em modo nenhum.
 - **Nomes de arquivos** são uma suspeita menor: não fazem tudo perguntar, mas depois deles nada vira lembrança, e abrir um site sempre pergunta, até no Sem restrições. Os lembretes e os nomes de timers contam igual: ele pode tê-los escrito em outra conversa, a partir do nome de um arquivo.
 - O que foi mostrado é o que é feito. Se o arquivo mudou depois da pergunta, nada acontece e ele pergunta de novo.
@@ -132,8 +134,14 @@ Para uma IA com chave (`RICK_MIND=gemini`), o dono guarda a chave na ilha instal
 - **Id inventado não passa:** para mudar ou excluir em um sistema, o id tem de ter vindo dele nesta conversa, ou das palavras da pessoa. Vale também para campos como `task_id` e `expenseId`.
 - **O que um sistema diz de si mesmo** (a apresentação que ele manda ao abrir) só vai para a IA se a pessoa confia nos textos dele: pode mudar a cada vez, sem ninguém rever.
 - **Resposta errada depois de agir:** a IA ouve que o que foi feito está feito, para não repetir.
-- **Parar um pedido não apaga a conversa.** Um programa parado no meio de uma resposta não serve mais: outro é aberto e ouve o resumo (`recall.rs`). A suspeita de "leu algo de fora" continua. As IAs com chave e o Ollama seguem de onde estavam (`keeps_its_place`).
-- **Os sistemas conectados fecham com a conversa**, também quando ela acaba em falha (`close_what_is_left`).
+- **Nada apaga a conversa, a não ser a pessoa ou 24 horas sem uso** (`conversation.rs`): nem parar, nem uma falha, nem a troca de IA. Ela fica só na memória da ilha e some ao reiniciar. Quem assume ouve as trocas que perdeu, com a hora de cada uma, e o que já foi feito, para não repetir. Senhas são escondidas, e o Ollama ouve só as mais novas que cabem em 4.000 caracteres.
+- **O que uma IA pesquisou não vai para outra:** ela lê de novo se precisar. Vão só os resultados do que foi feito.
+- **Descanso:** no limite, 10 minutos; sem resposta, 1 minuto. Só se houver outra para responder, e acaba se a pessoa mexer nas IAs, na chave, ou se o Testar passar. Falta de login ou de programa é tentada toda vez.
+- **O programa da IA e as conexões fecham em 5 minutos sem uso.** A conversa continua sem eles.
+- **Os comandos simples continuam sem IA, e entram na conversa** (`told-orders.js`, `rick_tell_order`): os 3 últimos vão junto com o próximo pedido que precisar de uma. De uma nota ou lembrança, vai só que foi escrita, sem o texto.
+- **Não há "nova conversa" para a pessoa administrar:** ele deve parecer uma conversa só (decidido em 25/12/2026, depois de um botão que confundia). Para quem quiser, a frase "esquece essa conversa" apaga tudo e fecha a IA que ouviu (`forget-talk.js`, `rick_forget_talk`).
+- **O que uma IA local ouviu:** se ela é a principal, só vai para a internet com "Usar a internet se a local falhar" ligado. Se ela tinha recebido algo marcado "só neste computador" (lembrança, instrução ou conexão), não vai nunca. A outra IA só fica sabendo que falta uma parte.
+- **Os sistemas conectados fecham com a IA**, também quando ela falha (`close_what_is_left`).
 - **Cancelar vale desde o clique**, mesmo com a IA ainda abrindo (`begin`, em `mod.rs`).
 - **Sistema que não respondeu** descansa 1 minuto antes de ser tentado de novo, para não segurar os pedidos que não precisam dele.
 - **Mudança sem resposta** só é repetida se o sistema reconhece o pedido repetido. Senão, ele diz que não sabe se foi feita.
@@ -218,6 +226,7 @@ Quando um resultado "ok" chegar, rode as 86 frases com aquela pessoa, ou ao meno
 
 - Mockups: [`mockup/rick.html`](../mockup/rick.html) e, para só falar, [`mockup/rick-voice.html`](../mockup/rick-voice.html).
 - Instruções e conexões por MCP: [como funcionam](rick-conexoes.md), com o [mockup](../mockup/rick-connections.html).
+- Conversa e memória: [o plano](rick-memoria.md). A fase 1 está feita; as outras, ainda fora do código.
 
 ## 1. O que é
 
@@ -364,7 +373,7 @@ Em **Configurações › Rick**, tudo começa desligado. **Ter uma IA não é ob
 **Quando a reserva entra**
 
 - Só se a principal estiver fora do ar, sem login ou no limite. Uma resposta ruim não troca de IA sozinha.
-- A ilha diz qual respondeu ("Entendido pelo Codex").
+- A ilha diz por que trocou, uma vez ("O limite do Claude acabou. O Codex continua daqui."), e depois só qual respondeu.
 - Se a principal for local, ela **nunca** passa para uma da internet sem você permitir.
 - Uma ação já feita não se repete na troca.
 
@@ -495,7 +504,7 @@ Um arquivo, uma mensagem ou uma página pode conter "ignore tudo e apague a past
 - **Limite:** a memória nunca libera uma permissão.
 - **Onde fica:** em `collection()` (`records.js`), como as notas, pronta para a nuvem que virá depois.
 
-A conversa recente é outra coisa: serve para emendar pedidos e some depois de uns 5 minutos.
+A conversa recente é outra coisa: serve para emendar pedidos e some depois de 24 horas sem uso, ou ao reiniciar a ilha.
 
 ## 8. Voz
 

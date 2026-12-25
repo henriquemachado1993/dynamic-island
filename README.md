@@ -60,7 +60,7 @@ Click his ball of light, say what you want, and he does it, on the island or on 
 
 ![Rick's settings: what is ready, the AIs with their models, and the voices to choose from](docs/images/rick-settings.png)
 
-With more than one AI on, the first is the main one and the others are the spare, for when it is out or at its limit.
+With more than one AI on, the first is the main one and the others are the spare, for when it is out or at its limit. The spare goes on with the same conversation, and Rick says why he changed. One at its limit is tried again after 10 minutes, and one that did not answer after 1.
 
 | AI | What it uses |
 |---|---|
@@ -75,6 +75,8 @@ With more than one AI on, the first is the main one and the others are the spare
 The ball says what he is doing: still, the microphone is closed; drifting, it is open; swelling, he hears you; turning, he is thinking. After an answer the island goes back to its size and the microphone stays open for a while, so just go on talking. Click the ball to see the last answer again, with its undo. With his view open, a click on it closes the microphone, and so does a silence of 1, 2 or 5 minutes.
 
 He understands Portuguese, English and other European languages. The keyboard button is for when you would rather type, sums and conversions included.
+
+He remembers what you were talking about, so "make it 10" works after a pause, a failure or a change of AI. Simple orders count too: after `timer 20 min tea`, he knows what to make 10. There is no conversation to open or close: it ends after a day without a request or when the island closes, and "forget this conversation" ends it at once.
 
 ### What he can do
 
@@ -326,7 +328,7 @@ These are the only cases where something leaves your computer:
 | Speed test | [Cloudflare](https://speed.cloudflare.com) | Meaningless bytes, for about 17 seconds. Only when you press Measure |
 | Exchange rates | [Frankfurter](https://frankfurter.dev) | Nothing about you: the same table of rates everyone gets, at most twice a day. Only when you type a conversion of money |
 | New versions | GitHub, where the releases are | The request for the newest version, once a day, and the download when you press Update. Off until you turn it on, except when you press Look now |
-| Rick, the assistant | The AI you turn on: Claude, Codex, Copilot, Grok or Antigravity, through the program of each that you already use; Anthropic, OpenAI or Google directly, with an API key kept in the Windows Credential Manager; or Ollama, which stays on this computer | Your request, the time, what you asked Rick to remember, and what the request needs, such as your reminders, the notes with the words you said (without the lines that seem to have a password), the names of the files he looks for, the names of your open programs, or the text of a file you let him read (never one that seems to have a password). Off until you turn it on, for each AI |
+| Rick, the assistant | The AI you turn on: Claude, Codex, Copilot, Grok or Antigravity, through the program of each that you already use; Anthropic, OpenAI or Google directly, with an API key kept in the Windows Credential Manager; or Ollama, which stays on this computer | Your request, the time, what you asked Rick to remember, the last things said in the conversation, with the last three simple orders done without any AI (never the text of a note), when the AI in use did not hear them (what a local AI heard goes to one on the internet only if you allow it, and never what is marked to stay on this computer), and what the request needs, such as your reminders, the notes with the words you said (without the lines that seem to have a password), the names of the files he looks for, the names of your open programs, or the text of a file you let him read (never one that seems to have a password). Off until you turn it on, for each AI |
 | Rick's connections | The systems you connect, at the address you type, and the page where you sign in to them. A program you connect runs on this computer and may use the internet by itself | What a request needs, with the key or the sign-in of that system, kept in the Windows Credential Manager and never given to an AI. What comes back goes to the AI in use, unless you choose only AI on this computer. Your instructions and routines go to it too. None until you add one |
 | Rick's voice | GitHub and Hugging Face, once, when you download it, and once more if a new version of the island adds a part to it. The same for each voice of Rick you choose to download | Nothing but the request for the files. The sound of your voice never leaves the computer and is not kept: only the text goes to the AI you chose |
 | Installing Claude Code, GitHub CLI or Grok Build from the checkup | winget, from Microsoft | The name of the program to install; only when you confirm |

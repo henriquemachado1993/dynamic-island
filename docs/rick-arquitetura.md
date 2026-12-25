@@ -82,6 +82,28 @@ sequenceDiagram
 
 Digitando, o caminho é o mesmo, sem o ouvido e sem a voz.
 
+### Quando a IA muda
+
+```mermaid
+flowchart LR
+    conversa["A conversa, do Rick<br/>últimas 8 trocas, 24 horas<br/>conversation.rs"]
+    vez{"De quem é a vez<br/>round.rs"}
+    principal["IA principal"]
+    reserva["IA reserva"]
+    descanso["Descanso<br/>10 min no limite<br/>1 min sem resposta<br/>resting.rs"]
+
+    conversa -- "o que ela não ouviu" --> vez
+    vez --> principal
+    principal -- "no limite ou fora do ar" --> descanso
+    descanso -- "enquanto isso" --> reserva
+    principal -- "resposta" --> conversa
+    reserva -- "resposta" --> conversa
+```
+
+- **A conversa não é da IA.** Quem assume ouve as trocas que perdeu e o que já foi feito, para não repetir.
+- **Se algo já foi feito no pedido**, ele para e avisa, em vez de passar para outra.
+- **O que era "só neste computador"** não vai para uma IA da internet, nem dentro da conversa.
+
 ## 3. O que decide se uma ação é feita
 
 Toda ação passa por esta porta. A IA não escolhe o nível de permissão, e o que não está na lista não existe.
