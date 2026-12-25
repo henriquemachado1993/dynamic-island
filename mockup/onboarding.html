@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Primeira vez na ilha</title>
+<style>
+/* A study, apart from the app. Sizes, colours and icons are those of src/style.css and src/core/app.js. */
+.study{--acc:#ff8a66;--knob:#1a0f0a;--spring:linear(0,.009,.035 2.1%,.141,.281 6.7%,.723 12.9%,.938 16.7%,1.017,1.061 21.4%,1.077 24.4%,1.074 27.2%,1.035 35.1%,1.008 42.2%,.996 50%,1);background:#1d2229;color:#fff;border-radius:14px;padding:20px;font:15px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+body{margin:0}
+.study *{box-sizing:border-box;min-width:0}
+.study :where(button){font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}.study button:active{scale:.97}
+.study button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.study svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+.study h1{font-size:22px;line-height:1.25;font-weight:600;margin:0 0 4px}.study h2{font-size:17px;font-weight:600;margin:24px 0 8px}
+.lead{margin:0 0 14px;color:#ffffffc4;max-width:70ch}
+.cases{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 14px;font-size:14px;color:#ffffffc4}
+.study ul{margin:0;padding-left:20px;max-width:74ch}.study li{margin:6px 0}
+
+.desk{position:relative;height:600px;border-radius:18px;background:#56657a;overflow:hidden}
+#isl{position:absolute;max-width:calc(100% - 16px);border-radius:30px;background:#000;box-shadow:inset 0 0 0 1px #ffffff17,0 4px 14px #0007;overflow:hidden;transition:width .55s var(--spring),height .55s var(--spring),border-radius .3s}
+#isl.top{top:8px}#isl.bottom{bottom:8px}#isl.left{left:8px}#isl.right{right:8px}#isl.center{left:50%;translate:-50% 0}
+#isl.notch{box-shadow:none}#isl.notch.top{top:0;border-radius:0 0 30px 30px}#isl.notch.bottom{bottom:0;border-radius:30px 30px 0 0}
+#isl.small{border-radius:18px}#isl.small.notch.top{border-radius:0 0 14px 14px}#isl.small.notch.bottom{border-radius:14px 14px 0 0}
+#view.enter{animation:enter .28s cubic-bezier(.25,1,.5,1)}@keyframes enter{from{opacity:0;transform:translateY(6px)}}
+.closed{display:flex;align-items:center;gap:8px;height:36px;padding:0 14px;font-size:14px;font-weight:600;width:100%}.closed svg.i{width:18px;height:18px}.closed .g{text-align:right}
+
+.x{padding:18px}.g{flex:1}
+.x h3{margin:0;font-size:19px;font-weight:600;line-height:1.3;text-wrap:balance}
+.x small{display:block;font-size:13px;line-height:1.35;color:#ffffffa8}.sub{margin:3px 0 14px;font-size:14px;line-height:1.4;color:#ffffffb8;text-wrap:pretty}
+.stack{display:flex;flex-direction:column;gap:8px}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:8px 12px;border-radius:14px;background:#ffffff14;text-align:left;font-size:14px}
+.row>svg.i{color:#ffffffc4}.brand{width:24px;height:24px;flex:none;display:block}
+.tog{width:44px;height:24px;border-radius:12px;background:#ffffff33!important;position:relative;flex:none}.tog::after{content:"";position:absolute;left:4px;top:4px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
+.tog[aria-checked=true]{background:var(--acc)!important}.tog[aria-checked=true]::after{left:24px;background:var(--knob)}
+.seg{display:flex;gap:2px;padding:2px;border-radius:19px;background:#ffffff17}.seg button{min-width:34px;min-height:30px;padding:0 12px;border-radius:15px;font-size:13px}.seg button:hover{background:#ffffff1f}.seg [aria-pressed=true]{background:#fff!important;color:#000;font-weight:600}
+.seg .sw{width:30px;min-width:30px;height:30px;padding:0;border-radius:50%;background:var(--k)!important;border:3px solid #1c1c1c}.seg .sw[aria-pressed=true]{box-shadow:0 0 0 2px #fff}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.choice{display:flex;flex-direction:column;padding:14px 16px!important;border-radius:18px;background:#ffffff14!important;text-align:left}.choice:hover{background:#ffffff26!important}.choice>svg.i{color:var(--acc);margin-bottom:8px}.choice b{font-size:16px;font-weight:600}
+.choice[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--acc)}
+.mini{position:relative;height:52px;margin-bottom:10px;border-radius:8px;background:#56657a;overflow:hidden}.mini i{position:absolute;left:50%;translate:-50% 0;top:6px;width:64px;height:15px;border-radius:8px;background:#000}.mini.notch i{top:0;border-radius:0 0 7px 7px}
+.spots{display:grid;grid-template-columns:repeat(3,26px);gap:6px 5px;padding:6px;border-radius:9px;background:#ffffff17}.spots button{height:12px;border-radius:6px;background:#ffffff40;position:relative}.spots button::before{content:"";position:absolute;inset:-3px}.spots button:hover{background:#ffffff80}.spots [aria-pressed=true]{background:var(--acc)}
+.p{min-height:38px;padding:0 18px!important;border-radius:20px;font-weight:600;font-size:14px;background:#ffffff21!important;white-space:nowrap}.p:hover{background:#ffffff38!important}.p.a{background:var(--acc)!important;color:#1a0f0a}.p.a:hover{filter:brightness(1.1)}.p.fix{flex:none;min-height:34px;padding:0 14px!important;font-size:13px}
+.ends{display:flex;align-items:center;gap:8px;margin-top:16px}.plain{min-height:38px;padding:0 10px!important;border-radius:19px;font-size:14px;color:#ffffffb8}.plain:hover{color:#fff;background:#ffffff14}
+.dots{display:flex;gap:6px;flex:1;justify-content:center}.dots i{width:6px;height:6px;border-radius:3px;background:#ffffff40;transition:width .3s,background .3s}.dots i.on{width:18px;background:var(--acc)}
+.zone{border:1.5px dashed #ffffff4d;border-radius:14px;padding:14px;text-align:center;font-size:14px;color:#ffffffc4;text-wrap:balance}
+.rick{display:flex;align-items:center;gap:14px;margin-bottom:14px}.rick canvas{width:76px;height:76px;margin:-6px;flex:none}.rick .sub{margin-bottom:0}
+.says{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.says span{padding:6px 12px;border-radius:15px;background:#ffffff14;font-size:13px}
+kbd{font:600 13px "Segoe UI",sans-serif;padding:3px 8px;border-radius:7px;background:#ffffff24;white-space:nowrap}
+.status{margin:10px 2px 0;font-size:14px;color:#ffffffc4;min-height:1.45em}
+@media(max-width:520px){.study{padding:12px}.pair{gap:8px}.desk{height:680px}}
+@media(prefers-reduced-motion:reduce){.study *{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="study">
+<h1>Primeira vez na ilha</h1>
+<p class="lead">Clique como se tivesse acabado de instalar. É um estudo: o app não mudou.</p>
+<div class="cases">Situação<div class="seg" id="cases"></div></div>
+<div class="desk"><div id="isl"><div id="view"></div></div></div>
+<p class="status" id="status" role="status"></p>
+<h2>As regras</h2>
+<ul>
+<li><b>Só aparece na primeira instalação.</b> Quem já usa a ilha não vê nada disso ao atualizar.</li>
+<li><b>Cada escolha vale na hora.</b> Não há um “salvar” no fim, e Voltar não desfaz nada.</li>
+<li><b>Fechou no meio?</b> A ilha funciona normalmente e, ao abrir, volta ao mesmo passo. Pular encerra de vez.</li>
+<li><b>Nada vem ligado além do clima,</b> como já é hoje. Cada opção diz o que lê e para onde vai.</li>
+<li><b>Dá para rever</b> em Ajustes, Geral. A Verificação continua lá e deixa de abrir sozinha.</li>
+</ul>
+</div>
+<script>
+const LOGOS={"claude":"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20xmlns%3Axlink%3D%22http%3A%2F%2Fwww.w3.org%2F1999%2Fxlink%22%20viewBox%3D%220%200%2024%2024%22%3E%3Csvg%20x%3D%220%22%20y%3D%220%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%20256%20257%22%3E%3Cpath%20fill%3D%22%23d97757%22%20d%3D%22m50.228%20170.321l50.357-28.257l.843-2.463l-.843-1.361h-2.462l-8.426-.518l-28.775-.778l-24.952-1.037l-24.175-1.296l-6.092-1.297L0%20125.796l.583-3.759l5.12-3.434l7.324.648l16.202%201.101l24.304%201.685l17.629%201.037l26.118%202.722h4.148l.583-1.685l-1.426-1.037l-1.101-1.037l-25.147-17.045l-27.22-18.017l-14.258-10.37l-7.713-5.25l-3.888-4.925l-1.685-10.758l7-7.713l9.397.649l2.398.648l9.527%207.323l20.35%2015.75L94.817%2091.9l3.889%203.24l1.555-1.102l.195-.777l-1.75-2.917l-14.453-26.118l-15.425-26.572l-6.87-11.018l-1.814-6.61c-.648-2.723-1.102-4.991-1.102-7.778l7.972-10.823L71.42%200l10.63%201.426l4.472%203.888l6.61%2015.101l10.694%2023.786l16.591%2032.34l4.861%209.592l2.592%208.879l.973%202.722h1.685v-1.556l1.36-18.211l2.528-22.36l2.463-28.776l.843-8.1l4.018-9.722l7.971-5.25l6.222%202.981l5.12%207.324l-.713%204.73l-3.046%2019.768l-5.962%2030.98l-3.889%2020.739h2.268l2.593-2.593l10.499-13.934l17.628-22.036l7.778-8.749l9.073-9.657l5.833-4.601h11.018l8.1%2012.055l-3.628%2012.443l-11.342%2014.388l-9.398%2012.184l-13.48%2018.147l-8.426%2014.518l.778%201.166l2.01-.194l30.46-6.481l16.462-2.982l19.637-3.37l8.88%204.148l.971%204.213l-3.5%208.62l-20.998%205.184l-24.628%204.926l-36.682%208.685l-.454.324l.519.648l16.526%201.555l7.065.389h17.304l32.21%202.398l8.426%205.574l5.055%206.805l-.843%205.184l-12.962%206.611l-17.498-4.148l-40.83-9.721l-14-3.5h-1.944v1.167l11.666%2011.406l21.387%2019.314l26.767%2024.887l1.36%206.157l-3.434%204.86l-3.63-.518l-23.526-17.693l-9.073-7.972l-20.545-17.304h-1.36v1.814l4.73%206.935l25.017%2037.59l1.296%2011.536l-1.814%203.76l-6.481%202.268l-7.13-1.297l-14.647-20.544l-15.1-23.138l-12.185-20.739l-1.49.843l-7.194%2077.448l-3.37%203.953l-7.778%202.981l-6.48-4.925l-3.436-7.972l3.435-15.749l4.148-20.544l3.37-16.333l3.046-20.285l1.815-6.74l-.13-.454l-1.49.194l-15.295%2020.999l-23.267%2031.433l-18.406%2019.702l-4.407%201.75l-7.648-3.954l.713-7.064l4.277-6.286l25.47-32.405l15.36-20.092l9.917-11.6l-.065-1.686h-.583L44.07%20198.125l-12.055%201.555l-5.185-4.86l.648-7.972l2.463-2.593l20.35-13.999z%22%2F%3E%3C%2Fsvg%3E%3C%2Fsvg%3E%0A","codex":"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20xmlns%3Axlink%3D%22http%3A%2F%2Fwww.w3.org%2F1999%2Fxlink%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%2212%22%20fill%3D%22%23fff%22%2F%3E%3Csvg%20x%3D%223.5%22%20y%3D%223.5%22%20width%3D%2217%22%20height%3D%2217%22%20viewBox%3D%220%200%20256%20256%22%3E%3Cpath%20fill%3D%22%23111%22%20d%3D%22M86.247%204.886A65.1%2065.1%200%200%201%20118.737.46c14.219%201.632%2026.89%207.68%2038.016%2018.132c.304.288.733.405%201.141.31c15.019-3.69%2029.461-2.39%2043.317%203.903l.672.32l1.643.81c14.474%207.5%2024.853%2018.88%2031.125%2034.11c2.965%207.243%204.458%2014.805%204.49%2022.677a60.3%2060.3%200%200%201-1.92%2017.396c-.148.588.013%201.21.427%201.653a63.8%2063.8%200%200%201%2016.832%2030.835c4.106%2020.276-.107%2038.558-12.619%2054.823l-1.941%202.347a64.67%2064.67%200%200%201-31.296%2019.743a1.73%201.73%200%200%200-1.152%201.088c-2.72%207.85-5.45%2014.548-10.528%2021.246c-12.789%2016.874-31.594%2026.26-52.778%2026.145c-16.885-.088-31.85-6.263-44.906-18.519a1.54%201.54%200%200%200-1.493-.34c-5.525%201.78-11.093%202.036-17.11%201.972a63.2%2063.2%200%200%201-27.679-6.634a64.6%2064.6%200%200%201-22.89-18.996c-2.166-2.87-4.31-5.568-5.878-8.757a82.6%2082.6%200%200%201-5.28-13.684a65.2%2065.2%200%200%201-.181-32.68a1.8%201.8%200%200%200%20.085-.79a1.23%201.23%200%200%200-.394-.683a63.55%2063.55%200%200%201-14.72-23.486a55.4%2055.4%200%200%201-3.552-16.948a73.8%2073.8%200%200%201%202.005-22.74c4.8-15.829%2013.963-28.244%2027.488-37.257c3.008-2.005%205.867-3.562%208.554-4.671a86%2086%200%200%201%209.184-3.243c.447-.132.796-.481.928-.928A64.2%2064.2%200%200%201%2060.103%2024.65c7.253-9.023%2015.968-15.614%2026.144-19.764M77.67%2088.614a9.05%209.05%200%200%200-15.712%208.981l18.07%2031.625l-18.006%2030.376a9.056%209.056%200%200%200%2015.573%209.215l20.693-34.898a9.06%209.06%200%200%200%20.075-9.109zm58.09%2066.556a9.056%209.056%200%200%200%200%2018.079h51.711a9.056%209.056%200%200%200%200-18.09h-51.71z%22%2F%3E%3C%2Fsvg%3E%3C%2Fsvg%3E%0A","github":"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M12%20.297c-6.63%200-12%205.373-12%2012%200%205.303%203.438%209.8%208.205%2011.385.6.113.82-.258.82-.577%200-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422%2018.07%203.633%2017.7%203.633%2017.7c-1.087-.744.084-.729.084-.729%201.205.084%201.838%201.236%201.838%201.236%201.07%201.835%202.809%201.305%203.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93%200-1.31.465-2.38%201.235-3.22-.135-.303-.54-1.523.105-3.176%200%200%201.005-.322%203.3%201.23.96-.267%201.98-.399%203-.405%201.02.006%202.04.138%203%20.405%202.28-1.552%203.285-1.23%203.285-1.23.645%201.653.24%202.873.12%203.176.765.84%201.23%201.91%201.23%203.22%200%204.61-2.805%205.625-5.475%205.92.42.36.81%201.096.81%202.22%200%201.606-.015%202.896-.015%203.286%200%20.315.21.69.825.57C20.565%2022.092%2024%2017.592%2024%2012.297c0-6.627-5.373-12-12-12%22%2F%3E%3C%2Fsvg%3E%0A"};
+const P={home:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',code:'<path d="M8.500 7l-5 5 5 5M15.500 7l5 5-5 5"/>',cloud:'<path d="M7 18.500a4 4 0 0 1 0-8 5.500 5.500 0 0 1 10.500 1.200A3.500 3.500 0 0 1 17 18.500z"/>',chat:'<path d="M4 5h16v11H11l-4.500 4v-4H4z"/>',power:'<path d="M12 3.500v8M7 6.500a7.500 7.500 0 1 0 10 0"/>',update:'<path d="M12 4v10M8 10.500l4 4 4-4M5 16.500v1a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-1"/>',mic:'<rect x="9" y="3.500" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/>',click:'<path d="M9 9l10 4-4.500 1.800L12.500 19zM5 5l1.800 1.800M9.500 3v2.500M3 9.500h2.500"/>',keyboard:'<rect x="2.500" y="6" width="19" height="12" rx="2.500"/><path d="M6.500 10h.01M10 10h.01M14 10h.01M17.500 10h.01M8 14h8"/>',move:'<path d="M12 3v18M3 12h18M9.500 5.500L12 3l2.500 2.500M9.500 18.500L12 21l2.500-2.500M5.500 9.500L3 12l2.500 2.500M18.500 9.500L21 12l-2.500 2.500"/>'};
+const I=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`,logo=n=>`<img class="brand" src="${LOGOS[n]}" alt="">`,$=q=>document.querySelector(q);
+
+const CASES={full:'Tem Claude Code e Codex',bare:'Sem nenhuma IA',left:'Fechou no meio'};
+const COLORS=[['#ff8a66','Coral'],['#ffd166','Amarelo'],['#6fd3c1','Turquesa'],['#ffffff','Branco']];
+const fresh=()=>({which:'full',step:'use',open:true,done:false,coder:false,shape:'pill',pos:'top',side:'center',acc:'#ff8a66',on:{weather:true},ai:'claude'});
+let s=fresh();
+const steps=()=>['use','look','on',...(s.coder?['agents']:[]),'rick','ready'];
+const hasAI=()=>s.which!=='bare';
+
+const tog=(k,label)=>`<button class="tog" role="switch" aria-checked="${!!s.on[k]}" data-do="flip:${k}" aria-label="${label}"></button>`;
+const row=(lead,title,hint,control='')=>`<div class="row">${lead}<span class="g">${title}${hint?`<small>${hint}</small>`:''}</span>${control}</div>`;
+const head=(title,sub)=>`<h3>${title}</h3><p class="sub">${sub}</p>`;
+
+const STEPS={
+ use:()=>head('Oi! Como você vai usar a ilha?','Ela mostra o que está acontecendo no computador e abre quando você clica. São poucas perguntas, e tudo pode mudar depois em Ajustes.')
+  +`<div class="pair">${[['general','home','Uso geral','Música, clima, timer, mensagens e arquivos'],['coder','code','Também programo','Tudo isso, mais GitHub e agentes de IA']].map(([k,i,t,h])=>`<button class="choice" data-do="use:${k}">${I(i)}<b>${t}</b><small>${h}</small></button>`).join('')}</div>`,
+ look:()=>head('Deixe do seu jeito','A ilha muda enquanto você escolhe.')
+  +`<div class="stack"><div class="pair">${[['pill','Pílula','Solta, perto da borda'],['notch','Notch','Encostada na borda']].map(([k,t,h])=>`<button class="choice" data-do="shape:${k}" aria-pressed="${s.shape===k}"><span class="mini ${k}"><i></i></span><b>${t}</b><small>${h}</small></button>`).join('')}</div>`
+  +row('','Lugar na tela','',`<div class="spots">${['top','bottom'].flatMap(p=>['left','center','right'].map(d=>`<button data-do="spot:${p},${d}" aria-pressed="${s.pos===p&&s.side===d}" aria-label="${{top:'Topo',bottom:'Embaixo'}[p]}, ${{left:'esquerda',center:'centro',right:'direita'}[d]}"></button>`)).join('')}</div>`)
+  +row('','Cor','',`<div class="seg">${COLORS.map(([c,n])=>`<button class="sw" style="--k:${c}" data-do="acc:${c}" aria-pressed="${s.acc===c}" aria-label="${n}"></button>`).join('')}</div>`)+'</div>',
+ on:()=>head('O que você quer ligar?','Ligue só o que fizer sentido para você.')
+  +'<div class="stack">'
+  +row(I('power'),'Iniciar com o Windows','A ilha já aparece quando você liga o computador',tog('auto','Iniciar com o Windows'))
+  +row(I('chat'),'Mensagens','WhatsApp, Teams, Discord e outros. Lidas só neste computador',tog('msgs','Mensagens'))
+  +row(I('cloud'),'Clima de onde você está','A localização vai arredondada, com uns 11 km de folga',tog('weather','Clima'))
+  +row(I('update'),'Avisar de versões novas','Pergunta ao GitHub ao abrir. Só instala se você pedir',tog('updates','Avisar de versões novas'))+'</div>',
+ agents:()=>head('Seus agentes de IA','Veja como cada conversa vai e saiba quando ela termina.')
+  +'<div class="stack">'+(hasAI()
+   ?row(logo('claude'),'Claude Code','Também responde às permissões daqui. Acrescenta a ilha às configurações dele',tog('claude','Claude Code'))+row(logo('codex'),'Codex','Só lê as conversas, sem mexer nas configurações dele',tog('codex','Codex'))
+   :'<div class="zone">Nenhum agente encontrado neste computador. Quando instalar um, ligue na aba Agentes de IA.</div>')
+  +row(logo('github'),'GitHub',hasAI()?'Pull requests, revisões e avisos, com a conta do GitHub CLI':'Falta instalar o GitHub CLI',hasAI()?tog('github','GitHub'):'<button class="p fix" data-do="install">Instalar</button>')+'</div>',
+ rick:()=>`<div class="rick"><canvas id="orb" aria-hidden="true"></canvas><div class="g">${head('Este é o Rick','Peça escrevendo ou falando, e ele faz, na ilha ou no computador.')}</div></div>
+  <div class="says"><span>“Me lembra da luz amanhã às 9”</span><span>“Volume 30”</span><span>“Acha o PDF de ontem”</span></div><div class="stack">`+(hasAI()
+   ?row('','Usar o Rick','Com uma IA que você já tem neste computador',tog('rick','Usar o Rick'))
+    +(s.on.rick?row('','IA',`Seus pedidos e o que ele lembra de você vão para a ${s.ai==='claude'?'Anthropic':'OpenAI'}`,`<div class="seg">${[['claude','Claude'],['codex','Codex']].map(([k,n])=>`<button data-do="ai:${k}" aria-pressed="${s.ai===k}">${n}</button>`).join('')}</div>`)
+     +row(I('mic'),'Falar com ele',s.on.voice?'Baixando 434 MB. Pode continuar':'Baixa 434 MB, uma vez. Sua voz não sai do computador',s.on.voice?'':'<button class="p fix" data-do="flip:voice">Baixar</button>'):'')
+   :'<div class="zone">Ele precisa de uma IA, e não achei nenhuma aqui. Dá para usar a de uma conta sua ou uma que roda no próprio computador.</div><button class="p" data-do="options">Ver as opções</button>')+'</div>',
+ ready:()=>head('Pronto. Três coisas para lembrar','O resto você descobre usando.')
+  +'<div class="stack">'+row(I('click'),'Clique na ilha','Abre o que está acontecendo')+row(I('keyboard'),'Abra pelo teclado','De qualquer programa','<kbd>Alt + Win + I</kbd>')+row(I('move'),'Arraste com o botão direito','Muda a ilha de lugar')+'</div>'
+};
+function ends(){
+ const all=steps(),at=all.indexOf(s.step),last=s.step==='ready';
+ if(!at)return '<div class="ends"><span class="g"></span><button class="plain" data-do="skip">Pular</button></div>';
+ return `<div class="ends"><button class="plain" data-do="go:-1">Voltar</button><span class="dots" role="img" aria-label="Passo ${at+1} de ${all.length}">${all.map((_,i)=>`<i class="${i===at?'on':''}"></i>`).join('')}</span>${last?'':'<button class="plain" data-do="skip">Pular</button>'}<button class="p a" data-do="${last?'finish':'go:1'}">${last?'Começar a usar':'Continuar'}</button></div>`;
+}
+const closed=()=>`<button class="closed" data-do="open" aria-label="Abrir a ilha">${s.on.weather?I('cloud')+'24°':''}<span class="g">10:42</span></button>`;
+const usual=()=>`<div class="x">${head('Aqui abre a ilha de sempre','A aba Agora, já com o que foi ligado.')}<button class="p" data-do="again">Começar de novo</button></div>`;
+
+let shown='';
+function draw(){
+ const isl=$('#isl'),view=$('#view'),name=!s.open?'closed':s.done?'usual':s.step;
+ $('.study').style.setProperty('--acc',s.acc);
+ $('#cases').innerHTML=Object.entries(CASES).map(([k,n])=>`<button data-do="case:${k}" aria-pressed="${s.which===k}">${n}</button>`).join('');
+ isl.className=`${s.pos} ${s.side} ${s.shape}${s.open?'':' small'}`;
+ const width=Math.min(s.open?s.step==='use'&&!s.done?520:480:170,$('.desk').clientWidth-16);
+ view.style.width=width+'px';view.innerHTML=!s.open?closed():s.done?usual():`<div class="x">${STEPS[s.step]()}${ends()}</div>`;
+ if(name!==shown){view.className='';void view.offsetWidth;view.className='enter';shown=name}
+ isl.style.width=width+'px';isl.style.height=view.offsetHeight+'px';
+ if($('#orb'))drawOrb($('#orb'));
+}
+const say=t=>{$('#status').textContent=t};
+/* the ball as in src/rick/talk/rick-orb.js, standing still */
+function drawOrb(canvas){
+ const size=76,ratio=devicePixelRatio*1.5,ink=canvas.getContext('2d'),mid=size/2,reach=size*.29,turned=.6,base='#690b3f',lights=['255,143,85','255,216,72','255,85,166','59,249,255'];
+ canvas.width=canvas.height=Math.round(size*ratio);ink.setTransform(ratio,0,0,ratio,0,0);ink.beginPath();
+ for(let i=0;i<=60;i++){const at=i/60*Math.PI*2,far=reach*(1+.018*Math.sin(at*3+turned)+.016*Math.sin(at*2-turned*1.4));ink.lineTo(mid+Math.cos(at)*far,mid+Math.sin(at)*far)}
+ ink.closePath();ink.shadowColor=`rgba(${lights[2]},.95)`;ink.shadowBlur=size*.13*ratio;ink.fillStyle=`rgba(${lights[2]},.9)`;ink.fill();ink.shadowBlur=0;ink.clip();ink.fillStyle=base;ink.fillRect(0,0,size,size);ink.globalCompositeOperation='lighter';
+ lights.forEach((c,i)=>{const at=turned*(i%2?-.8:1)+[0,1.7,3.3,4.8][i],away=reach*.66,x=mid+Math.cos(at)*away,y=mid+Math.sin(at)*away*(i%2?1:.75),l=ink.createRadialGradient(x,y,0,x,y,reach*1.05);l.addColorStop(0,`rgba(${c},.74)`);l.addColorStop(.5,`rgba(${c},.24)`);l.addColorStop(1,`rgba(${c},0)`);ink.fillStyle=l;ink.fillRect(0,0,size,size)});
+}
+const A={
+ case(k){s=fresh();s.which=k;if(k==='left')Object.assign(s,{step:'on',open:false});say(k==='left'?'A pessoa clicou fora no passo 3. Clique na ilha: ela volta ao mesmo lugar.':'')},
+ use(k){s.coder=k==='coder';s.step='look';say('')},
+ go(n){const all=steps();s.step=all[all.indexOf(s.step)+ +n]},
+ shape(k){s.shape=k},spot(v){[s.pos,s.side]=v.split(',')},acc(c){s.acc=c},ai(k){s.ai=k},flip(k){s.on[k]=!s.on[k]},
+ skip(){s.done=true;s.open=false;say('Pulou: fica o que já tinha sido escolhido, e a apresentação não volta sozinha.')},
+ finish(){s.done=true;s.open=false;say('A ilha volta ao tamanho dela. Clique nela.')},
+ open(){s.open=true;say('')},again(){s=fresh();say('')},
+ install(){say('No app, instala pelo winget depois de confirmar, como na Verificação.')},options(){say('No app, termina aqui e abre Ajustes, Rick, IA.')}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(!b)return;const act=b.dataset.do,[k,...v]=act.split(':');A[k](v.join(':'));draw();if(!e.detail)document.querySelector(`[data-do="${CSS.escape(act)}"]`)?.focus({preventScroll:true})});
+addEventListener('resize',draw);
+draw();
+</script>
+</body>
+</html>

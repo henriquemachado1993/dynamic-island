@@ -5,11 +5,11 @@
 const VERSION_NEWS = [
   { version: 'next',
     pt: {
-      news: [],
+      news: [['Uma apresentação ajuda a configurar a ilha na primeira vez', 'Aparência, o que ligar, agentes de IA e o Rick. Para ver de novo: Ajustes › Geral › Rever a apresentação']],
       fixed: ['Escolher entre Uso geral e Também programo volta a funcionar, em Ajustes › Abas']
     },
     en: {
-      news: [],
+      news: [['An introduction helps set up the island the first time', 'Appearance, what to turn on, AI agents and Rick. To see it again: Settings › General › See the introduction again']],
       fixed: ['Choosing between Everyday and I also code works again, in Settings › Tabs']
     } },
   { version: '0.15.1', date: '2026-12-25',

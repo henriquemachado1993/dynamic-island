@@ -1,14 +1,63 @@
-/* The first time the island opens: one question, so nobody sees tools they do not use. */
+/* The first time the island opens: a short walk through what to choose, one step at a time. Each choice counts at once.
+   What each step shows is in welcome-steps.js. */
 
-Object.assign(P, { code: '<path d="M8.500 7l-5 5 5 5M15.500 7l5 5-5 5"/>' });
-/* Until it is answered, the question comes back each time the hub opens. */
-if (!localStorage.cfg) { cfg.welcome = true; cfg.hidden = [...CODER_TABS] }
+/* kept until it is finished or skipped: { step, starts }. `starts`: the island is to open with Windows. It comes turned
+   on, so it is only done when the user goes on from the step where it can be seen. */
+if (!localStorage.cfg) { cfg.welcome = { step: 'use', starts: true }; cfg.hidden = [...CODER_TABS] }
+/* left by a version that only had the first question */
+if (cfg.welcome === true) cfg.welcome = { step: 'use', starts: true };
 
-const useChoice = (use, symbol) => `<button class="choice" data-do="start:${use}">${I(symbol)}<b>${tr('use.' + use)}</b><span>${tr(`use.${use}_hint`)}</span></button>`;
-const welcome = () => `<div class="x" style="--w:520px"><b>${tr('use.question')}</b><small>${tr('use.change_later')}</small><div class="choices">${useChoice('general', 'home')}${useChoice('coder', 'code')}</div>${update.possible ? updateSwitch() : ''}</div>`;
+const welcomeSteps = () => ['use', 'look', 'on', ...codes() ? ['agents'] : [], 'rick', 'ready'];
+/* what a step shows that has to be asked for first */
+const WELCOME_READS = {
+  agents() { lookAround(); if (githubOn()) askGithub() },
+  rick() { findMinds(); readRickVoice() }
+};
+function goToWelcomeStep(step) {
+  cfg.welcome.step = step; store('cfg', cfg);
+  S.confirming = ''; S.leavingClaude = false;
+  WELCOME_READS[step]?.();
+}
+async function startWithWindows(isWanted) {
+  if (isWanted !== auto) auto = await invoke('autostart', { set: isWanted }) ?? auto;
+  draw();
+}
+function endWelcome() { delete cfg.welcome; store('cfg', cfg) }
+
+/* ---------- Rick ---------- */
+/* the AIs that need nothing else to be used: no key to paste, no test to pass */
+const readyMinds = () => (mindsFound ?? []).filter(({ id, needs_key }) => !needs_key && mindUsable(id) && !needsTest(id));
+/* the one turned on here gives its place to the next one picked: what is asked goes only where the page says */
+let mindPickedHere = '';
+function pickWelcomeMind(id) {
+  const { minds } = cfg.rick, replaced = mindPickedHere !== id && mindPickedHere;
+  if (!minds.find(mind => mind.id === id).on) mindPickedHere = id;
+  saveRick({ minds: [{ ...minds.find(mind => mind.id === id), on: true }, ...minds.filter(mind => mind.id !== id).map(mind => mind.id === replaced ? { ...mind, on: false } : mind)] });
+}
+
 const hubView = V['x-hub'];
-V['x-hub'] = () => cfg.welcome ? welcome() : hubView();
+V['x-hub'] = () => cfg.welcome ? welcomeView() : hubView();
+/* each step comes in like a page */
+const pageOfNow = PAGE_INSIDE.now;
+PAGE_INSIDE.now = () => cfg.welcome?.step ?? pageOfNow?.() ?? '';
+
 Object.assign(A, {
-  start(use) { delete cfg.welcome; store('cfg', cfg); A.use(use); S.exp = 'hub'; A.tab('set'); A.checkup() }
+  welcomeuse(kind) { A.use(kind); goToWelcomeStep('look') },
+  welcomego(by) {
+    const { step, starts } = cfg.welcome, steps = welcomeSteps();
+    if (step === 'on' && +by > 0) startWithWindows(starts);
+    goToWelcomeStep(steps[steps.indexOf(step) + +by]);
+  },
+  welcomestarts() { cfg.welcome.starts = !cfg.welcome.starts; store('cfg', cfg) },
+  welcomerick() { A.rickon(); if (cfg.rick.on && !mindsInUse().length) pickWelcomeMind(readyMinds()[0].id) },
+  welcomemind(id) { pickWelcomeMind(id) },
+  welcomeminds() { endWelcome(); if (!cfg.rick.on) A.rickon(); openRickPart('rickai') },
+  welcomeend() { endWelcome(); S.exp = null },
+  welcomeagain() { cfg.welcome = { step: 'use', starts: auto }; store('cfg', cfg); A.hub() }
 });
-const askFirstUse = () => { if (cfg.welcome) { A.hub(); draw() } };
+/* It opens by itself only until the first answer. Closed later on, it waits for the island to be opened. */
+function askFirstUse() {
+  if (!cfg.welcome) return;
+  WELCOME_READS[cfg.welcome.step]?.();
+  if (cfg.welcome.step === 'use') { A.hub(); draw() }
+}

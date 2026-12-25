@@ -31,15 +31,3 @@ test('hiding a tab switches off its part, and the settings can never be hidden',
   assert.deepEqual(shown(island), ['now', 'claude', 'set']);
   assert.deepEqual(island.switched, ['weather', 'msgs']);
 });
-
-const withWelcome = { files: ['modules.js', 'welcome.js'], names: ['askFirstUse'] };
-test('the question is only for who never opened the island, and comes back until answered', () => {
-  assert.equal(load({}, withWelcome).V['x-hub'](), 'the hub');
-  const fresh = load(null, withWelcome);
-  assert.ok(!fresh.agentsOn());
-  assert.match(fresh.V['x-hub'](), /start:general[\s\S]*start:coder[\s\S]*\[updates\]/);
-  fresh.A.checkup = () => {};
-  fresh.A.start('coder');
-  assert.equal(fresh.V['x-hub'](), 'the hub');
-  assert.ok(fresh.agentsOn());
-});

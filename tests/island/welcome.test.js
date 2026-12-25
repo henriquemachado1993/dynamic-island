@@ -1,0 +1,106 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { loadScripts } = require('../load-scripts.js');
+
+const ANYTHING = () => '';
+/* `saved`: what was in the settings, or null on a new computer */
+function open(saved, { minds = [], isAuto = false } = {}) {
+  const asked = [], read = [], S = {}, cfg = { hidden: [], tabs: [], forecast: true, chats: { on: false }, agents: [], shape: 'pill', ...saved };
+  cfg.rick = { on: false, minds: minds.map(({ id }) => ({ id, on: false })), ...saved?.rick };
+  const A = { hub() { S.exp = 'hub'; S.tab = 'now' }, rickon() { cfg.rick.on = !cfg.rick.on } };
+  const known = {
+    cfg, S, A, asked, localStorage: saved ? { cfg: 'saved' } : {}, TABS: [['now', ''], ['claude', ''], ['github', ''], ['set', '']], NOTICES: [], P: {}, SUB: {}, PAGE_INSIDE: {}, V: { 'x-hub': () => 'the hub' }, HELPERS: { claude: { maker: 'Anthropic' }, codex: { maker: 'OpenAI' } },
+    auto: isAuto, tr: (key, values) => key + (values?.maker ?? ''), esc: String, I: String, store() {}, draw() {}, switchAgents() {}, line: ANYTHING, back: ANYTHING, toggle: ANYTHING, placeRow: ANYTHING, colorRow: ANYTHING, orb: ANYTHING, brandLogo: ANYTHING, hearingRow: () => '[voice]',
+    invoke: async (name, { set }) => { asked.push([name, set]); return set },
+    rowSaying: (title, hint, control = '') => `${title} ${hint} ${control}\n`, switchFor: (act, isOn) => `[${act} ${!!isOn}]`, choiceOf: (act, options, chosen) => `[${act} ${options.map(([id]) => id)} ${chosen}]`,
+    update: { possible: true }, shortcutWorks: () => true, keysOf: () => ({ label: 'Alt + Win + I' }), lookAround: () => read.push('programs'), githubOn: () => false, findMinds: () => read.push('minds'), readRickVoice: () => read.push('voice'), openRickPart: page => { S.sub = page },
+    rickVoice: { is_here: false }, findings: null, github: null, mindsFound: minds, mindUsable: () => true, needsTest: id => id === 'grok', mindName: String, foundMind: id => minds.find(mind => mind.id === id), saveRick: change => Object.assign(cfg.rick, change),
+    mindsInUse: () => cfg.rick.minds.filter(({ on }) => on)
+  };
+  return { ...known, read, view: () => known.V['x-hub'](), ...loadScripts(['modules.js', 'welcome.js', 'welcome-steps.js'], known, ['askFirstUse', 'agentsOn', 'welcomeSteps']) };
+}
+const goTo = (island, step) => { while (island.cfg.welcome.step !== step) island.A.welcomego(1) };
+const settle = () => new Promise(resolve => setImmediate(resolve));
+
+test('the introduction is only for who never opened the island', () => {
+  const used = open({});
+  used.askFirstUse();
+  assert.equal(used.view(), 'the hub');
+  assert.equal(used.S.exp, undefined);
+  const fresh = open(null);
+  fresh.askFirstUse();
+  assert.equal(fresh.S.exp, 'hub');
+  assert.ok(!fresh.agentsOn());
+  assert.match(fresh.view(), /welcomeuse:general[\s\S]*welcomeuse:coder/);
+});
+
+test('who left the old question unanswered gets the introduction', () => {
+  assert.match(open({ welcome: true }).view(), /welcomeuse:general/);
+});
+
+test('the step of the agents is only for who codes', () => {
+  const everyday = open(null), coder = open(null);
+  everyday.A.welcomeuse('general'); coder.A.welcomeuse('coder');
+  assert.deepEqual([...everyday.welcomeSteps()], ['use', 'look', 'on', 'rick', 'ready']);
+  assert.deepEqual([...coder.welcomeSteps()], ['use', 'look', 'on', 'agents', 'rick', 'ready']);
+  assert.ok(coder.agentsOn());
+});
+
+test('starting with Windows comes turned on, and is done only when going on from its step', async () => {
+  const island = open(null);
+  island.A.welcomeuse('general');
+  goTo(island, 'on');
+  assert.match(island.view(), /\[welcomestarts true\]/);
+  assert.deepEqual(island.asked, []);
+  island.A.welcomego(1); await settle();
+  assert.deepEqual(island.asked, [['autostart', true]]);
+});
+
+test('starting with Windows is left alone when turned off, or when the introduction is skipped', async () => {
+  const off = open(null), skipped = open(null);
+  for (const island of [off, skipped]) { island.A.welcomeuse('general'); goTo(island, 'on') }
+  off.A.welcomestarts(); off.A.welcomego(1);
+  skipped.A.welcomeend(); await settle();
+  assert.deepEqual([off.asked, skipped.asked], [[], []]);
+  assert.equal(skipped.view(), 'the hub');
+  assert.equal(skipped.S.exp, null);
+});
+
+test('closed in the middle, it goes on from the same step without opening by itself', () => {
+  const island = open({ welcome: { step: 'rick', starts: true } });
+  island.askFirstUse();
+  assert.equal(island.S.exp, undefined);
+  assert.deepEqual(island.read, ['minds', 'voice']);
+  assert.match(island.view(), /welcome\.rick_does/);
+});
+
+test('Rick is turned on with one AI at a time, and says who gets the requests', () => {
+  const island = open({ welcome: { step: 'rick', starts: true } }, { minds: [{ id: 'claude' }, { id: 'codex' }, { id: 'grok' }, { id: 'openai', needs_key: true }] });
+  island.A.welcomerick();
+  assert.match(island.view(), /mind_onlineAnthropic \[welcomemind claude,codex claude\][\s\S]*\[voice\]/);
+  island.A.welcomemind('codex');
+  assert.deepEqual([...island.mindsInUse().map(({ id }) => id)], ['codex']);
+  assert.match(island.view(), /mind_onlineOpenAI/);
+});
+
+test('an AI in use before the introduction stays as the spare', () => {
+  const island = open({ welcome: { step: 'rick', starts: true }, rick: { on: true, minds: [{ id: 'claude', on: true }, { id: 'codex', on: false }] } }, { minds: [{ id: 'claude' }, { id: 'codex' }] });
+  island.A.welcomemind('claude'); island.A.welcomemind('codex');
+  assert.deepEqual([...island.mindsInUse().map(({ id }) => id)], ['codex', 'claude']);
+});
+
+test('without an AI, Rick is not turned on there, and the options are in his settings', () => {
+  const island = open({ welcome: { step: 'rick', starts: true } });
+  assert.doesNotMatch(island.view(), /welcomerick/);
+  island.A.welcomeminds();
+  assert.equal(island.S.sub, 'rickai');
+  assert.equal(island.view(), 'the hub');
+});
+
+test('seen again, it shows how things are', () => {
+  const island = open({}, { isAuto: true });
+  island.A.welcomeagain();
+  assert.equal(island.S.exp, 'hub');
+  assert.equal(island.cfg.welcome.starts, true);
+  assert.match(island.view(), /welcome\.use/);
+});

@@ -19,7 +19,7 @@ const quitRow = () => S.quitting
   : `<button class="row" data-do="askquit"><span class="g">${tr('settings.quit')}</span></button>`;
 SUB.general = () => back(tr('settings.general')) + languageRow()
   + toggle(tr('settings.autostart'), auto, 'auto') + toggle(tr('settings.collapse'), cfg.hide, 'hide')
-  + checkupRow() + logRow() + updateRows() + quitRow() + versionRow();
+  + checkupRow() + welcomeAgainRow() + logRow() + updateRows() + quitRow() + versionRow();
 
 /* ---------- the first page ---------- */
 const tabsSummary = () => `${tr('settings.tabs_summary', { n: orderedTabs().length })} · ${tr(codes() ? 'use.coder' : 'use.general')}`;
