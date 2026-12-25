@@ -327,3 +327,9 @@ test('an answer can always be closed, by a button of its own', async () => {
   assert.match(page(), /rickshut/);
   assert.match((await answered({ fail: 'offline' })).page(), /rickshut/);
 });
+
+test('the notice of an answer has room for two lines', async () => {
+  const { askRick, S, finish, N } = load({ exp: 'rick' });
+  askRick('x'); await tick(); S.exp = null; finish({ say: 'ok' }); await tick();
+  assert.match(N.rickdone().join(), /class="two-lines">ok</);
+});

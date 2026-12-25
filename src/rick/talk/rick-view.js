@@ -70,7 +70,7 @@ V['x-rick'] = () => {
   const width = hasMore(told) ? 480 : 400;
   return rickView(width, rickHead(esc(text), 'before', voiceTools()) + says + waysOut(rickTalk) + moreOf(told) + done + (rickEars ? earsLine() : '') + lookedAtLine(rickTalk) + byAnother(told));
 };
-N.rickdone = () => [I(rickTalk.told.fail ? 'alert' : 'ok'), 'Rick', rickSays(rickTalk.told), `<button class="p fix" data-do="seerick">${tr('common.view')}</button>`, 440];
+N.rickdone = () => [I(rickTalk.told.fail ? 'alert' : 'ok'), 'Rick', `<span class="two-lines">${rickSays(rickTalk.told)}</span>`, `<button class="p fix" data-do="seerick">${tr('common.view')}</button>`, 440];
 N.rickask = () => [I('hand'), tr('rick.waits'), rickTalk.ask ? askWords(rickTalk.ask)[0] : '', `<button class="p a fix" data-do="seerick">${tr('common.view')}</button>`, 400];
 A.seerick = () => { isRickTyped = false; S.exp = 'rick'; foldLater(); next() };
 A.ricksettings = () => openRickPart('rickai');
