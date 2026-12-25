@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Antes e depois: detalhes da ilha</title>
+<style>
+/* A study, apart from the app. Sizes, colours and icons are those of src/style.css and src/core/app.js. */
+body{margin:0}
+.study{--acc:#ff8a66;--knob:#fff;background:#1d2229;color:#fff;border-radius:14px;padding:20px;font:15px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+.study *{box-sizing:border-box;min-width:0}
+.study :where(button){font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;text-align:left}
+.study svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+.study h1{font-size:22px;line-height:1.25;font-weight:600;margin:0 0 4px}.study h2{font-size:18px;font-weight:600;margin:34px 0 4px}
+.lead{margin:0;color:#ffffffc4;max-width:70ch}
+.item{padding:18px 0 20px;border-bottom:1px solid #ffffff1f}.item h3{margin:0;font-size:16px;font-weight:600}.item>p{margin:2px 0 12px;font-size:14px;color:#ffffffc4;max-width:74ch;text-wrap:pretty}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}.pair.wide{grid-template-columns:1fr}
+.side>b{display:block;margin:0 0 6px 4px;font-size:13px;font-weight:600;color:#ffffffa8}.side.new>b{color:#4ade80}
+.isl{position:relative;padding:14px;border-radius:24px;background:#000;box-shadow:inset 0 0 0 1px #ffffff17,0 4px 14px #0007}
+.wide .isl{max-width:560px}
+.stack{display:grid;gap:8px}.g{flex:1}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:6px 10px 6px 12px;border-radius:14px;background:#ffffff14;font-size:14px}button.row:hover{background:#ffffff26}
+.row small,.r small{display:block;font-size:13px;line-height:1.35;color:#ffffffa8}.row>small{flex:none}
+.card{border-radius:14px;background:#ffffff14;padding:4px 0}.card .row{background:none;border-radius:0;min-height:38px}
+.r{display:flex;align-items:center;gap:12px}.end{align-items:flex-end;justify-content:space-between}
+.big{font-size:36px;font-weight:600;line-height:1;letter-spacing:-.02em}.date{margin-top:6px;font-size:13px;color:#ffffffa8}
+.hint{font-size:13px;color:#ffffff8c;padding:2px 12px;text-wrap:pretty}.group{font-size:13px;font-weight:600;color:#ffffffa8;padding:6px 12px 0}
+.p{min-height:34px;padding:0 14px;border-radius:20px;font-weight:600;font-size:13px;background:#ffffff21;white-space:nowrap;flex:none}.p:hover{background:#ffffff38}.p.a{background:var(--acc);color:#1a0f0a}.p.full{width:100%;text-align:center}
+.b{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;background:#ffffff21;color:var(--acc)}
+.field{flex:1;min-height:42px;padding:9px 14px;border-radius:14px;background:#ffffff1c;color:#ffffff8c}
+.tog{width:44px;height:24px;border-radius:12px;background:#ffffff33;position:relative;flex:none}.tog::after{content:"";position:absolute;left:4px;top:4px;width:16px;height:16px;border-radius:50%;background:#fff}
+.seg{display:flex;gap:2px;padding:2px;border-radius:19px;background:#ffffff17;flex:none}.seg span{padding:5px 9px;font-size:13px}
+.quick{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.quick span{display:grid;justify-items:center;align-content:start;gap:4px;padding:8px 2px;border-radius:14px;background:#ffffff14;font-size:12px;line-height:1.2;text-align:center}.quick .on{background:var(--acc);color:#1a0f0a}
+.icons{display:flex;gap:4px}.icons button{position:relative;flex:1;height:36px;border-radius:18px;color:#ffffffa8}.icons button svg{margin:auto;width:18px;height:18px}.icons .hot{color:#fff}
+.oldtip{position:absolute;right:-6px;top:30px;z-index:1;padding:4px 8px;border:1px solid #fff;background:#2c2c2c;color:#fff;font-size:12px;line-height:16px;white-space:nowrap}
+.newtip{position:absolute;left:50%;top:40px;translate:-50% 0;z-index:1;padding:5px 11px;border-radius:14px;background:#2c2c2e;color:#fff;font-size:13px;font-weight:600;line-height:18px;box-shadow:0 3px 10px #0009;white-space:nowrap}
+.tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.tile{position:relative;display:grid;grid-template-columns:1fr auto;gap:3px 4px;padding:8px 10px;border-radius:14px;background:var(--k);font-size:13px;font-weight:600}.tile svg.i{width:19px;height:19px}.tile b{font-size:19px;line-height:20px}.tile span{grid-column:1/-1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tile.sel{box-shadow:inset 0 0 0 2px #fff}
+.new .tile{background:#ffffff14}.new .tile svg.i{color:var(--k)}.new .tile.sel{background:#ffffff2e;box-shadow:none}
+.backbar{background:#262626}.backbar b{font-size:16px;font-weight:600}
+.backhead{display:flex;align-items:center;gap:8px;min-height:34px;padding:0 4px}.backhead b{font-size:17px;font-weight:600}.backhead i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#ffffff21}.backhead svg.i{width:16px;height:16px}
+.track{height:6px;border-radius:3px;background:#ffffff2e;overflow:hidden;flex:1}.track i{display:block;height:100%;border-radius:3px;background:var(--acc)}
+.cut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.area{outline:1.5px dashed #7cc4ff;outline-offset:0;border-radius:4px}.px{font-size:12px;color:#7cc4ff;white-space:nowrap}
+.spots{display:grid;grid-template-columns:repeat(3,1fr);width:108px;padding:5px;border-radius:9px;background:#ffffff14;box-shadow:inset 0 0 0 1.5px #ffffff40;flex:none}.spots i{display:grid;place-items:center;height:var(--h)}.spots i::after{content:"";width:18px;height:7px;border-radius:4px;background:#ffffff4d}.spots i:nth-child(2)::after{background:var(--acc)}
+.tick{width:22px;height:22px;border-radius:50%;border:1.5px solid #ffffff80;flex:none}.hit{display:grid;place-items:center;width:32px;height:32px;margin:0 -5px;border-radius:50%;flex:none}
+.red{color:#ff7a70}.amber{color:#ffb02e}
+.half{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mini{padding:10px 12px;border-radius:14px;background:#ffffff14;font-size:13px}
+@media(max-width:600px){.study{padding:14px}.pair{grid-template-columns:1fr}.tile{padding:8px 7px;font-size:12px}}
+</style>
+</head>
+<body>
+<div class="study">
+<h1>Antes e depois</h1>
+<p class="lead">Os 15 achados e a dica dos botões, com os mesmos números da lista. É um estudo: o app não mudou.</p>
+<div id="all"></div>
+</div>
+<script>
+const P={"home":"<path d=\"M4 11l8-7 8 7v9h-5v-6H9v6H4z\"/>","cloud":"<path d=\"M7 18.500a4 4 0 0 1 0-8 5.500 5.500 0 0 1 10.500 1.200A3.500 3.500 0 0 1 17 18.500z\"/>","bell":"<path d=\"M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15zM10 20.500h4\"/>","note":"<path d=\"M5 4h14v10l-6 6H5zM13 20v-6h6M8.500 8.500h7M8.500 12h4\"/>","tray":"<path d=\"M4 13l2.500-8h11L20 13v6H4zM4 13h5l1 2.500h4l1-2.500h5\"/>","timer":"<circle cx=\"12\" cy=\"13.500\" r=\"7.500\"/><path d=\"M12 9.500v4l2.500 1.500M9.500 2.500h5\"/>","chart":"<path d=\"M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-3\"/>","gear":"<path d=\"M10.4 5.3L10.5 2.8L13.5 2.8L13.6 5.3L15.7 6.1L17.5 4.5L19.5 6.5L17.9 8.3L18.7 10.4L21.2 10.5L21.2 13.5L18.7 13.6L17.9 15.7L19.5 17.5L17.5 19.5L15.7 17.9L13.6 18.7L13.5 21.2L10.5 21.2L10.4 18.7L8.3 17.9L6.5 19.5L4.5 17.5L6.1 15.7L5.3 13.6L2.8 13.5L2.8 10.5L5.3 10.4L6.1 8.3L4.5 6.5L6.5 4.5L8.3 6.1z\"/><circle cx=\"12\" cy=\"12\" r=\"2.800\"/>","shot":"<path d=\"M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>","cam":"<rect x=\"3\" y=\"7\" width=\"12\" height=\"10\" rx=\"2.500\"/><path d=\"M15 11l6-3v8l-6-3z\"/>","lock":"<rect x=\"5\" y=\"11\" width=\"14\" height=\"9\" rx=\"2\"/><path d=\"M8 11V8a4 4 0 0 1 8 0v3\"/>","eye":"<path d=\"M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>","mic":"<rect x=\"9\" y=\"3\" width=\"6\" height=\"11\" rx=\"3\"/><path d=\"M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3\"/>","pencil":"<path d=\"M5 19l1-4L16 5l3 3L9 18zM14 7l3 3\"/>","plus":"<path d=\"M6 12h12M12 6v12\"/>","open":"<path d=\"M13 5h6v6M19 5l-8 8M10 6H5v13h13v-5\"/>","poweron":"<path d=\"M12 3.500v8M7 6.500a7.500 7.500 0 1 0 10 0\"/>","update":"<path d=\"M12 4v10M8 10.500l4 4 4-4M5 16.500v1a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-1\"/>","days":"<rect x=\"4\" y=\"5.500\" width=\"16\" height=\"14.500\" rx=\"2.500\"/><path d=\"M4 10h16M8.500 3.500v3.500M15.500 3.500v3.500M8.500 14h.01M12 14h.01M15.500 14h.01\"/>","alarm":"<circle cx=\"12\" cy=\"13.500\" r=\"6.500\"/><path d=\"M12 10v3.500l2.500 1.500M3.500 7.500l3-3M20.500 7.500l-3-3M7.500 18.500 6 20.500M16.500 18.500l1.500 2\"/>","alert":"<circle cx=\"12\" cy=\"12\" r=\"8.500\"/><path d=\"M12 7.500v5.500M12 16.300h.01\"/>","ok":"<path d=\"M5 12.500l4.500 4.500L19 7.500\"/>","back":"<path d=\"M14.500 6l-6 6 6 6\"/>","more":"<path d=\"M9.500 6l6 6-6 6\"/>","redo":"<path d=\"M19 12a7 7 0 1 1-2-5M19 4v4h-4\"/>","gamepad":"<path d=\"M7 7h10a4 4 0 0 1 4 4l.500 5a2 2 0 0 1-3.500 1.500L16 15H8l-2 2.500A2 2 0 0 1 2.500 16l.500-5a4 4 0 0 1 4-4zM8 9.500v3M6.500 11h3M16 11h.01\"/>","mouse":"<rect x=\"7\" y=\"3\" width=\"10\" height=\"18\" rx=\"5\"/><path d=\"M12 7v3\"/>","speaker":"<rect x=\"6\" y=\"3\" width=\"12\" height=\"18\" rx=\"2.500\"/><circle cx=\"12\" cy=\"14.500\" r=\"3\"/><path d=\"M12 7.500h.01\"/>","pin2":"<path d=\"M12 21s6.500-6 6.500-11a6.500 6.500 0 0 0-13 0c0 5 6.500 11 6.500 11z\"/><circle cx=\"12\" cy=\"10\" r=\"2.300\"/>","stopwatch":"<circle cx=\"12\" cy=\"13.500\" r=\"7.500\"/><path d=\"M12 13.500l3-3M9.500 2.500h5M18.500 6l1.500 1.500\"/>"};
+P.down='<path d="M6 9.500l6 6 6-6"/>';
+const I=n=>{if(!P[n])throw n;return `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`};
+const row=(icon,name,sub='',end='',tag='div')=>`<${tag} class="row">${icon?I(icon):''}<span class="g">${name}${sub?`<small>${sub}</small>`:''}</span>${end}</${tag}>`;
+const go=I('more'),off='<span class="tog" role="img" aria-label="Desligado"></span>';
+const p=(name,look='')=>`<button class="p ${look}">${name}</button>`;
+const clock=corner=>`<div class="r end"><div><div class="big">14:25</div><div class="date">sexta-feira, 25 de dezembro</div></div>${corner}</div>`;
+const quick=list=>`<div class="quick">${list.map(([i,n,on])=>`<span class="${on?'on':''}">${I(i)}${n}</span>`).join('')}</div>`;
+const icons=(tipLook)=>`<div class="icons" style="margin-bottom:44px">${['home','cloud','bell','note','tray','timer','chart','gear'].map(i=>`<button class="${i==='chart'?'hot':''}" tabindex="-1">${I(i)}${i==='chart'?`<span class="${tipLook}">Sistema</span>`:''}</button>`).join('')}</div>`;
+const tiles=()=>`<div class="tiles">${[['days','Hoje',1,'#1f6fd0','#5aa9ff'],['alarm','Agendados',2,'#752a2a','#ff7a70'],['alert','Importantes',1,'#6b450d','#ffb02e'],['tray','Todos',2,'#303033','#ffffffc4'],['ok','Feitos','','#373d41','#4ade80']].map(([i,n,c,old,now],at)=>`<div class="tile${at?'':' sel'}" style="--k:${tiles.isNew?now:old}">${I(i)}<b>${c}</b><span>${n}</span></div>`).join('')}</div>`;
+const oldTiles=()=>{tiles.isNew=false;return tiles()},newTiles=()=>{tiles.isNew=true;return tiles()};
+const notes=join=>`<div class="group">Fixadas</div><div class="card">${row('','<b style="font-size:15px">Ideias para o site</b>',join('14:31','cores'))}</div>`;
+const spots=h=>`<span class="spots" style="--h:${h}px">${'<i></i>'.repeat(6)}</span>`;
+const stack=(...parts)=>`<div class="stack">${parts.join('')}</div>`;
+
+/* [group, [number, title, what is wrong, before, after, wide]] */
+const ALL=[['Dica dos botões',[
+ ['','A dica que você apontou','Era a do navegador: quadrada, com borda branca e por cima do que está ao lado.',icons('oldtip'),icons('newtip')]]],
+['Confunde quem usa',[
+ [1,'“Ativar clima” com o clima já ligado','Aparece até enquanto carrega ou quando falta a localização do Windows. Passa a dizer o motivo.',clock('<span class="hint" style="padding:0">Ativar clima</span>'),clock(`<span style="text-align:right;font-size:13px" class="amber">Localização<br>desligada</span>`)],
+ [2,'“Acordado” e “Silenciar”','Um parecia estado e o outro não dizia o quê. Agora são ações, e a cor mostra o que está ligado.',quick([['shot','Capturar'],['cam','Gravar'],['lock','Bloquear'],['eye','Acordado',1],['mic','Silenciar']]),quick([['shot','Capturar'],['cam','Gravar'],['lock','Bloquear'],['eye','Não dormir',1],['mic','Mutar microfone']])],
+ [3,'Criar nota','O lápis parece “editar”.',`<div class="r"><span class="field">Buscar nas notas</span><span class="b">${I('pencil')}</span></div>`,`<div class="r"><span class="field">Buscar nas notas</span><span class="b">${I('plus')}</span></div>`],
+ [4,'Botões que parecem texto','Nada mostrava que eram clicáveis. Ganham ícone, e o que abre o Windows mostra a seta para fora.',stack(row('','Abrir as configurações de localização','','','button'),row('','Sair do Dynamic Island','','','button')),stack(row('pin2','Abrir as configurações de localização','',I('open'),'button'),`<button class="row red">${I('poweron')}<span class="g">Sair do Dynamic Island</span></button>`)],
+ [5,'Atualização','O clique em Atualizar levava para Ajustes, com o andamento fora da vista. Agora tudo acontece no próprio aviso.',stack(`<div class="r">${I('update')}<span class="g">A versão 0.17.0 chegou<small class="cut">A ilha fecha e volta sozinha</small></span>${p('Atualizar','a')}</div>`,`<div class="hint">Depois do clique: abre Ajustes, Geral, e o “Baixando: 40%” fica lá embaixo</div>`),stack(`<div class="r">${I('update')}<span class="g">A versão 0.17.0 chegou<small>A ilha fecha e volta sozinha</small></span></div><div class="r" style="gap:8px;justify-content:flex-end">${p('O que muda')}${p('Atualizar','a')}</div>`,`<div class="hint">Depois do clique, no mesmo aviso:</div>`,`<div class="r">${I('update')}<span class="g">Baixando a 0.17.0<span class="track" style="display:block;margin-top:7px"><i style="width:40%"></i></span></span><b>40%</b></div>`)]]],
+['Visual inconsistente',[
+ [6,'Cartões dos lembretes','Azul, vermelho e marrom cheios só existem aqui. A cor fica no ícone, e o escolhido fica mais claro, como nas abas.',oldTiles(),newTiles(),1],
+ [7,'Título das páginas de Ajustes','A barra clara parecia o primeiro item da lista. Vira um título com o botão de voltar, igual em todas, inclusive no Rick.',stack(`<div class="row backbar">${I('back')}<b>Aparência</b></div>`,row('','Tamanho','','<span class="seg"><span>P</span><span>M</span><span>G</span></span>')),stack(`<div class="backhead"><i>${I('back')}</i><b>Aparência</b></div>`,row('','Tamanho','','<span class="seg"><span>P</span><span>M</span><span>G</span></span>'))],
+ [8,'Ícones do Foco','Dois iguais e um faltando, com os textos desalinhados.',stack(row('timer','Minutos','','<span class="seg"><span>5</span><span>15</span><span>25</span></span>'),row('','Pomodoro','','<span class="seg"><span>25 + 5</span></span>'),row('timer','Cronômetro','',p('Iniciar'))),stack(row('timer','Minutos','','<span class="seg"><span>5</span><span>15</span><span>25</span></span>'),row('redo','Pomodoro','','<span class="seg"><span>25 + 5</span></span>'),row('stopwatch','Cronômetro','',p('Iniciar')))],
+ [9,'Resumos dos Ajustes','Uns começavam com minúscula, outros não, e “todos” ficava solto.',stack(row('bell','Avisos','todos',go),row('gamepad','Jogos e energia','guarda os avisos',go)),stack(row('bell','Avisos','Todos ligados',go),row('gamepad','Jogos e energia','Guarda os avisos',go))],
+ [10,'Lista de notas','A hora parecia parte do texto.',notes((t,x)=>`${t}&nbsp;&nbsp; ${x}`),notes((t,x)=>`${t} · ${x}`)]]],
+['Organização',[
+ [11,'Ajustes, Geral','Tudo em uma lista só, com “Sair” antes de “Novidades”. Passa a ter grupos, atualização em um lugar, e “Sair” por último.',
+  stack(row('','Idioma','','<small>Automático</small>'),row('','Iniciar com o Windows','',off),row('','Recolher quando não há nada ativo','',off),row('','Verificação','',go),row('','Rever a apresentação','',go),row('','Registro de problemas','','<small>Desligado</small>'+go),row('','Procurar versões novas','',off),row('','Atualizações','',p('Procurar agora')),row('','Sair do Dynamic Island'),row('','Novidades','Dynamic Island 0.16.0',go)),
+  stack(`<div class="card">${row('','Idioma','','<small>Automático</small>')}${row('','Iniciar com o Windows','',off)}${row('','Recolher quando não há nada ativo','',off)}</div>`,'<div class="group">Versão 0.16.0</div>',`<div class="card">${row('','Avisar de versões novas','',off)}${row('','Você tem a mais nova','',p('Procurar'))}${row('','Novidades','',go)}</div>`,'<div class="group">Ajuda</div>',`<div class="card">${row('','Verificação','',go)}${row('','Rever a apresentação','',go)}${row('','Registro de problemas','','<small>Desligado</small>'+go)}</div>`,`<button class="row red">${I('poweron')}<span class="g">Sair do Dynamic Island</span></button>`)],
+ [12,'Aparelhos conectados','O Bluetooth do próprio PC não é um aparelho que você conectou. O que não tem nome diz por onde está ligado.',`<div class="card">${row('mouse','Teclado ou mouse')}${row('mic','HyperX SoloCast','','<small>Microfone</small>')}${row('speaker','<span class="cut" style="display:block">Intel(R) Wireless Bluetooth(R)</span>','','<small>Aparelho de som</small>')}</div>`,`<div class="card">${row('mic','HyperX SoloCast','','<small>Microfone</small>')}${row('mouse','Teclado ou mouse','','<small>USB</small>')}</div>`]]],
+['Pequenos',[
+ [13,'Áreas de clique','O tracejado mostra onde o clique pega. O desenho quase não muda, só fica mais fácil de acertar.',
+  stack(`<div><span class="date area" style="margin:0">sexta-feira, 25 de dezembro ▾</span> <span class="px">19 px</span></div>`,row('','Posição','<span class="px">18 px cada</span>',spots(18)),`<div class="row"><i class="tick area"></i><span class="g">Pagar a conta de luz<small class="px">22 px</small></span></div>`),
+  stack(`<div><span class="date area" style="display:inline-block;margin:0;padding:5px 0">sexta-feira, 25 de dezembro ▾</span> <span class="px">29 px</span></div>`,row('','Posição','<span class="px">26 px cada</span>',spots(26)),`<div class="row"><span class="hit area"><i class="tick"></i></span><span class="g">Pagar a conta de luz<small class="px">32 px</small></span></div>`)],
+ [14,'Limite da IA sem uso','Com 0% usado, a linha some e volta quando houver uso. A aba Agentes de IA continua mostrando.',stack(quick([['shot','Capturar'],['cam','Gravar'],['lock','Bloquear'],['eye','Não dormir'],['mic','Mutar microfone']]),`<div class="row"><span>Sessão atual</span><span class="track"></span><b style="font-size:13px">0% usado</b></div>`),quick([['shot','Capturar'],['cam','Gravar'],['lock','Bloquear'],['eye','Não dormir'],['mic','Mutar microfone']])],
+ [15,'Imagem no README','A foto mostra a pergunta antiga. Entra uma nova, com a apresentação da 0.16.0.',`<b style="font-size:15px;font-weight:600">Como você vai usar?</b><div class="hint" style="padding:0 0 8px">Dá para mudar depois nos Ajustes.</div><div class="half"><div class="mini">Uso geral</div><div class="mini">Também programo</div></div>`,`<b style="font-size:15px;font-weight:600">Oi! Como você vai usar a ilha?</b><div class="hint" style="padding:0 0 8px">São poucas perguntas, e tudo pode mudar depois nos Ajustes.</div><div class="half"><div class="mini">Uso geral</div><div class="mini">Também programo</div></div>`]]]];
+const side=(name,look,inside)=>`<div class="side ${look}"><b>${name}</b><div class="isl">${inside}</div></div>`;
+document.querySelector('#all').innerHTML=ALL.map(([group,items])=>`<h2>${group}</h2>`+items.map(([n,title,why,before,after,wide])=>`<section class="item"><h3>${n?n+'. ':''}${title}</h3><p>${why}</p><div class="pair${wide?' wide':''}">${side('Hoje','old',before)}${side('Proposta','new',after)}</div></section>`).join('')).join('');
+</script>
+</body>
+</html>

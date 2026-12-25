@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dicas dos botões</title>
+<style>
+/* A study, apart from the app. Sizes, colours and icons are those of src/style.css and src/core/app.js. */
+body{margin:0}
+.study{--acc:#ff8a66;background:#1d2229;color:#fff;border-radius:14px;padding:20px;font:15px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+.study *{box-sizing:border-box;min-width:0}
+.study :where(button){font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}.study button:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+.study svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+.study h1{font-size:22px;line-height:1.25;font-weight:600;margin:0 0 4px}.study h2{font-size:17px;font-weight:600;margin:24px 0 8px}
+.lead{margin:0 0 14px;color:#ffffffc4;max-width:70ch}
+.pick{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin:0 0 14px;font-size:14px;color:#ffffffc4}.pick>span{display:flex;align-items:center;gap:10px}
+.study ul{margin:0;padding-left:20px;max-width:74ch}.study li{margin:6px 0}
+.seg{display:flex;gap:2px;padding:2px;border-radius:19px;background:#ffffff17}.seg button{min-height:30px;padding:0 12px;border-radius:15px;font-size:13px;color:#fff}.seg button:hover{background:#ffffff1f}.seg [aria-pressed=true]{background:#fff;color:#000;font-weight:600}
+.desk{position:relative;height:500px;border-radius:18px;background:#56657a;overflow:hidden}
+#isl{position:absolute;left:50%;top:8px;translate:-50% 0;width:min(460px,calc(100% - 16px));padding:18px;border-radius:30px;background:#000;box-shadow:inset 0 0 0 1px #ffffff17,0 4px 14px #0007}
+.desk.bottom #isl{top:auto;bottom:8px}
+.tabs{display:flex;gap:4px;margin:-4px -4px 14px}.tabs button{position:relative;flex:1 0 0;min-height:36px;border-radius:18px;color:#ffffffa8}.tabs button:hover{color:#fff}.tabs [aria-selected=true]{background:#ffffff24;color:#fff}.tabs svg.i{margin:auto;width:18px;height:18px}
+.head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:12px}.big{font-size:42px;font-weight:600;line-height:1;letter-spacing:-.02em}.head small,.row small{display:block;font-size:13px;color:#ffffffa8}.head small{margin-top:6px}.deg{display:flex;gap:8px;align-items:center;justify-content:flex-end;font-size:24px;font-weight:600;line-height:1}
+.stack{display:grid;gap:8px}.row{display:flex;align-items:center;gap:12px;min-height:46px;padding:6px 12px;border-radius:14px;background:#ffffff14;font-size:14px}.g{flex:1}
+.cut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.b{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none}.b:hover{background:#ffffff21}.b svg.i{width:16px;height:16px}
+.quick{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.quick button{display:grid;justify-items:center;gap:4px;padding:8px 2px;border-radius:14px;background:#ffffff14;font-size:13px;line-height:1.2}.quick button:hover{background:#ffffff26}
+
+/* the tip: one for the whole island, beside it and not in it, so its edge never cuts it */
+#tip{position:absolute;left:0;top:0;z-index:2;max-width:260px;padding:5px 11px;border-radius:14px;background:#2c2c2e;color:#fff;font-size:13px;font-weight:600;line-height:18px;text-wrap:pretty;box-shadow:0 3px 10px #0009;pointer-events:none;opacity:0;scale:.9;transition:opacity .12s,scale .16s cubic-bezier(.25,1,.5,1)}
+#tip.on{opacity:1;scale:1}#tip.on.glides{transition:opacity .12s,scale .16s,translate .16s cubic-bezier(.25,1,.5,1)}
+#tip kbd{margin-left:8px;font:400 12px "Segoe UI",sans-serif;color:#ffffffa8}
+@media(max-width:480px){.study{padding:12px}#isl{padding:12px}.tabs{gap:0}}
+@media(prefers-reduced-motion:reduce){#tip{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="study">
+<h1>Dicas dos botões</h1>
+<p class="lead">Passe o mouse pelos ícones do alto, pelo nome cortado e pelos botões da nota. Em “Hoje”, a dica é a do navegador, como no app.</p>
+<div class="pick"><span>Dica<span class="seg" id="modes"></span></span><span>Ilha<span class="seg" id="places"></span></span></div>
+<div class="desk" id="desk"><div id="isl"></div><div id="tip" role="tooltip"></div></div>
+<h2>As regras</h2>
+<ul>
+<li><b>Espera meio segundo</b> na primeira. Depois, ao passar para o ícone ao lado, ela desliza na hora.</li>
+<li><b>Fica centrada no botão,</b> 4 px abaixo dele, e nunca sai pela lateral da ilha. Com a ilha embaixo da tela, aparece acima.</li>
+<li><b>Some</b> ao clicar, rolar ou tirar o mouse, e não recebe cliques. Com o teclado, aparece no botão em foco.</li>
+<li><b>Só onde ajuda:</b> ícone sem nome, atalho ou texto cortado. “Bloquear” já se lê, então não tem dica.</li>
+</ul>
+</div>
+<script>
+const P={"home":"<path d=\"M4 11l8-7 8 7v9h-5v-6H9v6H4z\"/>","agent":"<rect x=\"4.500\" y=\"8\" width=\"15\" height=\"11.500\" rx=\"3.500\"/><path d=\"M12 8V4M9.300 12.700v2M14.700 12.700v2M2 12.500v2.500M22 12.500v2.500\"/>","cloud":"<path d=\"M7 18.500a4 4 0 0 1 0-8 5.500 5.500 0 0 1 10.500 1.200A3.500 3.500 0 0 1 17 18.500z\"/>","bell":"<path d=\"M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15zM10 20.500h4\"/>","note":"<path d=\"M5 4h14v10l-6 6H5zM13 20v-6h6M8.500 8.500h7M8.500 12h4\"/>","chat":"<path d=\"M4 5h16v11h-9l-4 4v-4H4z\"/><path d=\"M8 9h8M8 12h5\"/>","pull":"<circle cx=\"6\" cy=\"6\" r=\"2.500\"/><circle cx=\"6\" cy=\"18\" r=\"2.500\"/><circle cx=\"18\" cy=\"18\" r=\"2.500\"/><path d=\"M6 8.500v7M18 15.500V9a3 3 0 0 0-3-3h-3M14.500 3.500L12 6l2.500 2.500\"/>","tray":"<path d=\"M4 13l2.500-8h11L20 13v6H4zM4 13h5l1 2.500h4l1-2.500h5\"/>","copy":"<rect x=\"8\" y=\"8\" width=\"12\" height=\"12\" rx=\"2\"/><path d=\"M16 8V4H4v12h4\"/>","timer":"<circle cx=\"12\" cy=\"13.500\" r=\"7.500\"/><path d=\"M12 9.500v4l2.500 1.500M9.500 2.500h5\"/>","chart":"<path d=\"M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-3\"/>","gear":"<path d=\"M10.4 5.3L10.5 2.8L13.5 2.8L13.6 5.3L15.7 6.1L17.5 4.5L19.5 6.5L17.9 8.3L18.7 10.4L21.2 10.5L21.2 13.5L18.7 13.6L17.9 15.7L19.5 17.5L17.5 19.5L15.7 17.9L13.6 18.7L13.5 21.2L10.5 21.2L10.4 18.7L8.3 17.9L6.5 19.5L4.5 17.5L6.1 15.7L5.3 13.6L2.8 13.5L2.8 10.5L5.3 10.4L6.1 8.3L4.5 6.5L6.5 4.5L8.3 6.1z\"/><circle cx=\"12\" cy=\"12\" r=\"2.800\"/>","pin":"<path d=\"M9 4h6l-1 6 3 3H7l3-3zM12 13v7\"/>","trash":"<path d=\"M5 7h14M9 7V4.500h6V7M7 7l1 13h8l1-13\"/>","shot":"<path d=\"M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>","cam":"<rect x=\"3\" y=\"7\" width=\"12\" height=\"10\" rx=\"2.500\"/><path d=\"M15 11l6-3v8l-6-3z\"/>","lock":"<rect x=\"5\" y=\"11\" width=\"14\" height=\"9\" rx=\"2\"/><path d=\"M8 11V8a4 4 0 0 1 8 0v3\"/>","eye":"<path d=\"M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>","mic":"<rect x=\"9\" y=\"3\" width=\"6\" height=\"11\" rx=\"3\"/><path d=\"M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3\"/>"};
+const I=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`,$=q=>document.querySelector(q);
+const TABS=[['home','Agora'],['agent','Agentes de IA'],['cloud','Clima'],['bell','Lembretes'],['note','Notas'],['chat','Mensagens'],['pull','GitHub'],['tray','Bandeja'],['copy','Copiados'],['timer','Foco'],['chart','Sistema'],['gear','Ajustes']];
+const s={mode:'new',place:'top',tab:'Agora'};
+/* `keys` is a shortcut; `cut` shows the tip only while the text does not fit */
+const tipped=(name,keys='',more='')=>s.mode==='old'?`title="${name}" aria-label="${name}"${more}`:`data-tip="${name}" data-keys="${keys}" aria-label="${name}"${more}`;
+const plain=(name,symbol)=>`<button${s.mode==='old'?` title="${name}"`:''}>${I(symbol)}${name}</button>`;
+const long='Reunião com a contabilidade sobre a declaração deste ano e os recibos que faltam';
+const seg=(id,key,options)=>{$(id).innerHTML=options.map(([v,n])=>`<button data-set="${key}:${v}" aria-pressed="${s[key]===v}">${n}</button>`).join('')};
+function draw(){
+ seg('#modes','mode',[['old','Hoje'],['new','Proposta']]);seg('#places','place',[['top','No topo'],['bottom','Embaixo']]);
+ $('#desk').className='desk '+s.place;
+ $('#isl').innerHTML=`<div class="tabs" role="tablist">${TABS.map(([i,n])=>`<button role="tab" data-tab="${n}" aria-selected="${s.tab===n}" ${tipped(n)}>${I(i)}</button>`).join('')}</div>
+ <div class="head"><div><div class="big">14:25</div><small>sexta-feira, 25 de dezembro</small></div><div><div class="deg">${I('cloud')}32°</div><small>Poucas nuvens</small></div></div>
+ <div class="stack"><div class="row">${I('bell')}<span class="g cut" ${s.mode==='old'?'':`data-tip="${long}" data-cut`}>${long}</span><small style="flex:none">15:30</small></div>
+ <div class="row"><span class="g">Ideias para o site<small>14:31, cores</small></span><button class="b" ${tipped('Fixar')}>${I('pin')}</button><button class="b" ${tipped('Copiar','Ctrl + C')}>${I('copy')}</button><button class="b" ${tipped('Apagar')}>${I('trash')}</button></div>
+ <div class="quick">${plain('Capturar','shot')}${plain('Gravar','cam')}${plain('Bloquear','lock')}${plain('Acordado','eye')}${plain('Silenciar','mic')}</div></div>`;
+}
+const WAITS=500,STILL_WARM=400;let timer=0,shownFor=null,hidAt=0;
+function show(on){
+ const tip=$('#tip'),desk=$('#desk').getBoundingClientRect(),isl=$('#isl').getBoundingClientRect(),r=on.getBoundingClientRect(),was=tip.classList.contains('on');
+ if('cut' in on.dataset&&on.scrollWidth<=on.clientWidth)return;
+ tip.textContent=on.dataset.tip;if(on.dataset.keys){const k=document.createElement('kbd');k.textContent=on.dataset.keys;tip.append(k)}
+ const w=tip.offsetWidth,h=tip.offsetHeight,x=Math.max(isl.left+8,Math.min(isl.right-8-w,r.left+r.width/2-w/2)),y=s.place==='top'?r.bottom+4:r.top-4-h;
+ tip.classList.toggle('glides',was);if(!was)void tip.offsetWidth;
+ tip.style.translate=`${Math.round(x-desk.left)}px ${Math.round(y-desk.top)}px`;tip.classList.add('on');shownFor=on;
+}
+function hide(){clearTimeout(timer);if(shownFor){hidAt=Date.now();shownFor=null}$('#tip').classList.remove('on')}
+function ask(on){if(on===shownFor)return;clearTimeout(timer);if(!on)return void(timer=setTimeout(hide,60));if(shownFor||Date.now()-hidAt<STILL_WARM)show(on);else timer=setTimeout(()=>show(on),WAITS)}
+$('#desk').addEventListener('pointerover',e=>ask(e.target.closest('[data-tip]')));
+$('#desk').addEventListener('pointerleave',hide);
+document.addEventListener('focusin',e=>{if(e.target.matches?.('[data-tip]:focus-visible'))show(e.target)});document.addEventListener('focusout',hide);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hide()});
+document.addEventListener('click',e=>{const set=e.target.closest('[data-set]'),tab=e.target.closest('[data-tab]');if(set){const[k,v]=set.dataset.set.split(':');s[k]=v}else if(tab)s.tab=tab.dataset.tab;else return;hide();hidAt=0;draw()});
+draw();
+</script>
+</body>
+</html>

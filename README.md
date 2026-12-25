@@ -40,7 +40,7 @@ The first time it opens, a short introduction helps you set it up: how you will 
 
 ![A rain notice above the weather tab, with the next hours and five days](docs/images/weather.png)
 
-![The question asked the first time, the five categories of the settings and the appearance page](docs/images/settings.png)
+![The first step of the introduction, the categories of the settings and the appearance page](docs/images/settings.png)
 
 The island hides while a full screen app is running. An urgent reminder still rings.
 
