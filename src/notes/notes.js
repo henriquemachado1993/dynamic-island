@@ -41,7 +41,7 @@ function noteList() {
     return rows.length ? `<div class="group-title">${tr(title)}</div><div class="card notes-card">${rows.map(noteRow).join('')}</div>` : '';
   }).join('');
 }
-const notesPage = () => `<div class="r search-line"><input class="field" data-text="notesearch" placeholder="${tr('notes.search')}" value="${esc(noteQuery)}" autocomplete="off" aria-label="${tr('notes.search')}">${bt('newnote', 'pencil', tr('notes.new'), 'lit')}</div>
+const notesPage = () => `<div class="r search-line"><input class="field" data-text="notesearch" placeholder="${tr('notes.search')}" value="${esc(noteQuery)}" autocomplete="off" aria-label="${tr('notes.search')}">${bt('newnote', 'plus', tr('notes.new'), 'lit')}</div>
   ${undoRow('notes')}<div class="found">${noteList()}</div>`;
 H.notes = () => notes.find(openNote) ? notePage(notes.find(openNote)) : notesPage();
 

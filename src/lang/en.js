@@ -589,7 +589,7 @@ LANGUAGES.en = {
   'notes.search': 'Search notes',
   'notes.new': 'New note',
   'notes.untitled': 'Untitled note',
-  'notes.empty': 'No notes yet. The pencil starts the first one.',
+  'notes.empty': 'No notes yet. The + starts the first one.',
   'notes.none_found': 'No notes match.',
   'notes.pinned': 'Pinned',
   'notes.today': 'Today',

@@ -589,7 +589,7 @@ LANGUAGES.pt = {
   'notes.search': 'Buscar nas notas',
   'notes.new': 'Nova nota',
   'notes.untitled': 'Nota sem título',
-  'notes.empty': 'Nenhuma nota ainda. O lápis cria a primeira.',
+  'notes.empty': 'Nenhuma nota ainda. O + cria a primeira.',
   'notes.none_found': 'Nenhuma nota com isso.',
   'notes.pinned': 'Fixadas',
   'notes.today': 'Hoje',
