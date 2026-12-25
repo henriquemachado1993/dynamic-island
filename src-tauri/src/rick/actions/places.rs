@@ -197,6 +197,13 @@ impl Places {
         if holds_a_known_one { Err("this folder is one of the main ones of the computer and stays where it is. Tell the user".into()) } else { Ok(path) }
     }
 
+    /// Something that may be copied: not what holds the folder of the user, or the closed ones in it would go along, to
+    /// where nobody knows them as such.
+    pub fn copyable(&self, spoken: &str) -> Result<PathBuf, String> {
+        let path = self.existing(spoken)?;
+        if path.parent().is_none() || is_inside(&self.home, &path) { Err("this folder has closed ones inside, so it is not copied whole. Ask for the folders in it instead".into()) } else { Ok(path) }
+    }
+
     /// As the AI and the user see it.
     pub fn spoken(&self, path: &Path) -> String {
         // The deepest one: Downloads is inside Home.

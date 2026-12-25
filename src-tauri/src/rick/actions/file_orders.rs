@@ -87,7 +87,7 @@ pub fn recycle_unchanged(made: Vec<Seen>) -> Result<(), String> {
 }
 
 fn send(input: &Value, places: Places, is_copy: bool) -> Result<Prepared, String> {
-    let seen = chosen(input, |spoken| if is_copy { places.existing(spoken) } else { places.movable(spoken) })?;
+    let seen = chosen(input, |spoken| if is_copy { places.copyable(spoken) } else { places.movable(spoken) })?;
     if seen.iter().any(|one| !one.is_folder && places.leaves_alone(&one.path)) { return Err(RUNS.into()) }
     let folder = places.wished(text(input, "folder"))?;
     if folder.is_file() { return Err("the destination is a file, not a folder".into()) }
@@ -208,6 +208,14 @@ mod tests {
             assert_eq!(copy(&input, again(&computer)).err().unwrap(), NOT_ALLOWED, "{path}");
             assert!(relocate(&json!({ "paths": [path], "folder": "Documents/old" }), again(&computer)).is_ok(), "{path}");
         }
+    }
+
+    #[test]
+    fn a_folder_with_closed_ones_inside_is_not_copied_whole() {
+        let computer = Computer::new("copy-home");
+        computer.put(".ssh/id_rsa", "x");
+        for path in ["Home", "Downloads/.."] { assert!(copy(&json!({ "paths": [path], "folder": format!("{}/Users/Public/all", computer.root.display()) }), again(&computer)).is_err(), "{path}") }
+        assert!(copy(&json!({ "paths": ["Documents"], "folder": "Desktop" }), again(&computer)).is_ok());
     }
 
     #[test]

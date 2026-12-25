@@ -107,7 +107,7 @@ Para uma IA com chave (`RICK_MIND=gemini`), o dono guarda a chave na ilha instal
 - **A tabela "O que cada modo permite"** (`mode-table.js`) é comparada com `gate.rs` por um teste: mude os dois juntos.
 - **Editar** troca um trecho que tem de existir uma vez só, e a versão antiga vai para a Lixeira. Por isso não edita onde não há Lixeira, como em muitos pendrives. Arquivo com senha ou que não é UTF-8 não é editado.
 - Fora isso, nada é escrito por cima de outro arquivo, e nada é apagado de vez: se a Lixeira não pode guardar, ele não apaga.
-- **Ao mover ou copiar, o caminho final também é conferido**, não só a pasta de destino: uma pasta `PowerShell` em Documentos roda sozinha.
+- **Ao mover ou copiar, o caminho final também é conferido**, não só a pasta de destino: uma pasta `PowerShell` em Documentos roda sozinha. A pasta do usuário e o que a contém não são copiados inteiros, porque levariam junto as fechadas.
 - Caminho proibido é recusado no Rust **antes** da pergunta, depois de seguir atalhos e links. Os testes em `places.rs` tentam burlar isso: ao mexer ali, acrescente a tentativa nova.
 - Um arquivo com cara de senha não aparece nem na busca, e um texto com senha dentro não é enviado. Em notas, lembretes e no que vem dos sistemas, só a linha com a senha é escondida (`passwords.rs`). Uma lembrança com senha não é guardada a pedido da IA, nem vai no pedido.
 - Todas as perguntas vêm **antes** de qualquer ação da mesma resposta. Um "não" cancela todas.
