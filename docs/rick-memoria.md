@@ -112,7 +112,7 @@ O resumo são as últimas trocas encurtadas, sem gastar uma IA para escrevê-lo.
 - **Prazo:** 7, 30 (padrão), 90 dias ou permanente. O que importa de verdade já virou memória na fase 2 e não vence.
 - **Uma conversa com IA local** fica marcada como "só neste computador".
 - **Ligado no começo**, e a novidade da versão avisa. Na tela Memória, em uma parte recolhida: ver, apagar um dia ou tudo, e desligar.
-- **"Recomeçar do zero"**, na mesma tela, apaga de uma vez a conversa atual, as conversas passadas e as lembranças, depois de confirmar. As instruções, as rotinas e as conexões ficam.
+- **"Apagar lembranças e conversas"**, na mesma tela, apaga de uma vez a conversa atual, as conversas passadas e as lembranças, depois de confirmar. As instruções, as rotinas e as conexões ficam.
 - Entra na tabela Privacy.
 
 **Passa quando** "o que eu te pedi ontem?" acerta, ele acha uma conversa de 20 dias atrás, e uma troca apagada não aparece mais.

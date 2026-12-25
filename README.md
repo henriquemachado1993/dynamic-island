@@ -54,9 +54,9 @@ Click his ball of light, say what you want, and he does it, on the island or on 
 
 1. Open the island, go to **Settings, Rick** and turn on **Use Rick**.
 2. In **AI**, turn one on. What is missing has a button there: **Install**, through Microsoft's winget, **Sign in** or **Prepare**. Press **Test** to see it answer.
-3. In **Hearing**, press **Download** (434 MB, once). It works without a graphics card. Without it, you can still type.
+3. To talk to him, press **Download** in **Microphone** (434 MB, once). It works without a graphics card. It is optional: without it, you type.
 4. In **Start**, give him a shortcut. `Alt + Win + A` is suggested, and it works even with a game in full screen, with sounds in place of the screen.
-5. In **Speaking**, hear a sample of each voice and pick one. Pocket TTS sounds the most natural, and you download Portuguese, English or both; Supertonic is a smaller download with the two, and those of Windows need none. All of them are free and work without internet. Rick answers in the language you speak to him.
+5. In **His voice**, hear a sample of each voice and pick one. Pocket TTS sounds the most natural, and you download Portuguese, English or both; Supertonic is a smaller download with the two, and those of Windows need none. All of them are free and work without internet. Rick answers in the language you speak to him.
 
 ![Rick's settings: what is ready, the AIs with their models, and the voices to choose from](docs/images/rick-settings.png)
 
@@ -74,7 +74,9 @@ With more than one AI on, the first is the main one and the others are the spare
 
 The ball says what he is doing: still, the microphone is closed; drifting, it is open; swelling, he hears you; turning, he is thinking. After an answer the island goes back to its size and the microphone stays open for a while, so just go on talking. Click the ball to see the last answer again, with its undo. With his view open, a click on it closes the microphone, and so does a silence of 1, 2 or 5 minutes.
 
-He understands Portuguese, English and other European languages. The keyboard button is for when you would rather type, sums and conversions included.
+He understands Portuguese, English and other European languages. The keyboard button is for when you would rather type, sums and conversions included. With the microphone closed, a field under each answer lets you go on typing.
+
+When an AI fails, he says which one and offers what helps: sign in, try again or choose another. Before anything that needs your permission, the button says what it will do, such as *Move 3 items*, and it is red for deleting, restarting and shutting down.
 
 He remembers what you were talking about, however long it gets, so "make it 10" works after a pause, a failure or a change of AI. Simple orders count too: after `timer 20 min tea`, he knows what to make 10. There is no conversation to open or close, and "forget this conversation" deletes the one of now.
 
@@ -82,7 +84,7 @@ He remembers what you were talking about, however long it gets, so "make it 10" 
 
 Tell him something once, such as "I moved to Recife" or "Ana is my boss", and he knows it from then on, with any AI. He keeps it without asking, on this computer, and it is all in **Settings, Rick, Memory**, where you correct it, forget it, let only a local AI see it, or turn off **Keep by himself**. Passwords never get in, nothing read from a file, site or connection does, and health, money, religion, politics and intimacy stay out unless you ask.
 
-He also remembers what you talked about on other days, so "go on with that trip" and "what did I ask you yesterday?" work, also after the computer restarts. Conversations are kept on this computer for 30 days, or 7, 90 or for good, in the same page, where you delete a request, a day, or everything with **Start from zero**. When he read something from a file, site or connection, his answer is not kept, only what you asked.
+He also remembers what you talked about on other days, so "go on with that trip" and "what did I ask you yesterday?" work, also after the computer restarts. Conversations are kept on this computer for 30 days, or 7, 90 or for good, in the same page, where you delete a request, a day, or everything with **Delete memories and conversations**. When he read something from a file, site or connection, his answer is not kept, only what you asked.
 
 In the same page, **Know this computer** lets him answer "does my PC run this game?". It is off until you turn it on, and *See all that goes* shows every piece: Windows, processor, graphics card, memory, drives, screens, browser and the programs he opened for you. Never names of the computer, of files or of people.
 

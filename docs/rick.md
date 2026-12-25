@@ -25,7 +25,7 @@ O Rust fala com a tela pelo evento `rick`, com um **bilhete** por pergunta ou a�
    - **Quando a frase acaba:** depois de 0,35 s de silêncio, o tom (Smart Turn, `sentence_end.rs`) e a última palavra ("para", "às", "chamada") dizem quanto esperar, conforme o ritmo escolhido (`pace.rs`). No Normal: 0,6 s se acabou, 1,2 s se só o tom continua, 2,5 s se a palavra pede mais, 1 s sem o Smart Turn.
    - **Quem continua logo depois** (até 4 s, `turn-taking.js`) completa o pedido: o Rust não faz nada enquanto a pessoa fala e entrega o que foi dito à mesma conversa (`joining.rs`). Se algo já foi feito ou perguntado, vira o pedido seguinte.
    - **Se demorar mais de 3 s**, ele diz "Só um momento", uma vez.
-3. A resposta é lida pela voz escolhida em Ajustes › Rick › Falar.
+3. A resposta é lida pela voz escolhida em Ajustes › Rick › Voz dele.
 4. **Falar por cima dele** (`interrupting.js`), com fone ou se a pessoa escolher Sempre: depois de 0,25 s de voz ele **pausa** na mesma palavra. Barulho, "aham" ou "entendi" fazem ele continuar de onde parou; "para" ou "chega" só o calam; o resto vira pedido. Sem isso, a escuta fica parada enquanto ele fala, para não ouvir a si mesmo.
    - **Perguntas são lidas até o fim**, sem interrupção: um "sim" vale para tudo o que foi perguntado.
    - **Se ele ouvir as próprias palavras** pela caixa de som, continua falando e deixa de se escutar até o microfone fechar.
@@ -35,7 +35,12 @@ O Rust fala com a tela pelo evento `rick`, com um **bilhete** por pergunta ou a�
 - **A esfera** (`rick-orb.js`) é uma só. Com a ilha fechada, mora em uma forma só dela, à esquerda (`rick-seat.js`), qualquer que seja a atividade, até durante avisos e volume; a segunda atividade fica à direita. Quando ele conversa, ela entra na ilha, sobre o lugar que a tela guarda para ela (`.ball-place`), e depois volta. Some com a ilha aberta ou recolhida, e com o Rick desligado não sobra espaço vazio. Ela é medida a partir da borda da ilha, então acompanha qualquer mudança de largura. O movimento diz o que ele faz: **parada**, microfone fechado; **flutuando devagar**, aberto; **pulsando com a voz**, ouvindo; **girando**, pensando. Com "menos movimento" no Windows, um anel verde diz que o microfone está aberto.
 - **Recolher sozinho** (`rick-shown.js`): depois de responder, a ilha volta ao tamanho normal em alguns segundos. Não recolhe com o mouse em cima, com algo digitado, enquanto alguém fala, com uma pergunta aberta ou depois de uma falha. Por 5 minutos, um clique na esfera traz a última resposta, com o Desfazer.
 - **Palavras que não são para ele** não abrem a ilha fechada.
-- **O nome da IA** só aparece se ela falhou ou se outra respondeu no lugar da principal. Antes de ler um arquivo, a pergunta diz para onde o texto vai.
+- **Enquanto pensa**, ele diz "Pensando..." e, depois de 8 s, qual IA está demorando. O tempo que a pessoa levou para responder a uma pergunta não conta. O quadrado para o pedido.
+- **Continuar digitando:** com o microfone fechado, há um campo abaixo da resposta. Ele só recebe o teclado depois de um pedido digitado, e se a ilha ainda for a janela em uso: quem foi para outro programa continua escrevendo lá. Com o teclado no campo, a ilha não se recolhe.
+- **Depois de uma falha**, a mensagem diz qual IA falhou e oferece o que resolve: entrar na conta, tentar de novo ou escolher outra IA. **Tentar de novo só aparece se nada foi feito**, para nada ser feito duas vezes.
+- **O botão da permissão diz a ação** ("Mover 3 itens", "Desligar agora"), e é vermelho para apagar, reiniciar e desligar.
+- **Sem a escuta baixada**, o Início diz "Pronto para usar por escrito" e o microfone é opcional, sem alerta. O alerta fica para o que não abre.
+- **O nome da IA** só aparece se ela falhou, demora ou se outra respondeu no lugar da principal. Antes de ler um arquivo, a pergunta diz para onde o texto vai.
 - Com o Rick desligado, a linha de contas e comandos continua na aba Agora.
 
 ## A2. Onde está cada coisa
@@ -64,7 +69,7 @@ O Rust fala com a tela pelo evento `rick`, com um **bilhete** por pergunta ou a�
 | `free.rs` | O modo Sem restrições: por quanto tempo está ligado, e o que continua depois de reiniciar |
 | `voice/` (Rust) | `ears.rs` é o processo que ouve; `engine.rs` chama os dois modelos (Silero acha a fala, Parakeet escreve); `utterance.rs` decide onde cada fala começa e termina; `pace.rs`, quanto dura a pausa que encerra; `sentence_end.rs` julga pelo tom, com a imagem do som feita em `spectrum.rs`; `parts.rs` diz o que a escuta precisa baixar, e `download.rs` baixa, confere pelo código SHA-256 e apaga, para a escuta e para as vozes; `windows_model.rs` roda modelos no próprio Windows |
 | `voice/speech/` (Rust) | As vozes: `mod.rs` tem o contrato `Mouth` e a lista `MAKERS`; `pocket_tts.rs`, `supertonic.rs` e `windows_voice.rs`, uma voz cada; `speaker.rs` fala com a escolhida, ou com a do Windows se ela falhar; `stretch.rs` muda a velocidade sem mudar o tom; `player.rs` toca |
-| `src/rick/voice/` | `rick-ears.js` é a conversa por voz; `turn-taking.js`, de quem é a vez de falar; `interrupting.js`, falar por cima dele; `spoken-words.js` limpa o que foi ouvido e reconhece "sim" e "não"; `voice-page.js` é a parte Ouvir dos ajustes; `speech-choice.js`, a parte Falar, e `speech-samples.js` toca os exemplos de `src/voices/` |
+| `src/rick/voice/` | `rick-ears.js` é a conversa por voz; `turn-taking.js`, de quem é a vez de falar; `interrupting.js`, falar por cima dele; `spoken-words.js` limpa o que foi ouvido e reconhece "sim" e "não"; `voice-page.js` é a parte Microfone dos ajustes; `speech-choice.js`, a parte Voz dele, e `speech-samples.js` toca os exemplos de `src/voices/` |
 | `src/rick/actions/` | O que cada ação da ilha diz, faz e desfaz, e o que o Rick pode olhar. `computer-actions.js` só diz as do computador |
 | `src/rick/talk/` | A linha, a conversa, a esfera e o pedido de permissão |
 | `memories.rs` | **O que ele sabe da pessoa:** o que cada IA ouve (tudo ao abrir, depois só o que mudou) e o que ele pode guardar sozinho |
@@ -224,7 +229,7 @@ Quando um resultado "ok" chegar, rode as 86 frases com aquela pessoa, ou ao meno
 - **Voz, no uso:** abre em 1 a 2 s, escreve um pedido em 0,1 a 0,3 s, ocupa cerca de 570 MB enquanto aberta e, em silêncio, 0,4% de um núcleo. O download de 425 MB levou 20 s aqui.
 - **Esfera:** segue a Fluidez (Hz) dos Ajustes, como os sinais dos agentes. Com o microfone aberto, em um monitor de 180 Hz: Nativo cerca de 22% de um núcleo, 60 cerca de 9%, 30 cerca de 3%. Com ele fechado, 0,3%, porque não se move. Meça só uns 10 s depois de abrir a ilha: antes disso, a própria abertura soma.
 - **Parakeet em letras russas:** com a voz do usuário, "Open YouTube" virou "Опен Ютуб". `spoken-words.js` troca as letras pelas nossas; outros alfabetos viram "não entendi".
-- **As bibliotecas da voz** precisam do Visual C++ da Microsoft (`MSVCP140`, `VCOMP140`). Se faltar, a parte Ouvir avisa e leva à página dele.
+- **As bibliotecas da voz** precisam do Visual C++ da Microsoft (`MSVCP140`, `VCOMP140`). Se faltar, a parte Microfone avisa e leva à página dele.
 - **`MediaPlayer`** se anuncia ao Windows como música, e a ilha mostraria o Rick como uma canção: `CommandManager` fica desligado.
 - **Para testar a voz sem falar:** em compilação de teste, `ISLAND_TEST_VOICE` aponta para uma gravação (32 bits, 16 kHz, um canal) que toca no lugar do microfone.
 - `claude.cmd` do npm não aceita linha de comando com mais de 8191 caracteres, e as regras do Rick passam disso: a ilha chama o `claude.exe` que está por trás dele.
@@ -551,13 +556,13 @@ Ryzen 7 7800X3D, limitado a 4 núcleos, com um jogo aberto. "Erro" é a parte da
 - **Decisão:** Parakeet q4 para todos. Dispensa a placa de vídeo, então não tira FPS, e descobre sozinho o idioma.
 - **Sugerir pelo computador:** ao ligar a voz, um teste de poucos segundos mede o tempo ali mesmo e avisa se for lento. ❓ Falta medir em um computador fraco: o 7800X3D é rápido mesmo com 4 núcleos.
 - **Cuidado:** o idioma do Parakeet não se fixa, e às vezes ele escreve inglês em letras russas (A7).
-- **Voz do Rick:** a do Windows, no idioma da ilha. Se não houver, a parte Falar leva a Fala, nas configurações do Windows, onde se adiciona uma sem custo. O Piper antigo pronuncia mal as vozes brasileiras novas (`faber`, `cadu` e `jeff`, de uso livre), porque lhe falta "ai", "ei" e "ou". As vozes naturais estão no plano abaixo.
+- **Voz do Rick:** a do Windows, no idioma da ilha. Se não houver, a parte Voz dele leva a Fala, nas configurações do Windows, onde se adiciona uma sem custo. O Piper antigo pronuncia mal as vozes brasileiras novas (`faber`, `cadu` e `jeff`, de uso livre), porque lhe falta "ai", "ei" e "ou". As vozes naturais estão no plano abaixo.
 
 ### Plano: conversa fluida e vozes à escolha (24/12/2026)
 
 Combinado com o usuário. Uma fase por vez, com teste, e ele experimenta antes do commit.
 
-1. **Tirar a espera** ✅ no código: a IA principal, seja qual for, abre junto com o microfone; a fala é escrita durante a pausa; ele volta a ouvir logo depois de responder; a parte Ouvir mostra os tempos.
+1. **Tirar a espera** ✅ no código: a IA principal, seja qual for, abre junto com o microfone; a fala é escrita durante a pausa; ele volta a ouvir logo depois de responder; a parte Microfone mostra os tempos.
 2. **Tempo para pensar** ✅ no código: Smart Turn (modelo aberto, 9 MB, BSD, com português) julga pelo tom se a frase acabou: responde rápido se sim, espera até uns 2,5 s se não. Quem continua logo depois completa o pedido. Nos ajustes, "Tempo para você pensar": Curto, Normal ou Longo. Se demorar uns 3 s, ele diz algo curto, uma vez só.
 3. **Vozes à escolha** ✅ no código: Pocket TTS (sugerida), Supertonic e Windows, com exemplo gravado de cada voz para ouvir antes de baixar, prós e contras, tamanho e velocidade da fala. Grátis, e baixadas só se a pessoa quiser. A voz "Rafael" do Pocket TTS fica de fora enquanto a origem dela não for esclarecida (issue 470 do projeto); "Cosette" e "Jean", porque a gravação não permite uso comercial.
 4. **Interromper o Rick** ✅ no código: falar por cima, com Nunca, Com fone (padrão) ou Sempre nos ajustes. ❓ Falta tirar o eco da caixa de som, para funcionar bem sem fone.

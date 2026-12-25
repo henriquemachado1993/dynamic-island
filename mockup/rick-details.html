@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Antes e depois: Rick</title>
+<style>
+/* A study, apart from the app. Sizes, colours and icons are those of src/style.css and src/core/app.js. */
+body{margin:0}
+.study{--acc:#ff8a66;--knob:#fff;background:#1d2229;color:#fff;border-radius:14px;padding:20px;font:15px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+.study *{box-sizing:border-box;min-width:0}
+.study :where(button){font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;text-align:left}
+.study svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+.study h1{font-size:22px;line-height:1.25;font-weight:600;margin:0 0 4px}.study h2{font-size:18px;font-weight:600;margin:34px 0 4px}
+.lead{margin:0;color:#ffffffc4;max-width:70ch}
+.item{padding:18px 0 20px;border-bottom:1px solid #ffffff1f}.item h3{margin:0;font-size:16px;font-weight:600}.item>p{margin:2px 0 12px;font-size:14px;color:#ffffffc4;max-width:74ch;text-wrap:pretty}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}.pair.wide{grid-template-columns:1fr}
+.side>b{display:block;margin:0 0 6px 4px;font-size:13px;font-weight:600;color:#ffffffa8}.side.new>b{color:#4ade80}
+.isl{position:relative;padding:14px;border-radius:24px;background:#000;box-shadow:inset 0 0 0 1px #ffffff17,0 4px 14px #0007}
+.wide .isl{max-width:560px}
+.stack{display:grid;gap:8px}.g{flex:1}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:6px 10px 6px 12px;border-radius:14px;background:#ffffff14;font-size:14px}button.row:hover{background:#ffffff26}
+.row small,.r small{display:block;font-size:13px;line-height:1.35;color:#ffffffa8}.row>small{flex:none}
+.card{border-radius:14px;background:#ffffff14;padding:4px 0}.card .row{background:none;border-radius:0;min-height:38px}
+.r{display:flex;align-items:center;gap:12px}.end{align-items:flex-end;justify-content:space-between}
+.big{font-size:36px;font-weight:600;line-height:1;letter-spacing:-.02em}.date{margin-top:6px;font-size:13px;color:#ffffffa8}
+.hint{font-size:13px;color:#ffffff8c;padding:2px 12px;text-wrap:pretty}.group{font-size:13px;font-weight:600;color:#ffffffa8;padding:6px 12px 0}
+.p{min-height:34px;padding:0 14px;border-radius:20px;font-weight:600;font-size:13px;background:#ffffff21;white-space:nowrap;flex:none}.p:hover{background:#ffffff38}.p.a{background:var(--acc);color:#1a0f0a}.p.full{width:100%;text-align:center}
+.b{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;background:#ffffff21;color:var(--acc)}
+.field{flex:1;min-height:42px;padding:9px 14px;border-radius:14px;background:#ffffff1c;color:#ffffff8c}
+.tog{width:44px;height:24px;border-radius:12px;background:#ffffff33;position:relative;flex:none}.tog::after{content:"";position:absolute;left:4px;top:4px;width:16px;height:16px;border-radius:50%;background:#fff}
+.seg{display:flex;gap:2px;padding:2px;border-radius:19px;background:#ffffff17;flex:none}.seg span{padding:5px 9px;font-size:13px}
+.quick{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.quick span{display:grid;justify-items:center;align-content:start;gap:4px;padding:8px 2px;border-radius:14px;background:#ffffff14;font-size:12px;line-height:1.2;text-align:center}.quick .on{background:var(--acc);color:#1a0f0a}
+.icons{display:flex;gap:4px}.icons button{position:relative;flex:1;height:36px;border-radius:18px;color:#ffffffa8}.icons button svg{margin:auto;width:18px;height:18px}.icons .hot{color:#fff}
+.oldtip{position:absolute;right:-6px;top:30px;z-index:1;padding:4px 8px;border:1px solid #fff;background:#2c2c2c;color:#fff;font-size:12px;line-height:16px;white-space:nowrap}
+.newtip{position:absolute;left:50%;top:40px;translate:-50% 0;z-index:1;padding:5px 11px;border-radius:14px;background:#2c2c2e;color:#fff;font-size:13px;font-weight:600;line-height:18px;box-shadow:0 3px 10px #0009;white-space:nowrap}
+.tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.tile{position:relative;display:grid;grid-template-columns:1fr auto;gap:3px 4px;padding:8px 10px;border-radius:14px;background:var(--k);font-size:13px;font-weight:600}.tile svg.i{width:19px;height:19px}.tile b{font-size:19px;line-height:20px}.tile span{grid-column:1/-1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tile.sel{box-shadow:inset 0 0 0 2px #fff}
+.new .tile{background:#ffffff14}.new .tile svg.i{color:var(--k)}.new .tile.sel{background:#ffffff2e;box-shadow:none}
+.backbar{background:#262626}.backbar b{font-size:16px;font-weight:600}
+.backhead{display:flex;align-items:center;gap:8px;min-height:34px;padding:0 4px}.backhead b{font-size:17px;font-weight:600}.backhead i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#ffffff21}.backhead svg.i{width:16px;height:16px}
+.track{height:6px;border-radius:3px;background:#ffffff2e;overflow:hidden;flex:1}.track i{display:block;height:100%;border-radius:3px;background:var(--acc)}
+.cut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.area{outline:1.5px dashed #7cc4ff;outline-offset:0;border-radius:4px}.px{font-size:12px;color:#7cc4ff;white-space:nowrap}
+.spots{display:grid;grid-template-columns:repeat(3,1fr);width:108px;padding:5px;border-radius:9px;background:#ffffff14;box-shadow:inset 0 0 0 1.5px #ffffff40;flex:none}.spots i{display:grid;place-items:center;height:var(--h)}.spots i::after{content:"";width:18px;height:7px;border-radius:4px;background:#ffffff4d}.spots i:nth-child(2)::after{background:var(--acc)}
+.tick{width:22px;height:22px;border-radius:50%;border:1.5px solid #ffffff80;flex:none}.hit{display:grid;place-items:center;width:32px;height:32px;margin:0 -5px;border-radius:50%;flex:none}
+.red{color:#ff7a70}.amber{color:#ffb02e}
+.half{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mini{padding:10px 12px;border-radius:14px;background:#ffffff14;font-size:13px}
+@media(max-width:600px){.study{padding:14px}.pair{grid-template-columns:1fr}.tile{padding:8px 7px;font-size:12px}}
+
+.line{display:flex;gap:10px;align-items:center;min-height:36px}.line .t{flex:1;font-size:14px;line-height:1.35;color:#ffffffc4}.line .t.now{font-size:15px;font-weight:600;color:#fff}.line .t.wait{font-size:15px;color:#ffffffa8}
+.orb{width:34px;height:34px;border-radius:50%;flex:none;background:radial-gradient(circle at 28% 30%,#ffd88a,#0000 48%),radial-gradient(circle at 74% 30%,#8fd8ff,#0000 44%),radial-gradient(circle at 60% 78%,#ff9a6b,#0000 52%),#d8408f;box-shadow:0 0 9px #ff55a6b0}
+.ic{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;flex:none}.ic svg.i{width:16px;height:16px}.ic.fill{background:#ffffff21}
+.say{padding:6px 8px 2px;font-size:16px;font-weight:600;line-height:1.4}.say.bad{color:#ffb02e;font-size:15px}.tiny{padding:4px 8px 0;font-size:12px;color:#ffffff70}.small{padding:4px 8px 0;font-size:13px;color:#ffffffa8}
+.acts{display:flex;gap:8px;padding:10px 8px 2px;flex-wrap:wrap}.p.red{background:#ff5a4d;color:#1a0505}
+.ask{display:flex;gap:12px;align-items:center;padding:2px 8px 8px}.ask svg{color:#ffb02e}.ask b{display:block;font-size:16px;font-weight:600}.ask small{display:block;font-size:13px;color:#ffffffa8}
+.menu{display:grid;gap:2px;font-size:14px}.menu span{display:flex;align-items:center;gap:10px;min-height:34px;padding:0 10px;border-radius:12px;color:#ffffffc4}.menu .on{background:#ffffff26;color:#fff;font-weight:600}.menu em{margin-left:auto;color:#ffb02e}.menu svg.i{width:18px;height:18px}
+.two{display:grid;grid-template-columns:130px 1fr;gap:12px}.pt b{display:block;font-size:17px;font-weight:600}.pt small{display:block;font-size:13px;color:#ffffffc4}
+.fine{color:#4ade80}.gray{color:#ffffff80}
+.type{display:flex;align-items:center;gap:6px;margin-top:10px;padding:4px 4px 4px 14px;border-radius:18px;background:#ffffff1c;font-size:14px;color:#ffffff8c}
+.note{display:flex;align-items:center;gap:12px}.note .b{color:var(--acc)}</style>
+</head>
+<body>
+<div class="study">
+<h1>Rick, antes e depois</h1>
+<p class="lead">Os achados da conversa e dos ajustes, com os mesmos números da lista. É um estudo: o app não mudou.</p>
+<div id="all"></div>
+</div>
+<script>
+const P={"keyboard":"<rect x=\"3\" y=\"6.500\" width=\"18\" height=\"11\" rx=\"2\"/><path d=\"M7 10h.01M10.300 10h.01M13.700 10h.01M17 10h.01M8.500 14h7\"/>","x":"<path d=\"M6 6l12 12M18 6 6 18\"/>","mic":"<rect x=\"9\" y=\"3\" width=\"6\" height=\"11\" rx=\"3\"/><path d=\"M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3\"/>","hand":"<path d=\"M8 12V6a1.500 1.500 0 0 1 3 0v5M11 11V4.500a1.500 1.500 0 0 1 3 0V11M14 11V6a1.500 1.500 0 0 1 3 0v8a6 6 0 0 1-6 6c-3 0-4.500-1.500-6-4.500l-1.200-2.700a1.500 1.500 0 0 1 2.700-1.300L8 14\"/>","folder":"<path d=\"M3.500 6.500h6l2 2.500h9v10h-17z\"/>","file":"<path d=\"M6 3h8l4 4v14H6zM14 3v4h4\"/>","trash":"<path d=\"M5 7h14M9 7V4.500h6V7M7 7l1 13h8l1-13\"/>","off":"<path d=\"M12 4v8M7.500 6.500a7.500 7.500 0 1 0 9 0\"/>","ok":"<path d=\"M5 12.500l4.500 4.500L19 7.500\"/>","alert":"<circle cx=\"12\" cy=\"12\" r=\"8.500\"/><path d=\"M12 7.500v5.500M12 16.300h.01\"/>","agent":"<rect x=\"4.500\" y=\"8\" width=\"15\" height=\"11.500\" rx=\"3.500\"/><path d=\"M12 8V4M9.300 12.700v2M14.700 12.700v2M2 12.500v2.500M22 12.500v2.500\"/>","vol":"<path d=\"M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11\"/>","lock":"<rect x=\"5\" y=\"11\" width=\"14\" height=\"9\" rx=\"2\"/><path d=\"M8 11V8a4 4 0 0 1 8 0v3\"/>","lines":"<path d=\"M5 6.500h14M5 12h14M5 17.500h9\"/>","plug":"<path d=\"M9 3v5M15 3v5M6.500 8h11v3.500a5.500 5.500 0 0 1-11 0zM12 17v4\"/>","memory":"<path d=\"M7 4h10v16l-5-3.500L7 20z\"/>","rick":"<circle cx=\"12\" cy=\"12\" r=\"7.500\"/><path d=\"M8.500 11a4.500 4.500 0 0 1 4-3\"/>","back":"<path d=\"M14.500 6l-6 6 6 6\"/>","more":"<path d=\"M9.500 6l6 6-6 6\"/>","redo":"<path d=\"M19 12a7 7 0 1 1-2-5M19 4v4h-4\"/>","window":"<rect x=\"3.500\" y=\"5\" width=\"17\" height=\"14\" rx=\"2.500\"/><path d=\"M3.500 9h17\"/>","stop":"<rect x=\"7\" y=\"7\" width=\"10\" height=\"10\" rx=\"2.500\"/>","up":"<path d=\"M12 19V5M6 11l6-6 6 6\"/>"};
+const I=n=>{if(!P[n])throw n;return `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`};
+const ic=(n,fill='')=>`<span class="ic ${fill}">${I(n)}</span>`,orb='<span class="orb"></span>',p=(n,look='')=>`<button class="p ${look}">${n}</button>`;
+const line=(text,look,...tools)=>`<div class="line">${orb}<span class="t ${look}">${text}</span>${tools.join('')}</div>`;
+const say=(t,bad='')=>`<div class="say ${bad}">${t}</div>`,tiny=t=>`<div class="tiny">${t}</div>`,small=t=>`<div class="small">${t}</div>`,acts=(...b)=>`<div class="acts">${b.join('')}</div>`;
+const row=(icon,name,sub='',end='',look='')=>`<div class="row">${icon?`<span class="${look}">${I(icon)}</span>`:''}<span class="g">${name}${sub?`<small>${sub}</small>`:''}</span>${end}</div>`;
+const card=(...r)=>`<div class="card">${r.join('')}</div>`,stack=(...r)=>`<div class="stack">${r.join('')}</div>`,cap=t=>`<div class="hint" style="padding:10px 8px 6px">${t}</div>`;
+const ask=(t,s)=>`<div class="ask">${I('hand')}<span><b>${t}</b><small>${s}</small></span></div>`;
+const type='<div class="type"><span class="g">Continue a conversa</span>'+ic('mic')+'</div>';
+const q='Quanto tempo leva para assar um frango?',a='Cerca de 1 hora e 20 minutos, a 200 graus.';
+const menu=(items)=>`<div class="menu">${items.map(([i,n,on,warn])=>`<span class="${on?'on':''}">${I(i)}${n}${warn?`<em>${I('alert')}</em>`:''}</span>`).join('')}</div>`;
+const head=t=>`<div class="backhead" style="margin-bottom:6px"><i>${I('back')}</i><b>${t}</b></div>`,pt=(t,s)=>`<div class="pt"><b>${t}</b><small>${s}</small></div>`;
+const chev=I('more');
+/* [group, [number, title, what is wrong, before, after]] */
+const ALL=[
+['Conversa',[
+ [1,'Quando a IA falha','Diz “Respondido por Claude” sem ter havido resposta, não diz qual IA falhou e não oferece saída: é preciso fazer o pedido de novo.',line(q,'',ic('keyboard'))+say('O limite dessa IA acabou por enquanto','bad')+tiny('Respondido por Claude'),line(q,'',ic('x'))+say('O limite do Claude acabou por enquanto','bad')+acts(p('Tentar de novo','a'),p('Usar outra IA'))],
+ [2,'Fechar a resposta','Com o microfone fechado não há botão de fechar. Uma resposta longa ou um erro também não sai sozinho: só clicando fora.',line('Como foi meu mês?','',ic('keyboard'))+say('Você gastou R$ 3.250.')+small('O que mais subiu foi mercado...'),line('Como foi meu mês?','',ic('x'))+say('Você gastou R$ 3.250.')+small('O que mais subiu foi mercado...')],
+ [3,'Enquanto ele pensa','Só a esfera girando avisa. Com as animações do Windows reduzidas, nada avisa. E o × ali significa parar, não fechar.',line(q,'now',ic('x')),line(q,'now',ic('stop','fill'))+small('Pensando…')+cap('Se demorar mais de 8 segundos:')+line(q,'now',ic('stop','fill'))+small('Ainda pensando. O Claude está demorando mais que o normal')],
+ [4,'Continuar digitando','Quem digitou precisa clicar no teclado a cada pergunta. O campo passa a ficar logo abaixo da resposta.',line(q,'',ic('keyboard'))+say(a),line(q,'',ic('x'))+say(a)+type],
+ [5,'Botão da permissão','“Fazer” serve para tudo, até para desligar o computador. O botão passa a dizer o que vai acontecer, e o que apaga ou desliga fica vermelho.',ask('Começa em 9 segundos','Nada foi feito ainda')+card(row('off','Desligar o computador','Fecha tudo o que está aberto'))+acts(p('Fazer','a'),p('Cancelar'))+'<div style="height:14px"></div>'+ask('Posso fazer isto?','Nada foi feito ainda')+card(row('folder','Mover 3 itens','para Documentos/Contas'))+acts(p('Fazer','a'),p('Cancelar')),ask('Desliga em 9 segundos','Salve o seu trabalho antes')+card(row('off','Desligar o computador','Fecha tudo o que está aberto'))+acts(p('Desligar agora','red'),p('Cancelar'))+'<div style="height:14px"></div>'+ask('Posso fazer isto?','Nada foi feito ainda')+card(row('folder','Mover 3 itens','para Documentos/Contas'))+acts(p('Mover 3 itens','a'),p('Cancelar'))],
+ [6,'Aviso com a resposta','Quando a ilha está fechada, a resposta é cortada em uma linha.',`<div class="note"><span class="b">${I('ok')}</span><span class="g"><b style="font-weight:600">Rick</b><small class="cut" style="display:block;font-size:13px;color:#ffffffa8">Cerca de 1 hora e 20 minutos, a 200 graus, para um frango de 2 quilos.</small></span>${p('Ver')}</div>`,`<div class="note"><span class="b">${I('ok')}</span><span class="g" style="font-size:14px;line-height:1.35">Cerca de 1 hora e 20 minutos, a 200 graus, para um frango de 2 quilos.</span>${p('Ver')}</div>`],
+ [7,'Linhas do rodapé','Três avisos pequenos, um embaixo do outro, e dois deles quase apagados. Viram uma linha só, mais clara.',say('Você gastou R$ 3.250.')+small('Pode falar')+tiny('Consultou Finanças')+tiny('O limite do Claude acabou. O Codex continua daqui.'),say('Você gastou R$ 3.250.')+small('Pelo Codex: o limite do Claude acabou · Consultou Finanças')+`<div class="line" style="margin-top:4px"><span class="ic">${I('mic')}</span><span class="t wait" style="font-size:14px">Pode falar</span></div>`]]],
+['Ajustes',[
+ [8,'Início sem a voz baixada','Com uma IA ligada, ele já faz tudo por escrito. A tela diz que falta algo e que só o simples funciona, o que não é verdade.',`<div class="line">${orb}<span class="pt" style="flex:1"><b>Falta baixar o que ouve você</b><small>O que é simples, como timer 10 min ou uma conta, já funciona digitando.</small></span></div>`+card(row('ok','IA','Claude, Codex',chev,'fine'),row('alert','Ouvir','434 MB, uma vez só',p('Baixar','a'),'amber')),`<div class="line">${orb}<span class="pt" style="flex:1"><b>Pronto para usar por escrito</b><small>Clique na esfera e digite. Para falar com ele, baixe a voz.</small></span></div>`+card(row('ok','IA','Claude, Codex',chev,'fine'),row('mic','Microfone','Opcional. 434 MB, uma vez só',p('Baixar'),'gray'))],
+ [9,'Menu lateral','O alerta fica para sempre em quem só digita. “Ouvir” e “Falar” não dizem quem ouve e quem fala. E “Ajustes” no alto disputa com o título da página.',head('Ajustes')+menu([['rick','Início',1],['agent','IA'],['mic','Ouvir',0,1],['vol','Falar'],['lock','Permissões']]),head('Rick')+menu([['rick','Início',1],['agent','IA'],['mic','Microfone'],['vol','Voz dele'],['lock','Permissões']])],
+ [10,'Apagar memórias','Dois botões parecidos, e só depois do clique se descobre a diferença. Cada um passa a dizer o que apaga.',stack(card(row('trash','Esquecer tudo sobre mim')),card(row('redo','Recomeçar do zero'))),stack(card(row('trash','Apagar as lembranças','Só o que ele sabe de você',chev),row('redo','Apagar lembranças e conversas','Instruções, rotinas e conexões ficam',chev)))],
+ [11,'Áreas de clique na memória','O tracejado mostra onde o clique pega hoje: 19 px de altura. Passa a pegar a linha toda. O mesmo vale para as ferramentas das Conexões, com 20 px.',card(`<div class="row"><span class="g area">Mora em Recife</span><small>Qualquer IA</small>${ic('x')}</div>`),card(`<div class="row"><span class="g area" style="padding:9px 4px;margin:0 -4px">Mora em Recife</span><small>Qualquer IA</small>${ic('x')}</div>`)]]]];
+const side=(name,look,inside)=>`<div class="side ${look}"><b>${name}</b><div class="isl">${inside}</div></div>`;
+document.querySelector('#all').innerHTML=ALL.map(([group,items])=>`<h2>${group}</h2>`+items.map(([n,title,why,before,after])=>`<section class="item"><h3>${n}. ${title}</h3><p>${why}</p><div class="pair">${side('Hoje','old',before)}${side('Proposta','new',after)}</div></section>`).join('')).join('');
+</script>
+</body>
+</html>
