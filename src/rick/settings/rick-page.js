@@ -23,7 +23,7 @@ const deleteRow = (act, question, hint = '') => rowSaying(question, hint, fixBut
 
 /* ---------- the page ---------- */
 const menuItem = ([page, [symbol, name]]) => `<button class="part-link" data-do="sub:${page}"${cfg.rick.on ? S.sub === page ? ' aria-current="page"' : '' : ' disabled'}>${I(symbol)}<span class="g">${tr(name)}</span>${cfg.rick.on && RICK_PARTS[page]?.isMissing?.() ? `<span class="warned">${I('alert')}</span>` : ''}</button>`;
-const rickMenu = () => `<nav class="rick-menu" aria-label="Rick"><button class="menu-back" data-do="sub:">${I('back')}${tr('tab.set')}</button>${Object.entries(RICK_MENU).map(menuItem).join('')}<div class="rick-power"><span class="g">${tr('rick.use')}</span>${switchFor('rickon', cfg.rick.on, tr('rick.use'))}</div></nav>`;
+const rickMenu = () => `<nav class="rick-menu" aria-label="Rick"><button class="menu-back" data-do="sub:" data-tip="${tr('tab.set')}">${I('back')}Rick</button>${Object.entries(RICK_MENU).map(menuItem).join('')}<div class="rick-power"><span class="g">${tr('rick.use')}</span>${switchFor('rickon', cfg.rick.on, tr('rick.use'))}</div></nav>`;
 const rickIsOff = () => `<div class="rick-is-off"><b>${tr('rick.is_off')}</b><small>${tr('rick.is_off_hint')}</small><button class="p a fix" data-do="rickon">${tr('rick.turn_on')}</button></div>`;
 for (const page of Object.keys(RICK_MENU)) SUB[page] = () => `<div class="rick-settings">${rickMenu()}<section class="rick-part">${cfg.rick.on ? RICK_PARTS[page].draw() : rickIsOff()}</section></div>`;
 
