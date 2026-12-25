@@ -20,7 +20,7 @@ The first time it opens, a short introduction helps you set it up: how you will 
 
 **The hub** (open the island)
 - **Now:** what is happening comes first, by urgency, each with its own button: finish or put off a reminder, see an agent's request, pause a timer or the music. Then the next reminder of the day, a line that answers while you type, such as `15% of 340`, `200 + 10%`, `20 eur in usd` or `5 km in miles` (Enter copies), and does what you ask, such as `timer 10 min tea`, `remind me to pay the bill tomorrow 10am`, `note idea for the site`, `volume 30` or `next song`, with an undo. It understands these by itself, without any AI. With **[Rick](#rick-the-assistant)** on, his ball of light takes the place of that line, and what you type goes to his. Then quick actions (screenshot, lock, keep awake, mute the microphone), with Wi-Fi (and the network in use), Bluetooth and screen brightness when the computer has them. Each screen has its own brightness, and external monitors take part, on a desktop too, if they accept orders by cable (DDC/CI).
-- **Weather:** where you are, from the Windows location, or in up to 8 places you choose: current conditions, the next hours, 10 days, air quality, sun and moon, over a sky that follows the hour and the weather.
+- **Weather:** where you are, from the Windows location, or in up to 8 places you choose: current conditions, the next hours, 10 days, air quality, UV, wind, sun and moon, over a sky that follows the hour and the weather. **See all** opens the whole forecast, where cities are added and a star picks the main one, which the closed island shows.
 - **Messages:** WhatsApp, Teams, Slack, Discord, Telegram, Signal, Messenger, Instagram and Google Chat, from the installed app or the site in a browser. The notice can show everything, only the name or nothing, and a button opens the app.
 - **Reminders:** write them as you would say them, such as `pay the gym tomorrow 10am !!` or `pagar academia amanhã 10h !!`, or pick the day, time and repetition. One marked **attention** stays on the closed island, in amber, until you finish it or put it off. An **urgent** one turns the island red, rings an alarm even in quiet hours, and returns every 5 minutes. Put off for 5 minutes, an hour, until tomorrow or for as long as you type.
 - **Notes:** as many as you want, with search and pinning, written in Markdown. Buttons and shortcuts (Ctrl+B, Ctrl+I, Ctrl+E, Ctrl+K) do the formatting, lists go on by themselves, and tasks can be ticked while reading.
@@ -38,7 +38,7 @@ The first time it opens, a short introduction helps you set it up: how you will 
 
 ![A USB stick just connected, and three pages of the system tab: the summary with what needs attention, the devices and the internet](docs/images/system.png)
 
-![A rain notice above the weather tab, with the next hours and five days](docs/images/weather.png)
+![A rain notice above the weather tab, over the sky of a morning in Lisbon, and the whole forecast of Tokyo at dusk beside the list of cities](docs/images/weather.png)
 
 ![The first step of the introduction, the categories of the settings and the appearance page](docs/images/settings.png)
 
