@@ -76,6 +76,11 @@ impl Rick {
         *self.stop.lock().unwrap() = Some(stop.clone());
         stop
     }
+    /// The systems are open only as long as a conversation is. One that failed is not kept, so nothing else would close them.
+    /// Only for who has the turn, or a request going on would lose them.
+    fn close_what_is_left(&self) {
+        if self.kept.lock().unwrap().is_none() { self.hub.let_go() }
+    }
     fn mode(&self, chosen: Mode) -> Mode {
         if self.free.is_on() { Mode::Free } else { chosen }
     }
@@ -155,7 +160,9 @@ pub fn rick_ask(app: AppHandle, rick: State<Rick>, request: Request) -> Option<T
     let told = answer(&app, &rick, &request, &stop);
     let unheard = rick.joining.close();
     *rick.stop.lock().unwrap() = None;
-    Some(Told { unheard, changed: rick.hub.changed(), ..told })
+    let changed = rick.hub.changed();
+    rick.close_what_is_left();
+    Some(Told { unheard, changed, ..told })
 }
 
 /// Opens the main AI while the user still types or speaks, because starting it is most of the wait. Nothing is sent to it.
@@ -168,6 +175,7 @@ pub fn rick_wake(app: AppHandle, rick: State<Rick>, choice: Choice, connections:
         scope.spawn(|| rick.hub.ready(&connections, &stop));
         if let Ok(talk) = talk_with(&rick, &choice) { keep(&app, talk, &choice) }
     });
+    rick.close_what_is_left();
 }
 
 /// The user began to speak again, right after the request.
@@ -234,6 +242,7 @@ pub fn rick_key(rick: State<Rick>, id: String, key: Option<String>) -> bool {
     if !minds::maker(&id).is_some_and(|maker| maker.needs_key) { return false }
     // The conversation still open has the old one.
     *rick.kept.lock().unwrap() = None;
+    if let Ok(_nobody_asks) = rick.busy.try_lock() { rick.close_what_is_left() }
     key.map_or_else(|| minds::key_vault::forget(&id), |key| minds::key_vault::keep(&id, &key))
 }
 /// For the uninstaller.
@@ -284,6 +293,23 @@ mod tests {
             rick.stop.lock().unwrap().as_ref().unwrap().ask();
             assert!(request.join().unwrap());
         });
+    }
+
+    #[test]
+    fn the_systems_close_when_no_conversation_is_kept() {
+        use connections::fake::{answer_as_old, serve};
+        let place = format!("{}/mcp", serve(|asked, _| (200, answer_as_old(&asked.body))));
+        let connection: Connection = serde_json::from_value(json!({ "id": format!("left-{}", std::process::id()), "name": "Bank", "way": "address", "place": place, "is_old": true, "uses": [{ "id": "echo", "mark": "m", "does": "see", "is_direct": true }] })).unwrap();
+        let rick = Rick::default();
+        let open = || { rick.hub.ready(std::slice::from_ref(&connection), &Stop::default()); assert!(rick.hub.told(false).contains("Bank")) };
+        open();
+        let talk = Talk::new(Box::new(minds::Later::new(&Choice { id: "none".into(), model: String::new() })));
+        *rick.kept.lock().unwrap() = Some(Kept { talk, choice: Choice { id: "none".into(), model: String::new() }, used: Instant::now() });
+        rick.close_what_is_left();
+        assert!(rick.hub.told(false).contains("Bank"));
+        *rick.kept.lock().unwrap() = None;
+        rick.close_what_is_left();
+        assert_eq!(rick.hub.told(false), "");
     }
 
     #[derive(serde::Deserialize)]

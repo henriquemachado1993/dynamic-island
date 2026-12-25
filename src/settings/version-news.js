@@ -6,11 +6,11 @@ const VERSION_NEWS = [
   { version: 'next', date: '',
     pt: {
       news: [],
-      fixed: ['O Rick não move nem copia mais pastas para onde o PowerShell as executa sozinho', 'O Rick recusa scripts que mostrariam uma coisa na tela e fariam outra', 'O Rick não copia mais a sua pasta pessoal inteira, que levava junto senhas e dados de programas', 'Parar um pedido ao Rick não apaga mais a conversa']
+      fixed: ['O Rick não move nem copia mais pastas para onde o PowerShell as executa sozinho', 'O Rick recusa scripts que mostrariam uma coisa na tela e fariam outra', 'O Rick não copia mais a sua pasta pessoal inteira, que levava junto senhas e dados de programas', 'Parar um pedido ao Rick não apaga mais a conversa', 'Os programas conectados ao Rick fecham também quando um pedido falha']
     },
     en: {
       news: [],
-      fixed: ['Rick no longer moves or copies folders to where PowerShell runs them by itself', 'Rick refuses scripts that would show one thing on the screen and do another', 'Rick no longer copies your whole personal folder, which took passwords and data of programs along', 'Stopping a request to Rick no longer forgets the conversation']
+      fixed: ['Rick no longer moves or copies folders to where PowerShell runs them by itself', 'Rick refuses scripts that would show one thing on the screen and do another', 'Rick no longer copies your whole personal folder, which took passwords and data of programs along', 'Stopping a request to Rick no longer forgets the conversation', 'The programs connected to Rick also close when a request fails']
     } },
   { version: '0.14.0', date: '2026-12-24',
     pt: {

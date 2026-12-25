@@ -133,6 +133,7 @@ Para uma IA com chave (`RICK_MIND=gemini`), o dono guarda a chave na ilha instal
 - **O que um sistema diz de si mesmo** (a apresentação que ele manda ao abrir) só vai para a IA se a pessoa confia nos textos dele: pode mudar a cada vez, sem ninguém rever.
 - **Resposta errada depois de agir:** a IA ouve que o que foi feito está feito, para não repetir.
 - **Parar um pedido não apaga a conversa.** Um programa parado no meio de uma resposta não serve mais: outro é aberto e ouve o resumo (`recall.rs`). A suspeita de "leu algo de fora" continua. As IAs com chave e o Ollama seguem de onde estavam (`keeps_its_place`).
+- **Os sistemas conectados fecham com a conversa**, também quando ela acaba em falha (`close_what_is_left`).
 - **Cancelar vale desde o clique**, mesmo com a IA ainda abrindo (`begin`, em `mod.rs`).
 - **Sistema que não respondeu** descansa 1 minuto antes de ser tentado de novo, para não segurar os pedidos que não precisam dele.
 - **Mudança sem resposta** só é repetida se o sistema reconhece o pedido repetido. Senão, ele diz que não sabe se foi feita.

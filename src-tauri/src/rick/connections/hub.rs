@@ -159,7 +159,10 @@ impl Hub {
     /// The connections where something changed since the user chose, by id.
     pub fn changed(&self) -> Vec<String> { self.open().live.iter().filter(|live| live.waiting > 0).map(|live| live.connection.id.clone()).collect() }
     pub fn hear_user(&self, words: &str) { let mut open = self.open(); open.said.push_str(words); open.said.push('\n') }
-    pub fn close(&self) { *self.open() = Open::default() }
+    pub fn close(&self) { drop(self.taken()) }
+    fn taken(&self) -> Open { std::mem::take(&mut *self.open()) }
+    /// As `close`, without waiting for the programs to end.
+    pub fn let_go(&self) { let open = self.taken(); std::thread::spawn(move || drop(open)); }
 
     /// Whether the AI that was told last runs on this computer.
     fn is_here(&self) -> bool { self.is_told_here.load(Ordering::Relaxed) }
