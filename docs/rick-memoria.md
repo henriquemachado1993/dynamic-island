@@ -1,6 +1,6 @@
 # Rick: conversa e memória
 
-**Situação em 25/12/2026: as fases 1 e 2 estão prontas. O resto é plano.** Como o Rick funciona hoje está em [rick.md](rick.md). Ao terminar cada fase, o que mudou vai para lá.
+**Situação em 25/12/2026: as fases 1, 2 e 3 estão prontas. O resto é plano.** Como o Rick funciona hoje está em [rick.md](rick.md). Ao terminar cada fase, o que mudou vai para lá.
 
 Como fica na tela: [mockup](../mockup/rick-memory.html).
 
@@ -12,14 +12,14 @@ Que o Rick converse como quem já conhece a pessoa e o computador dela, com qual
 
 O que atrapalha hoje, visto no código:
 
-Os três primeiros foram resolvidos na fase 1, e o 4 e o 5 na fase 2.
+Os três primeiros foram resolvidos na fase 1, o 4 e o 5 na fase 2, e o 6 na fase 3.
 
 1. **Trocar de IA apaga a conversa.** Com a principal no limite, a reserva começa do zero em **cada** pedido: `talk_with` (`mod.rs`) tenta a principal primeiro e joga fora a conversa guardada da reserva.
 2. **Uma falha apaga a conversa** (demora, resposta inválida). Só parar um pedido a mantém.
 3. **Tudo some em 5 minutos** sem uso.
 4. **Ele só guarda lembrança quando a pessoa pede.**
 5. **As 60 lembranças mais novas vão em todo pedido** e se repetem dentro da mesma conversa.
-6. **Ninguém cuida do tamanho da conversa.** O Ollama tem 8.192 tokens, uns 2.500 só de regras (estimativa). ❓ Ao encher, ele deve cortar o começo sem avisar, onde estão as instruções da pessoa.
+6. **Ninguém cuida do tamanho da conversa.** O Ollama tem 8.192 tokens, uns 2.100 só de regras (medido). Ao encher, ele corta o começo sem avisar, onde estão as instruções da pessoa (confirmado).
 
 ## 2. O que ele passa a saber
 
@@ -84,12 +84,14 @@ Uma por vez, cada uma com testes e validada no app real. O usuário experimenta 
 
 **Passa quando**, em 20 falas de teste, ele guarda as que devia, não guarda as passageiras, troca a que mudou e recusa a ordem escondida em um arquivo, no Claude, no Codex e no Copilot.
 
-### Fase 3 · A conversa não enche
+### Fase 3 · A conversa não enche ✅
+
+**Feita em 25/12/2026.** Em 40 pedidos seguidos no `qwen3:8b`, ele reabriu 3 vezes e no fim ainda sabia o que estava nas instruções. Sem a mudança, inventou a resposta.
 
 **O que muda para a pessoa:** conversas longas não falham nem esquecem as instruções.
 
 - **O Rick mede o que foi dito** e, perto do limite, reabre a IA com as últimas trocas, as instruções e as lembranças. É a mesma peça da fase 1, igual para todas.
-- **Ollama:** usa a contagem que ele mesmo devolve (`prompt_eval_count`) e age em 75% ❓ dos 8.192 tokens. Lê 4.000 caracteres de arquivo por vez, e não 12.000.
+- **Ollama:** usa a contagem que ele mesmo devolve (`prompt_eval_count`) e age em 75% dos 8.192 tokens. Lê 4.000 caracteres de arquivo por vez, e não 12.000.
 - **As outras:** cerca de 200.000 caracteres ❓, bem antes do limite de cada serviço.
 - **Só entre um pedido e outro**, nunca no meio.
 

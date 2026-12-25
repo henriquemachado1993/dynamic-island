@@ -72,6 +72,8 @@ Decisions and findings that the code does not explain. Keep it short: one line e
 - A DualSense on Bluetooth sends no battery until a program asks for its full mode. Asking would break games that read the simple one, so it is not done (`controllers.rs`).
 - The updater ends the program with `exit(0)`, so `RunEvent::Exit` never comes: what has to be undone goes in `on_before_exit` (`updates.rs`).
 - The uninstaller calls `dynamic-island.exe --clean-up` (`clean_up.rs`), which only takes out what points to that same copy: the one being developed and the installed one can live side by side.
+- Ollama drops the oldest messages without a word when a conversation passes its room, and then makes up what was in them. `prompt_eval_count` counts all of it, also what was cached. A test of this has to ask only at the end for something told at the start: a model copies the form of its own last answers, and seems to follow an instruction it lost (`real_long_talk`, 2026-12-25).
+- `ollama list` opens the app of Ollama when it is closed.
 
 ## Performance
 

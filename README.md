@@ -76,7 +76,7 @@ The ball says what he is doing: still, the microphone is closed; drifting, it is
 
 He understands Portuguese, English and other European languages. The keyboard button is for when you would rather type, sums and conversions included.
 
-He remembers what you were talking about, so "make it 10" works after a pause, a failure or a change of AI. Simple orders count too: after `timer 20 min tea`, he knows what to make 10. There is no conversation to open or close: it ends after a day without a request or when the island closes, and "forget this conversation" ends it at once.
+He remembers what you were talking about, however long it gets, so "make it 10" works after a pause, a failure or a change of AI. Simple orders count too: after `timer 20 min tea`, he knows what to make 10. There is no conversation to open or close: it ends after a day without a request or when the island closes, and "forget this conversation" ends it at once.
 
 ### What he remembers
 

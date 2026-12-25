@@ -142,6 +142,8 @@ Para uma IA com chave (`RICK_MIND=gemini`), o dono guarda a chave na ilha instal
 - **Nada apaga a conversa, a não ser a pessoa ou 24 horas sem uso** (`conversation.rs`): nem parar, nem uma falha, nem a troca de IA. Ela fica só na memória da ilha e some ao reiniciar. Quem assume ouve as trocas que perdeu, com a hora de cada uma, e o que já foi feito, para não repetir. Senhas são escondidas, e o Ollama ouve só as mais novas que cabem em 4.000 caracteres.
 - **O que uma IA pesquisou não vai para outra:** ela lê de novo se precisar. Vão só os resultados do que foi feito.
 - **Descanso:** no limite, 10 minutos; sem resposta, 1 minuto. Só se houver outra para responder, e acaba se a pessoa mexer nas IAs, na chave, ou se o Testar passar. Falta de login ou de programa é tentada toda vez.
+- **A conversa não enche:** entre um pedido e outro, uma IA quase cheia é reaberta e ouve as últimas trocas, as instruções e as lembranças (`goes_on`, em `round.rs`). O Ollama age em 75% dos 8.192 tokens, pela contagem dele mesmo; as outras, em 200.000 caracteres. Um só pedido que traga texto demais ainda pode passar do limite do Ollama.
+- **Arquivo no Ollama:** 4.000 caracteres por vez, e não 12.000. Ele pede o resto se precisar.
 - **O programa da IA e as conexões fecham em 5 minutos sem uso.** A conversa continua sem eles.
 - **Os comandos simples continuam sem IA, e entram na conversa** (`told-orders.js`, `rick_tell_order`): os 3 últimos vão junto com o próximo pedido que precisar de uma. De uma nota ou lembrança, vai só que foi escrita, sem o texto.
 - **Não há "nova conversa" para a pessoa administrar:** ele deve parecer uma conversa só (decidido em 25/12/2026, depois de um botão que confundia). Para quem quiser, a frase "esquece essa conversa" apaga tudo e fecha a IA que ouviu (`forget-talk.js`, `rick_forget_talk`).
@@ -162,6 +164,8 @@ As 86 frases (43 em português, 43 em inglês), em 23/12/2026, já com as açõe
 | Copilot, automático | **86 de 86** | 2 a 3 s por pedido; ele escolheu `mai-code-2-flash` |
 | Ollama, `qwen3:8b` | 75 de 86 | Repetido em 24/12/2026, com o idioma na resposta. Abaixo da meta de 90%: erra contas de tempo e inventa ids |
 | Ollama, `qwen3:4b` | 48 de 60 | 4 das falhas foram quedas do próprio Ollama |
+
+**Conversa longa no Ollama** (25/12/2026, `real_long_talk`): 40 pedidos seguidos, e no fim uma pergunta sobre as instruções do começo. Reabrindo (3 vezes), acertou; sem reabrir, inventou a resposta. As regras ocupam 2.117 tokens.
 
 **Com a memória automática** (25/12/2026, `remember`): Claude 86 de 86, Codex 84, `qwen3:8b` 72, como antes. Nas 20 falas de `remembering.json` (`real_memories`), que medem se ele guarda o que importa: Claude 20, Codex 19, Copilot 19, `qwen3:8b` 14 (deixa de guardar, mas não troca mais uma lembrança pela outra).
 
@@ -233,7 +237,7 @@ Quando um resultado "ok" chegar, rode as 86 frases com aquela pessoa, ou ao meno
 
 - Mockups: [`mockup/rick.html`](../mockup/rick.html) e, para só falar, [`mockup/rick-voice.html`](../mockup/rick-voice.html).
 - Instruções e conexões por MCP: [como funcionam](rick-conexoes.md), com o [mockup](../mockup/rick-connections.html).
-- Conversa e memória: [o plano](rick-memoria.md). As fases 1 e 2 estão feitas; as outras, ainda fora do código.
+- Conversa e memória: [o plano](rick-memoria.md). As fases 1, 2 e 3 estão feitas; as outras, ainda fora do código.
 
 ## 1. O que é
 
