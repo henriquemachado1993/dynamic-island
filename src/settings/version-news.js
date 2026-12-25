@@ -5,11 +5,11 @@
 const VERSION_NEWS = [
   { version: 'next', date: '',
     pt: {
-      news: [['Acompanhe o clima de até 8 lugares', 'Em Clima › Ver tudo › Adicionar. A estrela escolhe o principal, que aparece na ilha fechada'], ['Ver tudo mostra a previsão completa', 'Na aba Clima: 10 dias, qualidade do ar, UV, vento, sol, lua e, para quem quiser, os dados técnicos']],
+      news: [['A aba Clima tem o céu de verdade ao fundo', 'Muda aos poucos com a hora, a temperatura, as nuvens e a chuva, e só se move com a aba aberta'], ['Acompanhe o clima de até 8 lugares', 'Em Clima › Ver tudo › Adicionar. A estrela escolhe o principal, que aparece na ilha fechada'], ['Ver tudo mostra a previsão completa', 'Na aba Clima: 10 dias, qualidade do ar, UV, vento, sol, lua e, para quem quiser, os dados técnicos']],
       fixed: ['A bola do Rick fica solta ao lado da ilha, um pouco maior e sem a borda preta']
     },
     en: {
-      news: [['Follow the weather of up to 8 places', 'In Weather › See all › Add. The star picks the main one, which the closed island shows'], ['See all shows the whole forecast', 'In the Weather tab: 10 days, air quality, UV, wind, sun, moon and, for who wants them, the technical data']],
+      news: [['The Weather tab has the real sky behind it', 'It changes little by little with the hour, the temperature, the clouds and the rain, and only moves while the tab is open'], ['Follow the weather of up to 8 places', 'In Weather › See all › Add. The star picks the main one, which the closed island shows'], ['See all shows the whole forecast', 'In the Weather tab: 10 days, air quality, UV, wind, sun, moon and, for who wants them, the technical data']],
       fixed: ['Rick\'s ball floats free beside the island, a little larger and without the black border']
     } },
   { version: '0.18.0', date: '2026-12-25',

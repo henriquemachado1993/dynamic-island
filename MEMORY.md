@@ -33,6 +33,7 @@ Decisions and findings that the code does not explain. Keep it short: one line e
 - The capture shortcuts come off like the others, with free combinations offered: Win + Shift + R, Win + Shift + S and Win + Alt + R belong to Windows (2026-12-23).
 - The introduction of the first use: each choice counts at once, closing it keeps the step and skipping ends it for good. Starting with Windows comes on by the user's choice, but is only done with Continue, so nothing changes in Windows unseen. An AI picked there replaces the one picked before, instead of leaving it as the spare (2026-12-25).
 - Tips on buttons are ours (`button-tips.js`), because those of the browser cannot be styled and stay behind. Only what has no name on screen gets one: a tip that repeats the text beside it is noise (2026-12-25).
+- The weather tab has the sky as the ground of the whole island, in every theme, moving gently at the rate picked for what moves. The user preferred it to a sky only at the top and to a still one (2026-12-25).
 - Open-Meteo has no official warnings, and pollen only in Europe, so neither is promised (2026-12-25).
 - Themes: each one is only a ground and a colour (`themes.js`), and the rest is worked out from them so that it reads. A colour half way between black and white cannot be a ground, so it is moved. Urgent reminders, screen capture and the tips keep their own colours in every theme (2026-12-25).
 - The colour follows the theme, Windows or neither. Whoever used the island before the themes keeps the one they had picked, on black (2026-12-25).
@@ -86,6 +87,7 @@ Decisions and findings that the code does not explain. Keep it short: one line e
 
 - Drawing is what costs: a CSS animation without end redraws the transparent window at the screen's rate. An agent's logo turning took 14% of a core, and 4% in 30 steps a second, looking the same. Even so it follows the monitor by default since 2026-12-22, as the user asked: only while an agent works or music plays, and 30 is in the settings. A test keeps every endless animation in steps, or at the pace the user picked.
 - With the monitor at 180 a second, one working agent on the closed island takes: Claude 15% of a core (5% at 30 a second), the same as the turning logo before; Codex 10%, Antigravity 3%. Copilot took 20% with its arc at the monitor's rate, so that one stays at 30 (2026-12-23).
+- The sky of the weather tab, with the monitor at 180 a second, takes about 25% of a core while that tab is open (10 to 13% at 30 and 60 a second) and nothing out of it. Measured in the release build (2026-12-25).
 - Each `gh` reading takes about 300 ms of CPU, more than the closed island in the same minute. That is why it is read every 3 minutes.
 - Measure with animations forced on: a remote session turns them off and draws about 30 times a second, which hides the cost (2026-12-22).
 - Programs share memory, so adding up their working sets counts it again: 417 MB for an island that takes 107. The page of the island uses the private working set, as the Task Manager does. One reading takes about 5 ms, every 2 seconds, only with that page open (2026-12-24).

@@ -1,4 +1,12 @@
-.weather-cities button,.weather-add,.weather-search :is(.row,.field){background:rgb(var(--fg)/.078)}
+/* ---------- the sky, behind everything the island shows with this tab open ---------- */
+.sky{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;opacity:0;transition:opacity .4s;pointer-events:none}
+.skied>.sky{opacity:1}
+/* what is written on the sky is white in every theme, and the cards are darker than it so that they read */
+#isl.skied{--fg:255 255 255;--firm:.2;--accink:#fff;--good:#86efac;--warn:#ffd166;--bad:#ffc2ba;--cool:#b5e6ff;color:rgb(var(--fg))}
+.skied .pane :is(.card,.hours),.skied .pane>:is(.row,.field),.weather-cities button,.weather-add,.weather-search :is(.row,.field){background:rgb(0 0 0/.22)}
+.skied .weather-tile .hours,.skied .full-row>.card.weather-days{background:none}.skied .full-row:has(>.weather-days){border-radius:14px;background:rgb(0 0 0/.22)}
+.skied .pane>.row:hover,.weather-search .row:hover,.weather-cities button:hover{background:rgb(0 0 0/.34)}.skied .hint{color:rgb(255 255 255/.9)}
+.weather-head{padding:2px 6px 4px;text-shadow:0 1px 6px #00000073}.weather-head .wi svg.i{filter:drop-shadow(0 1px 4px #00000059)}
 
 /* ---------- at a glance ---------- */
 .weather-cities{display:flex;flex-wrap:wrap;gap:8px}
