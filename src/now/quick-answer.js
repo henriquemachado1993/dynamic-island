@@ -50,7 +50,7 @@ const answerBox = () => {
   return `<div class="row answer"><span class="g">${answer.text ? `<b>${esc(answer.text)}</b>` : ''}${answer.hint ? `<small>${esc(answer.hint)}</small>` : ''}</span>${answer.text ? bt('copyanswer', 'copy', tr('answer.copy'), 'sm') : ''}</div>`;
 };
 /* `before` and `after` are what stands beside the field */
-const askLine = (before = '', after = '') => `<div class="ask-line"><div class="rick-line">${before}<input class="field" data-text="question" value="${esc(question)}" placeholder="${tr(rickReady() ? 'rick.placeholder' : 'answer.placeholder')}" autocomplete="off" spellcheck="false" aria-label="${tr('answer.name')}">${after}</div><div class="answer-place" aria-live="polite">${answerBox()}</div></div>`;
+const askLine = (before = '', after = '', hint = tr(rickReady() ? 'rick.placeholder' : 'answer.placeholder')) => `<div class="ask-line"><div class="rick-line">${before}<input class="field" data-text="question" value="${esc(question)}" placeholder="${hint}" autocomplete="off" spellcheck="false" aria-label="${tr('answer.name')}">${after}</div><div class="answer-place" aria-live="polite">${answerBox()}</div></div>`;
 /* while typing the page is not redrawn, so only the answer is */
 function showAnswer() {
   const place = view?.querySelector('.answer-place');

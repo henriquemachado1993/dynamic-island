@@ -338,6 +338,26 @@ test('after some seconds he says that he is still thinking, but not when the use
   assert.doesNotMatch(V['x-rick'](), /still_thinking/);
 });
 
+test('a typed answer leaves the field ready, and never takes the keyboard from another window', async () => {
+  const { page, focused } = await answered({ say: 'ok' });
+  assert.match(page(), /\[ask]/);
+  assert.deepEqual(focused, ['question']);
+  const away = load({ exp: 'rick' });
+  away.known.isAtWindow = false;
+  away.askRick('x'); await tick(); away.finish({ say: 'ok' }); await tick();
+  assert.deepEqual(away.focused, []);
+  assert.deepEqual((await answered({ say: 'ok' }, {}, true)).focused, [], 'he was spoken to');
+  assert.deepEqual((await answered({ fail: 'offline' })).focused, []);
+});
+
+test('a field left with the keyboard in another window does not hold the island open', async () => {
+  const { known, S, fold } = await answered({ say: 'ok' });
+  known.isTyping = true; fold();
+  assert.equal(S.exp, 'rick');
+  known.isAtWindow = false; fold();
+  assert.equal(S.exp, null);
+});
+
 test('the notice of an answer has room for two lines', async () => {
   const { askRick, S, finish, N } = load({ exp: 'rick' });
   askRick('x'); await tick(); S.exp = null; finish({ say: 'ok' }); await tick();

@@ -1030,6 +1030,7 @@ LANGUAGES.pt = {
   'rick.delete_hint': 'Dá para desfazer logo depois, nesta conversa',
   'rick.delete_items': { one: 'Apagar {n} item', other: 'Apagar {n} itens' },
   'rick.stop': 'Parar',
+  'rick.go_on': 'Continue a conversa',
   'rick.the_ai': 'A IA',
   'rick.still_thinking': 'Ainda pensando. {ai} está demorando',
   'rick.thinking': 'Pensando...',

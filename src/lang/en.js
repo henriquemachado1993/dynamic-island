@@ -1030,6 +1030,7 @@ LANGUAGES.en = {
   'rick.delete_hint': 'It can be undone right after, in this conversation',
   'rick.delete_items': { one: 'Delete {n} item', other: 'Delete {n} items' },
   'rick.stop': 'Stop',
+  'rick.go_on': 'Go on with the conversation',
   'rick.the_ai': 'The AI',
   'rick.still_thinking': 'Still thinking. {ai} is taking a while',
   'rick.thinking': 'Thinking...',

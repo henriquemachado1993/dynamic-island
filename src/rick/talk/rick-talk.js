@@ -35,7 +35,7 @@ async function askRick(text, isSpoken = false) {
   const unheard = talk.told.unheard || talk.unheard;
   if (unheard) return askRick(unheard, isSpoken);
   // Closed meanwhile, he tells it as a notice.
-  if (S.exp !== 'rick') flash('rickdone', RICK_TOLD_MS); else { foldLater(); draw() }
+  if (S.exp !== 'rick') flash('rickdone', RICK_TOLD_MS); else { foldLater(); draw(); if (!isSpoken) goOnTyping() }
   if (isSpoken) tellAloud(talk);
 }
 /* an answer that needs no AI */
