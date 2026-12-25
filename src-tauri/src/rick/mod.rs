@@ -90,6 +90,14 @@ impl Rick {
         if self.kept.lock().unwrap().is_none() { self.hub.let_go() }
     }
     fn conversation(&self) -> MutexGuard<'_, Conversation> { self.conversation.lock().unwrap_or_else(PoisonError::into_inner) }
+    /// What was said is forgotten, and an AI that heard some of it closes.
+    fn forgets_talk(&self) {
+        *self.conversation() = Conversation::default();
+        let mut kept = self.kept.lock().unwrap();
+        if let Some(open) = kept.take_if(|open| !open.talk.is_new()) { open.let_go() }
+        drop(kept);
+        self.close_what_is_left();
+    }
     fn mode(&self, chosen: Mode) -> Mode {
         if self.free.is_on() { Mode::Free } else { chosen }
     }
@@ -203,6 +211,13 @@ pub struct Order { words: String, now: String, name: String, input: Value, main:
 pub fn rick_tell_order(rick: State<Rick>, order: Order) {
     let reach = if is_local(&order.main.id) { Reach::WithLeave } else { Reach::Anywhere };
     rick.conversation().takes_order(&order.words, request::hour(&order.now), reach, &order.name, &order.input);
+}
+
+/// Nothing said before it counts any more. Waits for an AI that is still opening.
+#[tauri::command(async)]
+pub fn rick_forget_talk(rick: State<Rick>) {
+    let _one_at_a_time = rick.busy.lock().unwrap_or_else(PoisonError::into_inner);
+    rick.forgets_talk();
 }
 
 #[tauri::command]
@@ -326,13 +341,31 @@ mod tests {
         let rick = Rick::default();
         let open = || { rick.hub.ready(std::slice::from_ref(&connection), &Stop::default()); assert!(rick.hub.told(false).contains("Bank")) };
         open();
-        let choice = Choice { id: "none".into(), model: String::new() };
-        *rick.kept.lock().unwrap() = Some(Open::new(Talk::new(Box::new(minds::Later::new(&choice)), false), &choice));
+        *rick.kept.lock().unwrap() = Some(asleep());
         rick.close_what_is_left();
         assert!(rick.hub.told(false).contains("Bank"));
         *rick.kept.lock().unwrap() = None;
         rick.close_what_is_left();
         assert_eq!(rick.hub.told(false), "");
+    }
+
+    /// An AI that opens only when something is said to it.
+    fn asleep() -> Open { let choice = Choice { id: "none".into(), model: String::new() }; Open::new(Talk::new(Box::new(minds::Later::new(&choice)), false), &choice) }
+
+    #[test]
+    fn forgetting_the_conversation_closes_the_ai_that_heard_it() {
+        let rick = Rick::default();
+        let said = |rick: &Rick| rick.conversation().recalled(0, conversation::Reach::Here, false).text;
+        rick.conversation().begins("a timer of 20", "", conversation::Reach::Anywhere);
+        rick.conversation().ends("ok");
+        assert!(said(&rick).contains("a timer of 20"));
+        *rick.kept.lock().unwrap() = Some(asleep());
+        rick.forgets_talk();
+        assert_eq!(said(&rick), "");
+        assert!(rick.kept.lock().unwrap().is_some(), "it heard nothing, so it can be used");
+        rick.kept.lock().unwrap().as_mut().unwrap().talk.brief("be brief".into());
+        rick.forgets_talk();
+        assert!(rick.kept.lock().unwrap().is_none());
     }
 
     #[derive(serde::Deserialize)]

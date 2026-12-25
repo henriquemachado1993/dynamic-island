@@ -988,6 +988,7 @@ LANGUAGES.pt = {
   'rick.takes_over_offline': 'O {from} não respondeu. O {to} continua daqui.',
   'rick.takes_over_signed_out': 'Falta entrar na sua conta no {from}. O {to} continua daqui.',
   'rick.takes_over_missing': 'O {from} não foi encontrado no computador. O {to} continua daqui.',
+  'rick.talk_forgotten': 'Certo, esqueci o que a gente conversou.',
   'rick.undone': 'Desfeito',
   'rick.suspect': 'O Rick leu um texto antes disto, e textos podem esconder ordens. Confira se foi você quem pediu.',
   'rick.waits': 'O Rick espera a sua resposta',

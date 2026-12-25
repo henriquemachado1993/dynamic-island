@@ -988,6 +988,7 @@ LANGUAGES.en = {
   'rick.takes_over_offline': '{from} did not answer. {to} goes on from here.',
   'rick.takes_over_signed_out': 'You are signed out of {from}. {to} goes on from here.',
   'rick.takes_over_missing': '{from} was not found on this computer. {to} goes on from here.',
+  'rick.talk_forgotten': 'All right, I forgot what we talked about.',
   'rick.undone': 'Undone',
   'rick.suspect': 'Rick read a text before this, and texts may hide orders. Make sure you are the one who asked.',
   'rick.waits': 'Rick is waiting for your answer',

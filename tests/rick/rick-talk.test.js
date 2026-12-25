@@ -13,7 +13,7 @@ function load({ exp = 'hub', takes = true, isVoiceHere = true } = {}) {
     plainWord: text => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, ''), tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join(' ') : ''), esc: text => String(text).replace(/</g, '&lt;'), flash: (kind, ms) => notices.push(kind), lookOf: ({ input: { text } }) => ({ icon: 'note', what: 'Note', detail: text, whole: text === 'page' ? [{ text: '<b>all</b>' }] : [], rows: [] }), computerAct: ({ undo }) => ({ icon: 'file', what: 'Moved', detail: '', undo: undo && (() => undos.shift()) }), checkForRick: () => '', doForRick: async () => ({ result: 'done' }),
     earsLine: () => '', earsText: () => 'listening', tellAloud: ({ told }) => aloud.push(told.say), askAloud() {}, breakSilence() {}, setTimeout: (act, wait) => { (/foldTimer|isRickUsed/.test(act) ? folds : later).push(act); return 0 }, Date: class extends Date { static now() { return clock.now } }, invoke: (command, given) => { sent.push([command, given]); return command === 'rick_ask' ? new Promise(done => { finish = done }) : Promise.resolve() }, mindTests: {}, P: {}, oneDecimal: String, brandLogo: String
   };
-  const loaded = loadScripts(['rick-minds.js', 'long-answer.js', 'rick-talk.js', 'told-orders.js', 'rick-view.js', 'rick-shown.js'], known, ['askRick', 'rickBusy', 'tellOrder', 'wakeRick']);
+  const loaded = loadScripts(['rick-minds.js', 'long-answer.js', 'rick-talk.js', 'forget-talk.js', 'told-orders.js', 'rick-view.js', 'rick-shown.js'], known, ['askRick', 'rickBusy', 'asksToForget', 'tellOrder', 'wakeRick']);
   return { ...known, ...loaded, sent, notices, later, fold: () => folds.pop()?.(), folds, known, undos, clock, aloud, hear: told => heard.rick(told), finish: told => finish({ say: '', by: 'claude', refused: false, fail: null, ...told }), replies: () => sent.filter(([command]) => command === 'rick_reply').map(([, given]) => ({ ...given })) };
 }
 const question = { kind: 'ask', ticket: 5, details: { items: [{ name: 'note.create', input: { text: '<all of it>' } }], is_deleting: false, has_read_outside: false } };
@@ -250,6 +250,20 @@ test('the first answer of another AI says why it took over, and the next ones on
   assert.doesNotMatch(V['x-rick'](), /rick\.by /);
   askRick('y'); await tick(); finish({ say: 'a', by: 'codex', instead_of: null }); await tick();
   assert.match(V['x-rick'](), /rick\.by codex/);
+});
+
+test('the conversation is forgotten only when the whole phrase asks for it', () => {
+  const { asksToForget } = load();
+  for (const text of ['Esquece essa conversa', 'esquece nossa conversa.', 'forget this conversation', 'Recomeçar a conversa', 'Nova conversa', 'new chat']) assert.ok(asksToForget(text), text);
+  for (const text of ['nova conversa com a Ana amanhã', 'esquece', 'conversa', 'new note', 'abre a conversa da Ana']) assert.ok(!asksToForget(text), text);
+});
+
+test('forgetting goes to no AI, and the next request waits until it is done', async () => {
+  const { askRick, V, sent } = load({ exp: 'rick' });
+  await askRick('esquece essa conversa');
+  assert.match(V['x-rick'](), /rick\.talk_forgotten/);
+  askRick('y'); await tick();
+  assert.deepEqual(sent.map(([command]) => command), ['rick_forget_talk', 'rick_ask']);
 });
 
 test('an order done without an AI is told to Rick, and the text of a note is not', () => {
