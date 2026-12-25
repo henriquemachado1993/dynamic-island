@@ -264,7 +264,7 @@ function apply() {
 }
 
 const A = {
-  open() { S.exp = act()[0] ?? 'hub'; S.tid = null; S.tab = 'now' }, hub() { S.exp = 'hub'; S.tab = 'now' }, show(k) { S.exp = k; S.tid = null }, tab(k) { S.tab = k; S.sub = ''; places = null; query = ''; S.picking = false; month = 0; showCal = false; if (k === 'claude') askUsage(); if (k === 'weather' && weatherBlocked()) loadWeather() }, refresh() { usage = null; askUsage() },
+  open() { S.exp = act()[0] ?? 'hub'; S.tid = null; S.tab = 'now' }, hub() { S.exp = 'hub'; S.tab = 'now' }, show(k) { S.exp = k; S.tid = null }, tab(k) { S.tab = k; S.sub = ''; endSearch(); S.city = null; S.wholeWeather = S.technical = false; month = 0; showCal = false; if (k === 'claude') askUsage(); if (k === 'weather' && weatherBlocked()) loadWeather() }, refresh() { usage = null; askUsage() },
   next() { S.first = besides(act()) ?? null }, cmd(c) { control(c) },
   open_done() { invoke('open_path', { path: S.note.data.paths[0] }); next() }, reveal_done() { invoke('reveal_path', { path: S.note.data.paths[0] }); next() },
   see_done() { S.exp = 'hub'; A.tab('shelf'); next() },

@@ -3,7 +3,7 @@
 const TAB_WIDTHS = {
   claude: () => CARD_WIDTH,
   msgs: () => cfg.chats.on && heardChats().length ? 580 : 460,
-  weather: () => weather ? 540 : 460,
+  weather: () => !forecastInView() ? 460 : S.wholeWeather ? 780 : 540,
   shelf: () => shelf.length ? 540 : 460,
   clip: () => clips.length + pins.length ? 540 : 460,
   notes: () => 560,

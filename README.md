@@ -20,7 +20,7 @@ The first time it opens, a short introduction helps you set it up: how you will 
 
 **The hub** (open the island)
 - **Now:** what is happening comes first, by urgency, each with its own button: finish or put off a reminder, see an agent's request, pause a timer or the music. Then the next reminder of the day, a line that answers while you type, such as `15% of 340`, `200 + 10%`, `20 eur in usd` or `5 km in miles` (Enter copies), and does what you ask, such as `timer 10 min tea`, `remind me to pay the bill tomorrow 10am`, `note idea for the site`, `volume 30` or `next song`, with an undo. It understands these by itself, without any AI. With **[Rick](#rick-the-assistant)** on, his ball of light takes the place of that line, and what you type goes to his. Then quick actions (screenshot, lock, keep awake, mute the microphone), with Wi-Fi (and the network in use), Bluetooth and screen brightness when the computer has them. Each screen has its own brightness, and external monitors take part, on a desktop too, if they accept orders by cable (DDC/CI).
-- **Weather:** where you are, from the Windows location, or in a city you choose: current conditions, the next hours and 5 days.
+- **Weather:** where you are, from the Windows location, or in up to 8 places you choose: current conditions, the next hours, 10 days, air quality, sun and moon.
 - **Messages:** WhatsApp, Teams, Slack, Discord, Telegram, Signal, Messenger, Instagram and Google Chat, from the installed app or the site in a browser. The notice can show everything, only the name or nothing, and a button opens the app.
 - **Reminders:** write them as you would say them, such as `pay the gym tomorrow 10am !!` or `pagar academia amanhã 10h !!`, or pick the day, time and repetition. One marked **attention** stays on the closed island, in amber, until you finish it or put it off. An **urgent** one turns the island red, rings an alarm even in quiet hours, and returns every 5 minutes. Put off for 5 minutes, an hour, until tomorrow or for as long as you type.
 - **Notes:** as many as you want, with search and pinning, written in Markdown. Buttons and shortcuts (Ctrl+B, Ctrl+I, Ctrl+E, Ctrl+K) do the formatting, lists go on by themselves, and tasks can be ticked while reading.
@@ -330,7 +330,7 @@ These are the only cases where something leaves your computer:
 
 | Feature | Service | What is sent |
 |---|---|---|
-| Weather | [Open-Meteo](https://open-meteo.com) | Your coordinates rounded to about 11 km, or the city you type. On by default; turn it off in the settings |
+| Weather | [Open-Meteo](https://open-meteo.com) | Your coordinates rounded to about 11 km, and the cities you add; the same for its air quality service, only with the weather tab open. On by default; turn it off in the settings |
 | Lyrics | [LRCLIB](https://lrclib.net) | Song title and artist |
 | Claude limits | Your own Claude Code CLI | Whatever the CLI sends; only if it is installed and the agents tab is shown |
 | GitHub | GitHub, through your own `gh` | The search for your pull requests and notifications, and what you press: run again or mark as read. Off until you turn it on |

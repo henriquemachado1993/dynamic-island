@@ -6,7 +6,7 @@ Decisions and findings that the code does not explain. Keep it short: one line e
 
 - WhatsApp and other chats: read and open only. Replying would need WhatsApp Web automation, refused for its risk to the account (2026-12-22).
 - Logos are the official files, never drawn. Brands missing from the open sets (Disney+, Globoplay) fall back to the browser's logo.
-- Weather is automatic, from the Windows location and never from the IP address, which would go to one more service. A picked city wins.
+- Weather is automatic, from the Windows location and never from the IP address, which would go to one more service. A picked city wins. The other places are asked for only with the tab open, all in one request, and the details only when seen (2026-12-25).
 - Lyrics, messages and the Claude Code hooks stay off until the user turns them on.
 - The default shortcut is Alt + Win + I: Ctrl + Alt + Space was already taken by another app.
 - An island is for a two second look: agents open as a small card, and the whole conversation stays behind a button (2026-12-22).
@@ -33,6 +33,7 @@ Decisions and findings that the code does not explain. Keep it short: one line e
 - The capture shortcuts come off like the others, with free combinations offered: Win + Shift + R, Win + Shift + S and Win + Alt + R belong to Windows (2026-12-23).
 - The introduction of the first use: each choice counts at once, closing it keeps the step and skipping ends it for good. Starting with Windows comes on by the user's choice, but is only done with Continue, so nothing changes in Windows unseen. An AI picked there replaces the one picked before, instead of leaving it as the spare (2026-12-25).
 - Tips on buttons are ours (`button-tips.js`), because those of the browser cannot be styled and stay behind. Only what has no name on screen gets one: a tip that repeats the text beside it is noise (2026-12-25).
+- Open-Meteo has no official warnings, and pollen only in Europe, so neither is promised (2026-12-25).
 - Themes: each one is only a ground and a colour (`themes.js`), and the rest is worked out from them so that it reads. A colour half way between black and white cannot be a ground, so it is moved. Urgent reminders, screen capture and the tips keep their own colours in every theme (2026-12-25).
 - The colour follows the theme, Windows or neither. Whoever used the island before the themes keeps the one they had picked, on black (2026-12-25).
 - The app was called Ilha. Internal names keep it on purpose: changing the identifier `dev.ilha.app` would lose everyone's settings.
