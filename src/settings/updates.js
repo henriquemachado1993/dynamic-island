@@ -58,8 +58,8 @@ const UPDATE_TEXTS = {
 const newsAhead = () => updateFound() && update.step !== 'getting' ? newsBetween(update.news, appVersion, update.version) : [];
 function updateWithNews(name, text, ahead) {
   const changes = ahead.map(one => `${ahead.length > 1 ? `<b>${one.version}</b>` : ''}<div class="changes">${changesOf(one)}</div>`).join('');
-  return `<div class="card"><div class="row"><span class="g wrap">${name}<small class="wrap">${text}</small></span></div>${isPeekingNews ? `<div class="next-news">${changes}</div>` : ''}
-    <div class="row news-ends"><button class="p fix" data-do="peeknews" aria-expanded="${isPeekingNews}">${tr(isPeekingNews ? 'news.less' : 'news.changes')}</button>${updateButton('getupdate', 'update.install')}</div></div>`;
+  return `<div class="row"><span class="g wrap">${name}<small class="wrap">${text}</small></span></div>${isPeekingNews ? `<div class="next-news">${changes}</div>` : ''}
+    <div class="row news-ends"><button class="p fix" data-do="peeknews" aria-expanded="${isPeekingNews}">${tr(isPeekingNews ? 'news.less' : 'news.changes')}</button>${updateButton('getupdate', 'update.install')}</div>`;
 }
 function updateRow() {
   const name = updateFound() ? tr('update.found', { version: esc(update.version) }) : tr('update.title'), text = UPDATE_TEXTS[update.step]?.() ?? '';
@@ -70,8 +70,9 @@ function updateRow() {
 }
 const updateSwitch = () => toggle(tr('update.auto'), cfg.updates, 'updates');
 /* a copy that did not come from the installer has nothing to update */
-const updateRows = () => update.possible ? updateSwitch() + hintLine(tr('update.hint')) + updateRow() : '';
-const updateAlert = () => updateFound() ? updateRow() : '';
+const updateRows = () => update.possible ? updateSwitch() + updateRow() : '';
+const updateHint = () => update.possible ? hintLine(tr('update.hint')) : '';
+const updateAlert = () => updateFound() ? `<div class="card">${updateRow()}</div>` : '';
 
 async function startUpdates() {
   update.possible = !!await invoke('can_update');

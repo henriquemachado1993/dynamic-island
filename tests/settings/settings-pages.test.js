@@ -40,7 +40,7 @@ function loadHome({ problems = 0, ...S } = {}) {
     A: {}, S: { sub: '', ...S }, SUB: {}, H: {}, TAB_SHOWN: {}, cfg: { pos: 'top', side: 'center', acc: '#ff8a66', keys: null },
     auto: false, findings: {}, checks: () => Array(problems).fill({ state: 'missing' }), toSolve: () => true, checkSummary: () => 'to solve',
     tr: text, esc: String, I: () => '', back: () => '', isNotch: () => false, colorName: () => '', colorRow: () => '', spotName: () => 'top', orderedTabs: () => [1, 2], codes: () => false,
-    noticeSummary: () => '', rickSummary: () => '', gamesSummary: () => '', languageRow: () => '', shortcutsSummary: () => '', captureSummary: () => '', toggle: () => '', checkupRow: () => '', welcomeAgainRow: () => '', versionRow: () => '', logRow: () => '', updateRows: () => '', newsDot: () => '', updateAlert: () => ''
+    noticeSummary: () => '', rickSummary: () => '', gamesSummary: () => '', languageRow: () => '', shortcutsSummary: () => '', captureSummary: () => '', toggle: () => '', checkupRow: () => '', welcomeAgainRow: () => '', versionRow: () => '[news]', logRow: () => '', updateRows: () => '[updates]', updateHint: () => '', appVersion: '1.0.0', newsDot: () => '', updateAlert: () => ''
   };
   return { ...known, ...loadScripts(['settings-pages.js'], known, ['SUB']) };
 }
@@ -60,4 +60,9 @@ test('quitting asks first, and the question is forgotten with the tab', () => {
   assert.match(SUB.general(), /data-do="quit"/);
   TAB_SHOWN.set(true);
   assert.doesNotMatch(SUB.general(), /data-do="quit"/);
+});
+
+test('the general page keeps the versions together, and leaves quitting for last', () => {
+  const page = loadHome().SUB.general();
+  assert.ok(page.indexOf('[updates]') < page.indexOf('[news]') && page.indexOf('[news]') < page.indexOf('settings.help') && page.indexOf('settings.help') < page.indexOf('data-do="askquit"'));
 });

@@ -50,7 +50,7 @@ function newsCard(one) {
 }
 SUB.news = () => back(tr('news.title'), 'general') + publishedNews().map(newsCard).join('')
   + `<button class="row" data-do="oldernews">${I('open')}<span class="g">${tr('news.older')}<small>${tr('news.older_hint')}</small></span></button>`;
-const versionRow = () => appVersion ? `<button class="row into" data-do="opennews"><span class="g">${tr('news.title')}<small>Dynamic Island ${esc(appVersion)}</small></span>${newsDot()}${I('more')}</button>` : '';
+const versionRow = () => appVersion ? `<button class="row into" data-do="opennews"><span class="g">${tr('news.title')}</span>${newsDot()}${I('more')}</button>` : '';
 
 N.updated = ({ version }) => {
   const unseen = unseenNews(), what = unseen.length > 1 ? tr('news.versions', { n: unseen.length }) : countChanges(unseen);

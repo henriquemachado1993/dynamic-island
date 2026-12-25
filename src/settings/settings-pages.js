@@ -17,9 +17,11 @@ const generalSummary = () => tr('language.name');
 const quitRow = () => S.quitting
   ? `<div class="row"><span class="g wrap">${tr('settings.quit_ask')}<small class="wrap">${tr('settings.quit_hint')}</small></span><button class="p fix" data-do="keeprunning">${tr('check.cancel')}</button><button class="p a fix" data-do="quit">${tr('settings.quit_now')}</button></div>`
   : `<button class="row bad" data-do="askquit">${I('poweron')}<span class="g">${tr('settings.quit')}</span></button>`;
-SUB.general = () => back(tr('settings.general')) + languageRow()
-  + toggle(tr('settings.autostart'), auto, 'auto') + toggle(tr('settings.collapse'), cfg.hide, 'hide')
-  + checkupRow() + welcomeAgainRow() + logRow() + updateRows() + quitRow() + versionRow();
+const groupOf = (title, rows) => (title && `<div class="group-title">${title}</div>`) + `<div class="card">${rows}</div>`;
+SUB.general = () => back(tr('settings.general'))
+  + groupOf('', languageRow() + toggle(tr('settings.autostart'), auto, 'auto') + toggle(tr('settings.collapse'), cfg.hide, 'hide'))
+  + groupOf(tr('settings.version', { version: esc(appVersion) }), updateRows() + versionRow()) + updateHint()
+  + groupOf(tr('settings.help'), checkupRow() + welcomeAgainRow() + logRow()) + quitRow();
 
 /* ---------- the first page ---------- */
 const tabsSummary = () => `${tr('settings.tabs_summary', { n: orderedTabs().length })} · ${tr(codes() ? 'use.coder' : 'use.general')}`;

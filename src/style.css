@@ -219,7 +219,8 @@ button.row:hover,.row.file:hover{background:#ffffff26}.row .g{overflow:hidden;te
 .sorting>*{transition:translate .18s cubic-bezier(.25,1,.5,1)}.sorting>.lifted{position:relative;z-index:2;transition:none;cursor:grabbing}.sorting>.lifted.settling{transition:translate .16s cubic-bezier(.25,1,.5,1)}.tab-list>.lifted{background:#3a3a3c;box-shadow:0 6px 18px #000a}.tabs>.lifted{background:#ffffff38;color:#fff}
 /* stays on top while its page scrolls */
 .sys-pages{position:sticky;top:0;z-index:1;background:#1c1c1c;box-shadow:0 0 0 8px var(--ground,#000)}.sys-pages button{flex:1}
-.pane>button.row.back{position:sticky;top:0;z-index:1;background:#262626;box-shadow:0 0 0 8px var(--ground,#000)}.pane>button.row.back:hover{background:#303030}
+.pane>button.row.back{position:sticky;top:0;z-index:1;gap:10px;min-height:34px;padding:0 2px;border-radius:0;background:var(--ground,#000);box-shadow:0 0 0 8px var(--ground,#000)}.back b{font-size:17px}
+.back>svg.i,.menu-back>svg.i{width:30px;height:30px;padding:7px;border-radius:50%;background:#ffffff21}.back:hover>svg.i,.menu-back:hover>svg.i{background:#ffffff38}
 .row.into small{display:block}.row[aria-expanded]>svg.i:last-child{transition:rotate .2s}.row[aria-expanded=true]>svg.i:last-child{rotate:90deg}
 .card.meters .k{width:92px}.card .row.alert{padding-block:6px}.card button.row.alert:hover{background:#ffffff14}.row.alert small{display:block}
 .field{width:100%;min-height:42px;border:0;border-radius:14px;background:#ffffff1c;color:#fff;font:inherit;padding:8px 14px;outline:none;user-select:text}
