@@ -3,7 +3,7 @@
    the release gives it its number and its day (scripts/release-news.js). */
 
 const VERSION_NEWS = [
-  { version: 'next', date: '',
+  { version: '0.15.1', date: '2026-12-25',
     pt: {
       news: [],
       fixed: ['A ilha procura versões novas sempre que abre, e um ponto nos Ajustes lembra quem perdeu o aviso']
