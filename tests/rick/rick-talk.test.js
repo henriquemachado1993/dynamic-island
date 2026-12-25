@@ -118,9 +118,9 @@ const turningOff = { kind: 'ask', ticket: 8, details: { items: [{ name: 'compute
 test('without questions the computer waits, showing the seconds, before it turns off', async () => {
   const { askRick, hear, V, later, clock, replies } = load();
   askRick('x'); await tick(); await hear(turningOff);
-  assert.match(V['x-rick'](), /rick\.starts_in 10/);
+  assert.match(V['x-rick'](), /rick\.shuts_down_in 10/);
   clock.now += 4000; later.pop()();
-  assert.match(V['x-rick'](), /rick\.starts_in 6/);
+  assert.match(V['x-rick'](), /rick\.shuts_down_in 6/);
   assert.deepEqual(replies(), []);
   clock.now += 6000; later.pop()();
   assert.deepEqual(replies(), [{ ticket: 8, value: true }]);
@@ -356,6 +356,20 @@ test('a field left with the keyboard in another window does not hold the island 
   assert.equal(S.exp, 'rick');
   known.isAtWindow = false; fold();
   assert.equal(S.exp, null);
+});
+
+test('the button of a permission says what it does, and is red for what cannot go back', async () => {
+  const asks = async (items, more = {}) => {
+    const { askRick, hear, V } = load({ exp: 'rick' });
+    askRick('x'); await tick();
+    await hear({ kind: 'ask', ticket: 5, details: { items: items.map(([name, count]) => ({ name, input: { text: '' }, facts: { items: Array(count).fill({}) } })), is_deleting: false, ...more } });
+    return V['x-rick']().match(/<button class="([^"]*)" data-do="rickanswer:5,allow" disabled>([^<]*)/).slice(1);
+  };
+  assert.deepEqual(await asks([['file.move', 3]]), ['p a', 'rick.yes_move 3']);
+  assert.deepEqual(await asks([['file.move', 1], ['folder.create', 1]]), ['p a', 'rick.yes_all 2']);
+  assert.deepEqual(await asks([['note.create', 0]]), ['p a', 'rick.do']);
+  assert.deepEqual(await asks([['computer.restart', 0]]), ['p a danger', 'rick.yes_restart 0']);
+  assert.deepEqual(await asks([['file.delete', 2]], { is_deleting: true }), ['p a danger', 'rick.delete_items 2']);
 });
 
 test('the notice of an answer has room for two lines', async () => {
