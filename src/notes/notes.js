@@ -30,7 +30,7 @@ function noteTime({ writtenAt, pinned }) {
   if (days < (pinned ? 1 : 2)) return dateText(date, { hour: '2-digit', minute: '2-digit' });
   return dateText(date, { day: '2-digit', month: '2-digit', ...(isThisYear ? {} : { year: '2-digit' }) });
 }
-const noteRow = note => `<button class="note-row" data-do="note:${esc(note.id)}"><b>${esc(noteTitle(note))}</b><small>${noteTime(note)}<span>${esc(noteLines(note)[1] ?? '')}</span></small></button>`;
+const noteRow = note => `<button class="note-row" data-do="note:${esc(note.id)}"><b>${esc(noteTitle(note))}</b><small>${[noteTime(note), esc(noteLines(note)[1] ?? '')].filter(Boolean).join(' · ')}</small></button>`;
 
 function noteList() {
   const wanted = plain(noteQuery.trim()), all = notes.all();
