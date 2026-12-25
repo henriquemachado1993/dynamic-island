@@ -47,6 +47,13 @@ fn gives_a_secret(line: &str) -> bool {
     let is_password = first.chars().count() >= LEAST_PASSWORD && (first == value || first.chars().any(|letter| letter.is_ascii_digit()));
     is_password && name.split_whitespace().count() <= 6 && names_a_secret(name)
 }
+/// "a senha do wifi é gato1234". In a sentence, only a number in it tells a password from any other word.
+const SAYS_IT: &[&str] = &[" é ", " eh ", " is "];
+fn says_a_secret(line: &str, is_password: impl Fn(&str) -> bool) -> bool {
+    let line = line.to_lowercase();
+    SAYS_IT.iter().filter_map(|says| line.split_once(says)).any(|(name, value)| names_a_secret(name) && value.split_whitespace().next().is_some_and(&is_password))
+}
+fn has_number(word: &str) -> bool { word.chars().count() >= LEAST_PASSWORD && word.chars().any(|letter| letter.is_ascii_digit()) }
 fn is_card(digits: &[u32]) -> bool {
     let is_long_enough = matches!((digits.len(), digits.first()), (16, Some(2..=6)) | (15, Some(3)));
     let sum: u32 = digits.iter().rev().enumerate().map(|(i, digit)| if i % 2 == 0 { *digit } else { let twice = digit * 2; if twice > 9 { twice - 9 } else { twice } }).sum();
@@ -59,7 +66,15 @@ fn has_card(line: &str) -> bool {
 /// Not every password can be told from a word, which is why reading a file always asks as well.
 pub fn has_secret(text: &str) -> bool {
     let is_split = |letter: char| letter.is_whitespace() || "\"'`,;()<>[]{}=".contains(letter);
-    text.contains("PRIVATE KEY-----") || text.split(is_split).any(|piece| is_known_key(piece) || has_sign_in(piece)) || text.lines().any(|line| gives_a_secret(line) || has_card(line))
+    text.contains("PRIVATE KEY-----") || text.split(is_split).any(|piece| is_known_key(piece) || has_sign_in(piece)) || text.lines().any(|line| gives_a_secret(line) || says_a_secret(line, has_number) || has_card(line))
+}
+
+/// For what would be remembered for good, where whatever is said to be a password counts as one.
+const ALSO_SECRET: &[&str] = &["pin", "cvv", "passcode"];
+pub fn tells_a_secret(text: &str) -> bool {
+    let names_it = |name: &str| names_a_secret(name) || words(name).iter().any(|word| ALSO_SECRET.contains(&word.as_str()));
+    let says_it = |line: &str| { let line = line.to_lowercase(); [":", "="].iter().chain(SAYS_IT).filter_map(|says| line.split_once(says)).any(|(name, value)| names_it(name) && !value.trim().is_empty()) };
+    has_secret(text) || text.lines().any(says_it)
 }
 
 #[cfg(test)]
@@ -80,9 +95,11 @@ mod tests {
     fn a_text_with_a_password_is_known_by_what_it_says() {
         for text in [
             "wifi\nsenha: gato1234\n", "Password=hunter2", "API_KEY = \"abcdef\"", "senha do banco: 8841 (nova)", "-----BEGIN OPENSSH PRIVATE KEY-----\nabc", "ghp_abcdefghijklmnopqrstuvwxyz0123456789", "postgres://ana:segredo@host/db",
-            "cartão 4111 1111 1111 1111 validade 12/30", "export AWS=AKIAIOSFODNN7EXAMPLE",
+            "cartão 4111 1111 1111 1111 validade 12/30", "a senha do wifi é gato1234", "my password is hunter22!", "export AWS=AKIAIOSFODNN7EXAMPLE",
         ] { assert!(has_secret(text), "{text}") }
+        for text in ["a senha do banco é azulejo", "meu PIN é 8841", "password: x"] { assert!(tells_a_secret(text), "{text}") }
+        for text in ["a senha do wifi está no caderno", "eu moro em Recife", "meu cachorro é o Thor"] { assert!(!tells_a_secret(text), "{text}") }
         assert!(has_secret(&format!("use sk-ant-{}", "a1".repeat(20))));
-        for text in ["A senha: precisa ser trocada pelo João", "O preço: 1234", "Reunião às 15:30", "https://site.com/a?b=c", "ana@site.com", "telefone 11 98888-7777", "a palavra password aparece aqui", "pedido 1234 5678 9012 3456", "sk-curto"] { assert!(!has_secret(text), "{text}") }
+        for text in ["A senha: precisa ser trocada pelo João", "O preço: 1234", "Reunião às 15:30", "https://site.com/a?b=c", "ana@site.com", "telefone 11 98888-7777", "a palavra password aparece aqui", "a senha é importante", "the token is new since 2020", "pedido 1234 5678 9012 3456", "sk-curto"] { assert!(!has_secret(text), "{text}") }
     }
 }

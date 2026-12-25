@@ -2,7 +2,7 @@
 //! its answer. What touches the computer is done here in Rust, and the page only shows it.
 
 use super::actions::undo::Undos;
-use super::actions::{has_secret, prepare, too_long, Prepared};
+use super::actions::{tells_a_secret, prepare, too_long, Prepared};
 use super::catalog::{Kind, Wanted};
 use super::connections::Hub;
 use super::gate::{Mode, Nature};
@@ -88,7 +88,7 @@ impl<'a> Page<'a> {
             "connection.describe" => Some(self.hub.describe(named)),
             "connection.use" => Some(self.hub.prepare(named, &one.input["fields"])),
             // It would go with every request from then on.
-            "memory.keep" if one.input["text"].as_str().is_some_and(has_secret) => Some(Err("it has what looks like a password, and those are never remembered. Tell the user".into())),
+            "memory.keep" if one.input["text"].as_str().is_some_and(tells_a_secret) => Some(Err("it has what looks like a password, and those are never remembered. Tell the user".into())),
             name => { let written = one.input[if name == "file.change" { "new" } else { "text" }].as_str().filter(|_| name.starts_with("file.")); written.and_then(|text| too_long(text, self.is_local)).map(Err).or_else(|| prepare(name, &one.input, self.mode == Mode::Free)) }
         }
     }
