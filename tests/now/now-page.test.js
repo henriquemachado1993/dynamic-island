@@ -88,3 +88,9 @@ test('without the weather it says why, and offers to turn it on only when it is 
   assert.match(corner({ weatherError: true, weatherBlocked: () => true }), /now\.no_location/);
   assert.match(corner({ cfg: { rick: { on: false }, forecast: false } }), /now\.enable_weather/);
 });
+
+test('the limit of the plan is shown only after something was used', () => {
+  const plan = percent => load({ lead: () => ({ percent, label: 'Current session' }), mark: () => '', label: String, shareBar: String, shareText: String }).H.now();
+  assert.doesNotMatch(plan(0), /row plan/);
+  assert.match(plan(3), /row plan/);
+});

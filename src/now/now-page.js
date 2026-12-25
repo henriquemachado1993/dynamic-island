@@ -11,7 +11,8 @@ const nowHead = () => `<div class="r now-head">${cfg.rick.on ? ballButton(orb())
 /* Claude's first limit, the one of the session */
 function planRow() {
   const first = lead();
-  if (!first) return '';
+  // Nothing used yet is nothing to tell: the agents' tab still has it.
+  if (!first?.percent) return '';
   const left = 100 - first.percent;
   return `<button class="row plan" data-do="usage">${mark()}<span>${esc(label(first.label))}</span><span class="track">${shareBar(left)}</span><b class="num">${shareText(left)}</b></button>`;
 }
