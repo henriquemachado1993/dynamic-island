@@ -33,7 +33,8 @@ const freeMark = () => isFree() ? `<span class="mood is-free">${tr('rick.mode_fr
 /* his ball, what he hears or heard, and what can be done now */
 const rickHead = (text, look, tools) => `<div class="rick-line">${ballPlace()}<span class="g ${look}" role="status">${text}</span>${freeMark()}${tools}</div>`;
 const typeButton = () => bt('ricktype', 'keyboard', tr('rick.type'), 'n sm');
-const voiceTools = () => typeButton() + (rickEars ? bt('rickears', 'x', tr('rick.voice_close'), 'n sm') : '');
+const shutButton = () => bt('rickshut', 'x', tr('rick.close'), 'n sm');
+const voiceTools = () => typeButton() + (rickEars ? bt('rickears', 'x', tr('rick.voice_close'), 'n sm') : shutButton());
 /* the first time another one takes over, it says why */
 const TAKES_OVER = ['limit', 'signed_out', 'missing'];
 const takesOver = ({ by, instead_of: { id, fail } }) => `<small class="by">${tr('rick.takes_over_' + (TAKES_OVER.includes(fail) ? fail : 'offline'), { from: mindName(id), to: mindName(by) })}</small>`;
@@ -61,7 +62,7 @@ const isToldByActs = ({ say, refused, fail }, acts) => !say && !refused && !fail
 V['x-rick'] = () => {
   const { text, stage, acts, ask, told } = rickTalk ?? {};
   if (ask) return rickView(480, rickHead(esc(text), 'before', '') + rickAskCard(ask) + earsLine());
-  if (isRickTyped) return rickView(400, askLine(ballPlace(), bt('rickears', 'mic', tr('rick.voice_open'), 'n sm') + bt('rickshut', 'x', tr('rick.close'), 'n sm')));
+  if (isRickTyped) return rickView(400, askLine(ballPlace(), bt('rickears', 'mic', tr('rick.voice_open'), 'n sm') + shutButton()));
   if (!rickTalk) return rickView(360, rickHead(rickEars ? esc(earsText()) : tr('rick.voice_open'), 'waits', voiceTools()));
   const done = acts.length ? `<div class="pane list">${acts.map(rickAct).join('')}</div>` : '';
   if (stage === 'thinking') return rickView(400, rickHead(esc(text), 'heard', bt('rickstop', 'x', tr('rick.stop'), 'n sm')) + done + (rickEars?.hint ? earsLine() : ''));

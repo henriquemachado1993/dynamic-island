@@ -321,3 +321,9 @@ test('after something was done, a failure does not offer to do it all again', as
   A.rickagain(); await tick();
   assert.equal(sent.filter(([command]) => command === 'rick_ask').length, 1);
 });
+
+test('an answer can always be closed, by a button of its own', async () => {
+  const { page } = await answered({ say: 'ok' });
+  assert.match(page(), /rickshut/);
+  assert.match((await answered({ fail: 'offline' })).page(), /rickshut/);
+});
