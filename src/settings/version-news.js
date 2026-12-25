@@ -3,7 +3,7 @@
    the release gives it its number and its day (scripts/release-news.js). */
 
 const VERSION_NEWS = [
-  { version: 'next', date: '',
+  { version: '0.19.0', date: '2026-12-25',
     pt: {
       news: [['A aba Clima tem o céu de verdade ao fundo', 'Muda aos poucos com a hora, a temperatura, as nuvens e a chuva, e só se move com a aba aberta'], ['Acompanhe o clima de até 8 lugares', 'Em Clima › Ver tudo › Adicionar. A estrela escolhe o principal, que aparece na ilha fechada'], ['Ver tudo mostra a previsão completa', 'Na aba Clima: 10 dias, qualidade do ar, UV, vento, sol, lua e, para quem quiser, os dados técnicos']],
       fixed: ['A bola do Rick fica solta ao lado da ilha, um pouco maior e sem a borda preta']
