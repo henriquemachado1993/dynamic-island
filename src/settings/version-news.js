@@ -3,7 +3,7 @@
    the release gives it its number and its day (scripts/release-news.js). */
 
 const VERSION_NEWS = [
-  { version: 'next', date: '',
+  { version: '0.15.0', date: '2026-12-25',
     pt: {
       news: [['O Rick pode conhecer o seu computador', 'Para “meu PC roda esse jogo?”. Começa desligado: ligue em Ajustes › Rick › Memória, onde você vê tudo o que vai'], ['O Rick lembra das conversas de outros dias', 'Peça “continua aquilo de ontem”. Escolha por quanto tempo guardar em Ajustes › Rick › Memória'], ['O Rick guarda sozinho o que importa sobre você', 'Conte uma vez e ele lembra. Veja, corrija ou desligue em Ajustes › Rick › Memória'], ['O Rick sabe do que você pediu com os comandos simples', 'Depois de “timer 20 min café”, diga “agora faz de 10”'], ['O Rick esquece a conversa quando você pedir', 'Diga ou digite “esquece essa conversa”']],
       fixed: ['Com o Ollama, o Rick não esquece mais as suas instruções em conversas longas', 'O Rick não guarda mais uma senha dita em uma frase, como “a senha do wifi é...”', 'O Rick não perde mais o assunto quando troca de IA, quando uma falha acontece ou depois de 5 minutos parado', 'Uma IA no limite não atrasa mais cada pedido ao Rick', 'O Rick não move nem copia mais pastas para onde o PowerShell as executa sozinho', 'O Rick recusa scripts que mostrariam uma coisa na tela e fariam outra', 'O Rick não copia mais a sua pasta pessoal inteira, que levava junto senhas e dados de programas', 'Parar um pedido ao Rick não apaga mais a conversa', 'Os programas conectados ao Rick fecham também quando um pedido falha', 'Uma gravação de tela interrompida não se perde mais quando o disco está cheio']
