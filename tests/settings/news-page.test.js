@@ -6,7 +6,7 @@ const entry = (version, date = '2026-12-24') => ({ version, date, pt: { news: [[
 const NEWS = [entry('next', ''), entry('0.10.0'), entry('0.9.1'), entry('0.9.0'), entry('0.8.0', '2025-12-23')];
 function load({ kept = {}, version = '0.10.0', language = 'pt' } = {}) {
   const opened = [], known = {
-    VERSION_NEWS: NEWS, appVersion: version, N: {}, SUB: {}, TAB_BADGES: {}, S: { note: null }, A: { sub: page => { known.S.sub = page } }, I: String, back: String, next() { known.S.note = null }, invoke: (command, given) => opened.push(given.address),
+    VERSION_NEWS: NEWS, appVersion: version, N: {}, SUB: {}, TAB_BADGES: {}, isUpdateHere: false, updateFound: () => known.isUpdateHere, S: { note: null }, A: { sub: page => { known.S.sub = page } }, I: String, back: String, next() { known.S.note = null }, invoke: (command, given) => opened.push(given.address),
     load: (key, other) => kept[key] ?? other, store: (key, value) => { kept[key] = value }, languageInUse: () => language, locale: () => 'pt-BR', esc: text => String(text).replace(/</g, '&lt;'), tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join(' ') : ''),
     Date: class extends Date { constructor(...given) { super(...(given.length ? given : [2026, 11, 25])) } }
   };
@@ -15,8 +15,11 @@ function load({ kept = {}, version = '0.10.0', language = 'pt' } = {}) {
 const unfolded = page => [...page.matchAll(/foldnews:([\d.]+)" aria-expanded="true"/g)].map(([, version]) => version);
 
 test('who skipped versions finds all of them open, once', () => {
-  const { A, N, S, TAB_BADGES, kept, oweNews, versionRow, page } = load();
+  const { A, N, S, TAB_BADGES, kept, oweNews, versionRow, page, known } = load();
   assert.equal(TAB_BADGES.set(), false);
+  known.isUpdateHere = true;
+  assert.equal(TAB_BADGES.set(), true, 'a version waits to be installed');
+  known.isUpdateHere = false;
   oweNews('0.9.0');
   assert.equal(TAB_BADGES.set(), true);
   assert.match(versionRow(), /news-dot/);

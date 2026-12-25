@@ -3,6 +3,15 @@
    the release gives it its number and its day (scripts/release-news.js). */
 
 const VERSION_NEWS = [
+  { version: 'next', date: '',
+    pt: {
+      news: [],
+      fixed: ['A ilha procura versões novas sempre que abre, e um ponto nos Ajustes lembra quem perdeu o aviso']
+    },
+    en: {
+      news: [],
+      fixed: ['The island looks for new versions each time it opens, and a dot on Settings reminds who missed the notice']
+    } },
   { version: '0.15.0', date: '2026-12-25',
     pt: {
       news: [['O Rick pode conhecer o seu computador', 'Para “meu PC roda esse jogo?”. Começa desligado: ligue em Ajustes › Rick › Memória, onde você vê tudo o que vai'], ['O Rick lembra das conversas de outros dias', 'Peça “continua aquilo de ontem”. Escolha por quanto tempo guardar em Ajustes › Rick › Memória'], ['O Rick guarda sozinho o que importa sobre você', 'Conte uma vez e ele lembra. Veja, corrija ou desligue em Ajustes › Rick › Memória'], ['O Rick sabe do que você pediu com os comandos simples', 'Depois de “timer 20 min café”, diga “agora faz de 10”'], ['O Rick esquece a conversa quando você pedir', 'Diga ou digite “esquece essa conversa”']],

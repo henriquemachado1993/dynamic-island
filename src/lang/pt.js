@@ -824,7 +824,7 @@ LANGUAGES.pt = {
   'net.was_gone': 'Ficou fora por {time}',
   'update.title': 'Atualizações',
   'update.auto': 'Procurar versões novas',
-  'update.hint': 'Pergunta ao GitHub uma vez por dia. Nada é instalado sem você pedir.',
+  'update.hint': 'Pergunta ao GitHub ao abrir a ilha e uma vez por dia. Nada é instalado sem você pedir.',
   'update.look': 'Procurar agora',
   'update.looking': 'Procurando...',
   'update.none': 'Você tem a versão mais nova',

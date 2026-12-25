@@ -19,7 +19,8 @@ const newsSeenIn = () => load('newsseenin', '');
 const unseenNews = () => appVersion && newsSeenIn() ? newsBetween(VERSION_NEWS, newsSeenIn(), appVersion) : [];
 /* versions installed and never looked at add up */
 const oweNews = before => { if (!newsSeenIn()) store('newsseenin', before) };
-TAB_BADGES.set = () => unseenNews().length > 0;
+/* a version that waits to be installed stays there too, for who missed the notice */
+TAB_BADGES.set = () => unseenNews().length > 0 || updateFound();
 const newsDot = () => unseenNews().length ? '<i class="news-dot"></i>' : '';
 
 /* ---------- how it is shown ---------- */

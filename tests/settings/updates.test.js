@@ -10,10 +10,10 @@ function setUp({ newer = null, on = true, installed = true, quiet = false, kept 
   const known = {
     P: {}, N: {}, A: {}, S: {}, RANK: {}, cfg: { updates: on }, T_: { core }, Date: class extends Date { static now() { return clock.now } },
     load: (key, other) => kept[key] ?? other, store: (key, value) => { kept[key] = value }, allowed: () => !state.quiet, invoke: async () => installed, listen: (event, hear) => { heard[event] = hear },
-    flash: (kind, _, given) => flashed.push(kind + ' ' + given.version), draw() {}, next() {}, setTimeout() {}, setInterval() {}, tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks) : ''), I: String, esc: String,
+    flash: (kind, _, given) => flashed.push(kind + ' ' + given.version), draw() {}, next() {}, later: [], setTimeout: (act, wait) => { known.later.push([act, wait]) }, setInterval() {}, tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks) : ''), I: String, esc: String,
     toggle: (label, value, act) => `[${act} ${value}]`, hintLine: String, appVersion: '0.9.0', owed: [], oweNews: before => known.owed.push(before), changesOf: ({ version }) => `(${version})`, newsBetween: (all, after, upTo) => all.filter(({ version }) => version > after && version <= upTo)
   };
-  return { ...known, asked, flashed, heard, clock, state, kept, ...loadScripts(['updates.js'], known, ['watchUpdates', 'startUpdates', 'updateRows', 'updateAlert', 'tellUpdated', 'installUpdate']) };
+  return { ...known, asked, flashed, heard, clock, state, kept, ...loadScripts(['updates.js'], known, ['watchUpdates', 'startUpdates', 'updateRows', 'updateAlert', 'tellUpdated', 'installUpdate', 'updateFound']) };
 }
 
 test('nothing is asked while it is off, or in a copy that was not installed', async () => {
@@ -24,7 +24,7 @@ test('nothing is asked while it is off, or in a copy that was not installed', as
   }
 });
 
-test('it asks once a day and tells each version once', async () => {
+test('while it stays open it asks once a day and tells each version once', async () => {
   const { startUpdates, watchUpdates, asked, flashed, clock, state } = setUp({ newer: '1.0.0' });
   await startUpdates();
   for (const wait of [0, DAY / 2, DAY / 2]) { clock.now += wait; await watchUpdates() }
@@ -40,6 +40,31 @@ test('held back by quiet hours, it is told later without asking again', async ()
   assert.deepEqual(flashed, []);
   state.quiet = false; await watchUpdates();
   assert.deepEqual([asked.length, flashed.length], [1, 1]);
+});
+
+test('each time the island opens it asks, and tells again what was left for later', async () => {
+  const kept = {};
+  for (let opening = 0; opening < 2; opening++) {
+    const { startUpdates, later, asked, flashed, updateFound } = setUp({ newer: '1.0.0', kept });
+    await startUpdates();
+    assert.ok(!updateFound());
+    await later[0][0]();
+    assert.deepEqual([asked, flashed], [['look_for_update'], ['update 1.0.0']]);
+    assert.ok(updateFound(), 'the dot on the settings goes by this');
+  }
+});
+
+test('opened before the internet, it tries again some times, and stops once it has an answer', async () => {
+  const { startUpdates, later, asked, flashed, state } = setUp({ newer: '1.0.0', fails: true });
+  await startUpdates();
+  await later.shift()[0]();
+  state.fails = false;
+  await later.shift()[0]();
+  assert.deepEqual([asked.length, flashed.length, later.length], [2, 1, 0]);
+  const never = setUp({ fails: true });
+  await never.startUpdates();
+  while (never.later.length) await never.later.shift()[0]();
+  assert.equal(never.asked.length, 6);
 });
 
 test('without internet it says so when asked to look, and tries again in the next hour', async () => {

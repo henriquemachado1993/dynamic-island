@@ -824,7 +824,7 @@ LANGUAGES.en = {
   'net.was_gone': 'It was gone for {time}',
   'update.title': 'Updates',
   'update.auto': 'Look for new versions',
-  'update.hint': 'Asks GitHub once a day. Nothing is installed until you say so.',
+  'update.hint': 'Asks GitHub when the island opens and once a day. Nothing is installed until you say so.',
   'update.look': 'Look now',
   'update.looking': 'Looking...',
   'update.none': 'You have the newest version',

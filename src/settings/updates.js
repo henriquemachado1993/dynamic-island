@@ -1,9 +1,14 @@
-/* Newer versions of the island: looked for once a day when the user turns it on, and installed only when they ask. */
+/* Newer versions of the island: looked for each time the island opens and once a day while it stays
+   open, when the user turns it on, and installed only when they ask. */
 
 Object.assign(P, { update: '<path d="M12 4v10M8 10.500l4 4 4-4M5 16.500v1a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-1"/>' });
 Object.assign(RANK, { update: 2, updated: 2 });
 
-const UPDATE_LOOKED_EVERY_MS = 24 * 3600000, UPDATE_CHECKED_EVERY_MS = 3600000, UPDATE_FIRST_LOOK_MS = 60000;
+const UPDATE_LOOKED_EVERY_MS = 24 * 3600000, UPDATE_CHECKED_EVERY_MS = 3600000, UPDATE_FIRST_LOOK_MS = 10000;
+/* the island opens with Windows, often before the internet does */
+const UPDATE_TRIES_AGAIN_MS = 60000, MOST_TRIES_AGAIN = 5;
+/* both start over with the island, so a version left for later is told again */
+let updateLookedAt = 0, updateTold = '';
 /* step: '', 'looking', 'none', 'found', 'getting' or 'failed' */
 const update = { possible: false, step: '', version: '', news: [], percent: 0 };
 let isPeekingNews = false;
@@ -15,20 +20,24 @@ async function lookForUpdate() {
   try {
     const { version = '', news } = await T_.core.invoke('look_for_update') ?? {};
     Object.assign(update, { step: version ? 'found' : 'none', version, news: Array.isArray(news) ? news.filter(one => typeof one?.version === 'string') : [] });
-    store('updatelooked', Date.now());
+    updateLookedAt = Date.now();
   } catch (reason) { console.error('look for update', reason); Object.assign(update, { step: 'failed', version: '' }) }
   draw();
 }
-/* each version is told once; held back by quiet hours, it is still owed */
+/* once each time the island is opened; held back by quiet hours, it is still owed */
 function tellUpdate() {
-  if (!updateFound() || load('updatetold', '') === update.version || !allowed('update')) return;
-  store('updatetold', update.version);
+  if (!updateFound() || updateTold === update.version || !allowed('update')) return;
+  updateTold = update.version;
   flash('update', 15000, { version: update.version });
 }
 async function watchUpdates() {
   if (!cfg.updates || !update.possible) return;
-  if (!(Date.now() - load('updatelooked', 0) < UPDATE_LOOKED_EVERY_MS)) await lookForUpdate();
+  if (!(Date.now() - updateLookedAt < UPDATE_LOOKED_EVERY_MS)) await lookForUpdate();
   tellUpdate();
+}
+async function watchFromStart(triesLeft = MOST_TRIES_AGAIN) {
+  await watchUpdates();
+  if (update.step === 'failed' && !update.version && triesLeft) setTimeout(() => watchFromStart(triesLeft - 1), UPDATE_TRIES_AGAIN_MS);
 }
 async function installUpdate() {
   Object.assign(update, { step: 'getting', percent: 0 }); draw();
@@ -67,7 +76,7 @@ const updateAlert = () => updateFound() ? updateRow() : '';
 async function startUpdates() {
   update.possible = !!await invoke('can_update');
   if (!update.possible) return;
-  setTimeout(watchUpdates, UPDATE_FIRST_LOOK_MS);
+  setTimeout(watchFromStart, UPDATE_FIRST_LOOK_MS);
   setInterval(watchUpdates, UPDATE_CHECKED_EVERY_MS);
   draw();
 }
