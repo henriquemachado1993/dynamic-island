@@ -1,5 +1,6 @@
 /* The forecast from Open-Meteo, for where the computer is or for the city the user picks. */
 
+P.mappin = '<path d="M12 21s6.500-6 6.500-11a6.500 6.500 0 0 0-13 0c0 5 6.500 11 6.500 11z"/><circle cx="12" cy="10" r="2.300"/>';
 let weatherError = false, weatherAt = 0, rainWarned = '', places = null, query = '';
 const sky = (code, day = 1) => code === 0 ? [day ? 'sun' : 'moon', tr('sky.clear')] : code <= 2 ? ['cloud', tr('sky.few_clouds')] : code === 3 ? ['cloud', tr('sky.cloudy')]
   : code <= 48 ? ['fog', tr('sky.fog')] : code <= 57 ? ['rain', tr('sky.drizzle')] : code <= 67 ? ['rain', tr('sky.rain')] : code <= 77 ? ['snow', tr('sky.snow')]
@@ -58,7 +59,7 @@ async function searchCity(name) {
 }
 
 const useHere = () => `<button class="row" data-do="here"><span class="g">${tr('weather.use_location')}</span></button>`;
-const locationOff = () => `<div class="zone">${tr('weather.location_off')}</div><button class="row" data-do="locationsettings"><span class="g">${tr('weather.open_location')}</span></button>`;
+const locationOff = () => `<div class="zone">${tr('weather.location_off')}</div><button class="row" data-do="locationsettings">${I('mappin')}<span class="g">${tr('weather.open_location')}</span>${I('open')}</button>`;
 const search = () => `<input class="field" data-text="city" placeholder="${tr('weather.type_city')}" value="${esc(query)}" autocomplete="off" aria-label="${tr('weather.city')}">`
   + (places === 'loading' ? `<div class="hint">${tr('weather.searching')}</div>` : places === 'error' ? `<div class="hint">${tr('common.offline')}</div>`
     : places ? places.length ? places.map((p, i) => `<button class="row" data-do="city:${i}"><span class="g">${esc([p.name, p.admin1, p.country].filter(Boolean).join(', '))}</span></button>`).join('') : `<div class="hint">${tr('weather.no_city')}</div>`

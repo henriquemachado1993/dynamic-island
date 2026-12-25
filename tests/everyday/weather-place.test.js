@@ -6,7 +6,7 @@ const forecast = { current: { weather_code: 0 }, hourly: { precipitation_probabi
 function load(cfg, whereAmI) {
   const urls = [];
   const known = {
-    cfg: { forecast: true, hidden: [], ...cfg }, SUB: {}, S: {}, A: {}, H: {}, N: {}, weather: null, tr: String, esc: String, I: String, draw() {}, store() {}, allowed: () => false,
+    cfg: { forecast: true, hidden: [], ...cfg }, P: {}, SUB: {}, S: {}, A: {}, H: {}, N: {}, weather: null, tr: String, esc: String, I: String, draw() {}, store() {}, allowed: () => false,
     setInterval() {}, AbortSignal, T_: { core: { invoke: whereAmI } }, fetch: async url => { urls.push(url); return { ok: true, json: async () => forecast } }
   };
   const scripts = loadScripts(['modules.js', 'weather.js'], known, ['loadWeather', 'weatherPlace', 'weatherBlocked', 'H', 'A']);
