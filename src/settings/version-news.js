@@ -3,7 +3,7 @@
    the release gives it its number and its day (scripts/release-news.js). */
 
 const VERSION_NEWS = [
-  { version: 'next', date: '',
+  { version: '0.18.0', date: '2026-12-25',
     pt: {
       news: [['A ilha tem temas: claro, escuro, seis cores prontas ou o seu', 'Em Ajustes › Aparência. Ela também pode seguir o modo claro ou escuro do Windows'], ['A cor da ilha pode ser a do Windows', 'Em Ajustes › Aparência › Cor. Muda junto quando você trocar no Windows']],
       fixed: []
