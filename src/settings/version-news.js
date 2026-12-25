@@ -3,6 +3,15 @@
    the release gives it its number and its day (scripts/release-news.js). */
 
 const VERSION_NEWS = [
+  { version: 'next', date: '',
+    pt: {
+      news: [],
+      fixed: ['A bola do Rick fica solta ao lado da ilha, um pouco maior e sem a borda preta']
+    },
+    en: {
+      news: [],
+      fixed: ['Rick\'s ball floats free beside the island, a little larger and without the black border']
+    } },
   { version: '0.18.0', date: '2026-12-25',
     pt: {
       news: [['A ilha tem temas: claro, escuro, seis cores prontas ou o seu', 'Em Ajustes › Aparência. Ela também pode seguir o modo claro ou escuro do Windows'], ['A cor da ilha pode ser a do Windows', 'Em Ajustes › Aparência › Cor. Muda junto quando você trocar no Windows']],

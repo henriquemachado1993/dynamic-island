@@ -59,3 +59,11 @@ test('the balls of the modes to choose are drawn once, and his changes colour wh
   known.cfg.rick.mode = 'plan'; wakeOrb(); run(0.1);
   assert.deepEqual([canvas.drawn, canvas.drawnMode], [before + 1, 'plan']);
 });
+
+test('the ball waits beside the island with no ground behind it, which looked like a border', () => {
+  const { readFileSync } = require('node:fs'), { join } = require('node:path');
+  const rules = ['style.css', 'rick/talk/rick.css'].flatMap(file => [...readFileSync(join(__dirname, '../../src', file), 'utf8').matchAll(/([^{}]+)\{([^{}]*)\}/g)]);
+  const ofSeat = rules.filter(([, names]) => names.split(',').some(name => /#seat$/.test(name.trim())));
+  assert.ok(ofSeat.length);
+  for (const [rule] of ofSeat) assert.doesNotMatch(rule, /background|box-shadow/);
+});

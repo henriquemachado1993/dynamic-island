@@ -1,5 +1,5 @@
-/* Where Rick waits: a shape of his own at the left of the closed island, whatever it shows, so his ball is never taken
-   for a part of it. He leaves it only to talk, and with the island open or out of the way there is nowhere to sit. */
+/* Where Rick waits: a place of his own at the left of the closed island, whatever it shows, so his ball is never taken
+   for a part of it. It has no ground: a dark disc behind the ball looked like a border. He leaves it only to talk, and with the island open or out of the way there is nowhere to sit. */
 
 const seat = $('#seat');
 SHAPES.push(seat);

@@ -18,7 +18,8 @@ svg.f{fill:currentColor}
 #dock.top.left{transform-origin:0 0}#dock.top.right{transform-origin:100% 0}#dock.bottom.left{transform-origin:0 100%}#dock.bottom.right{transform-origin:100% 100%}
 #dock.notch.left{padding-left:22px}#dock.notch.right{padding-right:22px}
 #isl.carried{scale:1.06;cursor:grabbing}
-#isl,#bub,#seat{pointer-events:auto;background:var(--ground,var(--bg));color:rgb(var(--fg));box-shadow:inset 0 0 0 1px rgb(var(--fg)/.09),0 4px 14px #0007;overflow:hidden}
+#seat{pointer-events:auto}
+#isl,#bub{pointer-events:auto;background:var(--ground,var(--bg));color:rgb(var(--fg));box-shadow:inset 0 0 0 1px rgb(var(--fg)/.09),0 4px 14px #0007;overflow:hidden}
 #isl{position:relative;width:150px;height:36px;border-radius:18px;transition:width .62s var(--spring),height .62s var(--spring),border-radius .4s,scale .35s var(--spring)}
 #isl.small:hover{scale:1.05}
 #isl{transition:width .62s var(--spring),height .62s var(--spring),border-radius .4s,scale .35s var(--spring),translate .45s var(--spring)}

@@ -10,6 +10,7 @@ const WAKES_BEFORE_MS = 9;
 const ORB_TURNS = { still: 0, drifting: 0.9, hearing: 1.6, thinking: 5 };
 /* where each of its lights begins, in radians */
 const LIGHTS_BEGIN = [0, 1.7, 3.3, 4.8];
+const castShadow = (ink, color, blur) => { ink.shadowColor = color; ink.shadowBlur = blur; ink.fill() };
 /* `loud` is how much it swells, from 0 to 1 */
 function drawOrb(canvas, mode, turned, loud = 0) {
   const size = canvas.clientWidth, ratio = devicePixelRatio * 1.5, ink = canvas.getContext('2d'), middle = size / 2, reach = size * 0.29 * (1 + loud * 0.24), { base, lights } = MODE_COLORS[mode];
@@ -21,8 +22,9 @@ function drawOrb(canvas, mode, turned, loud = 0) {
     ink.lineTo(middle + Math.cos(at) * far, middle + Math.sin(at) * far);
   }
   ink.closePath();
-  // Its own shadow melts the edge into the black.
-  ink.shadowColor = `rgba(${lights[2]},.95)`; ink.shadowBlur = size * 0.13 * ratio; ink.fillStyle = `rgba(${lights[2]},.9)`; ink.fill(); ink.shadowBlur = 0; ink.clip();
+  // It sits straight on the wallpaper: a dark shadow lifts it from a light one, and a little of its own light softens the edge.
+  ink.fillStyle = `rgb(${lights[2]})`; ink.shadowOffsetY = size * 0.018 * ratio; castShadow(ink, 'rgba(0,0,0,.45)', size * 0.075 * ratio);
+  ink.shadowOffsetY = 0; castShadow(ink, `rgba(${lights[2]},.95)`, size * 0.033 * ratio); ink.shadowBlur = 0; ink.clip();
   ink.fillStyle = base; ink.fillRect(0, 0, size, size); ink.globalCompositeOperation = 'lighter';
   lights.forEach((color, i) => {
     const at = turned * (i % 2 ? -0.8 : 1) + LIGHTS_BEGIN[i], away = reach * 0.66, x = middle + Math.cos(at) * away, y = middle + Math.sin(at) * away * (i % 2 ? 1 : 0.75), light = ink.createRadialGradient(x, y, 0, x, y, reach * 1.05);
