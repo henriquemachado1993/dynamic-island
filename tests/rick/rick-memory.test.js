@@ -2,21 +2,22 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { loadScripts } = require('../load-scripts.js');
 
-function load({ kept = [], learns = true, isSecret = false } = {}) {
+function load({ kept = [], learns = true, isSecret = false, past = [] } = {}) {
   let records = kept.map((memory, at) => ({ changedAt: at, ...memory })), clock = 100;
-  const said = [], events = {}, known = {
+  const sent = [], said = [], events = {}, known = {
     collection: () => ({
       all: () => [...records], find: id => records.find(one => one.id === id),
       put: one => { records = [...records.filter(({ id }) => id !== one.id), { ...one, changedAt: clock++ }] },
       add: one => known.rickMemoriesPut({ id: 'new-memory-' + clock, ...one }), remove: id => { records = records.filter(one => one.id !== id) }
     }),
     rickMemoriesPut: one => { records = [...records, { ...one, changedAt: clock++ }] },
-    ISLAND_ACTIONS: {}, P: {}, A: {}, V: { set: () => '' }, S: { tab: 'set', sub: 'rickmemory', confirming: '' }, RICK_PARTS: {}, HOLDS_OPEN: [], cfg: { rick: { learns } }, missing: () => () => '', goneText: () => 'gone', html: '', view: { querySelector: () => ({ blur() { known.blurs++ } }) }, blurs: 0, key: () => 'set', draw() {}, typeIn() {}, I: String, bt: act => `[${act}]`,
-    tr: key => key, esc: text => String(text).replace(/</g, '&lt;'), invoke: async () => isSecret, sayAtOnce: (text, say) => said.push(say), offerUndo: (tab, text, restore) => { known.undo = restore }, undoRow: () => '', saveRick: change => Object.assign(known.cfg.rick, change),
+    ISLAND_ACTIONS: {}, P: {}, A: { confirm(what) { known.S.confirming = what } }, V: { set: () => '' }, S: { tab: 'set', sub: 'rickmemory', confirming: '' }, RICK_PARTS: {}, HOLDS_OPEN: [], cfg: { rick: { learns, keepsPast: true, pastDays: 30 } }, missing: () => () => '', goneText: () => 'gone', html: '', view: { querySelector: () => ({ blur() { known.blurs++ } }) }, blurs: 0, key: () => 'set', draw() {}, typeIn() {}, I: String, bt: act => `[${act}]`,
+    tr: key => key, esc: text => String(text).replace(/</g, '&lt;'), COMPUTER_ACTIONS: {}, choiceOf: (act, options) => options.map(([value]) => `[${act}:${value}]`).join(''), deleteButton: what => `[ask:${what}]`, flash() {}, locale: () => 'en', addDays: (time, days) => time + days * 86400000, localTime: time => new Date(time).toISOString().slice(0, 16), lookOf: ({ name, input }) => ({ what: name, detail: input.name }), rickTalk: { text: 'x' },
+    invoke: async (command, given) => { if (command === 'rick_is_secret') return isSecret; sent.push([command, given]); if (command === 'rick_past') return past; if (given.ids) past = past.filter(({ id }) => !given.ids.includes(id)); else past = []; return true }, sayAtOnce: (text, say) => said.push(say), offerUndo: (tab, text, restore) => { known.undo = restore }, undoRow: () => '', saveRick: change => Object.assign(known.cfg.rick, change),
     partTitle: String, inCard: String, rowSaying: (...parts) => parts.join(' '), switchFor: act => `[${act}]`, isDeleting: what => known.S.confirming === 'delete-' + what, deleteRow: act => `[${act}]`, document: { addEventListener: (event, act) => { events[event] = act } }
   };
-  const loaded = loadScripts(['rick-memory.js', 'memory-page.js'], known, ['memoriesToTell', 'keepLearned', 'rememberAtOnce', 'memoryNamed']);
-  return { ...known, ...loaded, known, said, events, texts: () => records.map(({ text }) => text), records: () => records, page: () => known.RICK_PARTS.rickmemory.draw() };
+  const loaded = loadScripts(['rick-memory.js', 'rick-past.js', 'past-page.js', 'memory-page.js'], known, ['memoriesToTell', 'keepLearned', 'rememberAtOnce', 'memoryNamed']);
+  return { ...known, ...loaded, known, said, sent, events, texts: () => records.map(({ text }) => text), records: () => records, page: () => known.RICK_PARTS.rickmemory.draw() };
 }
 const OLINDA = { id: '11111111-aaaa', text: 'Mora em Olinda', isAsked: false };
 
@@ -77,4 +78,49 @@ test('forgetting everything waits for a yes and can be taken back', () => {
   assert.deepEqual(texts(), []);
   known.undo();
   assert.deepEqual(texts().sort(), ['Mora em Olinda', 'b']);
+});
+
+const daysAgo = (days, user, more = {}) => ({ id: Date.now() - days * 86400000, at: new Date(Date.now() - days * 86400000).toISOString().slice(0, 16), user, done: [], you: 'ok', ...more });
+async function talksOpen(past) {
+  const page = load({ kept: [OLINDA], past });
+  page.A.memoryside('talks'); page.RICK_PARTS.rickmemory.opens(); await tick();
+  return page;
+}
+const tick = () => new Promise(setImmediate);
+
+test('past conversations are folded by day, escaped, and one or a whole day can be deleted', async () => {
+  const first = daysAgo(0, '<b>one'), { A, page, sent, S } = await talksOpen([first, daysAgo(0, 'two', { id: 5, you: '', done: ['timer.create {"name":"tea"}', 'file.read'] }), daysAgo(1, 'three')]);
+  assert.match(page(), /rick\.past_today[^]*rick\.past_yesterday/);
+  assert.doesNotMatch(page(), /one/);
+  const day = first.at.slice(0, 10);
+  A.pastday(day);
+  assert.match(page(), /&lt;b>one[^]*two[^]*timer\.create · tea</);
+  A.pastdrop('5'); await tick();
+  assert.deepEqual([...sent.find(([command]) => command === 'rick_past_forget')[1].ids], [5]);
+  assert.doesNotMatch(page(), /two/);
+  S.confirming = 'delete-day-' + day;
+  assert.match(page(), /\[pastdaydrop:/);
+  A.pastdaydrop(day); await tick();
+  assert.doesNotMatch(page(), /rick\.past_today/);
+});
+
+test('a shorter time that would delete something waits for a yes', async () => {
+  const { A, page, cfg } = await talksOpen([daysAgo(20, 'old')]);
+  A.pastfor('90'); assert.equal(cfg.rick.pastDays, 90);
+  A.pastfor('7');
+  assert.equal(cfg.rick.pastDays, 90);
+  assert.match(page(), /\[pastshorter]/);
+  A.confirm(''); assert.doesNotMatch(page(), /\[pastshorter]/);
+  A.pastfor('7'); A.pastshorter();
+  assert.equal(cfg.rick.pastDays, 7);
+});
+
+test('starting from zero takes the memories and every conversation, after a yes', async () => {
+  const { A, S, page, texts, sent } = await talksOpen([daysAgo(1, 'a')]);
+  assert.doesNotMatch(page(), /\[startover]/);
+  S.confirming = 'delete-everything';
+  assert.match(page(), /\[startover]/);
+  A.startover(); await tick();
+  assert.deepEqual(texts(), []);
+  assert.equal(sent.find(([command]) => command === 'rick_past_forget')[1].ids, null);
 });

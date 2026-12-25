@@ -74,6 +74,9 @@ impl Talk {
     /// `allowed` is of what was said to others. `hears` is of what goes with this request.
     pub fn may_hear(&mut self, allowed: Reach, hears: Reach) { self.allowed = allowed; self.reach = self.reach.or(hears) }
     pub fn has_heard_outside(&self) -> bool { !self.heard.is_empty() }
+    /// It has not answered anything, so whatever it was told has to be told again.
+    pub fn is_unheard(&self) -> bool { !self.has_answered }
+    pub fn allowed(&self) -> Reach { self.allowed }
     /// Nothing was said to it yet.
     pub fn is_new(&self) -> bool { !self.has_answered && self.briefed.is_empty() }
 

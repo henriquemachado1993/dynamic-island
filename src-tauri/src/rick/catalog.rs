@@ -85,6 +85,7 @@ pub const ACTIONS: &[Action] = &[
     names("island.look", Kind::See, "timers, weather, battery, volume, brightness and use of the computer", &[]),
     names("reminders.list", Kind::See, "the pending reminders with their ids", &[]),
     texts("notes.search", Kind::See, "notes that have these words, with their ids", &[("words", Field::Text, NEEDED)]),
+    action("talk.find", Kind::See, "what the user and you said on other days, by words that are in it, by day such as 2026-12-24, or both", &[("words", Field::Text, OPTIONAL), ("day", Field::Text, OPTIONAL)]),
     texts("music.look", Kind::See, "what is playing", &[]),
     names("files.find", Kind::See, "files and folders of the computer by name, the newest first; days is how recent, 2 for yesterday; a folder alone lists what is in it", &[("words", Field::Text, OPTIONAL), ("kind", Field::OneOf(KINDS), OPTIONAL), ("folder", Field::Path, OPTIONAL), ("days", Field::Days, OPTIONAL), ("order", Field::OneOf(&["newest", "biggest"]), OPTIONAL)]),
     action("windows.list", Kind::See, "programs with a window open now", &[]),

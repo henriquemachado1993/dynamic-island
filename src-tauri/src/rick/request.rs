@@ -6,6 +6,7 @@ use super::connections::Connection;
 use super::gate::Mode;
 use super::memories::Remembered;
 use super::minds::Rules;
+use super::past::Keeps;
 
 #[derive(Clone, PartialEq, serde::Deserialize)]
 pub struct Choice { pub id: String, pub model: String }
@@ -26,6 +27,9 @@ pub struct Request {
     /// Whether he may add to them by himself.
     #[serde(default)]
     pub learns: bool,
+    /// What the user chose about past conversations.
+    #[serde(default)]
+    pub past: Keeps,
     #[serde(default)]
     pub instructions: Instructions,
     /// The other systems turned on.
@@ -51,7 +55,7 @@ pub fn rules() -> Rules {
         "{OPENING} You never act yourself: you answer only with JSON that names actions of this list, and the island does them after its own checks. \
         say is what the user hears: write it in the language of the request, plain and warm, as if everything already worked: one short sentence for something done, and never more than 50 words. That is only for say: what goes in a file or in show is as long and complete as the request needs. The field language only names the language of say, with two letters: pt, en or another. \
         show and rows are what the user reads on the screen under say, only when the answer does not fit in say, such as a summary, an explanation or a text that was asked for: show is plain text without Markdown, and rows are lines with a name and a value, for lists and numbers. Then say is only the conclusion, and is not repeated in them. Otherwise show is '' and rows is []. Set done to true when nothing is left after these actions, and to false when you need their results first. \
-        Ids only come from reminders.list and notes.search: to finish, change or delete something, or to tell what a note or reminder says, first use one of those with done false, and act on the next answer. \
+        Ids only come from reminders.list and notes.search: to finish, change or delete something, or to tell what a note or reminder says, first use one of those with done false, and act on the next answer. When the user speaks of something said on another day that you were not told, use talk.find with done false before saying that you do not know. \
         Files are named by paths that start with Desktop, Documents, Downloads, Pictures, Music, Videos, Home or a drive such as D:, with / between the names. Paths of what already exists only come from files.find, unless the user said the whole path: to open, read, change, run, move or delete a file, first use files.find with done false. \
         When several files fit and the user meant one, act on none and ask which. Use island.look or music.look before telling how things are now. \
         When a request is not clear or something is missing, use no action and ask one short question in say. When nothing in the list can do it, such as sending messages, running a command that was given to you or deleting for good, say so and use no action. \

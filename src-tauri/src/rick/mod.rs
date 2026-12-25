@@ -14,6 +14,7 @@ mod joining;
 mod memories;
 pub mod minds;
 mod page;
+mod past;
 mod passwords;
 pub mod request;
 mod resting;
@@ -32,7 +33,8 @@ use gate::Mode;
 use joining::Joining;
 use memories::Learned;
 use minds::{Fail, Found, Mind, Stop};
-use page::{Page, Tickets};
+use page::{Before, Page, Tickets};
+use past::{Keeps, Past, Said};
 use request::{order, rules, Choice, Request};
 use resting::{Gone, Resting};
 use round::{hand_round, without_outside, Around, Handed, Open};
@@ -54,6 +56,7 @@ pub struct Rick {
     /// Only for who has the turn.
     conversation: Mutex<Conversation>,
     resting: Resting,
+    past: Past,
     /// Held for the whole request: one at a time.
     busy: Mutex<()>,
     stop: Mutex<Option<Stop>>,
@@ -95,6 +98,9 @@ impl Rick {
     /// What was said is forgotten, and an AI that heard some of it closes.
     fn forgets_talk(&self) {
         *self.conversation() = Conversation::default();
+        self.closes_who_heard();
+    }
+    fn closes_who_heard(&self) {
         let mut kept = self.kept.lock().unwrap();
         if let Some(open) = kept.take_if(|open| !open.talk.is_new()) { open.let_go() }
         drop(kept);
@@ -132,9 +138,11 @@ impl Around for Asked<'_> {
     fn thinks(&self, id: &str) { let _ = self.app.emit("rick", json!({ "kind": "thinking", "details": id })); }
     fn briefing(&self, is_here: bool) -> String { (if self.request.learns { "" } else { KEEPS_NOTHING }).to_string() + &briefing(&self.request.instructions, &self.rick.hub.told(is_here), is_here) }
     fn has_only_here(&self) -> bool { self.request.has_only_here() || self.rick.hub.has_only_here() }
+    fn past_reach(&self) -> Reach { self.rick.past.reach(self.request.past) }
+    fn past(&self, allowed: Reach, is_here: bool, before: Option<u64>) -> String { self.rick.past.told(self.request.past, allowed, is_here, before) }
     fn answers(&self, talk: &mut Talk, conversation: &mut Conversation, message: &str, is_here: bool) -> Result<Ending, Broken> {
         let (rick, mode) = (self.rick, self.rick.mode(self.request.mode));
-        let page = Page::new(self.app, &rick.tickets, &rick.undos, &rick.joining, &rick.hub, self.stop, is_here, mode);
+        let page = Page::new(self.app, &rick.tickets, &rick.undos, &rick.joining, &rick.hub, Before { past: &rick.past, keeps: self.request.past, allowed: talk.allowed() }, self.stop, is_here, mode);
         talk.answer(conversation, message, mode, &page, self.stop)
     }
 }
@@ -143,7 +151,10 @@ fn answer(app: &AppHandle, rick: &Rick, request: &Request, stop: &Stop) -> Told 
     rick.hub.ready(&request.connections, stop);
     rick.hub.hear_user(&request.text);
     let kept = rick.kept.lock().unwrap().take();
-    let Handed { by, result, instead_of, open } = hand_round(&Asked { app, rick, request, stop }, kept, &rick.resting, &mut rick.conversation(), request, stop);
+    let mut conversation = rick.conversation();
+    let Handed { by, result, instead_of, open } = hand_round(&Asked { app, rick, request, stop }, kept, &rick.resting, &mut conversation, request, stop);
+    rick.past.add(&conversation.take_fresh(), request.past);
+    drop(conversation);
     // It opens again as soon as the user is about to ask something.
     let is_asleep = open.as_ref().is_none_or(|open| open.talk.is_new());
     if let Some(open) = open { keep(app, open) }
@@ -209,12 +220,14 @@ pub fn rick_join(rick: State<Rick>, words: String) -> bool { rick.joining.add(&w
 
 /// Something the island did by itself, as the user wrote or said it.
 #[derive(serde::Deserialize)]
-pub struct Order { words: String, now: String, name: String, input: Value, main: Choice }
+pub struct Order { words: String, now: String, name: String, input: Value, main: Choice, #[serde(default)] past: Keeps }
 /// It waits for the next request to be told to an AI.
 #[tauri::command(async)]
 pub fn rick_tell_order(rick: State<Rick>, order: Order) {
     let reach = if is_local(&order.main.id) { Reach::WithLeave } else { Reach::Anywhere };
-    rick.conversation().takes_order(&order.words, request::hour(&order.now), reach, &order.name, &order.input);
+    let mut conversation = rick.conversation();
+    conversation.takes_order(&order.words, request::hour(&order.now), reach, &order.name, &order.input);
+    rick.past.add(&conversation.take_fresh(), order.past);
 }
 
 /// Whether a text has what looks like a password.
@@ -225,7 +238,20 @@ pub fn rick_is_secret(text: String) -> bool { actions::tells_a_secret(&text) }
 #[tauri::command(async)]
 pub fn rick_forget_talk(rick: State<Rick>) {
     let _one_at_a_time = rick.busy.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Some(began) = rick.conversation().began() { rick.past.forget(|one| one.id >= began); }
     rick.forgets_talk();
+}
+
+/// The past conversations, the newest first. What is over by now goes away.
+#[tauri::command(async)]
+pub fn rick_past(rick: State<Rick>, days: u32) -> Vec<Said> { rick.past.all(days) }
+/// Some of them, or all when there are no `ids`. The AI that is open may have heard them, so it closes. Says whether it worked.
+#[tauri::command(async)]
+pub fn rick_past_forget(rick: State<Rick>, ids: Option<Vec<u64>>) -> bool {
+    let _one_at_a_time = rick.busy.lock().unwrap_or_else(PoisonError::into_inner);
+    let is_done = rick.past.forget(|one| ids.as_ref().is_none_or(|ids| ids.contains(&one.id)));
+    match ids { Some(ids) => { rick.conversation().forget(&ids); rick.closes_who_heard() } None => rick.forgets_talk() }
+    is_done
 }
 
 #[tauri::command]
@@ -260,6 +286,7 @@ pub fn start(app: &AppHandle) {
         // The mode without questions of before allowed less, so whoever left it on accepts this one again.
         let _ = std::fs::remove_file(folder.join("rick-free.json"));
         app.state::<Rick>().free.restore(folder.join("rick-unlimited.json"));
+        app.state::<Rick>().past.is_in(folder.join("rick-past.jsonl"));
     }
 }
 

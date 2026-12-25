@@ -14,7 +14,7 @@ function load() {
     changeReminder: (id, change) => reminders.put({ ...reminders.find(id), ...change }), finishReminder: id => reminders.remove(id), newReminder: given => reminders.add(given), noteTitle: ({ text }) => text.split('\n')[0], noteLines: ({ text }) => text.split('\n'),
     plainWord: word => word.toLowerCase(), p2: n => String(n).padStart(2, '0'), lostWithout: () => 'no internet', switchRadio: async () => {}, console: { error() {} }, GIGABYTE: 1024 ** 3, mb: bytes => Math.round(bytes / 1048576) + ' MB', sizeText: String, mindName: String, rickTalk: { by: 'claude' }, sent, invoke: async (command, given) => { sent.push([command, given.number]); return true }
   };
-  return { kept, sent, ...loadScripts(['island-actions.js', 'rick-actions.js', 'computer-actions.js', 'rick-looks.js', 'do-for-rick.js', 'rick-memory.js', 'rick-connections.js'], known, ['ISLAND_ACTIONS', 'COMPUTER_ACTIONS', 'lookOf', 'computerAct', 'RICK_LOOKS', 'doForRick', 'checkForRick', 'nowForRick', 'memoriesToTell']) };
+  return { kept, sent, ...loadScripts(['island-actions.js', 'rick-actions.js', 'computer-actions.js', 'rick-looks.js', 'do-for-rick.js', 'rick-memory.js', 'rick-past.js', 'rick-connections.js'], known, ['ISLAND_ACTIONS', 'COMPUTER_ACTIONS', 'lookOf', 'computerAct', 'RICK_LOOKS', 'doForRick', 'checkForRick', 'nowForRick', 'memoriesToTell']) };
 }
 
 test('the page and Rust have the same actions, with the same permission', () => {

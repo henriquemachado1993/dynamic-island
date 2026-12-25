@@ -20,7 +20,7 @@ async function askRick(text, isSpoken = false) {
   // Given up before it went out, it never does.
   const askedAt = Date.now(), told = talk.isStopped ? { say: '', by: '', refused: false, fail: 'stopped' } : await invoke('rick_ask', { request: {
     text: talk.text, now: nowForRick(), language: tr('language.name'),
-    mode: cfg.rick.mode, choices: mindsInUse(), may_leave: cfg.rick.leaves, memories: memoriesToTell(), learns: cfg.rick.learns, instructions: instructionsToTell(), connections: connectionsToTell()
+    mode: cfg.rick.mode, choices: mindsInUse(), may_leave: cfg.rick.leaves, memories: memoriesToTell(), learns: cfg.rick.learns, past: pastChoice(), instructions: instructionsToTell(), connections: connectionsToTell()
   } });
   // What changed in a system since the user chose is waiting for them in the settings.
   told?.changed?.forEach(lookAtConnection);

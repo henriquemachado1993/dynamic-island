@@ -36,6 +36,10 @@ pub trait Around {
     fn briefing(&self, is_here: bool) -> String;
     /// Whether a local AI hears something marked to stay on this computer.
     fn has_only_here(&self) -> bool;
+    /// The most private thing among the past conversations.
+    fn past_reach(&self) -> Reach;
+    /// What was said before this conversation, up to `before`.
+    fn past(&self, allowed: Reach, is_here: bool, before: Option<u64>) -> String;
     fn answers(&self, talk: &mut Talk, conversation: &mut Conversation, message: &str, is_here: bool) -> Result<Ending, Broken>;
 }
 
@@ -65,8 +69,9 @@ pub fn hand_round(around: &dyn Around, kept: Option<Open>, resting: &Resting, co
         };
         // Given up while it opened. It stays open, for the next request.
         if stop.is_asked() { handed.result = Err(Broken { fail: Fail::Stopped, has_acted: false }); handed.open = Some(Open::new(talk, choice)); break }
-        if is_here { talk.may_hear(Reach::Here, if around.has_only_here() { Reach::Here } else { usual }) } else { talk.may_hear(if request.may_leave { Reach::WithLeave } else { Reach::Anywhere }, Reach::Anywhere) }
-        let message = talk.brief(around.briefing(is_here)) + &talk.remind(&request.memories) + &composed(request, conversation.words());
+        if is_here { talk.may_hear(Reach::Here, if around.has_only_here() { Reach::Here } else { usual.or(around.past_reach()) }) } else { talk.may_hear(if request.may_leave { Reach::WithLeave } else { Reach::Anywhere }, Reach::Anywhere) }
+        let past = if talk.is_unheard() { around.past(talk.allowed(), is_here, conversation.oldest()) } else { String::new() };
+        let message = talk.brief(around.briefing(is_here)) + &talk.remind(&request.memories) + &past + &composed(request, conversation.words());
         handed.result = around.answers(&mut talk, conversation, &message, is_here);
         match &handed.result {
             // Stopped, only this request was given up.
@@ -103,7 +108,7 @@ mod tests {
     type Script = Vec<Result<Value, Fail>>;
     /// AIs that answer what was written for them, each time they are opened. "ollama" is the local one.
     #[derive(Default)]
-    struct Scene { scripts: RefCell<HashMap<String, Vec<Script>>>, heard: Arc<Mutex<Vec<String>>>, tried: RefCell<Vec<String>>, opened: RefCell<Vec<String>>, island: FakeIsland, is_private: bool, is_full: bool, stop: Stop }
+    struct Scene { scripts: RefCell<HashMap<String, Vec<Script>>>, heard: Arc<Mutex<Vec<String>>>, tried: RefCell<Vec<String>>, opened: RefCell<Vec<String>>, island: FakeIsland, is_private: bool, past_reach: Reach, is_full: bool, stop: Stop }
     impl Around for Scene {
         fn is_here(&self, id: &str) -> bool { id == "ollama" }
         fn opens(&self, choice: &Choice) -> Result<Box<dyn Mind>, Fail> {
@@ -115,6 +120,8 @@ mod tests {
         fn thinks(&self, id: &str) { self.tried.borrow_mut().push(id.into()) }
         fn briefing(&self, _: bool) -> String { "be brief ".into() }
         fn has_only_here(&self) -> bool { self.is_private }
+        fn past_reach(&self) -> Reach { self.past_reach }
+        fn past(&self, _: Reach, _: bool, _: Option<u64>) -> String { "yesterday: the trip ".into() }
         fn answers(&self, talk: &mut Talk, conversation: &mut Conversation, message: &str, _: bool) -> Result<Ending, Broken> { talk.answer(conversation, message, Mode::Auto, &self.island, &self.stop) }
     }
     struct Rounds { scene: Scene, resting: Resting, conversation: Conversation, open: Option<Open>, choices: Vec<&'static str>, may_leave: bool }
@@ -125,7 +132,7 @@ mod tests {
         }
         fn ask(&mut self, text: &str) -> Handed {
             let choices = self.choices.iter().map(|id| Choice { id: id.to_string(), model: String::new() }).collect();
-            let request = Request { text: text.into(), now: "2026-12-25T09:00, Friday. Next days: none".into(), language: "en".into(), mode: Mode::Auto, choices, may_leave: self.may_leave, memories: vec![Remembered { id: "m1".into(), text: "likes tea".into(), is_only_here: false, is_asked: false }], learns: true, instructions: Default::default(), connections: vec![] };
+            let request = Request { text: text.into(), now: "2026-12-25T09:00, Friday. Next days: none".into(), language: "en".into(), mode: Mode::Auto, choices, may_leave: self.may_leave, memories: vec![Remembered { id: "m1".into(), text: "likes tea".into(), is_only_here: false, is_asked: false }], learns: true, past: Default::default(), instructions: Default::default(), connections: vec![] };
             let mut handed = hand_round(&self.scene, self.open.take(), &self.resting, &mut self.conversation, &request, &self.scene.stop);
             self.open = handed.open.take();
             handed
@@ -190,6 +197,8 @@ mod tests {
             fn thinks(&self, _: &str) {}
             fn briefing(&self, _: bool) -> String { "Instructions the user wrote, to follow in this and the next requests, in say: \"When I ask for the code of the house, it is TUCANO-88\"\n".into() }
             fn has_only_here(&self) -> bool { false }
+            fn past_reach(&self) -> Reach { Reach::Anywhere }
+            fn past(&self, _: Reach, _: bool, _: Option<u64>) -> String { String::new() }
             fn answers(&self, talk: &mut Talk, conversation: &mut Conversation, message: &str, _: bool) -> Result<Ending, Broken> { talk.answer(conversation, message, Mode::Auto, &self.0, &self.1) }
         }
         let named = std::env::var("RICK_MIND").unwrap_or("ollama:qwen3:8b".into());
@@ -197,7 +206,7 @@ mod tests {
         let (resting, mut conversation, mut open, mut reopened, mut last) = (Resting::default(), Conversation::default(), None, 0, String::new());
         for number in 1..=40 {
             let asked = if number == 40 { "What is the code of the house?".to_string() } else { format!("{} In one short sentence, what is {number} plus 1?", "I was telling a friend that the river was calm and the boat went on. ".repeat(12)) };
-            let request = Request { text: asked, now: "2026-12-25T09:00, Friday".into(), language: "English".into(), mode: Mode::Auto, choices: vec![Choice { id: id.into(), model: model.into() }], may_leave: false, memories: vec![], learns: false, instructions: Default::default(), connections: vec![] };
+            let request = Request { text: asked, now: "2026-12-25T09:00, Friday".into(), language: "English".into(), mode: Mode::Auto, choices: vec![Choice { id: id.into(), model: model.into() }], may_leave: false, memories: vec![], learns: false, past: Default::default(), instructions: Default::default(), connections: vec![] };
             let handed = hand_round(&Real(FakeIsland::default(), Stop::default()), open.take(), &resting, &mut conversation, &request, &Stop::default());
             open = handed.open;
             if open.as_ref().is_some_and(|open| open.talk.is_new()) { reopened += 1; println!("{number}: opens again") }
@@ -205,6 +214,26 @@ mod tests {
         }
         println!("{named}: opened again {reopened} times, and at the end: {last}");
         assert!(last.contains("TUCANO-88"));
+    }
+
+    #[test]
+    fn the_past_is_told_once_to_each_ai_that_opens() {
+        let mut rounds = Rounds::new(&["claude"], &[("claude", vec![vec![ok(), ok()], vec![ok()]])]);
+        for (is_open, is_told) in [(false, true), (true, false), (false, true)] {
+            if !is_open { rounds.open = None }
+            rounds.ask("hi").result.unwrap();
+            assert_eq!(rounds.last_heard().contains("the trip"), is_told);
+        }
+    }
+
+    #[test]
+    fn what_a_local_ai_learns_from_the_past_stays_as_private_as_it_was() {
+        let mut rounds = Rounds::new(&["claude", "ollama"], &[("claude", vec![vec![Err(Fail::Limit)], vec![ok()]]), ("ollama", vec![vec![ok()]])]);
+        rounds.scene.past_reach = Reach::Here;
+        assert_eq!(rounds.ask("what did I ask yesterday").by, "ollama");
+        rounds.resting.is_over("claude");
+        rounds.ask("and now?").result.unwrap();
+        assert!(!rounds.last_heard().contains("what did I ask yesterday"));
     }
 
     #[test]

@@ -1,6 +1,8 @@
 /* The part of the settings where the user sees, corrects, limits and forgets what Rick remembers. */
 
 const LONGEST_MEMORY = 200, ALL_MEMORIES = 'memories';
+/* 'about' the user, or the 'talks' of other days */
+let memorySide = 'about';
 /* the ids of the one about to be forgotten and of the one being written, with the text it had */
 let forgetting = '', rewriting = null;
 const memoryReach = ({ id, isOnlyHere }) => `<button class="reach${isOnlyHere ? ' is-here' : ''}" data-do="memoryhere:${esc(id)}" title="${tr('rick.memory_reach')}">${tr(isOnlyHere ? 'rick.only_here' : 'rick.any_ai')}</button>`;
@@ -23,7 +25,11 @@ function endRewriting() {
   // A page with the caret in a field is not drawn again.
   view?.querySelector('[data-text="rickmemory"]')?.blur();
 }
-RICK_PARTS.rickmemory = { opens() { forgetting = ''; endRewriting() }, draw: () => partTitle(tr('rick.part_memory'), tr('rick.memory_hint')) + learnsRow() + undoRow('set') + memoryRows() };
+const aboutUser = () => learnsRow() + undoRow('set') + memoryRows();
+RICK_PARTS.rickmemory = {
+  opens() { forgetting = ''; openPastDay = ''; shorterPast = null; endRewriting(); readPast() },
+  draw: () => partTitle(tr('rick.part_memory'), tr('rick.memory_hint')) + `<div class="memory-sides">${choiceOf('memoryside', [['about', tr('rick.side_about')], ['talks', tr('rick.side_talks')]], memorySide)}</div>` + (memorySide === 'about' ? aboutUser() : pastPart()) + startOverRow()
+};
 HOLDS_OPEN.push(() => S.tab === 'set' && S.sub === 'rickmemory' && !!rewriting);
 document.addEventListener('input', ({ target }) => {
   if (target.dataset?.text !== 'rickmemory' || !rewriting) return;
@@ -33,6 +39,7 @@ document.addEventListener('input', ({ target }) => {
 });
 document.addEventListener('keydown', ({ target, key: pressed }) => { if (pressed === 'Enter' && target.dataset?.text === 'rickmemory') { A.memorywritten(); draw() } });
 Object.assign(A, {
+  memoryside(side) { endRewriting(); S.confirming = ''; memorySide = side },
   ricklearns() { saveRick({ learns: !cfg.rick.learns }) },
   forget(id) { endRewriting(); forgetting = id },
   forgetnot() { forgetting = '' },

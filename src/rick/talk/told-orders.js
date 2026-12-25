@@ -6,5 +6,5 @@ const TOLD_WITHOUT_TEXT = { 'note.create': '(wrote a note, whose text you were n
 function tellOrder(text, { name, input }) {
   if (!rickReady()) return;
   const isPrivate = name in TOLD_WITHOUT_TEXT;
-  invoke('rick_tell_order', { order: { words: isPrivate ? TOLD_WITHOUT_TEXT[name] : text, now: nowForRick(), name, input: isPrivate ? {} : input, main: mindsInUse()[0] } });
+  invoke('rick_tell_order', { order: { words: isPrivate ? TOLD_WITHOUT_TEXT[name] : text, now: nowForRick(), name, input: isPrivate ? {} : input, main: mindsInUse()[0], past: pastChoice() } });
 }

@@ -8,6 +8,9 @@ use super::connections::Hub;
 use super::gate::{Mode, Nature};
 use super::joining::Joining;
 use super::minds::Stop;
+use super::conversation::Reach;
+use super::past::{Keeps, Past};
+use super::actions::Done;
 use super::passwords::without_passwords;
 use super::turn::{Island, Why};
 use serde_json::{json, Value};
@@ -43,12 +46,17 @@ impl Tickets {
     }
 }
 
+/// The past conversations, and how far what this AI hears may have come from.
+#[derive(Clone, Copy)]
+pub struct Before<'a> { pub past: &'a Past, pub keeps: Keeps, pub allowed: Reach }
+
 pub struct Page<'a> {
     app: &'a AppHandle,
     tickets: &'a Tickets,
     undos: &'a Undos,
     joining: &'a Joining,
     hub: &'a Hub,
+    before: Before<'a>,
     stop: &'a Stop,
     /// The AI runs on this computer.
     is_local: bool,
@@ -58,8 +66,8 @@ pub struct Page<'a> {
 }
 
 impl<'a> Page<'a> {
-    pub fn new(app: &'a AppHandle, tickets: &'a Tickets, undos: &'a Undos, joining: &'a Joining, hub: &'a Hub, stop: &'a Stop, is_local: bool, mode: Mode) -> Self {
-        Page { app, tickets, undos, joining, hub, stop, is_local, mode, prepared: RefCell::default() }
+    pub fn new(app: &'a AppHandle, tickets: &'a Tickets, undos: &'a Undos, joining: &'a Joining, hub: &'a Hub, before: Before<'a>, stop: &'a Stop, is_local: bool, mode: Mode) -> Self {
+        Page { app, tickets, undos, joining, hub, before, stop, is_local, mode, prepared: RefCell::default() }
     }
 
     fn tell(&self, kind: &str, details: Value) {
@@ -85,6 +93,10 @@ impl<'a> Page<'a> {
     fn prepare(&self, one: &Wanted) -> Option<Result<Prepared, String>> {
         let named = one.input["use"].as_str().unwrap_or_default();
         match one.action.name {
+            "talk.find" => {
+                let (Before { past, keeps, allowed }, of) = (self.before, |field: &str| one.input[field].as_str().unwrap_or_default());
+                Some(past.find(of("words"), of("day"), keeps, allowed).map(|found| Prepared::new(Value::Null, move |_| Ok(Done::telling(found)))))
+            }
             "connection.describe" => Some(self.hub.describe(named)),
             "connection.use" => Some(self.hub.prepare(named, &one.input["fields"])),
             // It would go with every request from then on.

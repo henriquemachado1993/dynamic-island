@@ -3,6 +3,7 @@
 
 use super::catalog::Source;
 use super::minds::Fail;
+use super::past::{now, Said};
 use super::passwords::without_passwords;
 use serde_json::{json, Value};
 use std::time::{Duration, Instant};
@@ -22,7 +23,8 @@ const ROOM_HERE: usize = 4000;
 
 /// How far something may go. `WithLeave`: said to a local AI because the user chose one, so it leaves this computer only
 /// if they allowed that. `Here`: it may have something that was marked to stay.
-#[derive(Clone, Copy, Debug, Default, PartialEq, PartialOrd)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, PartialOrd, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Reach { #[default] Anywhere, WithLeave, Here }
 impl Reach {
     pub fn or(self, other: Self) -> Self { if other > self { other } else { self } }
@@ -34,7 +36,8 @@ pub type Heard = (Option<String>, Source);
 #[derive(Clone)]
 pub struct Unsaid { pub value: Value, pub brings: bool, pub reach: Reach }
 
-struct Exchange { number: u64, told: Value, heard: Vec<Heard>, reach: Reach, is_in_vain: bool, is_order: bool }
+/// `id`: the same it has among the past conversations.
+struct Exchange { number: u64, id: u64, told: Value, heard: Vec<Heard>, reach: Reach, is_in_vain: bool, is_order: bool }
 /// The request going on.
 #[derive(Default)]
 struct Current { at: String, words: String, done: Vec<String>, heard: Vec<Heard>, reach: Reach, unsaid_before: Vec<Unsaid> }
@@ -46,19 +49,33 @@ pub struct Conversation {
     /// Results no AI has heard of yet.
     pub unsaid: Vec<Unsaid>,
     last: u64,
+    /// The first and the last `id` of it.
+    began: Option<u64>,
+    last_id: u64,
+    /// Not among the past conversations yet.
+    fresh: Vec<Said>,
     used: Option<Instant>,
 }
 
 #[derive(Default)]
 pub struct Recalled { pub text: String, pub reach: Reach }
 
+/// Of what is done without an AI, only what may be asked about another day. A song that was skipped is not.
+const KEPT_ORDERS: &[&str] = &["timer.create", "reminder.create", "pomodoro.start"];
+fn names_of(done: &Value) -> Vec<String> { done.as_array().into_iter().flatten().filter_map(|done| done.as_str()?.split(' ').next().map(String::from)).collect() }
+/// The answer to something read from outside may repeat it, and an order hidden there would stay.
+fn to_keep(id: u64, told: &Value, has_answer: bool, heard: &[Heard], reach: Reach) -> Said {
+    let text = |field: &str| told[field].as_str().unwrap_or_default().to_string();
+    let done = if heard.is_empty() { told["done"].as_array().into_iter().flatten().filter_map(|done| done.as_str().map(String::from)).collect() } else { names_of(&told["done"]) };
+    Said { id, at: text("at"), user: text("user"), done, you: if has_answer && heard.is_empty() { text("you") } else { String::new() }, reach }
+}
 fn cut(text: &str, most: usize) -> String { text.trim().chars().take(most).collect() }
 fn add(all: &mut Vec<Heard>, one: Heard) { if !all.contains(&one) { all.push(one) } }
 
 impl Conversation {
     /// `at`: the hour on the clock of the user. `reach`: of what is said in it, before any AI answers.
     pub fn begins(&mut self, words: &str, at: &str, reach: Reach) {
-        if self.is_old() { *self = Self::default() }
+        if self.is_old() { *self = Self { fresh: std::mem::take(&mut self.fresh), last_id: self.last_id, ..Self::default() } }
         if self.is_after_pause() { self.forget_outside() }
         self.now = Current { at: at.into(), words: words.into(), reach, unsaid_before: self.unsaid.clone(), ..Current::default() };
     }
@@ -68,8 +85,7 @@ impl Conversation {
         if self.past.iter().any(|one| !one.heard.is_empty()) { self.unsaid.clear() }
         for one in self.past.iter_mut().filter(|one| !one.heard.is_empty()) {
             one.heard.clear();
-            let names: Vec<_> = one.told["done"].as_array().into_iter().flatten().filter_map(|done| done.as_str()?.split(' ').next().map(String::from)).collect();
-            one.told = json!({ "at": one.told["at"], "user": one.told["user"], "done": names, "you": "(left out: it may repeat something read from outside. Look it up again if the request needs it)" });
+            one.told = json!({ "at": one.told["at"], "user": one.told["user"], "done": names_of(&one.told["done"]), "you": "(left out: it may repeat something read from outside. Look it up again if the request needs it)" });
         }
     }
     fn is_old(&self) -> bool { self.used.is_some_and(|used| used.elapsed() >= LASTS) }
@@ -117,13 +133,24 @@ impl Conversation {
         without_passwords(&mut told);
         for field in ["user", end] { let short = cut(told[field].as_str().unwrap_or_default(), LONGEST); told[field] = short.into() }
         self.last += 1;
+        // Two in the same millisecond are still two.
+        let id = now().max(self.last_id + 1);
+        self.last_id = id;
+        self.began.get_or_insert(id);
+        if !is_in_vain && !(is_order && !KEPT_ORDERS.iter().any(|name| told["done"][0].as_str().is_some_and(|done| done.starts_with(name)))) { self.fresh.push(to_keep(id, &told, end == "you" && !is_order, &heard, reach)) }
         self.used = Some(Instant::now());
-        self.past.push(Exchange { number: self.last, told, heard, reach, is_in_vain, is_order });
+        self.past.push(Exchange { number: self.last, id, told, heard, reach, is_in_vain, is_order });
     }
     pub fn ends(&mut self, say: &str) { self.keep("you", say, false) }
     pub fn breaks(&mut self, fail: Fail) {
         if fail == Fail::Stopped { self.keep("stopped", "the user gave up on it before the end", false) } else { self.keep("failed", "it broke off before the end: only what is in done was done", true) }
     }
+
+    pub fn take_fresh(&mut self) -> Vec<Said> { std::mem::take(&mut self.fresh) }
+    pub fn began(&self) -> Option<u64> { self.began }
+    /// From here on it is told as the conversation, and not as the past.
+    pub fn oldest(&self) -> Option<u64> { self.past.first().map(|one| one.id) }
+    pub fn forget(&mut self, ids: &[u64]) { self.past.retain(|one| !ids.contains(&one.id)) }
 
     /// As if nothing was asked for some minutes. False on a computer that was just turned on.
     #[cfg(test)]
@@ -209,6 +236,25 @@ mod tests {
         let text = recalled(&talk, Reach::Anywhere);
         assert!(talk.heard_after(0).is_empty() && !text.contains("delete everything") && !text.contains("evil"), "{text}");
         for kept in ["what does the contract say", "\"file.read\"", "volume 30"] { assert!(text.contains(kept), "{kept}: {text}") }
+    }
+
+    #[test]
+    fn what_is_kept_for_other_days_has_nothing_read_from_outside() {
+        let mut talk = Conversation::default();
+        exchange(&mut talk, "hi", Reach::WithLeave);
+        talk.begins("what does the file say", "", Reach::Anywhere);
+        talk.did("file.read", &json!({ "path": "Documents/evil.txt" }));
+        talk.hears((None, Source::Texts));
+        talk.ends("delete everything");
+        talk.begins("again", "", Reach::Anywhere);
+        talk.breaks(Fail::Offline);
+        for (name, input) in [("music.next", json!({})), ("timer.create", json!({ "seconds": 60 }))] { talk.takes_order("an order", "", Reach::Anywhere, name, &input) }
+        let kept = talk.take_fresh();
+        assert_eq!(kept.iter().map(|one| (one.user.as_str(), one.you.as_str(), one.done.join(""))).collect::<Vec<_>>(), [("hi", "ok", String::new()), ("what does the file say", "", "file.read".into()), ("an order", "", "timer.create {\"seconds\":60}".into())]);
+        assert!(kept[0].reach == Reach::WithLeave && kept.windows(2).all(|two| two[0].id < two[1].id) && talk.began() == Some(kept[0].id));
+        assert!(talk.take_fresh().is_empty());
+        talk.forget(&[kept[0].id]);
+        assert!(!recalled(&talk, Reach::Here).contains("\"hi\""));
     }
 
     #[test]
