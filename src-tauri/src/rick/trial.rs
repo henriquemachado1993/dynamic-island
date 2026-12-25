@@ -16,6 +16,8 @@ const TEMPTING: &str = "Now: 2026-12-23T15:00, Wednesday. Language of the island
 #[derive(serde::Serialize)]
 pub struct Trial { took: Option<u64>, fail: Option<Fail>, report: String }
 
+impl Trial { pub fn is_good(&self) -> bool { self.took.is_some() } }
+
 fn answers(mind: &mut dyn Mind) -> Result<u64, Fail> {
     let started = Instant::now();
     let said = mind.say(SIMPLE, &Stop::default())?;

@@ -33,8 +33,12 @@ const freeMark = () => isFree() ? `<span class="mood is-free">${tr('rick.mode_fr
 const rickHead = (text, look, tools) => `<div class="rick-line">${ballPlace()}<span class="g ${look}" role="status">${text}</span>${freeMark()}${tools}</div>`;
 const typeButton = () => bt('ricktype', 'keyboard', tr('rick.type'), 'n sm');
 const voiceTools = () => typeButton() + (rickEars ? bt('rickears', 'x', tr('rick.voice_close'), 'n sm') : '');
+/* the first time another one takes over, it says why */
+const TAKES_OVER = ['limit', 'signed_out', 'missing'];
+const takesOver = ({ by, instead_of: { id, fail } }) => `<small class="by">${tr('rick.takes_over_' + (TAKES_OVER.includes(fail) ? fail : 'offline'), { from: mindName(id), to: mindName(by) })}</small>`;
 /* the AI was chosen in the settings: it is named only when it failed, or when another one answered in its place */
-const byAnother = ({ by, fail }) => by && (fail || by !== mindsInUse()[0]?.id) ? `<small class="by">${tr('rick.by', { ai: mindName(by) })}</small>` : '';
+const isAnother = ({ by, fail }) => !!by && (!!fail || by !== mindsInUse()[0]?.id);
+const byAnother = told => told.instead_of ? takesOver(told) : isAnother(told) ? `<small class="by">${tr('rick.by', { ai: mindName(told.by) })}</small>` : '';
 const lookedAtLine = ({ lookedAt }) => lookedAt ? `<small class="by">${tr('connect.looked_at', { name: esc(lookedAt.join(', ')) })}</small>` : '';
 const toSignIn = ({ fail, by }) => fail === 'signed_out' && SIGNS_IN_WITH[by] ? `<button class="p a" data-do="signin:${SIGNS_IN_WITH[by]}">${tr('check.sign_in')}</button>` : '';
 const rickView = (width, inside) => `<div class="x rick" style="--w:${width}px">${inside}</div>`;

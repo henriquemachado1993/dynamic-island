@@ -164,6 +164,8 @@ impl Hub {
     /// As `close`, without waiting for the programs to end.
     pub fn let_go(&self) { let open = self.taken(); std::thread::spawn(move || drop(open)); }
 
+    /// Whether one of them is told only to an AI of this computer.
+    pub fn has_only_here(&self) -> bool { let open = self.open(); open.live.iter().map(|live| &live.connection).chain(open.down.iter().map(|down| &down.connection)).any(|one| one.is_only_here) }
     /// Whether the AI that was told last runs on this computer.
     fn is_here(&self) -> bool { self.is_told_here.load(Ordering::Relaxed) }
     /// What the AI has to know to use them. Empty when there is none.

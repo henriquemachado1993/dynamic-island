@@ -25,6 +25,8 @@ async function askRick(text, isSpoken = false) {
   told?.changed?.forEach(lookAtConnection);
   talk.told = told ?? { say: '', by: talk.by, refused: false, fail: 'offline' };
   talk.aiTook = Date.now() - askedAt; talk.stage = 'done'; talk.ask = null; talk.doneAt = Date.now();
+  // One that failed was closed, so the next one opens ahead again.
+  if (talk.told.fail) wokenAt = 0;
   const unheard = talk.told.unheard || talk.unheard;
   if (unheard) return askRick(unheard, isSpoken);
   // Closed meanwhile, he tells it as a notice.
@@ -73,11 +75,11 @@ function countDownRick(ticket) {
 }
 
 let wokenAt = 0;
-/* starting the AI is part of the wait, so the main one opens while the user still types or speaks */
+/* starting the AI is part of the wait, so the one that will answer opens while the user still types or speaks */
 function wakeRick() {
   if (!rickReady() || Date.now() - wokenAt < WAKES_AGAIN_MS || rickBusy()) return;
   wokenAt = Date.now();
-  invoke('rick_wake', { choice: mindsInUse()[0], connections: connectionsToTell() });
+  invoke('rick_wake', { choices: mindsInUse(), may_leave: cfg.rick.leaves, connections: connectionsToTell() });
 }
 /* under what is typed, for what is neither a sum nor an order */
 function rickOffer(text) {

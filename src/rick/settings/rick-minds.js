@@ -62,7 +62,7 @@ function otherMinds() {
   return inCard(mindsInUse().length ? foldRow('others', tr('rick.others'), others.map(({ id }) => mindName(id)).join(', '), rows) : rows());
 }
 const startsLocal = () => { const [first, ...others] = mindsInUse(); return !!foundMind(first?.id)?.is_local && others.some(({ id }) => !foundMind(id)?.is_local) };
-const WHAT_GOES = ['request', 'memory', 'needs', 'file'];
+const WHAT_GOES = ['request', 'talk', 'memory', 'needs', 'file'];
 const whatGoes = () => `<div class="folded"><ul>${WHAT_GOES.map(what => `<li>${tr('rick.sends_' + what)}</li>`).join('')}</ul><p>${tr('rick.sends_note')}</p></div>`;
 RICK_PARTS.rickai = {
   isMissing: () => !mindsReady().length,

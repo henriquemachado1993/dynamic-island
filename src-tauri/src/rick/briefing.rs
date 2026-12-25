@@ -15,6 +15,7 @@ const MOST_ROUTINES: usize = 30;
 fn cut(text: &str) -> String { text.trim().chars().take(LONGEST).collect() }
 
 impl Instructions {
+    pub fn is_empty(&self) -> bool { self.text.trim().is_empty() && self.routines.is_empty() }
     /// Empty for an AI that is not to know them.
     fn told_to(&self, is_local: bool) -> String {
         if self.is_only_here && !is_local { return String::new() }

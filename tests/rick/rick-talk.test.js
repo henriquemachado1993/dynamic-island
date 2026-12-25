@@ -10,10 +10,10 @@ function load({ exp = 'hub', takes = true, isVoiceHere = true } = {}) {
     WHEN_CLOSED: [], isl: { matches: () => false }, typing: () => !!known.isTyping, typeIn() {}, close() { known.S.exp = null }, clearTimeout() {}, rickEars: null, rickVoice: { is_here: isVoiceHere }, ballPlace: () => '[ball]', askLine: () => '[ask]', closeEars() {},
     asksForId: name => /^(ids?|.*(_id|Id)s?)$/.test(name), A: {}, N: {}, V: {}, RANK: {}, SENT_AWAY: {}, waiting: [], S: { exp, note: null }, cfg: { rick: { on: true, mode: 'auto', minds: [{ id: 'claude', on: true, model: '' }], leaves: false } }, BRAND_NAMES: { claude: 'Claude' }, view: null, question: '', document: { addEventListener() {} },
     listen: (event, act) => { heard[event] = act }, draw() {}, readRadios: async () => {}, next() { known.S.note = null }, nowForRick: () => '2026-12-23T15:00', memoriesToTell: () => [], connectionsToTell: () => [], lookAtConnection: id => known.lookedAgain.push(id), lookedAgain: [], instructionsToTell: () => ({ text: 'be brief', is_only_here: false, routines: [] }), maySpeak: () => !!known.isHeard, languageOfAnswer: () => 'pt-BR', sayAloud: async text => { aloud.push(text) }, cutRick() {}, spokenWords: text => text.toLowerCase().split(/[^a-zê]+/).filter(Boolean), takesAnswer: () => takes, isFree: () => false, hub: () => '', bt: String, I: String,
-    tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join(' ') : ''), esc: text => String(text).replace(/</g, '&lt;'), flash: (kind, ms) => notices.push(kind), lookOf: ({ input: { text } }) => ({ icon: 'note', what: 'Note', detail: text, whole: text === 'page' ? [{ text: '<b>all</b>' }] : [], rows: [] }), computerAct: ({ undo }) => ({ icon: 'file', what: 'Moved', detail: '', undo: undo && (() => undos.shift()) }), checkForRick: () => '', doForRick: async () => ({ result: 'done' }),
+    plainWord: text => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, ''), tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join(' ') : ''), esc: text => String(text).replace(/</g, '&lt;'), flash: (kind, ms) => notices.push(kind), lookOf: ({ input: { text } }) => ({ icon: 'note', what: 'Note', detail: text, whole: text === 'page' ? [{ text: '<b>all</b>' }] : [], rows: [] }), computerAct: ({ undo }) => ({ icon: 'file', what: 'Moved', detail: '', undo: undo && (() => undos.shift()) }), checkForRick: () => '', doForRick: async () => ({ result: 'done' }),
     earsLine: () => '', earsText: () => 'listening', tellAloud: ({ told }) => aloud.push(told.say), askAloud() {}, breakSilence() {}, setTimeout: (act, wait) => { (/foldTimer|isRickUsed/.test(act) ? folds : later).push(act); return 0 }, Date: class extends Date { static now() { return clock.now } }, invoke: (command, given) => { sent.push([command, given]); return command === 'rick_ask' ? new Promise(done => { finish = done }) : Promise.resolve() }, mindTests: {}, P: {}, oneDecimal: String, brandLogo: String
   };
-  const loaded = loadScripts(['rick-minds.js', 'long-answer.js', 'rick-talk.js', 'rick-view.js', 'rick-shown.js'], known, ['askRick', 'rickBusy']);
+  const loaded = loadScripts(['rick-minds.js', 'long-answer.js', 'rick-talk.js', 'rick-view.js', 'rick-shown.js'], known, ['askRick', 'rickBusy', 'wakeRick']);
   return { ...known, ...loaded, sent, notices, later, fold: () => folds.pop()?.(), folds, known, undos, clock, aloud, hear: told => heard.rick(told), finish: told => finish({ say: '', by: 'claude', refused: false, fail: null, ...told }), replies: () => sent.filter(([command]) => command === 'rick_reply').map(([, given]) => ({ ...given })) };
 }
 const question = { kind: 'ask', ticket: 5, details: { items: [{ name: 'note.create', input: { text: '<all of it>' } }], is_deleting: false, has_read_outside: false } };
@@ -241,4 +241,21 @@ test('a script asks with words and a button of its own', async () => {
   assert.match(V['x-rick'](), /rick\.may_run[\s\S]*rick\.run_hint[\s\S]*>rick\.run_it</);
   A.rickanswer('5,allow');
   assert.deepEqual(replies(), [{ ticket: 5, value: true }]);
+});
+
+test('the first answer of another AI says why it took over, and the next ones only who answered', async () => {
+  const { askRick, finish, V } = load({ exp: 'rick' });
+  askRick('x'); await tick(); finish({ say: 'a', by: 'codex', instead_of: { id: 'claude', fail: 'limit' } }); await tick();
+  assert.match(V['x-rick'](), /rick\.takes_over_limit Claude codex/);
+  assert.doesNotMatch(V['x-rick'](), /rick\.by /);
+  askRick('y'); await tick(); finish({ say: 'a', by: 'codex', instead_of: null }); await tick();
+  assert.match(V['x-rick'](), /rick\.by codex/);
+});
+
+test('all the AIs in use are told when one is opened ahead, because the main one may be resting', () => {
+  const { wakeRick, sent, known } = load();
+  known.cfg.rick.minds.push({ id: 'codex', on: true, model: '' });
+  wakeRick();
+  const { choices, may_leave } = sent.find(([command]) => command === 'rick_wake')[1];
+  assert.deepEqual([choices.map(({ id }) => id).join(), may_leave], ['claude,codex', false]);
 });

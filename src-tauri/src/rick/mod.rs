@@ -6,13 +6,16 @@ mod briefing;
 mod catalog;
 mod free;
 pub mod connections;
+mod conversation;
+#[cfg(test)]
+mod fake;
 mod gate;
 mod joining;
 pub mod minds;
 mod page;
 mod passwords;
-mod recall;
 pub mod request;
+mod round;
 mod trial;
 mod turn;
 pub mod voice;
@@ -21,29 +24,31 @@ use actions::undo::Undos;
 use briefing::briefing;
 use catalog::More;
 use connections::{Connection, Hub};
+use conversation::Conversation;
 use free::{Free, Lasts, Left};
 use gate::Mode;
 use joining::Joining;
-use minds::{Fail, Found, Stop};
+use minds::{Fail, Found, Mind, Stop};
 use page::{Page, Tickets};
-use request::{composed, order, rules, Choice, Request};
+use request::{order, rules, Choice, Request};
+use round::{hand_round, Gone, without_outside, Around, Handed, Open};
 use serde_json::{json, Value};
-use std::sync::{Mutex, MutexGuard, TryLockError};
-use std::time::{Duration, Instant};
+use std::sync::{Mutex, MutexGuard, PoisonError, TryLockError};
+use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager, State};
-use turn::Talk;
+use turn::{Broken, Ending, Talk};
 
 /// In the temporary folder, for the programs of the AIs that need a place.
 pub const OWN_FOLDER: &str = "dynamic-island-rick";
-/// The conversation is forgotten after this long without a request, and the program behind it ends.
-const TALK_LASTS: Duration = Duration::from_secs(300);
+/// The program of the AI ends after this long without a request, and so do the systems. The conversation goes on without them.
+const STAYS_OPEN: Duration = Duration::from_secs(300);
 const LOOKS_EVERY: Duration = Duration::from_millis(30);
-
-struct Kept { talk: Talk, choice: Choice, used: Instant }
 
 #[derive(Default)]
 pub struct Rick {
-    kept: Mutex<Option<Kept>>,
+    kept: Mutex<Option<Open>>,
+    /// Only for who has the turn.
+    conversation: Mutex<Conversation>,
     /// Held for the whole request: one at a time.
     busy: Mutex<()>,
     stop: Mutex<Option<Stop>>,
@@ -52,7 +57,7 @@ pub struct Rick {
     tickets: Tickets,
     undos: Undos,
     joining: Joining,
-    /// The other systems, open as long as the conversation is.
+    /// The other systems, open as long as an AI is.
     hub: Hub,
     free: Free,
 }
@@ -76,11 +81,12 @@ impl Rick {
         *self.stop.lock().unwrap() = Some(stop.clone());
         stop
     }
-    /// The systems are open only as long as a conversation is. One that failed is not kept, so nothing else would close them.
+    /// The systems are open only as long as an AI is. One that failed is not kept, so nothing else would close them.
     /// Only for who has the turn, or a request going on would lose them.
     fn close_what_is_left(&self) {
         if self.kept.lock().unwrap().is_none() { self.hub.let_go() }
     }
+    fn conversation(&self) -> MutexGuard<'_, Conversation> { self.conversation.lock().unwrap_or_else(PoisonError::into_inner) }
     fn mode(&self, chosen: Mode) -> Mode {
         if self.free.is_on() { Mode::Free } else { chosen }
     }
@@ -88,59 +94,48 @@ impl Rick {
 
 #[derive(serde::Serialize)]
 #[derive(Default)]
-pub struct Told { say: String, language: String, more: More, changed: Vec<String>, by: String, refused: bool, fail: Option<Fail>, acted: bool, unheard: String }
+pub struct Told { say: String, language: String, more: More, changed: Vec<String>, by: String, refused: bool, fail: Option<Fail>, acted: bool, unheard: String, instead_of: Option<Gone> }
 
-/// The conversation still going with this AI, or a new one.
-fn talk_with(rick: &Rick, choice: &Choice) -> Result<Talk, Fail> {
-    let kept = rick.kept.lock().unwrap().take().filter(|kept| kept.choice == *choice && kept.used.elapsed() < TALK_LASTS);
-    match kept {
-        Some(kept) => Ok(kept.talk),
-        None => (minds::maker(&choice.id).ok_or(Fail::Missing)?.open)(&choice.model, &rules()).map(Talk::new),
-    }
-}
-fn keep(app: &AppHandle, talk: Talk, choice: &Choice) {
-    let used = Instant::now();
-    *app.state::<Rick>().kept.lock().unwrap() = Some(Kept { talk, choice: choice.clone(), used });
+fn open_mind(choice: &Choice) -> Result<Box<dyn Mind>, Fail> { (minds::maker(&choice.id).ok_or(Fail::Missing)?.open)(&choice.model, &rules()) }
+fn is_local(id: &str) -> bool { minds::maker(id).is_some_and(|maker| maker.is_local) }
+
+fn keep(app: &AppHandle, open: Open) {
+    let used = open.used;
+    *app.state::<Rick>().kept.lock().unwrap() = Some(open);
     let app = app.clone();
     std::thread::spawn(move || {
-        std::thread::sleep(TALK_LASTS);
+        std::thread::sleep(STAYS_OPEN);
         let rick = app.state::<Rick>();
         let mut kept = rick.kept.lock().unwrap();
         if kept.as_ref().is_some_and(|kept| kept.used == used) { *kept = None; rick.hub.close() }
     });
 }
 
+/// A request in the island that is open.
+struct Asked<'a> { app: &'a AppHandle, rick: &'a Rick, request: &'a Request, stop: &'a Stop }
+impl Around for Asked<'_> {
+    fn is_here(&self, id: &str) -> bool { is_local(id) }
+    fn opens(&self, choice: &Choice) -> Result<Box<dyn Mind>, Fail> { open_mind(choice) }
+    fn thinks(&self, id: &str) { let _ = self.app.emit("rick", json!({ "kind": "thinking", "details": id })); }
+    fn briefing(&self, is_here: bool) -> String { briefing(&self.request.instructions, &self.rick.hub.told(is_here), is_here) }
+    fn has_only_here(&self) -> bool { self.request.has_only_here() || self.rick.hub.has_only_here() }
+    fn answers(&self, talk: &mut Talk, conversation: &mut Conversation, message: &str, is_here: bool) -> Result<Ending, Broken> {
+        let (rick, mode) = (self.rick, self.rick.mode(self.request.mode));
+        let page = Page::new(self.app, &rick.tickets, &rick.undos, &rick.joining, &rick.hub, self.stop, is_here, mode);
+        talk.answer(conversation, message, mode, &page, self.stop)
+    }
+}
+
 fn answer(app: &AppHandle, rick: &Rick, request: &Request, stop: &Stop) -> Told {
-    let is_local = |id: &str| minds::maker(id).is_some_and(|maker| maker.is_local);
-    let broke = |fail, by: &str, acted| Told { by: by.into(), fail: Some(fail), acted, ..Told::default() };
-    let mut last = broke(Fail::NoMind, "", false);
     rick.hub.ready(&request.connections, stop);
     rick.hub.hear_user(&request.text);
-    for choice in order(&request.choices, request.may_leave, is_local) {
-        let _ = app.emit("rick", json!({ "kind": "thinking", "details": choice.id }));
-        let mut talk = match talk_with(rick, choice) { Ok(talk) => talk, Err(fail) => { last = broke(fail, &choice.id, false); continue } };
-        // Given up while it opened. It stays open, for the next request.
-        if stop.is_asked() { keep(app, talk, choice); return broke(Fail::Stopped, &choice.id, false) }
-        let (is_here, mode) = (is_local(&choice.id), rick.mode(request.mode));
-        let page = Page::new(app, &rick.tickets, &rick.undos, &rick.joining, &rick.hub, stop, is_here, mode);
-        let message = talk.brief(briefing(&request.instructions, &rick.hub.told(is_here), is_here)) + &composed(request, is_here);
-        talk.begins(&request.text);
-        match talk.answer(&message, mode, &page, stop) {
-            Ok(ending) => { keep(app, talk, choice); return Told { say: ending.say, language: ending.language, more: ending.more, by: choice.id.clone(), refused: ending.was_refused, ..Told::default() } }
-            Err(broken) => {
-                last = broke(broken.fail, &choice.id, broken.has_acted);
-                // Only this request was given up, not what was said before it.
-                if broken.fail == Fail::Stopped {
-                    if talk.is_mind_lost() { talk.goes_on_with(Box::new(minds::Later::new(choice))) }
-                    keep(app, talk, choice);
-                    return last;
-                }
-                // Once something was done, another AI would do it again.
-                if broken.has_acted || !broken.fail.is_out() { return last }
-            }
-        }
+    let kept = rick.kept.lock().unwrap().take();
+    let Handed { by, result, instead_of, open } = hand_round(&Asked { app, rick, request, stop }, kept, &mut rick.conversation(), request, stop);
+    if let Some(open) = open { keep(app, open) }
+    match result {
+        Ok(ending) => Told { say: ending.say, language: ending.language, more: ending.more, by, refused: ending.was_refused, instead_of, ..Told::default() },
+        Err(broken) => Told { by, fail: Some(broken.fail), acted: broken.has_acted, ..Told::default() },
     }
-    last
 }
 
 /// The island is closing: the program behind the conversation ends, and what it kept goes with it.
@@ -165,15 +160,27 @@ pub fn rick_ask(app: AppHandle, rick: State<Rick>, request: Request) -> Option<T
     Some(Told { unheard, changed, ..told })
 }
 
-/// Opens the main AI while the user still types or speaks, because starting it is most of the wait. Nothing is sent to it.
+/// Opens the AI that will answer while the user still types or speaks, because starting it is most of the wait. Nothing
+/// is sent to it.
 #[tauri::command(async)]
-pub fn rick_wake(app: AppHandle, rick: State<Rick>, choice: Choice, connections: Vec<Connection>) {
+pub fn rick_wake(app: AppHandle, rick: State<Rick>, choices: Vec<Choice>, may_leave: bool, connections: Vec<Connection>) {
     let Ok(_one_at_a_time) = rick.busy.try_lock() else { return };
     let stop = Stop::default();
     *rick.waking.lock().unwrap() = Some(stop.clone());
     std::thread::scope(|scope| {
         scope.spawn(|| rick.hub.ready(&connections, &stop));
-        if let Ok(talk) = talk_with(&rick, &choice) { keep(&app, talk, &choice) }
+        let usable = order(&choices, may_leave, is_local);
+        let Some(choice) = usable.first().copied() else { return };
+        let kept = {
+            let mut kept = rick.kept.lock().unwrap();
+            let left = without_outside(kept.take(), &rick.conversation());
+            *kept = left;
+            kept.take_if(|kept| kept.choice == *choice)
+        };
+        // Another one still in use stays until this one answers, or it would close for one that is out.
+        if kept.is_none() && rick.kept.lock().unwrap().as_ref().is_some_and(|other| usable.contains(&&other.choice)) { return }
+        let talk = kept.map(|kept| Ok(kept.talk)).unwrap_or_else(|| open_mind(choice).map(|mind| Talk::new(mind, is_local(&choice.id))));
+        if let Ok(talk) = talk { keep(&app, Open::new(talk, choice)) }
     });
     rick.close_what_is_left();
 }
@@ -240,7 +247,7 @@ pub fn rick_ollama_stop() { minds::ollama_setup::stop() }
 #[tauri::command(async)]
 pub fn rick_key(rick: State<Rick>, id: String, key: Option<String>) -> bool {
     if !minds::maker(&id).is_some_and(|maker| maker.needs_key) { return false }
-    // The conversation still open has the old one.
+    // The one still open has the old key.
     *rick.kept.lock().unwrap() = None;
     if let Ok(_nobody_asks) = rick.busy.try_lock() { rick.close_what_is_left() }
     key.map_or_else(|| minds::key_vault::forget(&id), |key| minds::key_vault::keep(&id, &key))
@@ -296,15 +303,15 @@ mod tests {
     }
 
     #[test]
-    fn the_systems_close_when_no_conversation_is_kept() {
+    fn the_systems_close_when_no_ai_is_kept() {
         use connections::fake::{answer_as_old, serve};
         let place = format!("{}/mcp", serve(|asked, _| (200, answer_as_old(&asked.body))));
         let connection: Connection = serde_json::from_value(json!({ "id": format!("left-{}", std::process::id()), "name": "Bank", "way": "address", "place": place, "is_old": true, "uses": [{ "id": "echo", "mark": "m", "does": "see", "is_direct": true }] })).unwrap();
         let rick = Rick::default();
         let open = || { rick.hub.ready(std::slice::from_ref(&connection), &Stop::default()); assert!(rick.hub.told(false).contains("Bank")) };
         open();
-        let talk = Talk::new(Box::new(minds::Later::new(&Choice { id: "none".into(), model: String::new() })));
-        *rick.kept.lock().unwrap() = Some(Kept { talk, choice: Choice { id: "none".into(), model: String::new() }, used: Instant::now() });
+        let choice = Choice { id: "none".into(), model: String::new() };
+        *rick.kept.lock().unwrap() = Some(Open::new(Talk::new(Box::new(minds::Later::new(&choice)), false), &choice));
         rick.close_what_is_left();
         assert!(rick.hub.told(false).contains("Bank"));
         *rick.kept.lock().unwrap() = None;
@@ -339,8 +346,8 @@ mod tests {
         let phrases: Vec<Phrase> = serde_json::from_str(&std::env::var("RICK_PHRASES").map_or_else(|_| include_str!("phrases.json").into(), |file| std::fs::read_to_string(file).unwrap())).unwrap();
         struct NoMind;
         impl minds::Mind for NoMind { fn say(&mut self, _: &str, _: &Stop) -> Result<Value, Fail> { Err(Fail::Offline) } }
-        let told_first = Talk::new(Box::new(NoMind)).brief(briefing(&briefing::Instructions { text: std::env::var("RICK_INSTRUCTIONS").unwrap_or_default(), ..Default::default() }, "", false));
-        let started = Instant::now();
+        let told_first = Talk::new(Box::new(NoMind), false).brief(briefing(&briefing::Instructions { text: std::env::var("RICK_INSTRUCTIONS").unwrap_or_default(), ..Default::default() }, "", false));
+        let started = std::time::Instant::now();
         let ask_all = |group: &[Phrase]| {
             let mut mind = (minds::maker(id).unwrap().open)(model, &rules()).unwrap();
             let mut instructions = told_first.as_str();

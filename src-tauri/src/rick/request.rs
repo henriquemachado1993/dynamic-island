@@ -33,6 +33,14 @@ pub struct Request {
     pub connections: Vec<Connection>,
 }
 
+pub fn hour(now: &str) -> &str { now.split(',').next().unwrap_or_default() }
+impl Request {
+    /// "2026-12-23T15:00"
+    pub fn hour(&self) -> &str { hour(&self.now) }
+    /// Whether something in it is told only to an AI of this computer.
+    pub fn has_only_here(&self) -> bool { (self.instructions.is_only_here && !self.instructions.is_empty()) || self.memories.iter().any(|memory| memory.is_only_here) }
+}
+
 /// Words from which a request shows its language.
 const SHOWS_ITS_LANGUAGE: usize = 2;
 /// How every conversation of Rick starts, which is how the agents tab knows to leave it out.
@@ -52,11 +60,11 @@ pub fn rules() -> Rules {
     Rules { system, schema: catalog::schema() }
 }
 
-/// What goes with the request. One that has a password stays out for every AI, and memories meant for this computer alone are left out of anything that leaves it.
-pub fn composed(request: &Request, is_local: bool) -> String {
+/// What goes with the request. `words` are all the user said, also after it. A memory that has a password stays out for every AI, and memories meant for this computer alone are left out of anything that leaves it.
+pub fn composed(request: &Request, words: &str, is_local: bool) -> String {
     let memories: Vec<_> = request.memories.iter().filter(|memory| (is_local || !memory.is_only_here) && !has_secret(&memory.text)).map(|memory| json!({ "id": memory.id, "text": memory.text })).collect();
     let remembered = if memories.is_empty() { String::new() } else { format!("Remembered facts about the user: {}\n", Value::Array(memories)) };
-    framed(&request.now, &request.language, &remembered, &request.text)
+    framed(&request.now, &request.language, &remembered, words)
 }
 /// The language of the island is told only when the request is too short to show its own: small models answered in it
 /// whatever the request was in.
@@ -108,12 +116,12 @@ mod tests {
     fn a_password_among_the_memories_is_told_to_no_ai() {
         let mut request = request();
         request.memories[0].text = "senha do wifi: gato1234".into();
-        assert!([true, false].iter().all(|is_local| !composed(&request, *is_local).contains("gato1234")));
+        assert!([true, false].iter().all(|is_local| !composed(&request, "oi", *is_local).contains("gato1234")));
     }
 
     #[test]
     fn a_memory_only_for_this_computer_is_told_to_local_models_alone() {
-        assert!(!composed(&request(), false).contains("secret plan"));
-        assert!(composed(&request(), true).contains("secret plan") && composed(&request(), false).contains("likes tea"));
+        assert!(!composed(&request(), "oi", false).contains("secret plan"));
+        assert!(composed(&request(), "oi", true).contains("secret plan") && composed(&request(), "oi", false).contains("likes tea"));
     }
 }
