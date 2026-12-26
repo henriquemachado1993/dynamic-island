@@ -19,7 +19,7 @@ const FEWEST_BARS = 3, NEARLY_EQUAL = 0.02;
 const isMixed = amounts => amounts.some((whole, i) => whole > 0 && amounts.some((one, j) => one > 0 && amounts.some((other, k) => other > 0 && j < k && i !== j && i !== k && Math.abs(one + other - whole) < NEARLY_EQUAL)));
 function sharesOf(rows) {
   const read = rows.map(({ value }) => amountIn(value)), last = read.at(-1), before = read.slice(0, -1);
-  if (read.some(one => !one || one.amount < 0 || one.unit !== last.unit)) return { shares: [], hasTotal: false };
+  if (!last || read.some(one => !one || one.amount < 0 || one.unit !== last.unit)) return { shares: [], hasTotal: false };
   const hasTotal = before.length > 1 && Math.abs(before.reduce((sum, { amount }) => sum + amount, 0) - last.amount) < NEARLY_EQUAL;
   const parts = hasTotal ? before : read, most = Math.max(...parts.map(({ amount }) => amount));
   return { shares: parts.length >= FEWEST_BARS && most > 0 && !isMixed(parts.map(({ amount }) => amount)) ? parts.map(({ amount }) => amount / most) : [], hasTotal };

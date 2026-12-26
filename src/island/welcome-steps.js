@@ -34,10 +34,16 @@ function mindPicked() {
   return rowSaying(tr('rick.part_ai'), inUse ? whoGetsIt(inUse) : '', choices.length > 1 || !inUse ? choiceOf('welcomemind', choices, inUse) : `<small>${mindName(inUse)}</small>`);
 }
 const rickVoiceRow = () => rickVoice && !rickVoice.is_here ? `<div class="card">${hearingRow()}</div>` : '';
+/* optional, and only the recommended one: the other is in the settings */
+function hunchOffered() {
+  const [model] = hunches ?? [];
+  if (!model) return '';
+  return `<div class="card">${hunchRow(model, { name: tr('hunch.title'), about: tr('welcome.hunch_hint'), act: 'welcomehunch:' + model.id })}</div>`;
+}
 function rickOffered() {
   if (!mindsFound) return `<div class="zone">${tr('rick.looking')}</div>`;
-  if (!readyMinds().length) return `<div class="zone">${tr('welcome.no_minds')}</div><button class="p flat" data-do="welcomeminds">${tr('welcome.see_minds')}</button>`;
-  return rowSaying(tr('rick.use'), tr('welcome.rick_hint'), switchFor('welcomerick', cfg.rick.on, tr('rick.use'))) + (cfg.rick.on ? mindPicked() + rickVoiceRow() : '');
+  if (!readyMinds().length) return `<div class="zone">${tr('welcome.no_minds')}</div><button class="p flat" data-do="welcomeminds">${tr('welcome.see_minds')}</button>` + hunchOffered() + (usesHunch() ? rickVoiceRow() : '');
+  return rowSaying(tr('rick.use'), tr('welcome.rick_hint'), switchFor('welcomerick', cfg.rick.on, tr('rick.use'))) + (cfg.rick.on ? mindPicked() + hunchOffered() + rickVoiceRow() : '');
 }
 const RICK_EXAMPLES = ['remind', 'volume', 'find'];
 const rickPresented = () => `<div class="r welcome-rick">${orb()}<div class="g">${welcomeTitle('welcome.rick', 'welcome.rick_does')}</div></div><div class="welcome-says">${RICK_EXAMPLES.map(example => `<span>${tr('welcome.say_' + example)}</span>`).join('')}</div>`;

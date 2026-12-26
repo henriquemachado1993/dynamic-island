@@ -92,9 +92,13 @@ function readTab(text) {
   const found = wanted && orderedTabs().find(([tab]) => Object.values(LANGUAGES).some(texts => plainWord(texts['tab.' + tab]) === wanted));
   return found ? { name: 'tab.open', input: { tab: found[0] } } : null;
 }
+/* "apaga o lembrete da luz", "quais meus lembretes": about one that exists, and only an AI finds which */
+const ABOUT_A_REMINDER = /\b(?:apag|exclu|remov|cancel|tir[ae]|conclu|termin|finaliz|marc|mud|troc|adi[ae]|pass[ae]|quais|qual|que|quant|mostr|list|delete|remove|cancel|finish|complete|mark|change|move|what|which|show|list|how many)/;
+const NOTHING_NAMED = /^(?:me )?(?:d?aquel[ea]s?|disso|daquilo|that|about that|of that)\b.{0,14}$/;
 const readAs = (text, { order, at, end }) => {
   // "me lembra de", "remind me to": the small words around belong to the order.
   const [before, after] = [text.slice(0, at), text.slice(end)];
+  if (order === 'reminder' && (ABOUT_A_REMINDER.test(plainWord(before)) || NOTHING_NAMED.test(plainWord(after).trim()))) return null;
   return ORDER_READERS[order](order === 'reminder' ? before.replace(/(^|\s)me\s+$/i, '$1') + ' ' + after.replace(/^\s+(?:me\s+)?(?:de|que|to|that|me)\s+/i, ' ') : without(text, { at, end }));
 };
 /* "lembra que eu moro em Recife": without a time it is a fact to keep, not a reminder. Only Rick keeps those. */

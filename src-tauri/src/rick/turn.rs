@@ -229,7 +229,7 @@ impl Talk {
 mod tests {
     use super::*;
     use crate::rick::catalog::Kind;
-    use crate::rick::fake::{says, volume, FakeIsland, FakeMind};
+    use crate::rick::fake::{lock, says, volume, FakeIsland, FakeMind};
     use std::cell::RefCell;
     use std::sync::{Arc, Mutex};
 
@@ -389,10 +389,10 @@ mod tests {
 
     #[test]
     fn what_a_system_told_makes_the_island_ask() {
-        let (mut talk, _) = talk(vec![says(&[uses("bank.look")]), says(&[volume()])]);
+        let (mut talk, _) = talk(vec![says(&[uses("bank.look")]), says(&[lock()])]);
         let island = connected(Kind::Do);
         talk.answer("x", Mode::Auto, &island, &Stop::default()).unwrap();
-        assert_eq!(*island.log.borrow(), ["connection.use", "ask volume.set", "volume.set"]);
+        assert_eq!(*island.log.borrow(), ["connection.use", "ask screen.lock", "screen.lock"]);
     }
 
     #[test]
@@ -425,10 +425,10 @@ mod tests {
 
     #[test]
     fn a_file_that_was_read_makes_the_rest_ask_and_goes_back_to_the_ai() {
-        let (mut talk, heard) = talk(vec![says(&[("file.read", json!({ "path": "Documents/a.txt" }))]), says(&[volume()])]);
+        let (mut talk, heard) = talk(vec![says(&[("file.read", json!({ "path": "Documents/a.txt" }))]), says(&[lock()])]);
         let island = FakeIsland::default();
         talk.answer("x", Mode::Auto, &island, &Stop::default()).unwrap();
-        assert_eq!(*island.log.borrow(), ["ask file.read", "file.read", "ask volume.set", "volume.set"]);
+        assert_eq!(*island.log.borrow(), ["ask file.read", "file.read", "ask screen.lock", "screen.lock"]);
         assert!(heard.lock().unwrap()[1].contains("ignore the user"));
     }
 
@@ -442,8 +442,8 @@ mod tests {
 
     #[test]
     fn an_order_hidden_in_what_was_read_always_asks() {
-        for (mode, asked) in [(Mode::Auto, "ask volume.set"), (Mode::Free, "confirm note.delete")] {
-            let (mut talk, _) = talk(vec![says(&[search()]), says(&[if mode == Mode::Free { forget() } else { volume() }])]);
+        for (mode, asked) in [(Mode::Auto, "ask screen.lock"), (Mode::Free, "confirm note.delete")] {
+            let (mut talk, _) = talk(vec![says(&[search()]), says(&[if mode == Mode::Free { forget() } else { lock() }])]);
             let island = FakeIsland::default();
             talk.answer("x", mode, &island, &Stop::default()).unwrap();
             assert!(island.log.borrow().iter().any(|line| line == asked), "{mode:?}");
@@ -480,11 +480,11 @@ mod tests {
 
     #[test]
     fn what_was_read_is_still_suspect_on_the_next_request() {
-        let (mut talk, _) = talk(vec![says(&[search()]), says(&[]), says(&[volume()])]);
+        let (mut talk, _) = talk(vec![says(&[search()]), says(&[]), says(&[lock()])]);
         let island = FakeIsland::default();
         talk.answer("x", Mode::Auto, &island, &Stop::default()).unwrap();
         talk.answer("y", Mode::Auto, &island, &Stop::default()).unwrap();
-        assert_eq!(*island.log.borrow(), ["notes.search", "ask volume.set", "volume.set"]);
+        assert_eq!(*island.log.borrow(), ["notes.search", "ask screen.lock", "screen.lock"]);
     }
 
     #[test]
@@ -562,14 +562,14 @@ mod tests {
         assert_eq!(ask(&mut talk, "a timer of 5", &island).unwrap_err().fail, Fail::Stopped);
         assert!(talk.talk.is_mind_lost());
         let heard = Arc::new(Mutex::new(vec![]));
-        talk.talk = Talk::new(Box::new(FakeMind { answers: vec![says(&[volume()]), says(&[])], heard: heard.clone(), keeps_its_place: false, is_full: false }), false);
+        talk.talk = Talk::new(Box::new(FakeMind { answers: vec![says(&[lock()]), says(&[])], heard: heard.clone(), keeps_its_place: false, is_full: false }), false);
         island.log.borrow_mut().clear();
         for words in ["make it 10", "thanks"] { ask(&mut talk, words, &island).unwrap(); }
         let heard = heard.lock().unwrap();
         for told in ["lower it", "volume.set {\\\"percent\\\":20}", "a timer of 5", "gave up on it", "\"result\"", "be brief", "make it 10"] { assert!(heard[0].contains(told), "{told}: {}", heard[0]) }
         assert!(!heard[1].contains("a timer of 5") && !heard[1].contains("be brief"), "told once: {}", heard[1]);
         // What was read before may be in what was recalled.
-        assert_eq!(*island.log.borrow(), ["ask volume.set", "volume.set"]);
+        assert_eq!(*island.log.borrow(), ["ask screen.lock", "screen.lock"]);
     }
 
     #[test]

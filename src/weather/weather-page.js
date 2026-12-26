@@ -5,7 +5,7 @@ Object.assign(P, {
   drop: '<path d="M12 4s6 6.500 6 10.500a6 6 0 0 1-12 0C6 10.500 12 4 12 4z"/>',
   leaf: '<path d="M5 19C5 9 11 5 20 5c0 9-4 15-13 13M5 19l7-7"/>'
 });
-const HOURS_AT_A_GLANCE = 7, HOURS_IN_WHOLE = 9, DAYS_AT_A_GLANCE = 3;
+const HOURS_AT_A_GLANCE = 7, HOURS_IN_WHOLE = 9, DAYS_AT_A_GLANCE = 3, CITIES_AT_A_GLANCE = 4;
 
 /* ---------- words for the figures ---------- */
 /* the highest value of each step, and the text of the step; past the last one, the worst */
@@ -47,7 +47,17 @@ const cityChip = city => {
   const data = forecasts.get(city.key)?.data;
   return `<button data-do="seecity:${esc(city.key)}" aria-pressed="${city.key === cityInView().key}">${data ? I(sky(data.current.weather_code, data.current.is_day)[0]) : ''}<span>${city.key === HERE ? tr('weather.here') : esc(city.name)}</span><b>${data ? deg(data.current.temperature_2m) : ''}</b></button>`;
 };
-const cityChips = () => { const cities = shownCities(); return cities.length > 1 ? `<div class="weather-cities">${cities.map(cityChip).join('')}</div>` : '' };
+/* the main one and the one in view are always there, in the order of the list; the others wait in See all */
+function citiesAtAGlance(cities) {
+  const first = cities.filter(city => isMain(city) || city.key === cityInView().key), others = cities.filter(city => !first.includes(city));
+  const shown = [...first, ...others.slice(0, CITIES_AT_A_GLANCE - first.length)];
+  return cities.filter(city => shown.includes(city));
+}
+function cityChips() {
+  const cities = shownCities(), shown = citiesAtAGlance(cities), hidden = cities.length - shown.length;
+  if (cities.length < 2) return '';
+  return `<div class="weather-cities">${shown.map(cityChip).join('')}${hidden ? `<button class="more" data-do="wholeweather" aria-label="${tr('weather.see_all')}">+${hidden}</button>` : ''}</div>`;
+}
 function figuresAtAGlance(city, { current: c, daily: d }) {
   const air = airs.of(city.key)?.current.us_aqi;
   const figure = [['rain_today', (d.precipitation_probability_max[0] ?? 0) + '%'], ['wind', Math.round(c.wind_speed_10m) + ' km/h'], ['uv', `${Math.round(d.uv_index_max[0] ?? 0)} ${uvWord(d.uv_index_max[0] ?? 0)}`],

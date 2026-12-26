@@ -5,7 +5,7 @@ Object.assign(P, {
   mappin: '<path d="M12 21s6.500-6 6.500-11a6.500 6.500 0 0 0-13 0c0 5 6.500 11 6.500 11z"/><circle cx="12" cy="10" r="2.300"/>',
   star: '<path d="m12 4 2.500 5.200 5.700.8-4.100 4 1 5.600L12 17l-5.100 2.600 1-5.600-4.100-4 5.700-.8z"/>'
 });
-const HERE = 'here', MOST_CITIES = 8;
+const HERE = 'here', MOST_CITIES = 20;
 /* what the search found, or how it is going */
 let places = null, query = '';
 const cityKey = city => city ? `${city.lat},${city.lon}` : HERE;
@@ -23,12 +23,10 @@ const cityInView = () => { const cities = shownCities(); return cities.find(city
 const forecastInView = () => forecasts.get(cityInView().key)?.data;
 const hasRoom = () => shownCities().length < MOST_CITIES;
 
+const askPlaces = async (name, most) => (await getJson(`https://geocoding-api.open-meteo.com/v1/search?count=${most}&language=${languageInUse()}&format=json&name=${encodeURIComponent(name)}`)).results ?? [];
 async function searchCity(name) {
   query = name; places = 'loading'; draw();
-  try {
-    const data = await getJson(`https://geocoding-api.open-meteo.com/v1/search?count=4&language=${languageInUse()}&format=json&name=${encodeURIComponent(name)}`);
-    places = data.results ?? [];
-  } catch (reason) { console.error('city search', reason); places = 'error' }
+  try { places = await askPlaces(name, 4) } catch (reason) { console.error('city search', reason); places = 'error' }
   draw();
 }
 function keepCities(cities) { cfg.cities = cities; store('cfg', cfg) }

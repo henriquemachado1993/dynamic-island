@@ -15,7 +15,7 @@ function load({ ready = true, isHere = true, mic = null, orders = {} } = {}) {
     answerRick: isYes => answers.push(`7,${isYes ? 'allow' : 'deny'} at once`), rickBusy: () => !!known.busy, invoke: async (command, given) => { sent.push([command, given]); if (command === 'rick_say' && known.saying) await known.saying; if (command === 'rick_deaf') await known.closing; return command === 'rick_voice' ? { is_here: isHere, speaks: known.speaks, megabytes: 425 } : command === 'rick_listen' ? true : command === 'rick_say' ? 200 : command === 'rick_join' ? !known.isLate : undefined }
   };
   // What is shared changes while the test runs, as it does in the page.
-  const loaded = loadScripts(['spoken-words.js', 'long-answer.js', 'rick-shown.js', 'rick-ears.js', 'turn-taking.js', 'interrupting.js'], known, ['breakSilence', 'tellAloud', 'times: () => voiceTimes', 'sayAloud', 'needsClick', 'askAloud', 'talkByKeys', 'earsText', 'getEars: () => rickEars', 'talk: value => value === undefined ? rickTalk : (rickTalk = value)', 'busy: is => { rickBusy = () => is }']);
+  const loaded = loadScripts(['hunch-reader.js', 'hunch.js', 'spoken-words.js', 'long-answer.js', 'rick-shown.js', 'rick-ears.js', 'turn-taking.js', 'interrupting.js'], known, ['breakSilence', 'tellAloud', 'times: () => voiceTimes', 'sayAloud', 'needsClick', 'askAloud', 'talkByKeys', 'earsText', 'getEars: () => rickEars', 'talk: value => value === undefined ? rickTalk : (rickTalk = value)', 'busy: is => { rickBusy = () => is }']);
   const hear = async (kind, more) => { await heard['rick-voice']({ kind, ...more }); await tick() };
   return { ...known, ...loaded, known, sent, asked, answers, hear, names: () => sent.map(([name]) => name), async open() { await known.A.rickears(); await tick(); await hear('ready', { took: 130 }) }, say: text => hear('said', { text }) };
 }
@@ -111,6 +111,15 @@ test('the shortcut opens and closes it, with sounds in place of the screen', asy
   assert.deepEqual([cues(ears), ears.getEars()], [['on', 'off'], null]);
   const clicked = load(); await clicked.open(); await clicked.A.rickears();
   assert.deepEqual(cues(clicked), []);
+});
+
+test('with a game over the island, a sound tells that an order was done', async () => {
+  for (const isCovered of [true, false]) {
+    const ears = load({ orders: { 'Volume 30': { name: 'volume.set', input: { percent: 30 } } } });
+    await ears.talkByKeys(); await tick(); await ears.hear('ready', { took: 100 });
+    ears.S.covered = isCovered; await ears.say('Volume 30');
+    assert.equal(cues(ears).includes('done'), isCovered);
+  }
 });
 
 test('under a full screen a yes counts only after the question was heard', async () => {

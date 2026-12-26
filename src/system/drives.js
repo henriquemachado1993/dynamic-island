@@ -25,6 +25,7 @@ async function ejectDrive(letter) {
   if (result !== 'done') letGo.delete(drive.device);
   flash('ejected', 7000, { result, name: esc(drive.name) || letter });
   draw();
+  return result;
 }
 Object.assign(A, {
   opendrive(letter) { invoke('open_drive', { letter }); if (S.note?.k === 'plugged') next(); S.exp = null },

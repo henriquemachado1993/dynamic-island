@@ -11,7 +11,7 @@ const welcomeSteps = () => ['use', 'look', 'on', ...codes() ? ['agents'] : [], '
 /* what a step shows that has to be asked for first */
 const WELCOME_READS = {
   agents() { lookAround(); if (githubOn()) askGithub() },
-  rick() { findMinds(); readRickVoice() }
+  rick() { findMinds(); readRickVoice(); readHunches() }
 };
 function goToWelcomeStep(step) {
   cfg.welcome.step = step; store('cfg', cfg);
@@ -50,6 +50,8 @@ Object.assign(A, {
   },
   welcomestarts() { cfg.welcome.starts = !cfg.welcome.starts; store('cfg', cfg) },
   welcomerick() { A.rickon(); if (cfg.rick.on && !mindsInUse().length) pickWelcomeMind(readyMinds()[0].id) },
+  /* with it he already does what is simple, also without any AI */
+  welcomehunch(id) { if (!cfg.rick.on) A.rickon(); return A.hunchget(id) },
   welcomemind(id) { pickWelcomeMind(id) },
   welcomeminds() { endWelcome(); if (!cfg.rick.on) A.rickon(); openRickPart('rickai') },
   welcomeend() { endWelcome(); S.exp = null },

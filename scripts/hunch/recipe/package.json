@@ -1,0 +1,8 @@
+{
+  "name": "hunch-recipe",
+  "private": true,
+  "dependencies": {
+    "@huggingface/transformers": "^4",
+    "protobufjs": "^8"
+  }
+}

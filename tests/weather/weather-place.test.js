@@ -93,6 +93,14 @@ test('the details and the technical figures are asked for only when they are ope
   assert.equal(asked('hPa'), 1);
 });
 
+test('with many cities the first screen has four, always with the main one and the one in view, and a way to the others', async () => {
+  const cities = Array.from({ length: 9 }, (_, i) => ({ name: 'City' + i, lat: i, lon: i })), { loadWeather, S, H } = load({ city: cities[6], cities }, recife, true);
+  await loadWeather(); S.city = '8,8';
+  const chips = H.weather().match(/<div class="weather-cities">.*?<\/div>/s)[0];
+  assert.deepEqual([...chips.matchAll(/<span>(City\d)/g)].map(([, name]) => name), ['City0', 'City1', 'City6', 'City8']);
+  assert.match(chips, /data-do="wholeweather"[^>]*>\+5</);
+});
+
 test('the wind is told by where it comes from, in the letters of each language', () => {
   const { sourceFiles, readSource } = require('../load-scripts.js');
   for (const [file, name] of [['lang/pt.js', 'SE'], ['lang/en.js', 'SE']]) {

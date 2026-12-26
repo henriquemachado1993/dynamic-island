@@ -11,9 +11,11 @@ function tellTab() {
   TAB_SHOWN[seenTab]?.(false); TAB_SHOWN[tab]?.(true);
   seenTab = tab;
 }
+/* how many are looking at each with nothing on screen, for Rick (system-ask.js) */
+const lookedFor = { stats: 0, mixer: 0 };
 function tellWhatIsShown() {
   tellTab();
-  const bars = !!isl.querySelector('.view:not(.out) .eq:not(.off)'), stats = S.exp === 'hub' && S.tab === 'sys', mixer = S.exp === 'mixer';
+  const bars = !!isl.querySelector('.view:not(.out) .eq:not(.off)'), stats = lookedFor.stats > 0 || (S.exp === 'hub' && S.tab === 'sys'), mixer = lookedFor.mixer > 0 || S.exp === 'mixer';
   const kinds = `${bars} ${stats} ${mixer}`;
   if (kinds === seenKinds) return;
   seenKinds = kinds;

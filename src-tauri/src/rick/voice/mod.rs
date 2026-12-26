@@ -2,7 +2,7 @@
 //! the text as if it had been typed, and the voice the user chose reads the answer (`speech/`).
 
 mod cue;
-mod download;
+pub mod download;
 pub mod ears;
 mod engine;
 mod pace;
@@ -11,7 +11,7 @@ mod sentence_end;
 mod spectrum;
 pub mod speech;
 mod utterance;
-mod windows_model;
+pub mod windows_model;
 
 use crate::footprint::roles::{self, Role};
 use ears::{ANSWERED, ASKED, EARS_FLAG, GO_ON, HOLD, OVER};

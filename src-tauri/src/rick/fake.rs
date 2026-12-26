@@ -39,4 +39,6 @@ impl Island for FakeIsland {
 pub fn says(actions: &[(&str, Value)]) -> Result<Value, Fail> {
     Ok(json!({ "language": "pt", "say": "Feito.", "done": true, "actions": actions.iter().map(|(name, input)| json!({ "name": name, "input": input })).collect::<Vec<_>>() }))
 }
+/// Asks after a reading, as `volume` does not.
+pub fn lock() -> (&'static str, Value) { ("screen.lock", json!({})) }
 pub fn volume() -> (&'static str, Value) { ("volume.set", json!({ "percent": 20 })) }

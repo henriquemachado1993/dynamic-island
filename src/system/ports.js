@@ -18,9 +18,11 @@ async function endPort(port) {
   const found = ports.find(found => found.port === port);
   stopping = 0;
   if (!found) return;
-  if (await invoke('stop_port', { port, process: found.process })) ports = ports.filter(other => other !== found);
+  const isOver = await invoke('stop_port', { port, process: found.process });
+  if (isOver) ports = ports.filter(other => other !== found);
   else flash('failed', 5000, { text: tr('ports.stop_failed', { name: esc(found.name) }) });
   draw();
+  return isOver;
 }
 Object.assign(A, {
   openport(port) { invoke('open_port', { port: +port }); S.exp = null },

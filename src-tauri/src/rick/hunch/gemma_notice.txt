@@ -1,0 +1,5 @@
+Gemma is provided under and subject to the Gemma Terms of Use found at gemma.ai/resources/terms
+
+This is a modified copy of EmbeddingGemma, made on this computer: its table of words was cut to those of Portuguese and
+English. The use restrictions of section 3.2 of those terms and the Gemma Prohibited Use Policy, found at
+gemma.ai/resources/prohibited_use_policy, apply to whoever uses it.

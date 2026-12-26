@@ -76,3 +76,8 @@ test('an order said as a sentence is read like the short one', () => {
   assert.equal(read('Pula essa música').name, 'music.next');
   for (const text of ['Anota aí, comprar pão, leite e café', 'anote aí: comprar pão, leite e café']) assert.equal(read(text).input.text, 'comprar pão, leite e café', text);
 });
+
+test('what is about a reminder that exists does not make another one', () => {
+  for (const text of ['apaga o lembrete da academia', 'conclui o lembrete da luz', 'cancela o lembrete da reunião', 'marca o lembrete da luz como feito', 'muda o lembrete da luz para as 10h', 'quais meus lembretes de hoje', 'delete the gym reminder', 'what reminders do I have', 'me lembra daquele negócio', 'remind me about that thing']) assert.equal(read(text), null, text);
+  for (const text of ['me lembra de apagar a luz amanhã às 9', 'lembrete de cancelar a academia', 'cria um lembrete de pagar a luz', 'remind me to delete the photos tomorrow']) assert.equal(read(text)?.name, 'reminder.create', text);
+});

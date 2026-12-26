@@ -28,6 +28,8 @@ const mindsReady = () => mindsInUse().filter(({ id }) => !mindsFound || mindUsab
 /* one that nobody here has tried is turned on only after passing its test on this computer */
 const needsTest = id => foundMind(id)?.is_proven === false && !cfg.rick.minds.find(mind => mind.id === id)?.passed;
 const ABOUT_MINDS = { ollama: 'rick.is_local', copilot: 'rick.needs_gh', anthropic: 'rick.key_paid', openai: 'rick.key_paid', gemini: 'rick.key_gemini' };
+/* in the ones that do not say it in ABOUT_MINDS */
+const runsWhere = id => tr(foundMind(id).is_local ? 'rick.runs_here' : 'rick.runs_online');
 function mindState({ id, on }, place) {
   const found = foundMind(id), test = mindTests[id];
   if (!found) return tr('rick.looking');
@@ -36,7 +38,8 @@ function mindState({ id, on }, place) {
   if (test?.isGoing) return tr('rick.testing');
   if (test) return test.took != null ? tr('rick.took', { time: oneDecimal(test.took / 1000) }) : tr('rick.fail_' + test.fail, { ai: mindName(id) });
   if (needsTest(id)) return tr('rick.test_first');
-  return !on ? tr(ABOUT_MINDS[id] ?? 'rick.is_online') : tr(place ? 'rick.reserve' : 'rick.main');
+  if (!on && (found.is_local || !ABOUT_MINDS[id])) return tr(ABOUT_MINDS[id] ?? 'rick.is_online');
+  return tr(on ? place ? 'rick.reserve' : 'rick.main' : ABOUT_MINDS[id]) + ' · ' + runsWhere(id);
 }
 /* more than these do not fit in a line, so they wait behind the one in use */
 const MODELS_IN_SIGHT = 4;
@@ -67,7 +70,7 @@ const whatGoes = () => `<div class="folded"><ul>${WHAT_GOES.map(what => `<li>${t
 RICK_PARTS.rickai = {
   isMissing: () => !mindsReady().length,
   opens() { findMinds(); lookAround() },
-  draw: () => partTitle(tr('rick.part_ai'), tr('rick.ai_hint')) + cfg.rick.minds.filter(({ on }) => on).map(mind => inCard(mindRows(mind))).join('') + otherMinds()
+  draw: (first = '') => partTitle(tr('rick.part_ai'), tr('rick.ai_hint')) + first + cfg.rick.minds.filter(({ on }) => on).map(mind => inCard(mindRows(mind))).join('') + otherMinds()
     + inCard((startsLocal() ? toggle(tr('rick.leaves'), cfg.rick.leaves, 'rickleaves') : '') + foldRow('keys', tr('rick.keys'), keysSummary(), keyRows) + foldRow('sends', tr('rick.sends'), '', whatGoes))
 };
 P.up = '<path d="M12 19V5M6 11l6-6 6 6"/>';

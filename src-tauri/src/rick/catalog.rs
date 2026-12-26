@@ -37,6 +37,10 @@ enum Field {
     Percent,
     Minutes,
     Seconds,
+    /// The number of a pull request or of a port.
+    Number,
+    /// From 0 to 23.
+    Hour,
     Switch,
     Text,
     /// All that is written in a file. How much fits depends on the AI, so it is checked later (`too_long`).
@@ -69,6 +73,12 @@ const OPTIONAL: bool = false;
 const TABS: &[&str] = &["now", "weather", "focus", "remind", "notes", "claude", "shelf", "clip", "sys", "set", "msgs", "github"];
 const REPEATS: &[&str] = &["", "daily", "workdays", "weekly", "monthly", "yearly"];
 const LEVELS: &[&str] = &["normal", "attention", "urgent"];
+/// The ones of `src/island/themes.js`: a test keeps both the same.
+const THEMES: &[&str] = &["dark", "light", "graphite", "midnight", "forest", "wine", "mist", "lilac"];
+const SYSTEM_PARTS: &[&str] = &["computer", "sound", "internet", "devices", "ports", "island", "settings"];
+/// After the first five, the notices, as in `NOTICES` of `src/settings/settings.js`.
+const SETTINGS: &[&str] = &["keep_notices_in_full_screen", "power_by_itself", "timer_sound", "reminder_sound", "answer_time", "vol", "output", "caps", "charge", "battery", "bt", "plugged", "unplugged", "padlow", "fulldrive", "internet", "restart", "update", "downloaded", "limit", "message", "ask", "attention", "agentdone", "review", "cifailed", "mention", "rain", "tdone", "remind"];
+const AGENTS: &[&str] = &["claude", "codex", "copilot", "grok", "antigravity"];
 
 const fn action(name: &'static str, kind: Kind, about: &'static str, fields: &'static [(&'static str, Field, bool)]) -> Action {
     Action { name, kind, source: Source::Own, about, fields }
@@ -82,11 +92,18 @@ const fn texts(name: &'static str, kind: Kind, about: &'static str, fields: &'st
 
 pub const ACTIONS: &[Action] = &[
     // Names of timers and titles of reminders may have been taken from a file by him, in another conversation.
-    names("island.look", Kind::See, "timers, weather, battery, volume, brightness and use of the computer", &[]),
-    names("reminders.list", Kind::See, "the pending reminders with their ids", &[]),
-    texts("notes.search", Kind::See, "notes that have these words, with their ids", &[("words", Field::Text, NEEDED)]),
+    names("island.look", Kind::See, "battery of the computer, timers with their ids, volume, brightness, Wi-Fi, Bluetooth and the weather now in the main city", &[]),
+    names("reminders.list", Kind::See, "the pending reminders with their ids, or the ones already done", &[("which", Field::OneOf(&["pending", "done"]), OPTIONAL)]),
+    texts("notes.search", Kind::See, "notes that have these words, or the newest ones when words is null, with their ids", &[("words", Field::Text, OPTIONAL)]),
     action("talk.find", Kind::See, "what the user and you said on other days, by words that are in it, by day such as 2026-12-24, or both", &[("words", Field::Text, OPTIONAL), ("day", Field::Text, OPTIONAL)]),
     texts("music.look", Kind::See, "what is playing", &[]),
+    names("system.look", Kind::See, "computer: processor, memory, graphics card; sound: outputs and volume of each program; devices: free space of the drives, and mouse, headset and others connected; ports: what runs on each port; island: what the island and you take of the computer; settings: power plan, quiet hours, notices, games", &[("part", Field::OneOf(SYSTEM_PARTS), NEEDED)]),
+    action("weather.look", Kind::See, "the weather of any city of the world: now, next hours, 10 days, rain, air, UV, sun and moon; name is null for the main city of the user", &[("name", Field::Text, OPTIONAL)]),
+    // Anyone may choose the name they write with, and only the first word of it comes.
+    names("messages.look", Kind::See, "who wrote to the user in WhatsApp and other chats, and how many messages, without what they say", &[]),
+    names("agents.look", Kind::See, "the coding agents, such as Claude and Codex: what is left of each limit and when it renews, and which are working, waiting or finished", &[]),
+    // Titles are written by whoever opens them.
+    texts("github.look", Kind::See, "the user's pull requests with their checks, reviews waiting for the user and notifications", &[]),
     names("files.find", Kind::See, "files and folders of the computer by name, the newest first; days is how recent, 2 for yesterday; a folder alone lists what is in it", &[("words", Field::Text, OPTIONAL), ("kind", Field::OneOf(KINDS), OPTIONAL), ("folder", Field::Path, OPTIONAL), ("days", Field::Days, OPTIONAL), ("order", Field::OneOf(&["newest", "biggest"]), OPTIONAL)]),
     action("windows.list", Kind::See, "programs with a window open now", &[]),
     action("timer.create", Kind::Do, "start a timer", &[("seconds", Field::Seconds, NEEDED), ("name", Field::Text, OPTIONAL)]),
@@ -104,6 +121,29 @@ pub const ACTIONS: &[Action] = &[
     action("microphone.switch", Kind::Do, "turn the microphone on or off", &[("on", Field::Switch, NEEDED)]),
     action("awake.switch", Kind::Do, "keep the computer from sleeping", &[("on", Field::Switch, NEEDED)]),
     action("tab.open", Kind::Do, "show a tab of the island; focus has the timers, claude the AI agents, shelf the files, clip what was copied, sys the system, set the settings", &[("tab", Field::OneOf(TABS), NEEDED)]),
+    action("timer.change", Kind::Do, "pause a timer, let it go on, end it or add seconds to it; timer is its id or name, or null for the only one", &[("timer", Field::Text, OPTIONAL), ("change", Field::OneOf(&["pause", "resume", "cancel", "add"]), NEEDED), ("seconds", Field::Seconds, OPTIONAL)]),
+    action("reminder.putoff", Kind::Do, "put a reminder off until later", &[("id", Field::Text, NEEDED), ("when", Field::Time, NEEDED)]),
+    action("reminder.reopen", Kind::Do, "make a done reminder pending again", &[("id", Field::Text, NEEDED)]),
+    action("note.change", Kind::Do, "change a piece of a note: old is the piece exactly as it is there and new takes its place, or old null to add new at the end", &[("id", Field::Text, NEEDED), ("old", Field::Text, OPTIONAL), ("new", Field::Piece, NEEDED)]),
+    action("note.pin", Kind::Do, "pin or unpin a note", &[("id", Field::Text, NEEDED), ("on", Field::Switch, NEEDED)]),
+    action("sound.output", Kind::Do, "make the sound come out of another device", &[("name", Field::Text, NEEDED)]),
+    action("app.volume", Kind::Do, "volume of one program that is making sound", &[("app", Field::Text, NEEDED), ("percent", Field::Percent, NEEDED)]),
+    action("speed.test", Kind::Do, "measure the speed of the internet; the island tells the result later", &[]),
+    action("port.open", Kind::Do, "open a port of system.look in the browser", &[("port", Field::Number, NEEDED)]),
+    action("model.free", Kind::Do, "take the Ollama model out of the memory", &[]),
+    action("power.plan", Kind::Do, "power plan of the computer", &[("plan", Field::OneOf(&["ultimate", "high", "balanced", "saver"]), NEEDED)]),
+    action("setting.switch", Kind::Do, "turn on or off a setting, or the notice of that name; answer_time is the ping of the internet page", &[("setting", Field::OneOf(SETTINGS), NEEDED), ("on", Field::Switch, NEEDED)]),
+    action("quiet.set", Kind::Do, "quiet hours, when notices wait", &[("on", Field::Switch, NEEDED), ("from", Field::Hour, OPTIONAL), ("to", Field::Hour, OPTIONAL)]),
+    action("game.break", Kind::Do, "remind of a break in games every so many minutes, 0 for never", &[("minutes", Field::OneOf(&["0", "60", "90", "120"]), NEEDED)]),
+    action("theme.set", Kind::Do, "change the colors of the island", &[("theme", Field::OneOf(THEMES), NEEDED)]),
+    action("city.add", Kind::Do, "follow the weather of one more city", &[("name", Field::Text, NEEDED)]),
+    action("city.main", Kind::Do, "make a city the main one of the weather", &[("name", Field::Text, NEEDED)]),
+    action("city.remove", Kind::Do, "take a city out of the weather", &[("name", Field::Text, NEEDED)]),
+    action("messages.read", Kind::Do, "read the messages of someone to the user, or the newest when name is null; the island itself shows and says them after your answer and you never get the text, so leave say empty", &[("name", Field::Text, OPTIONAL)]),
+    action("agent.open", Kind::Do, "show the conversation of a coding agent in the island", &[("agent", Field::OneOf(AGENTS), NEEDED), ("project", Field::Text, OPTIONAL)]),
+    action("github.open", Kind::Do, "open in the browser a pull request or notification of github.look", &[("number", Field::Number, NEEDED), ("repository", Field::Text, OPTIONAL)]),
+    action("github.read", Kind::Do, "mark a notification of GitHub as read, by its id in github.look", &[("id", Field::Text, NEEDED)]),
+    action("github.rerun", Kind::Do, "run the failed checks of a pull request of the user again", &[("number", Field::Number, NEEDED), ("repository", Field::Text, OPTIONAL)]),
     action("screen.lock", Kind::Do, "lock the computer", &[]),
     action("photo.take", Kind::Do, "take a picture of the screen", &[]),
     action("memory.keep", Kind::Do, "remember a fact or preference for good, only when the user asks you to remember it as something about them, not as a reminder; replaces is the id of the remembered fact it corrects", &[("text", Field::Text, NEEDED), ("replaces", Field::Text, OPTIONAL)]),
@@ -120,6 +160,8 @@ pub const ACTIONS: &[Action] = &[
     action("file.rename", Kind::File, "give a file or folder another name", &[("path", Field::Path, NEEDED), ("name", Field::Text, NEEDED)]),
     texts("file.read", Kind::Sensitive, "read what is written in a text or Word file, to answer about it or to change it; when goes_on_from comes back there is more, and from continues there", &[("path", Field::Path, NEEDED), ("from", Field::Letters, OPTIONAL)]),
     action("program.close", Kind::Sensitive, "close a program", &[("name", Field::Text, NEEDED)]),
+    action("drive.eject", Kind::Sensitive, "take out a USB stick or an external disk safely, never to format or erase it; name is its letter or name", &[("name", Field::Text, NEEDED)]),
+    action("port.stop", Kind::Sensitive, "end the program that uses a port of system.look", &[("port", Field::Number, NEEDED)]),
     action("computer.sleep", Kind::Sensitive, "put the computer to sleep", &[]),
     action("computer.restart", Kind::Power, "restart the computer", &[]),
     action("computer.shutdown", Kind::Power, "turn the computer off", &[]),
@@ -160,7 +202,7 @@ impl Field {
     /// What the AI is told. Every field is always there, and null means it was not given: the only form all of them accept.
     fn schema(&self, is_needed: bool) -> Value {
         if matches!(self, Field::Paths) { return json!({ "type": "array", "items": { "type": "string" } }) }
-        let kind = match self { Field::Percent | Field::Minutes | Field::Seconds | Field::Days | Field::Letters => "integer", Field::Switch => "boolean", _ => "string" };
+        let kind = match self { Field::Percent | Field::Minutes | Field::Seconds | Field::Days | Field::Letters | Field::Number | Field::Hour => "integer", Field::Switch => "boolean", _ => "string" };
         if let Field::OneOf(choices) = self {
             let mut choices: Vec<Value> = choices.iter().map(|choice| json!(choice)).collect();
             if is_needed { return json!({ "type": "string", "enum": choices }) }
@@ -176,6 +218,8 @@ impl Field {
             Field::Percent => "0 to 100".into(),
             Field::Minutes => "minutes".into(),
             Field::Seconds => "number of seconds, an hour is 3600".into(),
+            Field::Number => "number".into(),
+            Field::Hour => "0 to 23".into(),
             Field::Switch => "true or false".into(),
             Field::Text => "text".into(),
             Field::Whole => "the whole text".into(),
@@ -197,6 +241,8 @@ impl Field {
             Field::Percent => within(0, 100),
             Field::Minutes => within(1, 180),
             Field::Seconds => within(1, A_DAY),
+            Field::Number => within(1, 10_000_000),
+            Field::Hour => within(0, 23),
             Field::Switch => value.is_boolean(),
             Field::Json => object_in(value).is_some(),
             Field::Text => value.as_str().is_some_and(|text| !text.trim().is_empty() && text.chars().count() <= LONGEST_TEXT),
@@ -218,18 +264,21 @@ impl Action {
         self.kind == Kind::See || self.source != Source::Own
     }
 
-    fn schema(&self) -> Value {
+    /// `names` are the actions with these same fields.
+    fn schema(&self, names_alike: &[&str]) -> Value {
         let properties: Map<_, _> = self.fields.iter().map(|(name, field, is_needed)| (name.to_string(), field.schema(*is_needed))).collect();
         let names: Vec<_> = self.fields.iter().map(|(name, ..)| name).collect();
         json!({
             "type": "object", "additionalProperties": false, "required": ["name", "input"],
-            "properties": { "name": { "type": "string", "enum": [self.name] }, "input": { "type": "object", "additionalProperties": false, "required": names, "properties": properties } }
+            "properties": { "name": { "type": "string", "enum": names_alike }, "input": { "type": "object", "additionalProperties": false, "required": names, "properties": properties } }
         })
     }
 
     /// The input with only what was given, or why it is refused.
     fn check(&self, input: &Value) -> Result<Value, String> {
         let given = input.as_object().ok_or_else(|| format!("{} needs an input object", self.name))?;
+        // Nothing to fill in, so whatever came with it means nothing.
+        if self.fields.is_empty() { return Ok(json!({})) }
         if let Some(extra) = given.keys().find(|key| !self.fields.iter().any(|(name, ..)| name == key)) {
             return Err(format!("{} has no field {extra}", self.name));
         }
@@ -249,10 +298,19 @@ impl Action {
     }
 }
 
+/// Actions with the same fields go together: apart, the schema would not fit in a command line.
+fn action_schemas() -> Vec<Value> {
+    let mut alike: Vec<(Value, &Action, Vec<&str>)> = vec![];
+    for action in ACTIONS {
+        let form = action.schema(&[]);
+        match alike.iter_mut().find(|(other, ..)| *other == form) { Some((.., names)) => names.push(action.name), None => alike.push((form, action, vec![action.name])) }
+    }
+    alike.iter().map(|(_, action, names)| action.schema(names)).collect()
+}
 pub fn schema() -> Value {
     json!({
         "type": "object", "additionalProperties": false, "required": ["language", "say", "show", "rows", "actions", "remember", "done"],
-        "properties": { "language": { "type": "string" }, "say": { "type": "string" }, "show": { "type": "string" }, "rows": { "type": "array", "items": Row::schema() }, "actions": { "type": "array", "items": { "anyOf": ACTIONS.iter().map(Action::schema).collect::<Vec<_>>() } }, "remember": Learned::schema(), "done": { "type": "boolean" } }
+        "properties": { "language": { "type": "string" }, "say": { "type": "string" }, "show": { "type": "string" }, "rows": { "type": "array", "items": Row::schema() }, "actions": { "type": "array", "items": { "anyOf": action_schemas() } }, "remember": Learned::schema(), "done": { "type": "boolean" } }
     })
 }
 
@@ -300,6 +358,28 @@ fn language_code(told: &Value) -> String {
     if code.len() == 2 && code.bytes().all(|letter| letter.is_ascii_lowercase()) { code } else { String::new() }
 }
 
+/// `on: false, name: "a, b"`, as a call is written: each value is of JSON, or a text without its marks.
+fn input_of_call(inside: &str) -> Value {
+    let (mut fields, mut is_quoted, mut start) = (vec![], false, 0);
+    for (at, letter) in inside.char_indices() {
+        if letter == '"' { is_quoted = !is_quoted }
+        if letter == ',' && !is_quoted { fields.push(&inside[start..at]); start = at + 1 }
+    }
+    fields.push(&inside[start..]);
+    let read = |field: &&str| { let (name, value) = field.split_once(':')?; Some((name.trim().to_string(), serde_json::from_str(value.trim()).unwrap_or_else(|_| json!(value.trim())))) };
+    Value::Object(fields.iter().filter_map(read).collect())
+}
+/// Small models name an action rightly and write it in another form: `{"screen.lock":{}}` or `"screen.lock()"`. What it
+/// says is checked all the same.
+fn in_our_form(asked: &Value) -> Value {
+    if let Some((name, inside)) = asked.as_str().and_then(|call| call.trim().strip_suffix(')')?.split_once('(')) { return json!({ "name": name.trim(), "input": input_of_call(inside) }) }
+    if let Some(name) = asked.as_str() { return json!({ "name": name.trim(), "input": {} }) }
+    match asked.as_object() {
+        Some(fields) if fields.len() == 1 && !fields.contains_key("name") => fields.iter().next().map(|(name, input)| json!({ "name": name, "input": input })).unwrap_or_default(),
+        _ => asked.clone(),
+    }
+}
+
 /// Reads what the AI answered. One wrong action refuses all of them: doing half of it would surprise the user.
 pub fn read_answer(answer: &Value) -> Result<Answer, String> {
     let say = answer["say"].as_str().ok_or("say is missing")?.trim().to_string();
@@ -308,7 +388,7 @@ pub fn read_answer(answer: &Value) -> Result<Answer, String> {
     if actions.len() > MOST_ACTIONS {
         return Err(format!("no more than {MOST_ACTIONS} actions at a time"));
     }
-    let wanted = actions.iter().map(|asked| {
+    let wanted = actions.iter().map(in_our_form).map(|asked| {
         let name = asked["name"].as_str().unwrap_or_default();
         let action = ACTIONS.iter().find(|action| action.name == name).ok_or_else(|| format!("there is no action {name}"))?;
         // Small models leave the input out when there is nothing to put in it. What is needed is still asked for.
@@ -373,6 +453,22 @@ mod tests {
     fn what_was_not_given_is_left_out() {
         let read = answer("reminder.create", json!({ "title": "luz", "when": null, "repeat": "", "level": null })).ok().unwrap();
         assert_eq!(read.wanted[0].input, json!({ "title": "luz" }));
+    }
+
+    #[test]
+    fn an_action_written_in_another_form_is_read_and_still_checked() {
+        let read = |asked: Value| read_answer(&json!({ "say": "", "done": true, "actions": [asked] })).map(|answer| (answer.wanted[0].action.name, answer.wanted[0].input.clone()));
+        for (asked, name, input) in [(json!({ "volume.set": { "percent": 20 } }), "volume.set", json!({ "percent": 20 })), (json!("screen.lock()"), "screen.lock", json!({})), (json!("agents.look"), "agents.look", json!({})), (json!("microphone.switch(on: false)"), "microphone.switch", json!({ "on": false })), (json!("note.create(text: \"milk, eggs\")"), "note.create", json!({ "text": "milk, eggs" })), (json!({ "name": "music.next", "input": { "on": true } }), "music.next", json!({}))] { assert_eq!(read(asked).unwrap(), (name, input)) }
+        for asked in [json!("volume.set(percent: 200)"), json!({ "disk.format": {} }), json!("shell.run(line: del)"), json!("volume.set")] { assert!(read(asked.clone()).is_err(), "{asked}") }
+    }
+
+    #[test]
+    fn every_action_is_once_in_the_schema() {
+        let mut told: Vec<_> = action_schemas().iter().flat_map(|one| one["properties"]["name"]["enum"].as_array().unwrap().clone()).map(|name| name.as_str().unwrap().to_string()).collect();
+        let mut all: Vec<_> = ACTIONS.iter().map(|action| action.name.to_string()).collect();
+        told.sort();
+        all.sort();
+        assert_eq!(told, all);
     }
 
     #[test]

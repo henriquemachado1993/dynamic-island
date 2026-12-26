@@ -108,11 +108,13 @@ document.addEventListener('keydown', e => {
   draw();
 });
 
+const MORE_TIME = 300;
+function addTime(id, seconds) { const t = timerBy(id); t.all += seconds; t.left += seconds; if (t.end) t.end += seconds * 1000; saveTimers() }
 Object.assign(A, {
   timer(m) { addTimer(m * 60); S.exp = null }, pomo(a) { pomodoro(...a.split(',').map(Number)); S.exp = null },
   tshow(id) { S.tid = +id; S.exp = 'timer' },
   tpause(id) { const t = timerBy(id); if (t.end) { t.left = leftOf(t); t.end = 0 } else t.end = Date.now() + t.left * 1000; saveTimers() },
-  tmore(id) { const t = timerBy(id); t.all += 300; t.left += 300; if (t.end) t.end += 300000; saveTimers() },
+  tmore(id) { addTime(id, MORE_TIME) },
   tskip(id) {
     const t = timerBy(id), next = following(t.pomo);
     timers = timers.filter(x => x !== t);

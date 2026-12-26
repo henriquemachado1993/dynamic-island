@@ -29,6 +29,8 @@ async function askRick(text, isSpoken = false) {
   told?.changed?.forEach(lookAtConnection);
   if (told) keepLearned(told);
   talk.told = told ?? { say: '', by: talk.by, refused: false, fail: 'offline' };
+  // Read by the island itself: the AI never had it.
+  if (talk.ownWords && !talk.told.fail && !talk.told.refused) talk.told = { ...talk.told, say: [talk.told.say, talk.ownWords].filter(Boolean).join(' ') };
   talk.aiTook = Date.now() - askedAt; talk.stage = 'done'; talk.ask = null; talk.doneAt = Date.now();
   // One that failed or had no more room was closed, so it opens ahead again.
   if (talk.told.fail || talk.told.is_asleep) wokenAt = 0;
@@ -96,18 +98,18 @@ function wakeRick() {
 /* under what is typed, for what is neither a sum nor an order */
 function rickOffer(text) {
   if (!cfg.rick.on || text.trim().length < 3) return '';
-  if (!rickReady()) return `<div class="row command"><span class="g"><b>${tr('rick.ask')}</b></span><button class="p a fix" data-do="ricksettings">${tr('rick.choose_ai')}</button></div>`;
-  wakeRick();
+  if (!rickReady() && !usesHunch()) return `<div class="row command"><span class="g"><b>${tr('rick.ask')}</b></span><button class="p a fix" data-do="ricksettings">${tr('rick.choose_ai')}</button></div>`;
+  wakeRick(); wakeHunch();
   return `<div class="row command"><span class="g"><b>${tr('rick.ask')}</b></span><button class="p a fix" data-do="askrick">${tr('rick.send')}</button></div>`;
 }
 /* returns whether he took what is typed in the line */
 function giveToRick() {
   const text = question;
-  if (!rickReady() || !text.trim()) return false;
+  if (!(rickReady() || usesHunch()) || !text.trim()) return false;
   question = '';
   const field = view?.querySelector('[data-text="question"]');
   if (field) { field.value = ''; field.blur() }
-  askRick(text);
+  askHereFirst(text);
   return true;
 }
 Object.assign(A, {

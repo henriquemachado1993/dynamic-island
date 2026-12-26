@@ -10,6 +10,7 @@ mod conversation;
 #[cfg(test)]
 mod fake;
 mod gate;
+pub mod hunch;
 mod joining;
 mod memories;
 pub mod minds;

@@ -4,7 +4,7 @@ const { loadScripts } = require('../load-scripts.js');
 
 const ANYTHING = () => '';
 /* `saved`: what was in the settings, or null on a new computer */
-function open(saved, { minds = [], isAuto = false } = {}) {
+function open(saved, { minds = [], isAuto = false, hunches = null } = {}) {
   const asked = [], read = [], S = {}, cfg = { hidden: [], tabs: [], forecast: true, chats: { on: false }, agents: [], shape: 'pill', ...saved };
   cfg.rick = { on: false, minds: minds.map(({ id }) => ({ id, on: false })), ...saved?.rick };
   const A = { hub() { S.exp = 'hub'; S.tab = 'now' }, rickon() { cfg.rick.on = !cfg.rick.on } };
@@ -14,6 +14,7 @@ function open(saved, { minds = [], isAuto = false } = {}) {
     invoke: async (name, { set }) => { asked.push([name, set]); return set },
     rowSaying: (title, hint, control = '') => `${title} ${hint} ${control}\n`, switchFor: (act, isOn) => `[${act} ${!!isOn}]`, choiceOf: (act, options, chosen) => `[${act} ${options.map(([id]) => id)} ${chosen}]`,
     update: { possible: true }, shortcutWorks: () => true, keysOf: () => ({ label: 'Alt + Win + I' }), lookAround: () => read.push('programs'), githubOn: () => false, findMinds: () => read.push('minds'), readRickVoice: () => read.push('voice'), openRickPart: page => { S.sub = page },
+    hunches, readHunches: () => read.push('hunches'), hunchRow: ({ id }, { act }) => `[suggests ${id} ${act}]`, usesHunch: () => cfg.rick.on && !!cfg.rick.hunch,
     rickVoice: { is_here: false }, findings: null, github: null, mindsFound: minds, mindUsable: () => true, needsTest: id => id === 'grok', mindName: String, foundMind: id => minds.find(mind => mind.id === id), saveRick: change => Object.assign(cfg.rick, change),
     mindsInUse: () => cfg.rick.minds.filter(({ on }) => on)
   };
@@ -70,7 +71,7 @@ test('closed in the middle, it goes on from the same step without opening by its
   const island = open({ welcome: { step: 'rick', starts: true } });
   island.askFirstUse();
   assert.equal(island.S.exp, undefined);
-  assert.deepEqual(island.read, ['minds', 'voice']);
+  assert.deepEqual(island.read, ['minds', 'voice', 'hunches']);
   assert.match(island.view(), /welcome\.rick_does/);
 });
 
@@ -95,6 +96,16 @@ test('without an AI, Rick is not turned on there, and the options are in his set
   island.A.welcomeminds();
   assert.equal(island.S.sub, 'rickai');
   assert.equal(island.view(), 'the hub');
+});
+
+test('the quick requests are suggested with and without an AI, and taking them turns Rick on', async () => {
+  const hunches = [{ id: 'gemma' }, { id: 'e5' }], step = { welcome: { step: 'rick', starts: true } }, alone = open(step, { hunches }), withMind = open(step, { hunches, minds: [{ id: 'claude' }] });
+  assert.match(alone.view(), /no_minds[\s\S]*\[suggests gemma welcomehunch:gemma\]/);
+  assert.doesNotMatch(withMind.view(), /suggests/, 'first whether to use him');
+  withMind.A.welcomerick(); assert.match(withMind.view(), /suggests gemma/); assert.doesNotMatch(withMind.view(), /suggests e5/);
+  alone.A.hunchget = async id => { alone.cfg.rick.hunch = id };
+  await alone.A.welcomehunch('gemma');
+  assert.equal(alone.cfg.rick.on, true); assert.match(alone.view(), /\[voice\]/);
 });
 
 test('seen again, it shows how things are', () => {

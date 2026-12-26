@@ -9,7 +9,7 @@ function load({ rickOn = true, frees = true } = {}) {
   const known = {
     A: {}, cfg: { rick: { on: rickOn } }, GIGABYTE: GB, sizeText: bytes => (bytes / GB).toFixed(1) + ' GB', oneDecimal: number => number.toFixed(1),
     tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join(' ') : ''), esc: text => String(text).replace(/</g, '&lt;'), I: String,
-    mindName: id => ({ claude: 'Claude Code', antigravity: 'Antigravity' })[id] ?? id, draw() {}, flash: (kind, _, about) => flashed.push([kind, about.text]),
+    HUNCH_NAMES: { gemma: 'EmbeddingGemma' }, mindName: id => ({ claude: 'Claude Code', antigravity: 'Antigravity' })[id] ?? id, draw() {}, flash: (kind, _, about) => flashed.push([kind, about.text]),
     listen: (event, hear) => { heard[event] = hear },
     invoke: async (command, given) => { asked.push([command, given?.wanted]); return command === 'footprint_disk' ? 1100 * MB : frees }
   };

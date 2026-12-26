@@ -43,6 +43,9 @@ Decisions and findings that the code does not explain. Keep it short: one line e
 - Rick's mode without questions became Unrestricted: it writes scripts, but running one and deleting always take a click, because a script that runs goes around every other rule (2026-12-24).
 - Rick's conversation belongs to him and not to the AI, so a change of AI or a failure keeps the subject for a day. An AI at its limit rests 10 minutes. The reason of the change is told once. A button for a new conversation was tried and taken out: the user wants one conversation that never seems to start over (2026-12-25).
 - Rick's past conversations are in a file of Rust and not in `collection()`: the page's storage is small and shared with the notes, so years of talk would keep notes from being saved. A cloud, if it comes, reads them from there (2026-12-25).
+- Rick's quick requests ("Pedidos rápidos" on screen; a small model that picks one of a closed list of intents) come before the AI. They were called local shortcut until the user found it unclear: shortcuts are already the keys, and local is also Ollama. The user wants EmbeddingGemma as the main one; e5-base stays for who prefers MIT. The island never publishes a model: it downloads the original and cuts it here, because giving out a changed Gemma would bind us to pass on its terms (2026-12-26). The introduction suggests it, also to who has no AI: Rick then does what is simple (2026-12-26).
+- Rick may see and do what the tabs do. Only ejecting a drive and ending the program of a port ask in Automatic. Left out by the user: lyrics, recording the screen, the brightness of one screen, and the shelf. Messages are the exception: their text is read by the island and never reaches an AI, which is why reading them asks nothing (2026-12-26).
+- Where an answer came from is a small computer or cloud at the foot of it, explained only under the pointer, as the user asked (2026-12-26).
 
 ## Left for later
 
@@ -68,6 +71,7 @@ Decisions and findings that the code does not explain. Keep it short: one line e
 - The Bluetooth adapter is told apart by its own class or by the USB class E0/01/01: the sound of paired headsets hangs from it, so by its parts it looked like a sound device (`plugged.rs`).
 - An external hard disk says it is fixed, like the ones inside: what tells it apart is the USB bus (`drives.rs`).
 - The yellow border around what is captured goes away with `SetIsBorderRequired(false)`, without the permission Microsoft's page asks of Store apps. Tested on Windows 11 with the border on and off (`capture/source.rs`).
+- The rules and the schema of Rick's actions go in a command line of at most 32767 letters. With 63 actions they passed it, and with 80 only names of fields shared by several kept them under it: actions with the same fields share one entry (`action_schemas`).
 - A window over the whole screen makes Windows say a full screen app is running, so the island hid from its own dark layer (`overlay::OPEN`).
 - A video whose size is not a multiple of 16 is read with filling, and its real size and row length are only known after the first picture (`video_file.rs`).
 - After sleeping, the computer finds every USB device again. That is not news, nor is a screen turning back on (`hardware/mod.rs`).

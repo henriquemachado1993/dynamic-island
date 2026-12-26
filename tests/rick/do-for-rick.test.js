@@ -12,9 +12,9 @@ function load() {
     Date: class extends Date { static now() { return NOW } }, A: {}, P: {}, SUB: {}, S: {}, sys: { mic_muted: false }, screens: [], watch: null, awake: false, timers: [], weather: null, radios: { wifi: true }, RADIO_LOOKS: { wifi: ['wifi', 'Wi-Fi'] },
     addDays: (date, days) => { const day = new Date(date); day.setDate(day.getDate() + days); return day }, collection, reminders, notes: collection('notes'), tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join(' ') : ''), whenText: String, dueTime: ({ at }) => at, isPending: () => true, tabOn: () => true, control() {}, settleNotices() {}, lookAtReminders() {},
     changeReminder: (id, change) => reminders.put({ ...reminders.find(id), ...change }), finishReminder: id => reminders.remove(id), newReminder: given => reminders.add(given), noteTitle: ({ text }) => text.split('\n')[0], noteLines: ({ text }) => text.split('\n'),
-    plainWord: word => word.toLowerCase(), p2: n => String(n).padStart(2, '0'), lostWithout: () => 'no internet', switchRadio: async () => {}, console: { error() {} }, GIGABYTE: 1024 ** 3, mb: bytes => Math.round(bytes / 1048576) + ' MB', sizeText: String, mindName: String, rickTalk: { by: 'claude' }, sent, invoke: async (command, given) => { sent.push([command, given.number]); return true }
+    plainWord: word => word.toLowerCase(), p2: n => String(n).padStart(2, '0'), lostWithout: () => 'no internet', switchRadio: async () => {}, console: { error() {} }, GIGABYTE: 1024 ** 3, mb: bytes => Math.round(bytes / 1048576) + ' MB', sizeText: String, THEMES: {}, mindName: String, rickTalk: { by: 'claude' }, sent, invoke: async (command, given) => { sent.push([command, given.number]); return true }
   };
-  return { kept, sent, ...loadScripts(['island-actions.js', 'rick-actions.js', 'computer-actions.js', 'rick-looks.js', 'do-for-rick.js', 'rick-memory.js', 'rick-past.js', 'rick-connections.js'], known, ['ISLAND_ACTIONS', 'COMPUTER_ACTIONS', 'lookOf', 'computerAct', 'RICK_LOOKS', 'doForRick', 'checkForRick', 'nowForRick', 'memoriesToTell']) };
+  return { kept, sent, ...loadScripts(['island-actions.js', 'rick-actions.js', 'computer-actions.js', 'rick-looks.js', 'do-for-rick.js', 'rick-memory.js', 'rick-past.js', 'rick-connections.js', 'island-facts.js', 'rick-sights.js', 'rick-writes.js', 'rick-system.js'], known, ['ISLAND_ACTIONS', 'SETTING_SWITCHES', 'COMPUTER_ACTIONS', 'lookOf', 'computerAct', 'RICK_LOOKS', 'doForRick', 'checkForRick', 'nowForRick', 'memoriesToTell']) };
 }
 
 test('the page and Rust have the same actions, with the same permission', () => {
@@ -24,6 +24,13 @@ test('the page and Rust have the same actions, with the same permission', () => 
   const inPage = Object.fromEntries([...Object.keys(RICK_LOOKS).map(name => [name, 0]), ...Object.entries({ ...ISLAND_ACTIONS, ...COMPUTER_ACTIONS }).map(([name, { level }]) => [name, level])]);
   assert.ok(Object.keys(inRust).length > 40);
   assert.deepEqual(Object.fromEntries(Object.entries(inPage).sort()), Object.fromEntries(Object.entries(inRust).sort()));
+});
+
+test('the themes and the agents Rick may name are the ones of the island', () => {
+  const catalog = readFileSync(join(__dirname, '../../src-tauri/src/rick/catalog.rs'), 'utf8'), named = name => JSON.parse(catalog.match(new RegExp(`const ${name}: [^=]*= &(\\[.*?\\]);`))[1]);
+  const { THEMES, FILE_AGENTS } = loadScripts(['color-math.js', 'themes.js', 'agent-follow.js'], { matchMedia: () => ({ addEventListener() {} }), A: {}, P: {}, listen() {}, invoke: async () => null, cfg: {} }, ['THEMES', 'FILE_AGENTS']), { NOTICES } = loadScripts(['settings.js'], { A: {}, P: {}, cfg: {} }, ['NOTICES']), { SETTING_SWITCHES } = load();
+  assert.deepEqual(named('THEMES'), Object.keys(THEMES)); assert.deepEqual(named('AGENTS').sort(), ['claude', ...FILE_AGENTS].sort());
+  assert.deepEqual(named('SETTINGS').sort(), [...Object.keys(SETTING_SWITCHES), ...NOTICES].sort());
 });
 
 test('what is deleted comes back with undo', async () => {
@@ -52,7 +59,7 @@ test('a time that has passed goes back to the AI to be corrected', async () => {
 
 test('what he looks at brings only what was asked for', async () => {
   const { doForRick } = load();
-  assert.deepEqual(JSON.parse(JSON.stringify(await doForRick({ name: 'notes.search', input: { words: 'IDEA more' } }, []))), { result: [{ id: 'n1', text: 'the <b>idea</b>\nmore' }] });
+  assert.deepEqual(JSON.parse(JSON.stringify(await doForRick({ name: 'notes.search', input: { words: 'IDEA more' } }, []))), { result: [{ id: 'n1', text: 'the <b>idea</b>\nmore', is_pinned: false }] });
   assert.equal((await doForRick({ name: 'notes.search', input: { words: 'other' } }, [])).result.length, 0);
 });
 

@@ -48,12 +48,21 @@ pub fn verdict(mode: Mode, kind: Kind, heard: Source) -> Verdict {
     }
 }
 
+/// The worst an order hidden in a text could do with these is a nuisance that is seen at once, and none of them carries
+/// what was read to whoever wrote it, so a reading does not make them ask. The microphone is not here: turned on, it hears.
+const HARMLESS: &[&str] = &[
+    "timer.create", "pomodoro.start", "stopwatch.start", "volume.set", "sound.mute", "brightness.set", "music.play", "music.next", "music.previous", "awake.switch",
+    "tab.open", "theme.set", "city.add", "city.main", "city.remove", "messages.read", "agent.open", "github.open", "github.read", "github.rerun",
+    "timer.change", "reminder.putoff", "reminder.reopen", "note.change", "note.pin", "sound.output", "app.volume", "speed.test", "power.plan", "model.free",
+];
+
 pub fn verdict_for(mode: Mode, name: &str, kind: Kind, heard: Source) -> Verdict {
     match name {
         // What is remembered for good would keep a hidden order for good too.
         "memory.keep" if heard > Source::Own => Verdict::Never,
         // An address can carry what was read to whoever owns the site.
         "site.open" if heard > Source::Own => Verdict::Ask,
+        _ if HARMLESS.contains(&name) => verdict(mode, kind, Source::Own),
         _ => verdict(mode, kind, heard),
     }
 }
@@ -135,6 +144,17 @@ mod tests {
             assert_eq!(verdict_for(Mode::Free, "site.open", Kind::Do, heard), Verdict::Ask);
         }
         for name in ["memory.keep", "site.open"] { assert_eq!(verdict_for(Mode::Auto, name, Kind::Do, Source::Own), Verdict::Do) }
+    }
+
+    #[test]
+    fn what_does_no_harm_is_done_after_a_reading_and_the_rest_asks() {
+        for name in HARMLESS {
+            let action = super::super::catalog::ACTIONS.iter().find(|action| action.name == *name).unwrap_or_else(|| panic!("{name}"));
+            assert_eq!(action.kind, Kind::Do, "{name}");
+            assert_eq!(verdict_for(Mode::Auto, name, Kind::Do, Source::Texts), Verdict::Do, "{name}");
+            for mode in [Mode::Manual, Mode::Plan] { assert_eq!(verdict_for(mode, name, Kind::Do, Source::Texts), Verdict::Ask, "{name}") }
+        }
+        for name in ["note.create", "reminder.create", "microphone.switch", "quiet.set", "setting.switch", "file.open", "program.open", "site.open", "screen.lock"] { assert_eq!(verdict_for(Mode::Auto, name, Kind::Do, Source::Texts), Verdict::Ask, "{name}") }
     }
 
     #[test]

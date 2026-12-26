@@ -10,19 +10,15 @@ function nowForRick(now = Date.now()) {
 }
 const RICK_LOOKS = {
   'island.look': () => ({
-    timers: timers.map(timer => ({ name: nameOf(timer), seconds_left: Math.round(leftOf(timer)), is_running: !!timer.end })), stopwatch_seconds: watch ? Math.round(watchTime()) : null,
-    weather: weather && { degrees: weather.current.temperature_2m, now: sky(weather.current.weather_code, weather.current.is_day)[1], rain_chance_by_hour: rainAhead() },
-    battery_percent: sys?.battery ?? null, is_charging: !!sys?.charging, volume_percent: sys?.volume, is_muted: !!sys?.muted, is_microphone_muted: !!sys?.mic_muted, sound_output: sys?.output, cpu_percent: sys?.cpu, memory_percent: sys?.ram,
-    brightness: screens.map(({ name, percent }) => ({ screen: name, percent })), keeps_awake: awake
+    timers: timers.map(timer => ({ id: String(timer.id), name: nameOf(timer), seconds_left: Math.round(leftOf(timer)), is_running: !!timer.end })), stopwatch_seconds: watch ? Math.round(watchTime()) : null,
+    weather: weather && { place: placeTold(shownCities().find(isMain)), degrees: weather.current.temperature_2m, now: sky(weather.current.weather_code, weather.current.is_day)[1], rain_chance_by_hour: rainAhead() },
+    battery_percent: sys?.battery ?? null, is_charging: !!sys?.charging, volume_percent: sys?.volume, is_muted: !!sys?.muted, is_microphone_muted: !!sys?.mic_muted, sound_output: sys?.output,
+    brightness: screens.map(({ name, percent }) => ({ screen: name, percent })), keeps_awake: awake, is_wifi_on: radios?.wifi ?? null, is_bluetooth_on: radios?.bluetooth ?? null
   }),
-  'reminders.list': () => reminders.all().filter(isPending).sort((a, b) => (dueTime(a) ?? Infinity) - (dueTime(b) ?? Infinity)).slice(0, MOST_FOUND)
+  'reminders.list': ({ which }) => (which === 'done' ? reminders.all().filter(({ doneAt }) => doneAt).sort((a, b) => b.doneAt - a.doneAt) : reminders.all().filter(isPending).sort((a, b) => (dueTime(a) ?? Infinity) - (dueTime(b) ?? Infinity))).slice(0, MOST_FOUND)
     .map(reminder => ({ id: reminder.id, title: reminder.title, when: dueTime(reminder) ? localTime(dueTime(reminder)) : null, repeat: reminder.repeat, level: reminder.level })),
-  'notes.search': ({ words }) => { const wanted = plainWord(words).split(/\s+/); return notes.all().filter(({ text }) => wanted.every(word => plainWord(text).includes(word))).slice(0, MOST_FOUND).map(({ id, text }) => ({ id, text: text.slice(0, LONGEST_FOUND) })) },
+  'notes.search': ({ words = '' }) => { const wanted = plainWord(words).split(/\s+/); return notes.all().filter(({ text }) => wanted.every(word => plainWord(text).includes(word))).sort((a, b) => b.writtenAt - a.writtenAt).slice(0, MOST_FOUND).map(({ id, text, pinned }) => ({ id, text: text.slice(0, LONGEST_FOUND), is_pinned: !!pinned })) },
   'music.look': () => sys?.media ? { title: sys.media.title, artist: sys.media.artist, is_playing: sys.media.playing } : { is_playing: false }
 };
-/* the next hours, as { "16:00": 70 } */
-const HOURS_AHEAD = 12;
-function rainAhead(now = Date.now()) {
-  const { time = [], precipitation_probability: chances = [] } = weather?.hourly ?? {};
-  return Object.fromEntries(time.map((hour, i) => [hour, chances[i]]).filter(([hour, chance]) => chance != null && +new Date(hour) > now - 3600000).slice(0, HOURS_AHEAD).map(([hour, chance]) => [hour.slice(11), chance]));
-}
+/* the next hours, as { "16:00": 70 }, in the clock of the place and whatever the one of this computer says */
+const rainAhead = now => Object.fromEntries(hoursAhead(weather, now).filter(({ chance }) => chance != null).map(({ hour, chance }) => [hour, chance]));

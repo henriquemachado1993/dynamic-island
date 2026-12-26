@@ -41,6 +41,17 @@ test('the one made the main goes first', async () => {
   assert.match(card('copilot'), /rick\.main/);
 });
 
+test('one in use says whether it runs here or on the internet, whatever its place', async () => {
+  const { A, card } = await load();
+  assert.match(card('claude'), /rick\.main · rick\.runs_online/);
+  A.mind('copilot');
+  assert.match(card('copilot'), /rick\.reserve · rick\.runs_online/);
+  const ollama = found.find(({ id }) => id === 'ollama');
+  ollama.models = ['qwen3:8b']; A.mind('ollama');
+  assert.match(card('ollama'), /rick\.reserve · rick\.runs_here/);
+  ollama.models = [];
+});
+
 test('a long list of models waits behind the one in use', async () => {
   const { A, card } = await load();
   A.mind('copilot');

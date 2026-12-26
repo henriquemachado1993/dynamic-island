@@ -35,6 +35,7 @@ fn seal_of(path: &Path) -> std::io::Result<String> {
         seal.update(&piece[..read]);
     }
 }
+pub fn is_sealed(path: &Path, seal: &str) -> bool { seal_of(path).is_ok_and(|found| found == seal) }
 fn unpack(zip: &Path, folder: &Path, is_kept: fn(&str) -> bool) -> Result<(), String> {
     let mut zip = zip::ZipArchive::new(File::open(zip).map_err(|error| error.to_string())?).map_err(|error| error.to_string())?;
     for at in 0..zip.len() {

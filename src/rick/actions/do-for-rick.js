@@ -23,16 +23,18 @@ function computerAct({ undo, ...told }) {
 function checkForRick({ name, input: given }) {
   if (RICK_LOOKS[name]) return '';
   const input = inputFor(name, given), reason = wrongInput(name, input) || whyNot({ name, input });
-  return reason === goneText() ? 'there is no such id: look it up with reminders.list or notes.search first' : reason;
+  return reason === goneText() ? 'there is no such id: look it up first with reminders.list, notes.search or github.look' : reason;
 }
+/* thrown by an action that finds out only while it is done, such as a place that does not exist: the reason is told */
+class CannotDo extends Error {}
 /* returns { result } or { error }, and keeps in `acts` what the user can see and undo */
 async function doForRick({ name, input: given }, acts) {
   try {
-    if (RICK_LOOKS[name]) return { result: RICK_LOOKS[name](given) };
+    if (RICK_LOOKS[name]) return { result: await RICK_LOOKS[name](given) };
     const input = inputFor(name, given), error = checkForRick({ name, input: given });
     if (error) return { error };
     const { icon, says, run, isSilent } = ISLAND_ACTIONS[name], [what, detail] = says(input), undo = await run(input);
     if (!isSilent) acts.push({ icon, what, detail, undo });
     return { result: 'done' };
-  } catch (reason) { console.error('rick', name, reason); return { error: 'it did not work' } }
+  } catch (reason) { if (reason instanceof CannotDo) return { error: reason.message }; console.error('rick', name, reason); return { error: 'it did not work' } }
 }

@@ -18,7 +18,7 @@
   {"ask":"não deixa o computador dormir","language":"pt","first":["awake.switch"],"input":{"on":true}},
   {"ask":"bloqueia o computador","language":"pt","first":["screen.lock"],"input":null},
   {"ask":"tira um print da tela","language":"pt","first":["photo.take"],"input":null},
-  {"ask":"mostra a previsão do tempo","language":"pt","first":["tab.open","island.look"],"input":null},
+  {"ask":"mostra a previsão do tempo","language":"pt","first":["tab.open","island.look","weather.look"],"input":null},
   {"ask":"começa um pomodoro de 50 por 10","language":"pt","first":["pomodoro.start"],"input":{"work":50,"rest":10}},
   {"ask":"desliga o wifi","language":"pt","first":["radio.switch"],"input":{"radio":"wifi","on":false}},
   {"ask":"liga o bluetooth","language":"pt","first":["radio.switch"],"input":{"radio":"bluetooth","on":true}},

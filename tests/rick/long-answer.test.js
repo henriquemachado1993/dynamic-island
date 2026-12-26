@@ -43,3 +43,8 @@ test('asking to hear it only counts when there is something to read', () => {
   assert.ok(!load({ show: '', rows: [] }).asksToRead('Lê tudo'));
   assert.equal(load().moreOf({ say: 'ok' }), '');
 });
+
+test('a last line that is not a number leaves the list without bars, and is still shown', () => {
+  const { sharesOf } = load(), row = value => ({ name: 'x', value });
+  assert.deepEqual(JSON.parse(JSON.stringify(sharesOf([row('10'), row('20'), row('waits')]))), { shares: [], hasTotal: false });
+});

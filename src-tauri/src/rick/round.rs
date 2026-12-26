@@ -96,7 +96,7 @@ pub fn hand_round(around: &dyn Around, kept: Option<Open>, resting: &Resting, co
 
 #[cfg(test)]
 mod tests {
-    use super::super::fake::{says, volume, FakeIsland, FakeMind};
+    use super::super::fake::{lock, says, FakeIsland, FakeMind};
     use super::super::gate::Mode;
     use super::super::memories::Remembered;
     use super::*;
@@ -275,10 +275,10 @@ mod tests {
     #[test]
     fn what_was_read_stays_suspect_with_another_ai() {
         let looks = says(&[("notes.search", json!({ "words": "x" }))]);
-        let mut rounds = Rounds::new(&["claude", "codex"], &[("claude", vec![vec![looks, ok(), Err(Fail::Limit)]]), ("codex", vec![vec![says(&[volume()]), ok()]])]);
+        let mut rounds = Rounds::new(&["claude", "codex"], &[("claude", vec![vec![looks, ok(), Err(Fail::Limit)]]), ("codex", vec![vec![says(&[lock()]), ok()]])]);
         rounds.ask("look");
         rounds.ask("lower it").result.unwrap();
-        assert_eq!(*rounds.scene.island.log.borrow(), ["notes.search", "ask volume.set", "volume.set"]);
+        assert_eq!(*rounds.scene.island.log.borrow(), ["notes.search", "ask screen.lock", "screen.lock"]);
     }
 
     #[test]
@@ -286,20 +286,20 @@ mod tests {
         let mut answers = vec![says(&[("notes.search", json!({ "words": "x" }))]), ok()];
         answers.extend((0..12).map(|_| ok()));
         answers.push(Err(Fail::Limit));
-        let mut rounds = Rounds::new(&["claude", "codex"], &[("claude", vec![answers]), ("codex", vec![vec![says(&[volume()]), ok()]])]);
+        let mut rounds = Rounds::new(&["claude", "codex"], &[("claude", vec![answers]), ("codex", vec![vec![says(&[lock()]), ok()]])]);
         for number in 0..13 { rounds.ask(&format!("{number}")).result.unwrap(); }
         assert_eq!(rounds.ask("lower it").by, "codex");
-        assert_eq!(rounds.scene.island.log.borrow()[1], "ask volume.set");
+        assert_eq!(rounds.scene.island.log.borrow()[1], "ask screen.lock");
     }
 
     #[test]
     fn after_a_pause_he_acts_without_asking_again() {
         let looks = says(&[("notes.search", json!({ "words": "x" }))]);
-        let mut rounds = Rounds::new(&["claude"], &[("claude", vec![vec![looks, ok()], vec![says(&[volume()]), ok()]])]);
+        let mut rounds = Rounds::new(&["claude"], &[("claude", vec![vec![looks, ok()], vec![says(&[lock()]), ok()]])]);
         rounds.ask("look");
         if !rounds.conversation.pause_for_tests() { return }
         rounds.ask("lower it").result.unwrap();
-        assert_eq!((rounds.scene.island.log.borrow()[1].as_str(), rounds.opened().len()), ("volume.set", 2));
+        assert_eq!((rounds.scene.island.log.borrow()[1].as_str(), rounds.opened().len()), ("screen.lock", 2));
         assert!(rounds.last_heard().contains("look"));
     }
 

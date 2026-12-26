@@ -30,13 +30,13 @@ async function openEars(byKeys = false) {
   if (rickEars) return;
   const opening = rickEars = { stage: 'opening', closesAt: 0, hint: '', byKeys }; voiceBroken = ''; hearsHimself = false;
   draw();
-  wakeRick();
+  wakeRick(); wakeHunch();
   // Closed again before its turn, it does not open.
   const isOpen = await orderEars(() => rickEars !== opening || invoke('rick_listen', { minutes: cfg.rick.voice.minutes, pace: cfg.rick.voice.pace, language: locale(), chosen: speechChosen() }));
   if (!isOpen && rickEars === opening) { rickEars = null; await readRickVoice() }
 }
 const cueEars = what => { if (rickEars?.byKeys) invoke('rick_cue', { what }) };
-function closeEars() { dropJoining(); cueEars('off'); rickEars = null; invoke('rick_quiet'); orderEars(() => invoke('rick_deaf')); leaveEmptyRick() }
+function closeEars() { dropJoining(); cueEars('off'); rickEars = null; sleepHunch(); invoke('rick_quiet'); orderEars(() => invoke('rick_deaf')); leaveEmptyRick() }
 /* Words he could not use may come from someone else in the room, so with the island closed they do not open it. */
 const hintEars = (text, isForHim = false) => { if (rickEars) rickEars.hint = text; cueEars('unclear'); if (isForHim && !S.exp) showRick() };
 
@@ -47,6 +47,8 @@ async function doSpoken(text, { name, input }) {
   rickTalk = { text, stage: 'done', by: '', acts: [{ icon, what, detail, undo: await run(input) }], ask: null, doneAt: Date.now(), told: { say: '', by: '', refused: false, fail: null } };
   tellOrder(text, { name, input });
   if (name !== 'tab.open') showRick();
+  // With a game over the island, only a sound tells that it was done.
+  if (S.covered) cueEars('done');
 }
 function answerAloud(answer, heard) {
   const { ticket } = rickTalk.ask;
@@ -62,7 +64,7 @@ function answerAloud(answer, heard) {
 }
 /* The words of a reminder or a note are free, so a second request said with it would become part of its name. */
 const FREE_WORDS = ['reminder.create', 'note.create'], JOINS_REQUESTS = /\s(?:e|and)\s/i;
-const mayBeTwoRequests = (text, { name }) => FREE_WORDS.includes(name) && JOINS_REQUESTS.test(text);
+const mayBeTwoRequests = (text, { name }) => (FREE_WORDS.includes(name) && JOINS_REQUESTS.test(text)) || SECOND_REQUEST.test(` ${plainSentence(text)} `);
 async function takeSpoken(heard) {
   if (onlyCalled(heard)) return hintEars(tr('rick.voice_yes'), true);
   const text = cleanSpeech(heard), answer = spokenAnswer(text);
@@ -74,8 +76,7 @@ async function takeSpoken(heard) {
   if (asksToRead(text)) return void readMore();
   const order = readCommand(text);
   if (order?.name && !order.fixed && !whyNot(order) && !(rickReady() && mayBeTwoRequests(text, order))) return doSpoken(text, order);
-  if (!rickReady()) return hintEars(tr('rick.voice_no_ai', { text }), true);
-  askRick(text, true);
+  return askHereFirst(text, true);
 }
 
 /* Said only when he was spoken to, never over a meeting, and over a full screen only if that is where he was called. */
@@ -121,7 +122,7 @@ async function sayNow(text, mayInterrupt, language) {
 const HEARD_FROM_EARS = {
   ready({ took }) { voiceTook = took; store('rickvoicetook', took); if (rickEars) { rickEars.stage = 'listening'; cueEars('on') } },
   // After a long silence his AI was let go, so it opens again while the user speaks.
-  speaking() { pauseRick(); Object.assign(rickEars, { stage: 'hearing', hint: '', closesAt: 0 }); wakeRick(); startJoining() },
+  speaking() { pauseRick(); Object.assign(rickEars, { stage: 'hearing', hint: '', closesAt: 0 }); wakeRick(); wakeHunch(); startJoining() },
   noise() { rickEars.stage = 'listening'; letRickGoOn(); dropJoining() },
   writing() { rickEars.stage = 'writing' },
   async said({ text, waited }) { rickEars.stage = 'listening'; heardIn = waited; if (takesTheFloor(text)) await takeSpoken(text); dropJoining() },
@@ -129,7 +130,7 @@ const HEARD_FROM_EARS = {
   stays() { rickEars.closesAt = 0 },
   no_microphone() { hintEars(tr('rick.voice_no_microphone'), true) },
   broken({ why }) { console.error('rick voice', why); voiceBroken = tr('rick.voice_broken'); showVoicePage() },
-  closed() { dropJoining(); cueEars('off'); rickEars = null; leaveEmptyRick() }
+  closed() { dropJoining(); cueEars('off'); rickEars = null; sleepHunch(); leaveEmptyRick() }
 };
 const WITHOUT_EARS = ['ready', 'broken', 'closed', 'fetching'];
 listen('rick-voice', async told => {
