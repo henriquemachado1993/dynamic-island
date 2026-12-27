@@ -1,6 +1,6 @@
 # Rick: instruções e conexões (MCP)
 
-**Situação em 24/12/2026: as quatro fases estão no código**, ainda não publicadas. As telas nasceram do [`mockup/rick-connections.html`](../mockup/rick-connections.html), que tem dados inventados. Como o Rick funciona hoje está em [rick.md](rick.md).
+**As quatro fases estão publicadas**, desde a versão 0.11.0. As telas nasceram do [`mockup/rick-connections.html`](../mockup/rick-connections.html), que tem dados inventados. Como o Rick funciona hoje está em [rick.md](rick.md).
 
 Marcas: ❓ ainda por verificar ou decidir.
 

@@ -1,6 +1,6 @@
 # Rick: conversa e memória
 
-**Situação em 25/12/2026: as cinco fases estão prontas.** Como o Rick funciona hoje está em [rick.md](rick.md). Ao terminar cada fase, o que mudou vai para lá.
+**As cinco fases estão publicadas**, desde a versão 0.15.0. Como o Rick funciona hoje está em [rick.md](rick.md). Ao terminar cada fase, o que mudou vai para lá.
 
 Como fica na tela: [mockup](../mockup/rick-memory.html).
 
@@ -10,9 +10,7 @@ Marcas: ❓ ainda por verificar ou decidir.
 
 Que o Rick converse como quem já conhece a pessoa e o computador dela, com qualquer IA, sem perder o assunto.
 
-O que atrapalha hoje, visto no código:
-
-Os três primeiros foram resolvidos na fase 1, o 4 e o 5 na fase 2, e o 6 na fase 3.
+O que atrapalhava antes, visto no código. Tudo foi resolvido: os três primeiros na fase 1, o 4 e o 5 na fase 2, e o 6 na fase 3.
 
 1. **Trocar de IA apaga a conversa.** Com a principal no limite, a reserva começa do zero em **cada** pedido: `talk_with` (`mod.rs`) tenta a principal primeiro e joga fora a conversa guardada da reserva.
 2. **Uma falha apaga a conversa** (demora, resposta inválida). Só parar um pedido a mantém.

@@ -1,8 +1,8 @@
 # Plano da 0.20.0: o Rick vê a ilha inteira
 
-Combinado em 25/12/2026. **Construído em 26/12/2026, sem commit:** falta o teste com a voz e com um jogo aberto. A situação de cada uma está em [Onde paramos](#onde-paramos). O porquê de cada escolha sobre a IA está em [o que o Rick faz hoje](rick-analise.md).
+Combinado em 25/12/2026. **Construído e commitado em 26/12/2026, ainda não publicado:** falta o teste com a voz e com um jogo aberto. A situação de cada uma está em [Onde paramos](#onde-paramos).
 
-**Regra geral:** se a aba está ligada, o Rick enxerga. Nenhuma ação nova pede confirmação no modo Automático. Nos modos Manual e Planejar ele continua perguntando, porque é o que esses modos fazem.
+**Regra geral:** se a aba está ligada, o Rick enxerga. No modo Automático, das ações novas só ejetar uma unidade e encerrar o programa de uma porta pedem confirmação. Nos modos Manual e Planejar ele continua perguntando, porque é o que esses modos fazem.
 
 ## 1. Até 20 cidades no clima
 
@@ -66,13 +66,13 @@ Junto, três correções:
 
 ## Entrega
 
-- Um commit por mudança, com teste, novidade em português e inglês e `docs/rick.md` em dia.
+- Um commit só, com testes, novidade em português e inglês e `docs/rick.md` em dia.
 - Validação no executável e com uma IA de verdade.
 - Versão **0.20.0**.
 
 ## Onde paramos
 
-Situação em 26/12/2026. **Nada disto foi commitado.**
+Situação em 26/12/2026. Tudo em um commit só, a pedido do usuário.
 
 | Etapa | Situação | Como ficou |
 |---|---|---|
@@ -84,14 +84,11 @@ Situação em 26/12/2026. **Nada disto foi commitado.**
 | 4. Agentes | ✅ | Limites com a renovação, projeto, branch, e `agent.open` |
 | 5. GitHub | ✅ | Ver, abrir, marcar como lida e rodar os checks |
 | De onde veio a resposta | ✅ | Um computador ou uma nuvem no pé da resposta, pedido pelo usuário em 26/12 |
-
 | 6. Sistema, timers, lembretes, notas, som e ajustes | ✅ | Pedido em 26/12: o Rick faz o que a ilha faz. Ver a seção abaixo |
 
 São 80 ações no total, contra 50 da versão publicada. Os Pedidos rápidos e a IA usam as mesmas funções (`island-facts.js`, `rick-sights.js`, `weather-ask.js`, `system-ask.js`).
 
 **Provado na ilha real**, com outra pasta de usuário e a IA trocada por um mock: as ações novas, os dois modelos baixados da internet e as telas em português e inglês. Os PRs, as mensagens e os agentes eram inventados.
-
-**IA local:** o `qwen3:8b` acertou 73 de 86 na versão publicada e 69 com as 13 ações, na mesma tarde, com quedas do próprio Ollama nas duas. Das 24 frases das ações novas (`phrases_sights.json`), acertou 19. Nos dois casos fica abaixo da meta de 90%, como já ficava. **As IAs da internet não foram medidas** com as ações novas, para não gastar a cota.
 
 ## Etapa 6: o resto da ilha
 
@@ -151,6 +148,8 @@ Sem modelo, o passo 2 é pulado, e tudo segue como antes dele.
 - **Memória:** vive em um programa à parte (`--rick-hunch`), que abre com o microfone ou ao digitar e termina ao fechar o microfone, ou após 3 minutos sem pedido.
 
 ### Medidas
+
+De quando os dois modelos foram escolhidos, antes dos exemplos novos. O resultado de agora está na [etapa 6](#etapa-6-o-resto-da-ilha).
 
 324 frases que nenhum modelo viu, em português, inglês e misturadas: 228 pedidos simples e 96 que devem ir para a IA. Com 836 exemplos e as regras contra dúvidas.
 
@@ -219,4 +218,4 @@ Lida em gemma.ai/resources/terms. É a nossa leitura, não uma opinião jurídic
 1. **O usuário testar com a voz** e juntar as frases que erraram ou foram para a IA sem precisar.
 2. Medir com um jogo aberto, e testar o Não perturbe do Windows com as mensagens.
 3. Rodar as 86 frases e as 44 novas no Claude, se o usuário quiser gastar a cota.
-4. Commits separados por mudança, só com o "pode commitar" do usuário. Depois, a versão 0.20.0.
+4. Publicar a versão 0.20.0.

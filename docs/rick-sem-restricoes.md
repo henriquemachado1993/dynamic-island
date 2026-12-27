@@ -1,6 +1,6 @@
 # Rick: arquivos e o modo Sem restrições
 
-**Situação em 24/12/2026: as quatro fases estão no código**, ainda não publicadas. Como o Rick funciona hoje está em [rick.md](rick.md). Ao terminar cada fase, o que mudou vai para lá.
+**As quatro fases estão publicadas**, desde a versão 0.14.0. Como o Rick funciona hoje está em [rick.md](rick.md). Ao terminar cada fase, o que mudou vai para lá.
 
 "Como é", nas tabelas, é como era antes da fase 1. Provado com testes e, no app, com uma IA de mentira em 21 passos. ❓ Falta o uso com IAs de verdade: editar, scripts e as 86 frases.
 

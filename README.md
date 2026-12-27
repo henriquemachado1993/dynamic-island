@@ -30,13 +30,13 @@ The first time it opens, a short introduction helps you set it up: how you will 
 - **System:** short pages (summary, internet, devices, ports and the island itself), opening with what needs attention. The page of the island shows how much memory, processor and disk it takes, with everything opened for Rick, and measures only while it is open. They show the volume and where the sound comes out, CPU, memory, graphics card (use, memory and temperature), every drive with its free space, network traffic, connected devices and, if you want, the answer time and a speed test of your internet. Who writes code also sees the ports in use by their own programs, such as `localhost:3000`, to open or end them.
 - **AI agents:** follow Claude Code, Codex, Copilot CLI and, still experimental, Grok Build and Google Antigravity at a glance: how each conversation is going and for how long, the step under way, the plan, the changed files, the branch with its commits not sent yet, its pull request when GitHub is on, and, except for the experimental ones, what is left of each limit of their plans. Know when they end, with the start of what they answered, and answer Claude Code's permission requests. One click opens the whole conversation, with its formatting, the output of each step and the differences in each file.
 - **GitHub:** your open pull requests with their checks, the ones waiting for your review and your unread notifications. Get a notice when someone asks for your review, mentions you or when CI fails, and run failed GitHub Actions again. Checks in progress show on the closed island.
-- **Games and full screen:** what arrives while an app covers the screen is kept and told together afterwards, with how long you played. A reminder to take a break is optional. Nothing is read from the games. The Windows power plan is picked there by hand, and Ultimate Performance can be unlocked or removed. It can also follow you: Ultimate Performance (or High performance) while playing, Power saver when nobody uses the computer, and Balanced otherwise. It is off until you turn it on, and Ultimate Performance can be unlocked there when Windows hides it.
-- **Settings:** seven short categories (appearance, notices, tabs, games and power, screen capture, shortcuts, general). They hold pill or notch, six positions, monitor, size, smoothness of the continuous animations (the monitor's own rate by default, down to 30 Hz to save power), theme (light, dark, six more or your own background, or following the light and dark modes of Windows), colour (the one of the theme, the one of Windows, four ready ones or any other), which notices appear, quiet hours, start with Windows, updates and which tabs appear, in which order. A hidden tab also stops looking for news and showing notices.
+- **Games and full screen:** what arrives while an app covers the screen is kept and told together afterwards, with how long you played. A reminder to take a break is optional. Nothing is read from the games. The Windows power plan is picked in **Settings, Games and power**, where Ultimate Performance can be unlocked when Windows hides it, and removed. It can also follow you, once you turn that on: Ultimate Performance (or High performance) while playing, Power saver when nobody uses the computer, and Balanced otherwise.
+- **Settings:** eight short categories (Rick, appearance, notices, tabs, games and power, screen capture, shortcuts, general). They hold pill or notch, six positions, monitor, size, smoothness of the continuous animations (the monitor's own rate by default, down to 30 Hz to save power), theme (light, dark, six more or your own background, or following the light and dark modes of Windows), colour (the one of the theme, the one of Windows, four ready ones or any other), which notices appear, quiet hours, start with Windows, updates and which tabs appear, in which order. A hidden tab also stops looking for news and showing notices.
 - **Checkup** (in the settings): what each part in use needs, such as Windows permissions, Claude Code or the GitHub CLI, with a button to get what is missing.
 
 ![An urgent reminder on the island, the list of reminders and a note](docs/images/reminders.png)
 
-![A USB stick just connected, and three pages of the system tab: the summary with what needs attention, the devices and the internet](docs/images/system.png)
+![A USB stick just connected, and four pages of the system tab: the summary with what needs attention, the internet, the devices and what the island itself takes](docs/images/system.png)
 
 ![A rain notice above the weather tab, over the sky of a morning in Lisbon, and the whole forecast of Tokyo at dusk beside the list of cities](docs/images/weather.png)
 
@@ -46,7 +46,7 @@ The island hides while a full screen app is running. An urgent reminder still ri
 
 ## Rick, the assistant
 
-![Rick's ball beside the closed island, listening, thinking, telling what he did with an undo, answering a typed conversion, and asking before deleting three files](docs/images/rick.png)
+![Rick's ball beside the closed island, listening, thinking, telling what he did with an undo, answering on this computer how much the island takes, and asking before deleting three files](docs/images/rick.png)
 
 Click his ball of light, say what you want, and he does it, on the island or on the computer. He uses an AI you already have, and is off until you turn him on.
 
@@ -58,7 +58,7 @@ Click his ball of light, say what you want, and he does it, on the island or on 
 4. In **Start**, give him a shortcut. `Alt + Win + A` is suggested, and it works even with a game in full screen, with sounds in place of the screen.
 5. In **Rick's voice**, hear a sample of each voice and pick one. Pocket TTS sounds the most natural, and you download Portuguese, English or both; Supertonic is a smaller download with the two, and those of Windows need none. All of them are free and work without internet. Rick answers in the language you speak to him.
 
-![Rick's settings: what is ready, the AIs with their models, and the voices to choose from](docs/images/rick-settings.png)
+![Rick's settings: what is ready, the quick requests and the AIs with where each one runs, and the voices to choose from](docs/images/rick-settings.png)
 
 With more than one AI on, the first is the main one and the others are the spare, for when it is out or at its limit. The spare goes on with the same conversation, and Rick says why he changed. One at its limit is tried again after 10 minutes, and one that did not answer after 1.
 
@@ -92,8 +92,13 @@ In the same page, **Know this computer** lets him answer "does my PC run this ga
 
 | | For example |
 |---|---|
-| **Reminders, timers and notes** | "Remind me of the power bill tomorrow at 9", "timer 10 minutes, tea", "what do my notes say about the trip?" |
-| **Sound, music and screen** | "Volume 30", "next song", "turn the brightness down", "take a picture of the screen" |
+| **Reminders, timers and notes** | "Remind me of the power bill tomorrow at 9", "put it off to 7 pm", "add 2 minutes to the timer", "what do my notes say about the trip?" |
+| **Sound, music and screen** | "Volume 30", "turn Spotify down", "play it on the headphones", "next song", "take a picture of the screen" |
+| **Weather** | "Will it rain in Tokyo tomorrow?", "add Recife", "make Lisbon the main one", for any city |
+| **Messages** | "Who wrote to me?", "what did Ana say?". The island reads them to you, and the AI never gets the text |
+| **Agents and GitHub** | "What is left of Claude?", "did any agent finish?", "how are my PRs?", "run the checks again" |
+| **System** | "How much is the island taking?", "how much disk space is left?", "eject the USB stick", "measure the internet" |
+| **Settings of the island** | The theme, the notices, the quiet hours, the breaks in games and the power plan |
 | **Computer** | Wi-Fi, Bluetooth, microphone, keep awake, lock, sleep, restart and shut down |
 | **Files, on any drive** | Find, open, move, copy, rename, make and delete: "put yesterday's PDF in Documents" |
 | **Read a file** | "What does the contract in Documents say about the deadline?", for text and Word files. PDF is not read yet |
@@ -195,9 +200,9 @@ The installer has no Windows certificate yet, so Windows may show the SmartScree
 
 What changed in each version is in Settings, General, **What is new**, also without internet. After an update a notice leads there.
 
-The island can look for new versions each time it opens, and once a day while it stays open. Turn it on in the first question or in Settings, General, where you can also look at any time. It tells you when there is one, a dot stays on the settings until you update, and **Update** downloads it, closes the island and opens the new one, with settings and connections kept. Only an installer signed with the project's own key is accepted.
+The island can look for new versions each time it opens, and once a day while it stays open. Turn it on in the introduction or in Settings, General, where you can also look at any time. It tells you when there is one, a dot stays on the settings until you update, and **Update** downloads it, closes the island and opens the new one, with settings and connections kept. Only an installer signed with the project's own key is accepted.
 
-Version 0.2.0 does not have this yet. To update it, or if you prefer to do it by hand, run the newer installer over it. Uninstalling also takes the island out of Claude Code's hooks and of what starts with Windows.
+If you prefer to do it by hand, run the newer installer over the one you have. Uninstalling also takes the island out of Claude Code's hooks and of what starts with Windows.
 
 ## Requirements to build
 
@@ -361,7 +366,7 @@ These are the only cases where something leaves your computer:
 
 ## Limitations
 
-Replying to messages, meetings from other apps, screen recording, airplane mode and frames per second in games are not supported. The battery of each AirPod and of the case is not read separately. A DualSense or DualShock 4 on Bluetooth only tells its battery while a program such as Steam has it in its full mode.
+Replying to messages, meetings from other apps, the webcam in a recording, airplane mode and frames per second in games are not supported. The battery of each AirPod and of the case is not read separately. A DualSense or DualShock 4 on Bluetooth only tells its battery while a program such as Steam has it in its full mode.
 
 ## Project layout
 
@@ -369,5 +374,7 @@ Replying to messages, meetings from other apps, screen recording, airplane mode 
 |---|---|
 | `src/` | The interface: plain HTML, CSS and JavaScript, no bundler. One folder for each part, such as `notes/` or `capture/`, and `core/` for what they share |
 | `src-tauri/src/` | Rust: window behaviour and Windows integration (media, audio, clipboard, files, system) |
-| `scripts/` | What builds, signs and publishes a release |
-| `mockup/` | The interactive HTML mockup the design started from |
+| `tests/` | The interface tests, in the same folders as `src/` |
+| `scripts/` | What builds, signs and publishes a release. `hunch/` teaches Rick's quick requests, and `readme/` takes the pictures of this page again |
+| `docs/` | How Rick works and why, in Portuguese |
+| `mockup/` | The HTML mockups the designs started from |

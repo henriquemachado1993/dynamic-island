@@ -52,7 +52,7 @@ async function openIsland({ exe, home }) {
       writeFileSync(file, Buffer.from(result.data, 'base64'));
     };
     await send('Runtime.enable'); await wait(STARTS_IN_MS); await js(makeHarmless);
-    return { js, picture, errors, close };
+    return { js, picture, send, errors, close };
   } catch (error) { close(); throw error }
 }
 module.exports = { openIsland, wait };

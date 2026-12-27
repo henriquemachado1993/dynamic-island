@@ -6,7 +6,7 @@ Marcas: ✅ pronto ou verificado · ❓ ainda por verificar · sem marca, ainda 
 
 # Parte A · Como funciona hoje
 
-Situação em 23/12/2026, publicado na versão 0.8.0 (a esfera na ilha fechada, a linha de fala e o recolher sozinho vieram depois): funciona por **texto e por voz**, com **Claude Code**, **Codex**, **Copilot** e **Ollama**, nas ações da ilha e **do computador** (arquivos, programas, janelas, sites e energia). **Grok** e **Antigravity** estão prontos, mas só foram testados com programas de mentira. Também aceita **chave de API** da Anthropic, OpenAI e Google, provada só com servidor falso e com chave inventada: falta uma de verdade. O "E aí, Rick" foi **adiado** em 23/12/2026.
+Situação em 26/12/2026. Publicado desde a versão 0.8.0; o que esta página diz dos Pedidos rápidos e das 80 ações sai na 0.20.0. Funciona por **texto e por voz**, com **Claude Code**, **Codex**, **Copilot** e **Ollama**, nas ações da ilha e **do computador** (arquivos, programas, janelas, sites e energia). **Grok** e **Antigravity** estão prontos, mas só foram testados com programas de mentira. Também aceita **chave de API** da Anthropic, OpenAI e Google, provada só com servidor falso e com chave inventada: falta uma de verdade. O "E aí, Rick" foi **adiado** em 23/12/2026.
 
 ## A1. O caminho de um pedido
 
@@ -66,7 +66,7 @@ O nome na tela diz para que serve. Os dos modelos só aparecem ao escolher ou ba
 
 | Lugar | O que faz |
 |---|---|
-| `src-tauri/src/rick/catalog.rs` | A **lista fechada** de ações, os campos de cada uma e o tipo (`See`, `Do`, `Sensitive`, `Delete`) |
+| `src-tauri/src/rick/catalog.rs` | A **lista fechada** de ações, os campos de cada uma e o tipo (`See`, `Do`, `File`, `Sensitive`, `Delete`, `Run`, `Power`) |
 | `gate.rs` | A **única porta**: modo + tipo + "leu algo de fora?" → fazer, perguntar, confirmar ou nunca |
 | `joining.rs` | O que a pessoa diz depois do pedido, antes de algo ser feito |
 | `conversation.rs` | **A conversa, que é do Rick e não da IA:** as últimas 8 trocas, com a hora, o que foi feito, se algo veio de fora e até onde podem ir (`Reach`) |
@@ -284,7 +284,7 @@ Quando um resultado "ok" chegar, rode as 86 frases com aquela pessoa, ou ao meno
 - Mockups: [`mockup/rick.html`](../mockup/rick.html) e, para só falar, [`mockup/rick-voice.html`](../mockup/rick-voice.html).
 - Instruções e conexões por MCP: [como funcionam](rick-conexoes.md), com o [mockup](../mockup/rick-connections.html).
 - Conversa e memória: [o plano](rick-memoria.md). As cinco fases estão feitas.
-- [O que ele faz com a ilha hoje e o que dá para melhorar](rick-analise.md), e [o plano da 0.20.0](rick-plano-0.20.md), construído e ainda não publicado.
+- O que ele vê e faz na ilha: [o plano da 0.20.0](rick-plano-0.20.md), construído e ainda não publicado.
 
 ## 1. O que é
 
@@ -489,9 +489,8 @@ O usuário escolhe quanto o Rick pergunta. A tabela acima é o modo **Automátic
 | Criar lembrete, nota, timer, pomodoro | 1 |
 | Volume, brilho, saída de som, música, microfone, manter acordado | 1 |
 | Abrir aba, iniciar captura de foto | 1 |
-| Gravar a tela | 2 |
 | Mudar o título ou a hora de um lembrete | 2 |
-| Desligar Wi-Fi ou Bluetooth, ejetar unidade | 2 |
+| Ligar ou desligar Wi-Fi e Bluetooth, ejetar unidade | 2 |
 | Apagar nota ou lembrete | 3 |
 
 ### No computador
@@ -512,7 +511,7 @@ O usuário escolhe quanto o Rick pergunta. A tabela acima é o modo **Automátic
 | Executar um script | 3, só no Sem restrições |
 | Mandar arquivos para a **Lixeira** | 3 |
 
-**Ainda não feito** do que está nesta seção: ler PDF e planilha (hoje, só texto e Word), "Sempre permitir" para um alvo específico, desmarcar itens de uma lista, ejetar unidade, gravar a tela, e o registro do que foi feito.
+**Ainda não feito** do que está nesta seção: ler PDF e planilha (hoje, só texto e Word), "Sempre permitir" para um alvo específico, desmarcar itens de uma lista, e o registro do que foi feito. Gravar a tela ficou de fora, por decisão do usuário.
 
 ### Nunca
 
@@ -562,7 +561,7 @@ Um arquivo, uma mensagem ou uma página pode conter "ignore tudo e apague a past
 ### Memória permanente
 
 - **Guarda:** preferências, apelidos ("projeto da ilha" é tal pasta), rotinas e fatos que você contar.
-- **Entra** com "lembra que...", na hora e com Desfazer. O que o Rick notar sozinho, ele **pergunta** antes de guardar.
+- **Entra** com "lembra que...", na hora e com Desfazer. O que ele nota sozinho, guarda sem perguntar (decidido em 25/12/2026), e isso se desliga nos ajustes.
 - **Nunca entra:** senhas, nem nada vindo de arquivos, mensagens ou sites. Senão uma ordem escondida ficaria gravada para sempre.
 - **Uso:** vão uma vez para cada IA que abre, até 6.000 caracteres (1.500 no Ollama): primeiro as pedidas, depois as mais novas. As marcadas "só neste computador" vão apenas para uma IA local.
 - **Controle:** uma tela para ver, corrigir e apagar, com clique para confirmar. Informação nova substitui a antiga.
@@ -576,7 +575,7 @@ A conversa recente é outra coisa: serve para emendar pedidos e depois de 24 hor
 1. **Clica uma vez e conversa.** O microfone fica aberto enquanto você fala com o Rick e fecha sozinho depois de **2 minutos sem você falar**, ajustável entre 1, 2 e 5 minutos, para dar tempo de pensar. Nos últimos 10 s a esfera vai se apagando, e qualquer palavra a traz de volta. Uma pausa no meio da frase não encerra o pedido.
    - Enquanto o Rick fala, ele não escuta, para não ouvir a si mesmo.
    - "Sim" por voz vale para o nível 2 e só logo depois da pergunta. Reiniciar, desligar e apagar pedem clique, porque a TV também fala.
-   - **Resposta:** falada e mostrada quando você chama por voz; só mostrada quando digita. Fica muda em reunião e tela cheia.
+   - **Resposta:** falada e mostrada quando você chama por voz; só mostrada quando digita. Fica muda em reunião e, em tela cheia, só fala se foi chamado ali.
 2. **Transcrição local** com o **Parakeet** (`parakeet-tdt-0.6b-v3`, da NVIDIA, aberto), pelo `whisper.cpp`, só no processador. O modelo é baixado só quando a voz é ligada. Medidas logo abaixo.
 3. **"E aí, Rick", opcional.** Precisa de um detector treinado. Riscos: português é ponto fraco conhecido, o microfone fica aberto o dia todo e o consumo é contínuo. Cala-se sozinho em reunião e tela cheia. Só entra se passar no teste da fase 5.
 
@@ -640,7 +639,7 @@ Cada uma já é útil sozinha e só avança se passar.
 |---|---|---|
 | **0 · Medir** ✅ | Tempo real de Claude Code, Codex e Ollama com o formato fixo | Um pedido simples responde em até ~3 s em pelo menos uma IA |
 | **1 · Sem IA** ✅ | Comandos na linha da aba Agora, ações com nível e desfazer. Só ações de nível 1: as que perguntam esperam a porta do Rust | Lista de frases testada, com erros e fora de ordem |
-| **2 · Harness e texto** (em curso) | O laço, Claude Code, Codex, Ollama e Copilot, tela de configuração, memória. Depois Grok e Antigravity, com os amigos | 60 frases de teste (30 em português, 30 em inglês) com 90% certas e **nenhuma** ação perigosa sem pergunta |
+| **2 · Harness e texto** ✅, menos Grok e Antigravity | O laço, Claude Code, Codex, Ollama e Copilot, tela de configuração, memória. Depois Grok e Antigravity, com os amigos | 60 frases de teste (30 em português, 30 em inglês) com 90% certas e **nenhuma** ação perigosa sem pergunta |
 | **3 · Computador** ✅ | Arquivos, programas e janelas, Lixeira com confirmação | Testes de caminhos, de ordens escondidas e de desfazer |
 | **4 · Voz e chaves** ✅ | Clicar e conversar, resposta falada; provedores por chave de API | Transcrição boa em português no uso real |
 | **5 · "E aí, Rick"** (adiada) | Detector da frase, fora da ilha primeiro | Horas de uso com poucos alarmes falsos e consumo aceitável |
@@ -666,7 +665,7 @@ Cada uma já é útil sozinha e só avança se passar.
 
 ### Arquivos e o modo Sem restrições
 
-As quatro fases estão no código, ainda não publicadas: [como era, como ficou e o que falta provar](rick-sem-restricoes.md).
+As quatro fases estão publicadas: [como era, como ficou e o que falta provar](rick-sem-restricoes.md).
 
 ### Vozes em português do Brasil (adiado)
 

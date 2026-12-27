@@ -46,6 +46,7 @@ When finished work is worth a version, say which one and why, and give me the co
 - `npm version <new> --no-git-tag-version`: the version lives only in `package.json`.
 - `npm test`: interface tests, in `tests/`, in the same folders as `src/`.
 - `cargo test` (in `src-tauri`): Rust tests.
+- `node scripts/readme/pictures.js [name ...]`: takes the pictures of the README again, with the test copy and made-up content. Do it when a screen in them changes.
 - `npm run tauri build -- --no-bundle`: build `src-tauri/target/release/dynamic-island.exe`. It fails while that exe is running: ask me to close it, never kill it.
 - `npm run release -- <new>`: test, build, sign and publish a version. Only the user runs it: it asks for the password of the private key.
 
