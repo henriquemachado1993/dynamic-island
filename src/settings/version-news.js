@@ -3,7 +3,7 @@
    the release gives it its number and its day (scripts/release-news.js). */
 
 const VERSION_NEWS = [
-  { version: 'next', date: '',
+  { version: '0.21.0', date: '2026-12-28',
     pt: {
       news: [['Ensine o Rick a falar um nome', 'Em Ajustes › Rick › Voz do Rick › Como ele fala os nomes. Escreva do jeito que se fala e ouça na hora']],
       fixed: ['O Rick fala direito horas, datas, dinheiro, porcentagens, temperaturas e todo tipo de medida, em português e em inglês. Antes, saíam palavras sem sentido', 'O Rick fala melhor os nomes em inglês no meio do português, como YouTube, GitHub e Wi-Fi']
