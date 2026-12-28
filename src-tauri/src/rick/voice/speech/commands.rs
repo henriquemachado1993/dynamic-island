@@ -1,6 +1,7 @@
 //! What the page asks of the voices Rick speaks with: to list, download, try, use and take away.
 
 use super::speaker::Wanted;
+use super::spoken::as_spoken;
 use super::{folder, maker, Chosen, Maker, Pack, Voice, MAKERS, RESERVE};
 use crate::rick::voice::{download, hold_while, Voice as Conversation};
 use std::path::PathBuf;
@@ -63,15 +64,18 @@ pub fn rick_speech_remove(app: AppHandle, voice: State<Conversation>, id: String
 pub fn rick_speech_try(app: AppHandle, voice: State<Conversation>, text: String, language: String, chosen: Chosen, speed: f32) -> bool {
     let Some(maker) = maker(&chosen.maker).filter(|maker| is_here(&app, maker, &language)) else { return false };
     let folder = folder(&app, maker).unwrap_or_default();
-    let tried = hold_while(&voice, false, || voice.speaker.say(&Wanted { maker, folder: &folder, chosen: &chosen, language: &language }, &text, speed));
+    let tried = hold_while(&voice, false, || voice.speaker.say(&Wanted { maker, folder: &folder, chosen: &chosen, language: &language }, &as_spoken(&text, &language), speed));
     if !voice.is_open() { voice.speaker.close() }
     tried.inspect_err(|why| note(why)).is_ok_and(|began| began.is_some())
 }
 /// `interrupts` is when the user may talk over him. Speakers would make him hear himself.
 fn may_interrupt(interrupts: &str) -> bool { interrupts == "always" || (interrupts == "headphones" && crate::sound_output::is_headphones()) }
-/// Returns how many ms he took to begin.
+/// Returns how many ms he took to begin, or nothing without a sound.
 #[tauri::command(async)]
 pub fn rick_say(app: AppHandle, voice: State<Conversation>, text: String, language: String, chosen: Chosen, speed: f32, interrupts: String) -> Option<u64> {
+    let text = as_spoken(&text, &language);
+    // Only a drawing, perhaps: a voice given nothing to say answers with an error.
+    if text.is_empty() { return None }
     let (maker, folder, chosen) = usable(&app, &chosen, &language);
     let (began, why) = hold_while(&voice, may_interrupt(&interrupts), || voice.speaker.say_anyway(&Wanted { maker, folder: &folder, chosen: &chosen, language: &language }, &text, speed));
     if let Some(why) = why { note(&why) }

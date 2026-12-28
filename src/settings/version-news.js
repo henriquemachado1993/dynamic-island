@@ -3,6 +3,15 @@
    the release gives it its number and its day (scripts/release-news.js). */
 
 const VERSION_NEWS = [
+  { version: 'next', date: '',
+    pt: {
+      news: [],
+      fixed: ['O Rick fala direito horas, datas, dinheiro, porcentagens, temperaturas e todo tipo de medida, em português e em inglês. Antes, saíam palavras sem sentido']
+    },
+    en: {
+      news: [],
+      fixed: ['Rick says times, dates, money, percentages, temperatures and every kind of measure as he should, in Portuguese and in English. Before, they came out as words without meaning']
+    } },
   { version: '0.20.0', date: '2026-12-26',
     pt: {
       news: [['O Rick resolve pedidos simples no próprio computador, sem gastar a sua IA', 'Baixe em Ajustes › Rick › IA › Pedidos rápidos. Funciona até sem nenhuma IA. Entende português e inglês: volume, timers, bateria, clima, mensagens e mais'], ['O Rick diz quem falou com você e lê as mensagens em voz alta', 'Peça “quem falou comigo?” ou “o que a Ana disse?”. O texto nunca vai para a IA: quem lê é a ilha'], ['O Rick vê os seus agentes', 'Pergunte quanto resta do Claude ou se algum terminou, ou peça para abrir a conversa do Codex'], ['O Rick vê o seu GitHub', 'Pergunte dos seus PRs e notificações, abra um PR, marque como lida ou rode os checks de novo'], ['O Rick sabe o clima de qualquer cidade e cuida da sua lista', '“Vai chover em Tóquio amanhã?”, “adiciona Recife”, “Lisboa como principal”'], ['O Rick vê a aba Sistema inteira', '“Quanto a ilha está consumindo?”, “quanto espaço tem no disco?”. Ele também troca a saída de som, muda o volume de um programa, ejeta uma unidade e mede a internet'], ['O Rick cuida do que você já criou', 'Pausa, continua, soma tempo e cancela timers. Adia e reabre lembretes. Edita e fixa notas'], ['O Rick muda os ajustes da ilha', 'O tema, o plano de energia, os avisos, o horário de silêncio e as pausas nos jogos, com Desfazer'], ['Acompanhe o clima de até 20 lugares', 'A primeira tela mostra 4, e o +N abre os outros'], ['Um pequeno ícone mostra de onde veio a resposta do Rick', 'No pé da resposta: um computador ou uma nuvem. Passe o mouse para saber mais']],

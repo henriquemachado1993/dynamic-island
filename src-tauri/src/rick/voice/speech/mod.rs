@@ -5,6 +5,7 @@ pub mod commands;
 mod player;
 mod pocket_tts;
 mod speaker;
+mod spoken;
 mod stretch;
 pub mod supertonic;
 mod supertonic_text;
