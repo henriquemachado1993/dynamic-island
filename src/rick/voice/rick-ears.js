@@ -112,7 +112,7 @@ async function sayNow(text, mayInterrupt, language) {
   if (!text || !rickEars) return;
   if (!maySpeak(language)) return cueEars('done');
   rickEars.stage = 'speaking'; saidOverSpeakers = mayInterrupt ? text : ''; draw();
-  const beganIn = await invoke('rick_say', { text, language, chosen: speechChosen(), speed: speechSpeed(), interrupts: mayInterrupt ? interruptsNow() : 'never' });
+  const beganIn = await invoke('rick_say', { text, language, chosen: speechChosen(), speed: speechSpeed(), interrupts: mayInterrupt ? interruptsNow() : 'never', names: namesToSay(language) });
   saidOverSpeakers = ''; isRickPaused = false;
   if (rickEars?.stage === 'speaking') rickEars.stage = 'listening';
   draw();

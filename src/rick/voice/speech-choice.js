@@ -36,7 +36,7 @@ const speechSummary = () => { const speech = speechInUse(), voice = voiceInUse(s
 
 const speakingSummary = () => !cfg.rick.voice.speaks ? tr('rick.only_written') : lacksVoice() ? tr('rick.voice_missing') : speechSummary();
 
-const tryVoice = (maker, voice, language) => invoke('rick_speech_try', { text: LANGUAGES[language]['speech.sample'], language: localeOf(language), chosen: { maker, voice }, speed: speechSpeed() });
+const tryVoice = (maker, voice, language, text = LANGUAGES[language]['speech.sample']) => invoke('rick_speech_try', { text, language: localeOf(language), chosen: { maker, voice }, speed: speechSpeed(), names: namesToSay(localeOf(language)) });
 
 /* ---------- its languages ---------- */
 const languageName = code => LANGUAGES[code]['language.name'];

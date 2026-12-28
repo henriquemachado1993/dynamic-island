@@ -49,4 +49,6 @@ pub struct Tongue {
     pub clock: fn(&Clock) -> String,
     /// The name of a letter said alone, or nothing when the voice already knows it.
     pub letter: fn(char) -> Option<&'static str>,
+    /// Names of programs and the like, by how they sound.
+    pub names: &'static [(&'static str, &'static str)],
 }

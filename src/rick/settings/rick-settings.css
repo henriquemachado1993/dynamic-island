@@ -38,6 +38,8 @@
 /* where the time of the last answer went */
 .spent{display:flex;gap:3px;height:8px;margin:2px 0 8px}.spent i{border-radius:4px}.spent-key{display:flex;gap:16px}.spent-key span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
 .spent .heard,.spent-key .heard::before{background:var(--cool,#7cc4ff)}.spent .ai,.spent-key .ai::before{background:var(--accink)}.spent .voice,.spent-key .voice::before{background:var(--good,#4ade80)}
+/* names written the way they sound */
+.said-name{gap:6px}.said-name .field{min-width:0;min-height:34px;padding:4px 12px;font-size:14px}
 /* the voices he may speak with */
 .speech-tiles{display:flex;gap:8px}.speech-tiles button{flex:1;min-width:0;padding:10px 12px;border-radius:14px;background:rgb(var(--fg)/.078);text-align:left;font-size:14px;line-height:1.35}.speech-tiles button:hover{background:rgb(var(--fg)/.149)}.speech-tiles [aria-pressed=true]{background:rgb(var(--fg)/.149);box-shadow:inset 0 0 0 2px rgb(var(--fg))}
 .speech-tiles b{display:block;font-weight:600}.speech-tiles small{display:block;font-size:13px;color:rgb(var(--fg)/calc(.659 + var(--firm)))}

@@ -5,12 +5,12 @@
 const VERSION_NEWS = [
   { version: 'next', date: '',
     pt: {
-      news: [],
-      fixed: ['O Rick fala direito horas, datas, dinheiro, porcentagens, temperaturas e todo tipo de medida, em português e em inglês. Antes, saíam palavras sem sentido']
+      news: [['Ensine o Rick a falar um nome', 'Em Ajustes › Rick › Voz do Rick › Como ele fala os nomes. Escreva do jeito que se fala e ouça na hora']],
+      fixed: ['O Rick fala direito horas, datas, dinheiro, porcentagens, temperaturas e todo tipo de medida, em português e em inglês. Antes, saíam palavras sem sentido', 'O Rick fala melhor os nomes em inglês no meio do português, como YouTube, GitHub e Wi-Fi']
     },
     en: {
-      news: [],
-      fixed: ['Rick says times, dates, money, percentages, temperatures and every kind of measure as he should, in Portuguese and in English. Before, they came out as words without meaning']
+      news: [['Teach Rick how to say a name', 'In Settings › Rick › Rick\'s voice › How he says names. Write it the way it sounds and listen at once']],
+      fixed: ['Rick says times, dates, money, percentages, temperatures and every kind of measure as he should, in Portuguese and in English. Before, they came out as words without meaning', 'In Portuguese, Rick says English names better, such as YouTube, GitHub and Wi-Fi']
     } },
   { version: '0.20.0', date: '2026-12-26',
     pt: {

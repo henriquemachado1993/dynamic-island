@@ -14,6 +14,7 @@ mod windows_voice;
 
 use super::download::{is_whole, Part};
 pub use speaker::Speaker;
+pub use spoken::SoundsAs;
 use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Manager};
 

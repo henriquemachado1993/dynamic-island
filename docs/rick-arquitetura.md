@@ -277,11 +277,13 @@ flowchart LR
 
 ## 7. Por dentro da voz
 
-Tudo em `src-tauri/src/rick/voice/speech/`. As três vozes cumprem o mesmo contrato, então o resto não precisa saber qual está falando. A voz fala no idioma da resposta, que a IA informa junto com ela.
+Tudo em `src-tauri/src/rick/voice/speech/`. As três vozes cumprem o mesmo contrato, então o resto não precisa saber qual está falando. A voz fala no idioma da resposta, que a IA informa junto com ela. Antes dela, `spoken/` passa para palavras o que está em números, medidas e nomes em inglês; a tela continua com o que foi escrito.
 
 ```mermaid
 flowchart LR
-    resposta["Resposta"] --> speaker["speaker.rs<br/>usa a voz<br/>escolhida"]
+    resposta["Resposta<br/>'São 14:35'"] --> falado["spoken/<br/>'quatorze horas e<br/>trinta e cinco'"]
+    nomes["Nomes que a<br/>pessoa ensinou"] --> falado
+    falado --> speaker["speaker.rs<br/>usa a voz<br/>escolhida"]
     speaker --> contrato{{"Contrato<br/>Mouth"}}
     contrato --> pocket["pocket_tts.rs"]
     contrato --> supertonic["supertonic.rs"]

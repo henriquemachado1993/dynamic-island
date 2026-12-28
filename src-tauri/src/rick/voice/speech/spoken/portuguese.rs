@@ -1,5 +1,6 @@
 //! How what is written is said in Brazil. Dates and hours still go out in numbers, which are said at the end.
 
+use super::portuguese_names::NAMES;
 use super::portuguese_numbers::{cardinal, is_feminine, ordinal};
 use super::tongue::{Clock, Coin, Date, Tongue};
 
@@ -38,5 +39,5 @@ pub const TONGUE: Tongue = Tongue {
     short_words: &[("Sr.", "senhor"), ("Sra.", "senhora"), ("Dr.", "doutor"), ("Dra.", "doutora"), ("Prof.", "professor"), ("Profa.", "professora"), ("Av.", "avenida"), ("etc.", "etcétera."), ("ex.:", "exemplo:"), ("vs.", "versus"), ("tel.", "telefone"), ("pág.", "página"), ("aprox.", "aproximadamente"), ("máx.", "máximo"), ("mín.", "mínimo")],
     measure: |measure| measure.portuguese,
     cardinal: |number, noun| cardinal(number, is_feminine(noun)),
-    ordinal, year: |year| cardinal(year, false), date, clock, letter,
+    ordinal, year: |year| cardinal(year, false), date, clock, letter, names: NAMES,
 };

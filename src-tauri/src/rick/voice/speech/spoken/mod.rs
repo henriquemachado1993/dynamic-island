@@ -5,12 +5,15 @@ mod english;
 mod english_numbers;
 mod marks;
 mod measures;
+mod names;
 mod portuguese;
+mod portuguese_names;
 mod portuguese_numbers;
 mod tongue;
 mod written_forms;
 
 use super::main_part;
+pub use names::SoundsAs;
 use std::sync::LazyLock;
 use tongue::Tongue;
 use written_forms::Reader;
@@ -25,10 +28,11 @@ fn with_short_words(text: &str, tongue: &Tongue) -> String {
     }).collect::<Vec<_>>().join(" ")
 }
 
-/// A language we do not know goes out as it came.
-pub fn as_spoken(text: &str, language: &str) -> String {
+/// `names` are those the user wrote, which win over ours. A language we do not know goes out as it came.
+pub fn as_spoken(text: &str, language: &str, names: &[SoundsAs]) -> String {
     let (tongue, reader) = match main_part(language) { "pt" => (&portuguese::TONGUE, &PORTUGUESE), "en" => (&english::TONGUE, &ENGLISH), _ => return text.into() };
     let text = marks::without_marks(text);
+    let text = names::by_sound(&text, names, tongue.names);
     marks::tidied(&reader.read(&with_short_words(&text, tongue)))
 }
 
@@ -37,7 +41,7 @@ mod tests {
     use super::*;
 
     fn all_are_said(language: &str, sentences: &[(&str, &str)]) {
-        let wrong: Vec<_> = sentences.iter().map(|(written, said)| (*written, as_spoken(written, language), *said)).filter(|(_, heard, said)| heard != said).collect();
+        let wrong: Vec<_> = sentences.iter().map(|(written, said)| (*written, as_spoken(written, language, &[]), *said)).filter(|(_, heard, said)| heard != said).collect();
         assert!(wrong.is_empty(), "{wrong:#?}");
     }
 
@@ -65,6 +69,7 @@ mod tests {
             ("Ligue (11) 98765-4321.", "Ligue um um, nove oito sete seis cinco, quatro três dois um."),
             ("O nº 5, ~10, #12, GPT-5 e/ou 24/7", "O número cinco, cerca de dez, número doze, GPT cinco e ou vinte e quatro horas por dia"),
             ("Abra relatorio.txt em exemplo.com.br, Sr. Silva.", "Abra relatorio ponto txt em exemplo ponto com ponto br, senhor Silva."),
+            ("Abri o YouTube: 2 PRs no GitHub, em github.com, e um relatorio.pdf.", "Abri o Iutúbi: dois pê érres no Guitirrábi, em Guitirrábi ponto com, e um relatorio ponto pê dê éfe."),
             ("Pronto, criei o lembrete para amanhã de manhã. Quer mais?", "Pronto, criei o lembrete para amanhã de manhã. Quer mais?"),
         ]);
     }
@@ -93,7 +98,7 @@ mod tests {
                 assert_eq!(one.is_empty(), many.is_empty());
                 if one.is_empty() { continue }
                 for written in measure.written {
-                    let said = as_spoken(&format!("1 {written}, 5 {written}, 5 {written}/h."), language);
+                    let said = as_spoken(&format!("1 {written}, 5 {written}, 5 {written}/h."), language, &[]);
                     let (per, hour) = if language == "pt" { ("por", "hora") } else { ("per", "hour") };
                     assert!(said.contains(&format!(" {one}, ")) && said.contains(&format!(" {many}, ")) && said.ends_with(&format!(" {many} {per} {hour}.")), "{language} {written}: {said}");
                 }
@@ -102,8 +107,15 @@ mod tests {
     }
 
     #[test]
+    fn a_name_of_the_user_wins_over_ours() {
+        let names = [SoundsAs { name: "youtube".into(), sound: "Iutchúbi".into() }];
+        assert_eq!(as_spoken("Abri o YouTube.", "pt-BR", &names), "Abri o Iutchúbi.");
+        assert_eq!(as_spoken("I opened YouTube.", "en-US", &[]), "I opened YouTube.");
+    }
+
+    #[test]
     fn an_unknown_language_and_an_empty_text_are_left_alone() {
-        assert_eq!(as_spoken("Son las 14:35", "es-ES"), "Son las 14:35");
-        assert_eq!(as_spoken("🎉", "pt-BR"), "");
+        assert_eq!(as_spoken("Son las 14:35", "es-ES", &[]), "Son las 14:35");
+        assert_eq!(as_spoken("🎉", "pt-BR", &[]), "");
     }
 }

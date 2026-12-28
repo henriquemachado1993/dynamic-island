@@ -8,7 +8,7 @@ function load({ ready = true, isHere = true, mic = null, orders = {} } = {}) {
   const known = {
     told: [], tellOrder: (text, { name }) => known.told.push([text, name]),
     speaks: ['pt-BR', 'en-US'], LANGUAGES: { pt: {}, en: {} }, localeOf: code => ({ pt: 'pt-BR', en: 'en-US' })[code] ?? code,
-    WHEN_CLOSED: [], isl: { matches: () => false }, typing: () => false, typeIn() {}, close() { known.S.exp = null }, clearTimeout() {}, question: '', hearLoudness() {}, speechChosen: () => ({ maker: 'pocket', voice: 'alba' }), speechSpeed: () => 1, woken, wakeRick: () => woken.push(1), rickWords: ({ say }) => say,
+    WHEN_CLOSED: [], isl: { matches: () => false }, typing: () => false, typeIn() {}, close() { known.S.exp = null }, clearTimeout() {}, question: '', hearLoudness() {}, speechChosen: () => ({ maker: 'pocket', voice: 'alba' }), speechSpeed: () => 1, namesToSay: language => ['names in ' + language], woken, wakeRick: () => woken.push(1), rickWords: ({ say }) => say,
     A: { rickanswer: choice => answers.push(choice), rickstop: () => answers.push('stop'), tab() {} }, V: {}, SUB: {}, HEARD: {}, summary: {}, TAB_SHOWN: {}, opened: [], openRickPart: page => known.opened.push(page), S: { exp: null, covered: false }, sys: { mic_app: mic }, cfg: { rick: { on: true } }, rickTalk: null, RICK_LOOKS: {},
     ISLAND_ACTIONS: { 'volume.set': { icon: 'vol', says: ({ percent }) => ['Volume', percent + '%'], run: () => () => {} }, 'radio.switch': {}, 'reminder.create': { icon: 'bell', says: () => ['Reminder', ''], run: () => () => {} } }, saveRick: change => Object.assign(known.cfg.rick, change), load: (name, usual) => usual, store() {}, draw() {}, C: String, I: String, bt: String, esc: String, locale: () => 'pt-BR', console: { error() {} }, later: [], setTimeout: act => known.later.push(act),
     plainWord: word => word.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join(' ') : ''), lookOf: ({ name, whole = [] }) => ({ what: name, detail: '', whole, rows: [['a.pdf']] }), listen: (event, act) => { heard[event] = act }, readCommand: text => orders[text] ?? null, whyNot: () => '', rickReady: () => ready, askRick: (text, isSpoken) => asked.push([text, isSpoken]),
@@ -260,6 +260,7 @@ test('his own words from the speakers are not a request, and he stops listening 
   ears.known.saying = null;
   await ears.sayAloud('Outra resposta');
   assert.equal(ears.sent.filter(([name]) => name === 'rick_say').at(-1)[1].interrupts, 'never');
+  assert.equal(ears.sent.filter(([name]) => name === 'rick_say').at(-1)[1].names[0], 'names in pt-BR');
 });
 
 test('a question is heard to the end, because a yes answers all of it', async () => {

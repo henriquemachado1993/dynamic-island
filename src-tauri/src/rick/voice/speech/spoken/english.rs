@@ -36,5 +36,5 @@ pub const TONGUE: Tongue = Tongue {
     short_words: &[("Mr.", "Mister"), ("Mrs.", "Missus"), ("Dr.", "Doctor"), ("Prof.", "Professor"), ("etc.", "et cetera."), ("e.g.", "for example"), ("i.e.", "that is"), ("vs.", "versus"), ("approx.", "approximately"), ("max.", "maximum"), ("min.", "minimum")],
     measure: |measure| measure.english,
     cardinal: |number, _| cardinal(number),
-    ordinal: |number, _| Some(ordinal(number)), year, date, clock, letter: |_| None,
+    ordinal: |number, _| Some(ordinal(number)), year, date, clock, letter: |_| None, names: &[],
 };
