@@ -1600,7 +1600,7 @@ LANGUAGES.en = {
   'rick.free_changed_hint': 'He may do more. To use it, unlock it again',
   'rick.table_never': 'In no mode does he touch Windows folders or passwords, open downloaded programs or delete for good.',
   'rick.table_plan': 'In Plan, one OK counts for every step, except deleting.',
-  'rick.table_outside': 'After reading a text from outside, he asks about almost everything, because an order may hide in it. What does no harm, such as volume, music, timers and theme, he goes on doing. In Unrestricted, that holds for turning off and for opening sites or pages. In connections, what you chose for each one counts too.',
+  'rick.table_outside': 'After reading a text from outside, he asks about almost everything, because an order may hide in it. What does no harm, such as volume, music, timers and theme, he goes on doing. In Unrestricted, that holds for turning off and for opening pages. A site you asked for he opens without asking; he asks if the address carries something you did not say. In connections, what you chose for each one counts too.',
   'rick.memory_none': 'Nothing kept yet',
   'rick.any_ai': 'Any AI',
   'rick.memory_reach': 'Who may see this memory',

@@ -33,6 +33,13 @@ fn said_whole(asked: &str) -> Option<Site> {
     (is_place && !place.contains(['/', '?', '#']) && super::sites::is_web_address(&address)).then_some(Site { name: place, address })
 }
 
+pub fn host_of(address: &str) -> &str { address.strip_prefix("https://").unwrap_or_default().split(['/', '?', '#']).next().unwrap_or_default() }
+/// Whether it is one of the list, whatever the page.
+pub fn is_known_host(host: &str) -> bool {
+    let plain = |host: &str| host.trim_start_matches("www.").to_lowercase();
+    SITES.iter().any(|(_, _, place)| plain(place.split('/').next().unwrap_or_default()) == plain(host))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

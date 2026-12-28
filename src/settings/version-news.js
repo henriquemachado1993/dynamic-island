@@ -6,11 +6,11 @@ const VERSION_NEWS = [
   { version: 'next', date: '',
     pt: {
       news: [['O Rick abre programas, jogos e sites na hora, sem usar a sua IA', 'Diga ou digite “abre o Discord”, “abre o Counter-Strike” ou “abre o YouTube pra mim”. Vale para qualquer programa instalado e funciona até sem nenhuma IA']],
-      fixed: ['O Rick encontra os jogos da Steam e da Epic. Antes, pedir um jogo podia abrir só a loja', 'O Rick volta a abrir a IA enquanto você fala, e a resposta chega mais rápido', 'No Automático, o Rick fecha um programa sem perguntar. O programa ainda pede para salvar', '“Guarda isso para sempre que...” não vira mais um lembrete']
+      fixed: ['O Rick encontra os jogos da Steam e da Epic. Antes, pedir um jogo podia abrir só a loja', 'O Rick volta a abrir a IA enquanto você fala, e a resposta chega mais rápido', 'O Rick não pergunta mais antes de abrir um site que você pediu. Só pergunta se o endereço levar algo que você não disse', 'No Automático, o Rick fecha um programa sem perguntar. O programa ainda pede para salvar', '“Guarda isso para sempre que...” não vira mais um lembrete']
     },
     en: {
       news: [['Rick opens programs, games and sites at once, without using your AI', 'Say or type “open Discord”, “open Counter-Strike” or “open YouTube for me”. It works for any installed program, even without any AI']],
-      fixed: ['Rick finds the games of Steam and Epic. Before, asking for a game could open only the store', 'Rick opens the AI while you speak again, so the answer comes sooner', 'In Automatic, Rick closes a program without asking. The program still asks about saving', '“Keep this for whenever I...” no longer becomes a reminder']
+      fixed: ['Rick finds the games of Steam and Epic. Before, asking for a game could open only the store', 'Rick opens the AI while you speak again, so the answer comes sooner', 'Rick no longer asks before opening a site you asked for. He asks only if the address carries something you did not say', 'In Automatic, Rick closes a program without asking. The program still asks about saving', '“Keep this for whenever I...” no longer becomes a reminder']
     } },
   { version: '0.21.0', date: '2026-12-28',
     pt: {

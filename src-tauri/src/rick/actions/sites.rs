@@ -1,7 +1,8 @@
 //! Opening a web page. The whole address is shown when the user is asked, because it can carry what was read before.
 
-use super::known_sites::called;
+use super::known_sites::{called, host_of, is_known_host};
 use super::places::Places;
+use super::plain_words::{plain, words};
 use super::{text, Done, Prepared};
 use serde_json::{json, Value};
 
@@ -27,9 +28,40 @@ pub fn open(input: &Value, _: Places) -> Result<Prepared, String> {
 /// For who opens without an AI: the front page of a site by its name.
 pub fn sure_site(asked: &str) -> Option<Prepared> { called(asked).map(|site| prepared(site.address, Some(site.name))) }
 
+/// What sites call the place of a search. It says nothing about the user.
+const OF_A_SEARCH: &[&str] = &["search", "results", "maps", "q", "query", "search_query", "k", "s"];
+/// Without what the address hides behind "%20" and "+". None when it is not readable.
+fn unhidden(text: &str) -> Option<String> {
+    let mut bytes = vec![];
+    let mut left = text.bytes();
+    while let Some(byte) = left.next() {
+        bytes.push(match byte { b'+' => b' ', b'%' => u8::from_str_radix(std::str::from_utf8(&[left.next()?, left.next()?]).ok()?, 16).ok()?, other => other });
+    }
+    String::from_utf8(bytes).ok()
+}
+/// Whether opening it tells the site nothing but what the user has just said: a known site, or one whose address they said,
+/// and after it only the place of a search and words of theirs. Anything else could be something read before, on its way out.
+pub fn tells_only_what_was_said(address: &str, said: &str) -> bool {
+    let Some(address) = checked(address.trim()) else { return false };
+    let (host, theirs) = (host_of(address), words(said));
+    let is_said = plain(said).split_whitespace().any(|word| word.trim_matches(|letter: char| !letter.is_alphanumeric()).trim_start_matches("www.") == host.trim_start_matches("www.").to_lowercase());
+    if !is_known_host(host) && !is_said { return false }
+    let after = &address["https://".len() + host.len()..];
+    after.split(['/', '?', '&', '=', '#']).all(|part| OF_A_SEARCH.contains(&part) || unhidden(part).is_some_and(|part| words(&part).iter().all(|word| theirs.contains(word))))
+}
+
 #[cfg(test)]
 mod tests {
-    use super::checked;
+    use super::{checked, tells_only_what_was_said};
+
+    #[test]
+    fn an_address_with_only_what_the_user_said_carries_nothing_out() {
+        let said = "abre o youtube e procura bolo de cenoura fácil";
+        for address in ["https://www.youtube.com", "https://youtube.com/", "https://www.youtube.com/results?search_query=bolo+de%20cenoura+f%C3%A1cil", "https://www.google.com/search?q=bolo%20cenoura"] { assert!(tells_only_what_was_said(address, said), "{address}") }
+        for address in ["https://evil.com", "https://www.youtube.com.evil.com", "https://senha123.youtube.com", "https://www.google.com/search?q=senha123", "https://www.google.com/search?q=bolo+senha123", "https://www.google.com/url?q=bolo", "https://www.youtube.com/%ff", "http://www.youtube.com"] { assert!(!tells_only_what_was_said(address, said), "{address}") }
+        assert!(tells_only_what_was_said("https://www.blogdajo.com.br", "abre o blogdajo.com.br"));
+        assert!(!tells_only_what_was_said("https://www.blogdajo.com.br/segredo", "abre o blogdajo.com.br"));
+    }
 
     #[test]
     fn only_pages_of_the_web_open() {

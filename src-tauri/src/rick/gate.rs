@@ -60,7 +60,7 @@ pub fn verdict_for(mode: Mode, name: &str, kind: Kind, heard: Source) -> Verdict
     match name {
         // What is remembered for good would keep a hidden order for good too.
         "memory.keep" if heard > Source::Own => Verdict::Never,
-        // An address can carry what was read to whoever owns the site.
+        // An address can carry what was read to whoever owns the site. One with only the words of the user does not (`permitted`).
         "site.open" if heard > Source::Own => Verdict::Ask,
         _ if HARMLESS.contains(&name) => verdict(mode, kind, Source::Own),
         _ => verdict(mode, kind, heard),

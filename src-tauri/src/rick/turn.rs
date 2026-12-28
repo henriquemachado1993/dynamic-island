@@ -2,6 +2,7 @@
 //! how it went when something is still missing.
 
 use super::catalog::{read_answer, More, Source, Wanted};
+use super::actions::tells_only_what_was_said;
 use super::gate::{opens_a_page, verdict_for, verdict_there, Mode, Nature, Verdict};
 use super::conversation::{Conversation, Heard, Reach, Unsaid};
 use super::memories::{is_said, Known, Learned, Remembered};
@@ -139,6 +140,8 @@ impl Talk {
             if heard == Source::Texts && opens_a_page(one.action.name, &one.input) { return Verdict::Ask }
             // Asked to remember something, he may keep what the user said, whatever was read before.
             let is_theirs = one.action.name == "memory.keep" && is_said(one.input["text"].as_str().unwrap_or_default(), words) && (heard != Source::Texts || one.input["replaces"].is_null());
+            // An address with nothing in it but what the user said takes nothing out, whoever wrote what was read.
+            let is_theirs = is_theirs || (one.action.name == "site.open" && tells_only_what_was_said(one.input["address"].as_str().unwrap_or_default(), words));
             let heard = if is_theirs { Source::Own } else { heard };
             match &nature.place { Some(place) => verdict_there(mode, &nature, heard, self.heard_but(Some(place))), None => verdict_for(mode, one.action.name, nature.kind, heard) }
         }).collect();
@@ -420,6 +423,20 @@ mod tests {
             let island = FakeIsland::default();
             talk.answer("x", Mode::Files, &island, &Stop::default()).unwrap();
             assert_eq!(island.log.borrow().iter().any(|line| line.starts_with("ask")), asked, "{:?}", island.log);
+        }
+    }
+
+    #[test]
+    fn a_site_the_user_asked_for_opens_after_a_reading_and_another_asks() {
+        let look = || ("notes.search", json!({}));
+        for (request, address, asked) in [("abre o youtube", "https://www.youtube.com", false), ("abre o youtube", "https://www.youtube.com/results?search_query=segredo", true), ("procura bolo no google", "https://www.google.com/search?q=bolo", false)] {
+            for mode in [Mode::Auto, Mode::Free] {
+                let (mut talk, _) = talk(vec![says(&[look()]), says(&[("site.open", json!({ "address": address }))])]);
+                let island = FakeIsland::default();
+                talk.conversation.begins(request, "", Reach::Anywhere);
+                talk.answer(request, mode, &island, &Stop::default()).unwrap();
+                assert_eq!(island.log.borrow().iter().any(|line| line.starts_with("ask")), asked, "{address} {mode:?}");
+            }
         }
     }
 

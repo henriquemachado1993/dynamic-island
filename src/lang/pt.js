@@ -1600,7 +1600,7 @@ LANGUAGES.pt = {
   'rick.free_changed_hint': 'Ele pode mais. Para usar, libere de novo',
   'rick.table_never': 'Em nenhum modo ele mexe em pastas do Windows ou em senhas, abre programas baixados ou apaga de vez.',
   'rick.table_plan': 'No Planejar, um OK vale para todos os passos, menos apagar.',
-  'rick.table_outside': 'Depois de ler um texto de fora, ele pergunta quase tudo, porque ali pode haver uma ordem escondida. O que não faz mal, como volume, música, timers e tema, ele continua fazendo. No Sem restrições, isso vale para desligar e para abrir sites ou páginas. Nas conexões, vale também o que você escolheu em cada uma.',
+  'rick.table_outside': 'Depois de ler um texto de fora, ele pergunta quase tudo, porque ali pode haver uma ordem escondida. O que não faz mal, como volume, música, timers e tema, ele continua fazendo. No Sem restrições, isso vale para desligar e para abrir páginas. Um site que você pediu ele abre sem perguntar; pergunta se o endereço levar algo que você não disse. Nas conexões, vale também o que você escolheu em cada uma.',
   'rick.memory_none': 'Nada guardado ainda',
   'rick.any_ai': 'Qualquer IA',
   'rick.memory_reach': 'Quem pode ver esta lembrança',
