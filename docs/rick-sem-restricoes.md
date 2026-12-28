@@ -4,6 +4,8 @@
 
 "Como é", nas tabelas, é como era antes da fase 1. Provado com testes e, no app, com uma IA de mentira em 21 passos. ❓ Falta o uso com IAs de verdade: editar, scripts e as 86 frases.
 
+**Mudou em 28/12/2026:** um site que a pessoa pediu abre sem perguntar, mesmo depois de uma consulta, e fechar um programa virou ação simples ([rick-autonomia.md](rick-autonomia.md)).
+
 Marcas: ❓ ainda por verificar ou decidir.
 
 ## 1. O que queremos resolver

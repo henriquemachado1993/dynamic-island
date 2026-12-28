@@ -65,6 +65,9 @@ sequenceDiagram
     O->>T: texto do que foi dito
     alt comando que a tela lê, como "volume 30"
         T->>T: faz na hora
+    else abrir um programa ou site pelo nome
+        T->>R: só o nome
+        R->>R: acha na lista, confere a permissão e abre
     else o modelo pequeno tem certeza
         T->>A: a frase, passando pelo Rust
         A-->>T: a intenção e a certeza
@@ -98,7 +101,9 @@ O pedido para no primeiro que resolve. Na dúvida, segue adiante: entender errad
 flowchart TD
     pedido["Pedido"] --> palavras{"A tela entende<br/>pelas palavras?<br/>command-words.js"}
     palavras -- sim --> ilha["A ilha faz<br/>ou responde"]
-    palavras -- não --> temos{"Modelo pequeno baixado,<br/>e o modo não é<br/>Manual nem Planejar?"}
+    palavras -- não --> abrir{"É para abrir um programa<br/>ou site, sem dúvida<br/>no nome?<br/>opening-words.js"}
+    abrir -- sim --> porta
+    abrir -- não --> temos{"Modelo pequeno baixado,<br/>e o modo não é<br/>Manual nem Planejar?"}
     temos -- não --> ia["A IA escolhida"]
     temos -- sim --> certeza{"Tem certeza?<br/>hunch-reader.js"}
     certeza -- "dúvida, dois pedidos,<br/>valor que faltou" --> ia
@@ -109,6 +114,7 @@ flowchart TD
     ia --> marca["☁ nuvem, se a IA<br/>é da internet"]
 ```
 
+- **Abrir na hora passa pela porta**, como um pedido da IA, mas a tela só manda o nome: o programa ou o site sai de listas do Rust (`at_once.rs`). Funciona sem nenhuma IA.
 - **Os Pedidos rápidos não passam pela porta.** Por isso só olham, ou fazem o que se desfaz fácil. Arquivos, programas, apagar e desligar nunca entram nele.
 - **O que a ilha encontrou não vai para a IA.** Ela só fica sabendo do que foi pedido (`told-orders.js`).
 - **O desenho no pé da resposta** (`answered-where.js`) só se explica com o mouse em cima.
@@ -202,7 +208,21 @@ A porta olha três coisas:
 | **O modo escolhido** | automático, manual, arquivos, plano ou sem restrições |
 | **Se a conversa leu algo de fora** | depois de ler um texto alheio, quase tudo passa a perguntar, menos o que não faz mal, como volume, timers e tema (`HARMLESS`) |
 
-Abrir uma página do computador (`html`, `svg`) depois de ler um texto pergunta em todos os modos.
+Abrir uma página do computador (`html`, `svg`) depois de ler um texto pergunta em todos os modos. Abrir um site depois de uma consulta também, se o endereço levar algo que a pessoa não disse.
+
+### Onde ele acha um programa
+
+```mermaid
+flowchart LR
+    nome["O nome,<br/>como se fala"] --> acha["programs.rs<br/>o mais parecido"]
+    apelidos["other_names.rs<br/>apelidos e o nome<br/>em outro idioma"] --> acha
+    menu["Menu Iniciar"] --> lista["installed_programs.rs<br/>sem repetidos nem<br/>desinstaladores"]
+    lojas["Steam e Epic<br/>store_games.rs"] --> lista
+    mesa["Área de Trabalho<br/>desktop_links.rs"] --> lista
+    lista --> acha
+    acha -- "um só" --> abre["Abre"]
+    acha -- "nenhum, ou dois iguais" --> ia["A IA explica<br/>ou pergunta qual"]
+```
 
 A contagem só existe no modo Sem restrições. Nos outros, desligar e reiniciar perguntam.
 
@@ -303,6 +323,7 @@ Três partes seguem a mesma ideia: um contrato, uma lista e um arquivo para cada
 | **IA** | `Mind` | `MAKERS`, em `minds/mod.rs` | Um arquivo em `minds/` |
 | **Voz** | `Mouth` | `MAKERS`, em `voice/speech/mod.rs` | Um arquivo em `voice/speech/`, os textos e um exemplo por voz |
 | **Ação do computador** | `Prepared` | `PREPARERS`, em `actions/mod.rs`, e `ACTIONS`, em `catalog.rs` | A função em `actions/` e o texto na tela |
+| **Site ou apelido de programa** | Um nome e um lugar | `SITES`, em `known_sites.rs`, ou `ALSO_CALLED`, em `other_names.rs` | Uma linha |
 | **Ação da ilha** | `level`, `says` e `run` | `ACTIONS`, em `catalog.rs`, e `ISLAND_ACTIONS` ou `RICK_LOOKS`, na tela | Uma entrada em `src/rick/actions/` |
 | **Intenção dos Pedidos rápidos** | Uma ordem ou uma resposta | `HUNCH_ORDERS`, em `hunch-reader.js`, ou `HUNCH_ANSWERS`, em `hunch-answers.js` | Exemplos e provas em `scripts/hunch/`, e treinar de novo |
 

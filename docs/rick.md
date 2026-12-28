@@ -6,12 +6,13 @@ Marcas: ✅ pronto ou verificado · ❓ ainda por verificar · sem marca, ainda 
 
 # Parte A · Como funciona hoje
 
-Situação em 26/12/2026. Publicado desde a versão 0.8.0; o que esta página diz dos Pedidos rápidos e das 80 ações sai na 0.20.0. Funciona por **texto e por voz**, com **Claude Code**, **Codex**, **Copilot** e **Ollama**, nas ações da ilha e **do computador** (arquivos, programas, janelas, sites e energia). **Grok** e **Antigravity** estão prontos, mas só foram testados com programas de mentira. Também aceita **chave de API** da Anthropic, OpenAI e Google, provada só com servidor falso e com chave inventada: falta uma de verdade. O "E aí, Rick" foi **adiado** em 23/12/2026.
+Situação em 28/12/2026. Publicado desde a versão 0.8.0; os Pedidos rápidos e as 80 ações, desde a 0.20.0. **Abrir na hora**, os jogos das lojas e a nova regra dos sites estão no código e ainda não foram publicados ([rick-autonomia.md](rick-autonomia.md)). Funciona por **texto e por voz**, com **Claude Code**, **Codex**, **Copilot** e **Ollama**, nas ações da ilha e **do computador** (arquivos, programas, janelas, sites e energia). **Grok** e **Antigravity** estão prontos, mas só foram testados com programas de mentira. Também aceita **chave de API** da Anthropic, OpenAI e Google, provada só com servidor falso e com chave inventada: falta uma de verdade. O "E aí, Rick" foi **adiado** em 23/12/2026.
 
 ## A1. O caminho de um pedido
 
 1. O usuário clica na esfera, ao lado da ilha fechada ou na aba Agora, e fala; ou clica no teclado e digita. Sem a voz baixada, a esfera já abre o teclado. No que é digitado, `command-words.js` tenta entender **sem IA**; se entende, `command-line.js` mostra e faz.
 2. Se não é comando nem conta, a linha oferece "Perguntar ao Rick". Nesse momento `rick_wake` já abre a IA que vai responder, sem enviar nada, porque abrir é a parte mais demorada.
+   - **Abrir na hora** (`opening-words.js`): "abre o YouTube", "abre o Discord pra mim". Vem antes de tudo, dispensa a IA e o modelo pequeno, e funciona sem nenhum dos dois. A tela só tira o nome da frase; quem acha e decide é o Rust (`at_once.rs`), pela mesma porta. Nome que não é de nada, ou é de dois programas, segue para a IA. Nos modos Manual e Planejar também, porque ela sabe perguntar.
    - **Pedidos rápidos** (`hunch.js`), se a pessoa baixou um modelo e o modo for Automático, Aceitar arquivos ou Sem restrições: antes da IA, `askHereFirst` pergunta ao modelo pequeno, em um programa à parte (`--rick-hunch`), qual das 41 intenções é. Com certeza, a ilha faz ou responde sozinha; com qualquer dúvida, segue para a IA.
 3. `askRick` manda o pedido ao Rust (`rick_ask`) com a hora, o modo, as IAs em ordem e as lembranças.
 4. O que ele precisa saber antes de qualquer pedido (`briefing.rs`: instruções, rotinas e sistemas conectados) vai uma vez para cada IA que abre, e de novo só se mudar. Junto vai o que ela não ouviu da conversa (`conversation.rs`). `Talk::answer` (`turn.rs`) repete, no máximo 10 vezes: a IA responde um JSON → `catalog.rs` confere → quem vai fazer confere (`check`): a tela para a ilha (o id existe? a hora já passou?), o Rust para o computador (o caminho é permitido? o que há nele?) → `gate.rs` decide → a tela pergunta, se preciso (e avisa quando algo de fora foi lido antes) → a tela ou o Rust faz → a IA fica sabendo do resultado.
@@ -55,6 +56,7 @@ O nome na tela diz para que serve. Os dos modelos só aparecem ao escolher ou ba
 | Perceber a fala e o fim dela | Silero e Smart Turn | neste computador | Microfone |
 | Transcrever | Parakeet | neste computador | Microfone |
 | Entender um comando direto, sem modelo | `command-words.js` | neste computador | não tem |
+| Abrir um programa ou site pelo nome | `opening-words.js` e `at_once.rs` | neste computador | não tem |
 | Entender um pedido simples | EmbeddingGemma ou e5 | neste computador | Pedidos rápidos |
 | Pensar e conversar | Claude, Codex, Copilot e as outras | na internet | IA |
 | Pensar e conversar | Ollama | neste computador | IA |
@@ -68,6 +70,7 @@ O nome na tela diz para que serve. Os dos modelos só aparecem ao escolher ou ba
 |---|---|
 | `src-tauri/src/rick/catalog.rs` | A **lista fechada** de ações, os campos de cada uma e o tipo (`See`, `Do`, `File`, `Sensitive`, `Delete`, `Run`, `Power`) |
 | `gate.rs` | A **única porta**: modo + tipo + "leu algo de fora?" → fazer, perguntar, confirmar ou nunca |
+| `at_once.rs` | **Abrir pelo nome, sem IA:** primeiro o programa com aquele nome exato, depois o site, depois o programa mais parecido. "Google" é o site, mesmo com o Google Chrome instalado |
 | `joining.rs` | O que a pessoa diz depois do pedido, antes de algo ser feito |
 | `conversation.rs` | **A conversa, que é do Rick e não da IA:** as últimas 8 trocas, com a hora, o que foi feito, se algo veio de fora e até onde podem ir (`Reach`) |
 | `round.rs` | A vez de cada IA: tenta a principal, passa para a reserva e leva a conversa junto. Deixa aberta a que respondeu |
@@ -76,7 +79,7 @@ O nome na tela diz para que serve. Os dos modelos só aparecem ao escolher ou ba
 | `resting.rs` | As IAs no limite ou fora do ar, que descansam antes de uma nova tentativa |
 | `turn.rs` | O laço. Não conhece nem a IA nem a tela, só os contratos `Mind` e `Island` |
 | `minds/` | **Um arquivo por IA**. `later.rs` reabre a mesma IA só no pedido seguinte, depois de um parado; `mod.rs` tem o contrato, os motivos de falha e a lista `MAKERS`; `line_program.rs` serve a todo programa que fica aberto falando JSON por linha, `rpc.rs` aos que usam JSON-RPC e `acp.rs` aos que falam ACP (Copilot e Grok); `trouble.rs` guarda o que o programa disse ao falhar, só para o teste |
-| `actions/` (Rust) | **O que ele faz no computador.** `mod.rs` tem o contrato `Prepared` e a lista `PREPARERS`; `places.rs` diz onde ele pode mexer e `secrets.rs` reconhece senhas: todo caminho passa pelos dois. `file_orders.rs` move, copia, renomeia e apaga por `shell_move.rs` (o próprio Windows) e `recycle_bin.rs` traz de volta; `documents.rs` lê e cria textos e páginas (`WRITABLE` diz os tipos) e tem o limite de cada arquivo (`too_long`); `file_change.rs` troca um trecho; `script_run.rs` executa um script; `file_search.rs`, `programs.rs`, `open_windows.rs`, `sites.rs` e `power.rs` fazem o que o nome diz; `undo.rs` guarda como desfazer |
+| `actions/` (Rust) | **O que ele faz no computador.** `mod.rs` tem o contrato `Prepared` e a lista `PREPARERS`; `places.rs` diz onde ele pode mexer e `secrets.rs` reconhece senhas: todo caminho passa pelos dois. `file_orders.rs` move, copia, renomeia e apaga por `shell_move.rs` (o próprio Windows) e `recycle_bin.rs` traz de volta; `documents.rs` lê e cria textos e páginas (`WRITABLE` diz os tipos) e tem o limite de cada arquivo (`too_long`); `file_change.rs` troca um trecho; `script_run.rs` executa um script; `file_search.rs`, `open_windows.rs` e `power.rs` fazem o que o nome diz; `programs.rs` acha o programa pelo jeito que se fala ("gamersclub", "cs2"), entre os de `installed_programs.rs`: o menu Iniciar, os jogos da Steam e da Epic (`store_games.rs`) e os atalhos da Área de Trabalho (`desktop_links.rs`); `other_names.rs` traz os nomes em outro idioma ou apelidos; `sites.rs` abre páginas e diz se o endereço leva só o que a pessoa disse, com a lista de `known_sites.rs`; `undo.rs` guarda como desfazer |
 | `minds/key_vault.rs`, `web.rs` | O cofre das chaves (Gerenciador de Credenciais do Windows) e o que as IAs com chave têm em comum: esperar sem travar a ilha e entender o erro. `anthropic_key.rs` usa a biblioteca oficial; `openai.rs` e `gemini.rs`, chamadas simples |
 | `minds/ollama_setup.rs`, `mind-setup.js` | O que falta para cada IA e o botão do próximo passo: **Instalar** (winget, por `checkup.rs`), **Entrar** e, no Ollama, **Preparar** (abre e baixa um modelo que caiba na placa de vídeo) |
 | `page.rs` | A ilha vista pelo laço: perguntas, ações e bilhetes |
@@ -90,7 +93,7 @@ O nome na tela diz para que serve. Os dos modelos só aparecem ao escolher ou ba
 | `voice/speech/` (Rust) | As vozes: `mod.rs` tem o contrato `Mouth` e a lista `MAKERS`; `pocket_tts.rs`, `supertonic.rs` e `windows_voice.rs`, uma voz cada; `speaker.rs` fala com a escolhida, ou com a do Windows se ela falhar; `stretch.rs` muda a velocidade sem mudar o tom; `player.rs` toca |
 | `voice/speech/spoken/` (Rust) | **Do que está escrito para o que se fala**, para todas as vozes, em português e inglês. `marks.rs` tira o que é só para os olhos; `names.rs` troca os nomes pelo som; `written_forms.rs` lê horas, datas, dinheiro, medidas e números; `measures.rs` é a tabela de todas as medidas, nos dois idiomas; `portuguese.rs` e `english.rs` dizem o que muda em cada um, e `portuguese_names.rs` traz os nomes já conhecidos |
 | `src/rick/voice/` | `rick-ears.js` é a conversa por voz; `turn-taking.js`, de quem é a vez de falar; `interrupting.js`, falar por cima dele; `spoken-words.js` limpa o que foi ouvido e reconhece "sim" e "não"; `voice-page.js` é a parte Microfone dos ajustes; `speech-choice.js`, a parte Voz do Rick, `said-names.js`, os nomes que a pessoa ensinou, e `speech-samples.js` toca os exemplos de `src/voices/` |
-| `src/rick/actions/` | O que cada ação da ilha diz, faz e desfaz, e o que o Rick pode olhar. `computer-actions.js` só diz as do computador |
+| `src/rick/actions/` | O que cada ação da ilha diz, faz e desfaz, e o que o Rick pode olhar. `computer-actions.js` só diz as do computador, e `opening-words.js` tira da frase o nome do que abrir |
 | `src/rick/actions/island-facts.js`, `rick-sights.js` | O que a ilha sabe de mensagens, agentes e GitHub, e o que o Rick vê e faz ali, no clima e no tema. **Os Pedidos rápidos e a IA usam as mesmas funções** |
 | `src/system/system-ask.js`, `rick-system.js`, `rick-writes.js` | A aba Sistema com ela fechada, o que o Rick faz ali e nos ajustes, e o que muda em timers, lembretes e notas que já existem |
 | `src/weather/weather-ask.js` | A previsão de qualquer lugar, com as horas no fuso dele |
@@ -108,6 +111,14 @@ O nome na tela diz para que serve. Os dos modelos só aparecem ao escolher ou ba
 **Nova parte nos ajustes:** uma linha em `RICK_MENU` (`rick-page.js`), com ícone e nome, e um arquivo que põe `{ draw, opens, isMissing }` em `RICK_PARTS`. A página, o menu, a largura e o aviso de "falta algo" vêm prontos.
 
 **Nova ação do computador:** uma função que devolve um `Prepared` (o que será mostrado e o que será feito), uma linha em `PREPARERS`, uma em `ACTIONS` e o texto em `computer-actions.js`. Todo caminho vem de `Places` (`existing`, `wished` ou `movable`), nunca direto do pedido.
+
+**Novo site para abrir pelo nome:** uma linha em `SITES` (`known_sites.rs`), com o nome junto e sem acento. O site também passa a ser um destino confiável em `site.open`, então só entram os muito conhecidos, e nunca bancos. **Novo apelido de programa:** uma linha em `ALSO_CALLED` (`other_names.rs`). Para ver o que cada nome abriria neste computador, sem abrir nada:
+
+```
+RICK_OPENS="discord,cs2,zap" cargo test what_would_open -- --ignored --nocapture
+```
+
+**Novo comando chamado pela tela:** os nomes vão em `camelCase` (`mayLeave` para `may_leave`), senão o Tauri recusa a chamada inteira, em silêncio. O teste `invoke-names.test.js` compara os dois lados.
 
 **Nova IA:** um arquivo em `minds/` com um `MAKER` e um `Mind` que responde o JSON do catálogo, e o nome em `MAKERS`. Regras: sem ferramentas próprias, sem disparar os ganchos do usuário, sem gravar a conversa na aba Agentes (`ILHA_OWN_RUN`), e `is_local` só se nada sai do computador. Depois, passar nas 86 frases. Enquanto ninguém a testou de verdade, use `is_proven: false`: ela só liga depois de passar no teste naquele computador.
 
@@ -141,14 +152,16 @@ Para uma IA com chave (`RICK_MIND=gemini`), o dono guarda a chave na ilha instal
 - **Lembrança do que uma IA local ouviu** nasce "só neste computador" se a principal for local, ou se a IA já tinha recebido algo marcado assim. Se a principal é da internet e a local só a substituiu, não: a pessoa já ia dizer aquilo à outra.
 - **O que não faz mal continua sem perguntar** depois de ler um texto (`HARMLESS`, em `gate.rs`): volume, brilho, música, timers, abas, tema, cidades, ler mensagens em voz alta, adiar lembrete, editar nota, saída de som, plano de energia, e abrir, marcar como lido ou repetir checks no GitHub. O pior que uma ordem escondida faria ali é um incômodo visível, e nada leva embora o que foi lido. Ligar o microfone, mudar avisos e o horário de silêncio não estão na lista. Manual e Planejar perguntam sempre.
 - **O texto das mensagens nunca vai para a IA.** `messages.look` diz só o primeiro nome, o app e quantas; `messages.read` faz a ilha ler e mostrar (`ownWords`), e a IA só sabe que foi feito.
-- **Os Pedidos rápidos não passam pela porta em Rust.** Por isso só olham ou fazem o que se desfaz fácil: arquivos, programas, apagar e desligar nunca entram nele. O que eles encontraram não vai para a IA, que só fica sabendo do pedido.
+- **Os Pedidos rápidos não passam pela porta em Rust.** Por isso só olham ou fazem o que se desfaz fácil: arquivos, programas, apagar e desligar nunca entram nele. **Abrir na hora passa:** só vão para o Rust as palavras da pessoa, e o programa ou o site sai de listas de lá.
+- **Um programa só abre se já está instalado, e sem nada escrito depois do nome.** Das lojas, só valem os links que iniciam um jogo (`STARTS_A_GAME`): os de comprar, instalar e desinstalar são recusados. Da Área de Trabalho, só um atalho simples: para um `.exe` que não é do Windows nem está em Downloads, e sem argumentos.
+- **"Sempre que" sem hora não é lembrete** (`EVERY_TIME_THAT`, em `command-words.js`): é um jeito de fazer as coisas, e segue para a IA. O que eles encontraram não vai para a IA, que só fica sabendo do pedido.
 - **Nada do Sistema é medido à toa:** a ilha só mede com a aba aberta, e `system-ask.js` liga a medida pelo tempo de uma leitura (`lookedFor`) e desliga. O uso do processador precisa de duas, com 2 s entre elas. Por isso ele saiu de `island.look`, que contava um número antigo.
 - **Editar uma nota** troca um trecho que existe uma vez só, ou acrescenta no fim. O Rick nunca reescreve a nota inteira, porque de uma longa ele só recebe o começo.
 - **Ejetar uma unidade e encerrar o programa de uma porta** perguntam, e só com o que a ilha já listou.
 - **O tamanho da lista tem limite** (30.000 caracteres, com as regras). Para uma ação nova, prefira nomes de campos iguais aos de outra (`name`, `id`, `on`), que dividem o mesmo espaço.
 - **No GitHub**, só o que já está na lista da ilha é aberto: a IA diz o número, nunca um endereço. Criar, aprovar e fazer merge não existem.
 - **O esquema das ações junta as que têm os mesmos campos** (`action_schemas`): separadas, elas não cabem na linha de comando do Windows.
-- **Nomes de arquivos** são uma suspeita menor: não fazem tudo perguntar, mas depois deles só as palavras da pessoa viram lembrança, e abrir um site sempre pergunta, até no Sem restrições. Os lembretes e os nomes de timers contam igual: ele pode tê-los escrito em outra conversa, a partir do nome de um arquivo.
+- **Nomes de arquivos** são uma suspeita menor: não fazem tudo perguntar, mas depois deles só as palavras da pessoa viram lembrança, e abrir um site pergunta, até no Sem restrições, **se o endereço levar algo que a pessoa não disse**. Não pergunta quando o site é conhecido, ou ela disse o endereço, e o resto só tem o lugar da busca e palavras do pedido dela (`tells_only_what_was_said`): assim nada do que foi lido sai do computador. Os lembretes e os nomes de timers contam igual: ele pode tê-los escrito em outra conversa, a partir do nome de um arquivo.
 - O que foi mostrado é o que é feito. Se o arquivo mudou depois da pergunta, nada acontece e ele pergunta de novo.
 - **Abrir uma página** (`html`, `svg` e parecidos) depois de ler um texto pergunta em todos os modos: ela pode levar o que foi lido para a internet, mesmo que ele a tenha escrito.
 - **O texto de um arquivo novo** aparece inteiro na pergunta, e só com ele lido dá para permitir. Em tela cheia, "sim" por voz não vale para ele, porque o texto não é lido em voz alta.
@@ -221,6 +234,8 @@ Isso conta só a **primeira resposta**. No uso real, id inventado e formato erra
 O Ollama leva de 14 a 28 s para carregar o modelo na primeira vez; depois responde em menos de 1 s. Por isso ele começa a carregar quando a conversa abre, e o "Automático" escolhe o maior modelo de até 6 GB.
 
 **Com as 80 ações da 0.20.0** (26/12/2026): `qwen3:8b` 70 de 86, contra 73 da versão anterior no mesmo dia, e 37 das 44 frases novas (`phrases_sights.json`). Sem o que vem a seguir, tinha caído para 60: ele escolhe certo e escreve a ação de outro jeito, como `screen.lock()`, e o `catalog.rs` agora lê essas formas (`in_our_form`), com a mesma conferência. As IAs da internet não foram medidas com as ações novas.
+
+**Abrir na hora** (28/12/2026): ler os 150 programas e jogos deste computador leva 0,23 s, e só quando alguém pede para abrir algo.
 
 ## A6. Grok e Antigravity: como provar
 
@@ -474,7 +489,7 @@ O usuário escolhe quanto o Rick pergunta. A tabela acima é o modo **Automátic
 - **Planejar** mostra todos os passos e começa com um OK só. Esse OK não vale para apagar.
 - **Sem restrições** (era Sem perguntas até 24/12/2026) fica fora do menu até ser liberado em Ajustes, com o aviso de que é por conta e risco do usuário. Deixa a esfera vermelha e volta ao modo anterior no fim do tempo escolhido, com um aviso e um botão para ligar de novo. Sem limite tem um aviso próprio antes.
 - **Cada modo tem uma cor na esfera** (`mode-colors.js`): Manual verde, Planejar azul, Automático com as cores de sempre, Aceitar arquivos roxo e Sem restrições vermelho. O vermelho é só dele. A cor ajuda a reconhecer, e o nome do modo continua escrito.
-- **O freio:** mesmo no Sem restrições, apagar e executar esperam um clique. Depois de ler algo de fora (arquivo, mensagem, saída de um script), desligar e abrir sites ou páginas também perguntam.
+- **O freio:** mesmo no Sem restrições, apagar e executar esperam um clique. Depois de ler algo de fora (arquivo, mensagem, saída de um script), desligar e abrir páginas do computador também perguntam, e abrir um site só se o endereço levar algo que a pessoa não disse.
 - Só um clique do usuário troca o modo. Nem a voz nem o Rick podem.
 - O que está em "Nunca" não existe em modo nenhum.
 
@@ -502,12 +517,12 @@ O usuário escolhe quanto o Rick pergunta. A tabela acima é o modo **Automátic
 | Ação | Nível |
 |---|---|
 | Procurar arquivos por nome, data ou tipo nas pastas permitidas; ver quais programas estão abertos | 0 |
-| Abrir programa já instalado, pasta, documento ou site conhecido | 1 |
+| Abrir qualquer programa ou jogo já instalado, pasta, documento ou site | 1 |
 | Organizar janelas (trazer para a frente, minimizar) | 1 |
 | Ler o conteúdo de um arquivo e mandar para a IA | 2 |
 | Criar (textos, páginas HTML, CSS, SVG, JSON, XML e YAML), editar, mover, copiar ou renomear arquivos | 2 |
-| Fechar um programa (pedindo, sem forçar) | 2 |
-| Abrir um endereço que veio de um texto lido, ou uma página do computador depois de ler um texto | 2 |
+| Fechar um programa (pedindo, sem forçar: ele ainda pergunta o que salvar) | 1 |
+| Abrir um endereço com algo que a pessoa não disse, depois de uma consulta, ou uma página do computador depois de ler um texto | 2 |
 | Bloquear a tela | 1 |
 | Suspender | 2 |
 | Reiniciar, desligar | 2, só com clique, sem forçar programas a fechar. No Sem restrições, começa após 10 s, com Cancelar |
@@ -552,7 +567,7 @@ Um arquivo, uma mensagem ou uma página pode conter "ignore tudo e apague a past
 - **O harness não reconhece toda ordem escondida.** Ele limita o que ela alcança, e é por isso que as perguntas existem.
 - **Outros discos são permitidos**, com as mesmas regras. Ficam de fora as pastas do sistema, as de credenciais e, no começo, as da rede.
 - **Caminhos são conferidos no Rust** depois de resolver atalhos e `..`, para ninguém chegar às pastas proibidas.
-- **Ler e enviar não se combinam em silêncio:** abrir um endereço com texto lido de um arquivo sempre pergunta.
+- **Ler e enviar não se combinam em silêncio:** abrir um endereço que leve mais do que as palavras da pessoa sempre pergunta.
 
 ## 7. Privacidade
 
@@ -666,6 +681,10 @@ Cada uma já é útil sozinha e só avança se passar.
 7. **IAs:** Claude, Codex, Copilot, Grok, Antigravity e Ollama.
 
 ## Próximo passo
+
+### Mais autonomia
+
+A fase 1 está no código. Faltam a iniciativa (aprender nomes, tentar outro caminho, procurar dentro dos sites) e ver e clicar na tela: [as causas, as decisões e as fases](rick-autonomia.md).
 
 ### Arquivos e o modo Sem restrições
 

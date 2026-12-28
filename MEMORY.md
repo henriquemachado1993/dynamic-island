@@ -45,6 +45,8 @@ Decisions and findings that the code does not explain. Keep it short: one line e
 - Rick's past conversations are in a file of Rust and not in `collection()`: the page's storage is small and shared with the notes, so years of talk would keep notes from being saved. A cloud, if it comes, reads them from there (2026-12-25).
 - Rick's quick requests ("Pedidos rápidos" on screen; a small model that picks one of a closed list of intents) come before the AI. They were called local shortcut until the user found it unclear: shortcuts are already the keys, and local is also Ollama. The user wants EmbeddingGemma as the main one; e5-base stays for who prefers MIT. The island never publishes a model: it downloads the original and cuts it here, because giving out a changed Gemma would bind us to pass on its terms (2026-12-26). The introduction suggests it, also to who has no AI: Rick then does what is simple (2026-12-26).
 - Rick may see and do what the tabs do. Only ejecting a drive and ending the program of a port ask in Automatic. Left out by the user: lyrics, recording the screen, the brightness of one screen, and the shelf. Messages are the exception: their text is read by the island and never reaches an AI, which is why reading them asks nothing (2026-12-26).
+- Rick opens programs and sites at once by their name, without an AI, and closing a program asks nothing in Automatic. A site asks only when its address carries something the user did not say. Seeing and clicking on the screen comes next, on by default with a switch, as the user asked: an exception to "off until turned on" (`docs/rick-autonomia.md`, 2026-12-28).
+- Banks are left out of the sites Rick opens by name: opening a wrong one is dangerous (2026-12-28).
 - Where an answer came from is a small computer or cloud at the foot of it, explained only under the pointer, as the user asked (2026-12-26).
 
 ## Left for later
@@ -79,6 +81,8 @@ Decisions and findings that the code does not explain. Keep it short: one line e
 - The Wi-Fi network's name comes from the connection profile: asking the card for it needs the location permission since Windows 11 24H2 (`radios.rs`).
 - The internet going away comes from `NetworkStatusChanged`, so nothing is sent to find out. Waking up also looks like losing it: the page waits 10 seconds and starts over when the clock jumped (`warnings.js`).
 - Windows has no function for the folder a program was started in: it is read from the process (`ports/owner.rs`).
+- Games of Steam are in the Start menu as `steam://rungameid/<number>`, among links to web pages, and not all of them are there: the whole list is in `appmanifest_*.acf` of each library (`store_games.rs`).
+- Tauri refuses a whole command when one name is not in camelCase (`may_leave` for `mayLeave`), and only the problem log tells. A test compares both sides (`invoke-names.test.js`).
 - Power plans are recognized by the number in `FriendlyName` (`powrprof.dll,-19` is Ultimate Performance): copies get a new id and the text changes with the language. Copying the hidden one needs no administrator (`power/plans.rs`).
 - A controller does not count as input in `GetLastInputInfo`: a game has to win over an untouched computer (`power/mod.rs`).
 - A DualSense on Bluetooth sends no battery until a program asks for its full mode. Asking would break games that read the simple one, so it is not done (`controllers.rs`).
