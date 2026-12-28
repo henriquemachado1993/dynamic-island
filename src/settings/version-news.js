@@ -3,7 +3,7 @@
    the release gives it its number and its day (scripts/release-news.js). */
 
 const VERSION_NEWS = [
-  { version: 'next', date: '',
+  { version: '0.22.1', date: '2026-12-28',
     pt: {
       news: [],
       fixed: ['No Sem restrições, depois de ler a tela ou um texto, o Rick diz o que vai fazer e espera 10 segundos: diga “cancela” se não quiser. Antes, uma página com uma ordem escondida podia mover arquivos sem você saber', 'Também no Sem restrições, depois de ler a tela ou um texto, o Rick pergunta antes de ler um arquivo ou de gravar em uma conexão', 'O Rick não aprende mais o nome errado quando abre outra coisa por não achar o programa', '“Próxima página”, “Replay” e “Comentários” são clicados direto, sem esperar você', '“Ver as notificações no GitHub” não abre mais uma busca no site', '“Vai para a aba do sistema” abre a aba da ilha, e não uma do navegador']
