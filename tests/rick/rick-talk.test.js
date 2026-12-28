@@ -408,3 +408,14 @@ test('always is offered only when Rust says for what, and is told back to it', a
   A.rickanswer('5,always');
   assert.deepEqual(replies(), [{ ticket: 5, value: 'always' }]);
 });
+
+test('what opened in place of a missing program is not learned as its name', async () => {
+  for (const [is_another_way, wasLearned] of [[true, false], [false, true]]) {
+    const { askRick, hear, finish, V, known } = load({ exp: 'rick' });
+    known.cfg.rick.learns = true;
+    askRick('abre o fortnite'); await tick();
+    await hear({ kind: 'did', details: { name: 'program.open', input: {}, facts: { name: 'Epic Games Launcher' }, undo: null, is_another_way } });
+    finish({ say: 'Pronto' }); await tick();
+    assert.equal(/opens\.learned/.test(V['x-rick']()), wasLearned);
+  }
+});

@@ -42,7 +42,7 @@ test('what to look for keeps the letters of the user, wherever the place is said
     ['Procura vídeo do Adrenaline no YouTube', 'vídeo do Adrenaline', 'youtube'], ['toca Queen no Spotify pra mim', 'Queen', 'spotify'], ['Rick, pesquisa pão de queijo fácil no Google.', 'pão de queijo fácil', 'google'], ['search for lo-fi on YouTube', 'lo-fi', 'youtube'],
     ['abre o YouTube e procura bolo de cenoura', 'bolo de cenoura', 'youtube'], ['procura fone no ouvido no Mercado Livre', 'fone no ouvido', 'mercado livre'], ['procura no YouTube por São João', '', 'YouTube por São João']
   ]) assert.deepEqual(plain(openingAsked(text)), { words, place, browser: '' }, text);
-  for (const text of ['toca a próxima música no Spotify', 'toca uma música', 'play the next song on Spotify', 'procura o contrato']) assert.equal(openingAsked(text), null, text);
+  for (const text of ['toca a próxima música no Spotify', 'toca uma música', 'play the next song on Spotify', 'procura o contrato', 'ver as notificações no GitHub', 'acha o erro no GitHub', 'procura meus PRs no GitHub', 'search my repos on GitHub', 'bota pra tocar no YouTube']) assert.equal(openingAsked(text), null, text);
 });
 
 test('what was opened is shown and told, and the AI is not asked', async () => {
@@ -68,7 +68,7 @@ test('a doubt goes on to the AI, and with Rick off nothing is looked for', async
 test('a name the user tells is kept once it is known what it opens, and then works alone', async () => {
   const rick = load({ here: { 'counter-strike 2': 'Counter-Strike 2' } });
   assert.equal(await rick.opensAtOnce('Quando eu disser "CS", abre o Counter-Strike 2'), true);
-  assert.deepEqual(plain(rick.namesTaught()), [{ name: 'cs', opens: 'Counter-Strike 2' }]);
+  assert.deepEqual(plain(rick.namesTaught()), [{ name: 'cs', opens: 'Counter-Strike 2', isTold: true }]);
   assert.equal(rick.openingAsked('CS')?.name, 'cs');
   rick.shown[0].acts[0].undo();
   assert.deepEqual(plain(rick.namesTaught()), []);
@@ -87,7 +87,7 @@ const answered = (text, given = {}) => ({ text, acts: [{ what: 'Open' }], opened
 test('what the AI found out is learned, shown and can be undone', () => {
   const { learnFromOpening, namesTaught, openingAsked } = load(), talk = answered('abre o joguinho de tiro');
   learnFromOpening(talk);
-  assert.deepEqual(plain(namesTaught()), [{ name: 'joguinho de tiro', opens: 'Counter-Strike 2' }]);
+  assert.deepEqual(plain(namesTaught()), [{ name: 'joguinho de tiro', opens: 'Counter-Strike 2', isTold: false }]);
   assert.match(talk.acts[1].what, /opens\.learned/);
   assert.equal(openingAsked('joguinho de tiro'), null, 'learned, it needs the verb');
   talk.acts[1].undo();
@@ -98,7 +98,7 @@ test('the answer to which one it is teaches the name that was asked first', () =
   const { learnFromOpening, namesTaught } = load();
   learnFromOpening(answered('abre o joguinho', { acts: [], opened: undefined, told: { say: 'Qual deles?', fail: null, refused: false } }));
   learnFromOpening(answered('o da Valve'));
-  assert.deepEqual(plain(namesTaught()), [{ name: 'joguinho', opens: 'Counter-Strike 2' }]);
+  assert.deepEqual(plain(namesTaught()), [{ name: 'joguinho', opens: 'Counter-Strike 2', isTold: false }]);
 });
 
 test('what changes each time, was refused or did more than open teaches nothing', () => {

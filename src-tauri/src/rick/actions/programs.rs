@@ -83,13 +83,15 @@ fn letters_apart(one: &str, other: &str) -> usize {
     }
     row[other.len()]
 }
-/// What the ear may have written wrong: "discorde", "gamers clube".
-fn almost(programs: &[Program], asked: &str) -> Vec<String> {
+/// Whether it is what was asked for, as the ear may have written it: "discorde", "gamers clube".
+pub fn is_almost(name: &str, asked: &str) -> bool {
     const LETTERS_FOR_EACH_SLIP: usize = 5;
-    let asked = words(asked).concat();
-    let is_almost = |name: &str| { let named = words(name); (1..=named.len()).any(|many| letters_apart(&named[..many].concat(), &asked) <= asked.chars().count() / LETTERS_FOR_EACH_SLIP) };
-    if asked.chars().count() < LETTERS_FOR_EACH_SLIP { return vec![] }
-    programs.iter().filter(|program| is_almost(&program.name)).take(MOST_NAMED).map(|program| program.name.clone()).collect()
+    let (named, asked) = (words(name), words(asked).concat());
+    let slips = asked.chars().count() / LETTERS_FOR_EACH_SLIP;
+    slips > 0 && (1..=named.len()).any(|many| letters_apart(&named[..many].concat(), &asked) <= slips)
+}
+fn almost(programs: &[Program], asked: &str) -> Vec<String> {
+    programs.iter().filter(|program| is_almost(&program.name, asked)).take(MOST_NAMED).map(|program| program.name.clone()).collect()
 }
 pub fn open(input: &Value, _: Places) -> Result<Prepared, String> {
     let (programs, asked) = (all(), text(input, "name"));
@@ -104,6 +106,8 @@ fn shown_or_opened(program: Program) -> Prepared {
     Prepared::new(facts, move |stop| if comes_to_front(&program.name) { Ok(Done::telling(json!({ "shown": program.name }))) } else { act(stop) })
 }
 
+/// Whether one with this very name is installed.
+pub fn is_program(asked: &str) -> bool { nearest(&all(), asked, |program| &program.name).is_ok_and(|(likeness, _)| likeness <= IS_THE_NAME) }
 /// For who opens without an AI: only what leaves no doubt. `is_exact` is the whole name.
 pub struct Sure { pub is_exact: bool, pub prepared: Prepared }
 pub fn surely(asked: &str) -> Option<Sure> {

@@ -19,9 +19,18 @@ function pointedAt(text) {
   // "Toca" is mostly for music, and only here for what has a number.
   return pressed && !/^(?:\S+\s+)*?toc|^(?:\S+\s+)*?toqu/.test(said) ? { what: 'any', name: pressed[1], order: 0 } : null;
 }
-/* returns whether it was clicked */
+/* "the notes tab" is of the island before it is of the browser */
+function opensIslandTab(text, { name }) {
+  const order = tabOrder(plainSentence(name));
+  if (!order || whyNot(order)) return false;
+  tellOrder(text, order);
+  ISLAND_ACTIONS[order.name].run(order.input); draw();
+  return true;
+}
+/* returns whether it was clicked, or a tab of the island was opened */
 async function clicksAtOnce(text, isSpoken) {
-  const pointed = cfg.rick.on && cfg.rick.sees ? pointedAt(text) : null;
+  const wanted = cfg.rick.on ? pointedAt(text) : null, pointed = cfg.rick.sees ? wanted : null;
+  if (wanted?.what === 'tab' && opensIslandTab(text, wanted)) return true;
   const clicked = pointed && await invoke('rick_click_at_once', { pointedAt: pointed, mode: cfg.rick.mode });
   if (!clicked) return false;
   const { icon, what, detail } = lookOf(clicked);

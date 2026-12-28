@@ -55,7 +55,7 @@ const HEARD_FROM_RICK = {
   closed({ ticket }) { if (rickTalk.ask?.ticket === ticket) { rickTalk.ask = null; dropRickNotice() } },
   check({ ticket, details }) { invoke('rick_reply', { ticket, value: details.map(checkForRick) }) },
   looked({ details: { connection } }) { rickTalk.lookedAt = [...new Set([...(rickTalk.lookedAt ?? []), connection])] },
-  did({ details }) { rickTalk.acts.push(computerAct(details)); if (OPENS_SOMETHING.includes(details.name) && details.facts.name) (rickTalk.opened ??= []).push(details.facts.name) },
+  did({ details }) { rickTalk.acts.push(computerAct(details)); if (OPENS_SOMETHING.includes(details.name) && !details.is_another_way && details.facts.name) (rickTalk.opened ??= []).push(details.facts.name) },
   async run({ ticket, details }) { invoke('rick_reply', { ticket, value: await doForRick(details, rickTalk.acts) }) }
 };
 listen('rick', async told => {

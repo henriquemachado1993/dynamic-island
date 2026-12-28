@@ -71,7 +71,7 @@ mod tests {
 
     #[test]
     fn a_taught_name_and_a_search_are_found() {
-        let taught = [Taught { name: "serviço".into(), opens: "Trello".into() }];
+        let taught = [Taught { name: "serviço".into(), opens: "Trello".into(), is_told: true }];
         let facts = |opening: Opening| wanted_by(&opening, &taught).map(|(_, prepared)| prepared.facts);
         assert_eq!(facts(Opening { name: "servico".into(), ..Default::default() }).unwrap()["name"], "Trello");
         let search = facts(Opening { place: "youtube".into(), words: "queen".into(), ..Default::default() }).unwrap();

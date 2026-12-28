@@ -3,7 +3,7 @@
 
 use super::always::{may_be_offered, rule_for, Always, Rule};
 use super::actions::undo::Undos;
-use super::actions::{tells_a_secret, prepare, too_long, Prepared};
+use super::actions::{is_almost, tells_a_secret, prepare, too_long, Prepared};
 use super::catalog::{Kind, Wanted};
 use super::connections::Hub;
 use super::gate::{Mode, Nature};
@@ -71,11 +71,13 @@ pub struct Page<'a> {
     of_the_user: OfTheUser<'a>,
     /// What was checked and shown is what is done, by the order that asked for it.
     prepared: RefCell<HashMap<String, Prepared>>,
+    /// The programs asked for in this request that are not here.
+    missed: RefCell<Vec<String>>,
 }
 
 impl<'a> Page<'a> {
     pub fn new(app: &'a AppHandle, tickets: &'a Tickets, undos: &'a Undos, joining: &'a Joining, hub: &'a Hub, before: Before<'a>, stop: &'a Stop, is_local: bool, mode: Mode, of_the_user: OfTheUser<'a>) -> Self {
-        Page { app, tickets, undos, joining, hub, before, stop, is_local, mode, of_the_user, prepared: RefCell::default() }
+        Page { app, tickets, undos, joining, hub, before, stop, is_local, mode, of_the_user, prepared: RefCell::default(), missed: RefCell::default() }
     }
 
     fn tell(&self, kind: &str, details: Value) {
@@ -93,6 +95,9 @@ impl<'a> Page<'a> {
         let done = self.stop.without(|| (prepared.act)(self.stop))?;
         shown["undo"] = done.undo.map(|undo| self.undos.keep(undo)).into();
         // Looking at another system is told too, because something was sent there.
+        // Opened in place of another that was not found, it is not what the name means.
+        let opened = shown["facts"]["name"].as_str().unwrap_or_default().to_string();
+        shown["is_another_way"] = is_another_way(&self.missed.borrow(), &opened).into();
         if self.nature(wanted).kind != Kind::See { self.tell("did", shown) } else if ["connection.use", "screen.look"].contains(&wanted.action.name) { self.tell("looked", shown["facts"].clone()) }
         Ok(done.result)
     }
@@ -137,6 +142,7 @@ impl<'a> Page<'a> {
         got
     }
 }
+fn is_another_way(missed: &[String], opened: &str) -> bool { !missed.is_empty() && !missed.iter().any(|asked| is_almost(opened, asked)) }
 fn order_of(wanted: &Wanted) -> String {
     format!("{}{}", wanted.action.name, wanted.input)
 }
@@ -148,6 +154,8 @@ impl Island for Page<'_> {
         self.prepared.borrow_mut().clear();
         // Counting what is in a folder is not the AI being slow either.
         let here: Vec<_> = self.stop.without(|| wanted.iter().map(|one| self.prepare(one)).collect());
+        let has_missed = |(one, answer): (&Wanted, &Option<Result<Prepared, String>>)| (one.action.name == "program.open" && matches!(answer, Some(Err(_)))).then(|| one.input["name"].as_str().map(String::from)).flatten();
+        self.missed.borrow_mut().extend(wanted.iter().zip(&here).filter_map(has_missed));
         let is_there = |answer: &Option<_>| answer.is_none();
         let there: Vec<_> = wanted.iter().zip(&here).filter(|(_, answer)| is_there(answer)).map(|(one, _)| self.told(one)).collect();
         let reasons = if there.is_empty() { Value::Null } else { self.put("check", there.into(), ACTS_WITHIN).unwrap_or_default() };
@@ -186,6 +194,14 @@ impl Island for Page<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn what_opens_in_place_of_a_missing_program_is_another_way() {
+        let missed = |name: &str| vec![name.to_string()];
+        assert!(is_another_way(&missed("Fortnite"), "Epic Games Launcher"));
+        assert!(!is_another_way(&missed("discorde"), "Discord"), "only heard wrong");
+        assert!(!is_another_way(&[], "Counter-Strike 2"));
+    }
 
     #[test]
     fn a_ticket_is_good_for_one_answer() {

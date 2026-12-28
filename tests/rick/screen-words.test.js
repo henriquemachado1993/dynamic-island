@@ -4,12 +4,12 @@ const { fakeCollection, loadScripts } = require('../load-scripts.js');
 
 const plain = value => JSON.parse(JSON.stringify(value));
 function load({ clicked = null, sees = true } = {}) {
-  const sent = [], told = [], shown = [];
+  const sent = [], told = [], shown = [], opened = [];
   const known = {
-    collection: fakeCollection, cfg: { rick: { on: true, sees, mode: 'auto' } }, S: {}, plainWord: word => word.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), tr: String, isAnsweringRick: () => false,
+    collection: fakeCollection, orderedTabs: () => [['notes'], ['sys']], LANGUAGES: { pt: { 'tab.notes': 'Notas', 'tab.sys': 'Sistema' } }, whyNot: () => '', draw() {}, ISLAND_ACTIONS: { 'tab.open': { run: ({ tab }) => opened.push(tab) } }, cfg: { rick: { on: true, sees, mode: 'auto' } }, S: {}, plainWord: word => word.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), tr: String, isAnsweringRick: () => false,
     lookOf: () => ({ icon: 'window', what: 'Click', detail: '' }), tellOrder: (text, order) => told.push(order), showHunch: (text, isSpoken, answer) => shown.push(answer), cueEars() {}, invoke: async (command, given) => { sent.push([command, plain(given)]); return clicked }
   };
-  return { ...loadScripts(['hunch-reader.js', 'opening-words.js', 'search-words.js', 'opening-names.js', 'screen-words.js'], known, ['pointedAt', 'clicksAtOnce', 'openingAsked']), sent, told, shown };
+  return { ...loadScripts(['hunch-reader.js', 'opening-words.js', 'search-words.js', 'opening-names.js', 'screen-words.js'], known, ['pointedAt', 'clicksAtOnce', 'openingAsked']), opened, sent, told, shown };
 }
 
 test('what is pointed at is read from the words', () => {
@@ -41,4 +41,13 @@ test('with his eyes closed nothing is looked at, and a song is only looked for',
   assert.equal(off.openingAsked('toca Queen no YouTube').plays, undefined);
   assert.equal(load().openingAsked('toca Queen no YouTube').plays, true);
   assert.equal(load().openingAsked('procura Queen no YouTube').plays, undefined);
+});
+
+test('a tab of the island comes before one of the browser, even with his eyes closed', async () => {
+  const rick = load({ sees: false });
+  assert.equal(await rick.clicksAtOnce('vai para a aba do sistema'), true);
+  assert.deepEqual([rick.opened, rick.sent], [['sys'], []]);
+  const browser = load();
+  await browser.clicksAtOnce('vai para a aba do Gmail');
+  assert.deepEqual([browser.opened, browser.sent.length], [[], 1]);
 });

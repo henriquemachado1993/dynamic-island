@@ -31,7 +31,7 @@ pub mod undo;
 pub use file_search::KINDS;
 pub use documents::{too_long, MOST_IN_A_FILE_HERE};
 pub use plain_words::plain;
-pub use programs::surely as sure_program;
+pub use programs::{is_almost, is_program, surely as sure_program};
 pub use known_sites::host_of;
 pub use open_windows::{front_window, FrontWindow};
 pub use plain_words::{same_name, words};

@@ -4,7 +4,7 @@
 
 /* { name, opens, isTold, addedAt }: `opens` is the name it has in this computer, or in the list of sites */
 const openingNames = collection('rickopeningnames');
-const namesTaught = () => openingNames.all().map(({ name, opens }) => ({ name, opens }));
+const namesTaught = () => openingNames.all().map(({ name, opens, isTold }) => ({ name, opens, isTold: !!isTold }));
 const sameName = (one, other) => plainWord(one).replace(/[^a-z0-9]/g, '') === plainWord(other).replace(/[^a-z0-9]/g, '');
 function teachName(name, opens, isTold) {
   const before = openingNames.all().find(one => sameName(one.name, name));

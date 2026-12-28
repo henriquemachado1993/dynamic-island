@@ -33,7 +33,8 @@ O usuário já usava o Sem restrições, então as permissões não eram a causa
 - **Aprender o jeito da pessoa** (`opening-names.js`), de dois modos:
   - **Ela diz:** "quando eu disser CS, abre o Counter-Strike 2". Depois, basta "CS", mesmo sem o "abre".
   - **Ele descobre:** se "abre o joguinho" precisou da IA, e ela abriu uma coisa só, da próxima vez abre na hora. Vale também quando ele perguntou "qual deles?". Aparece na resposta, com Desfazer.
-  - Não aprende o que muda a cada vez ("o último jogo", "aquele"), nem com "Guarda sozinho" desligado. A lista fica em Ajustes › Rick › Memória.
+  - O que ela disse ganha de tudo. O que ele aprendeu perde para um programa instalado com aquele nome exato, que pode ter chegado depois.
+  - Não aprende quando abriu outra coisa por não achar o programa (`is_another_way`), nem o que muda a cada vez ("o último jogo", "aquele"), nem com "Guarda sozinho" desligado. A lista fica em Ajustes › Rick › Memória.
 - **Procurar dentro dos sites** (`search-words.js` e `site_searches.rs`): cerca de 20 sites. No Spotify, usa o programa, se estiver instalado. Ela abre pronta. "Toca Queen no YouTube" também clica no primeiro vídeo (fase 3); no Spotify, ainda não.
 - **Escolher o navegador** (`browsers.rs`): "abre o YouTube no Edge", entre os que o Windows conhece.
 - **O que já está aberto vem para a frente**, quando o nome da janela é o do programa. Pela IA, "abrir" continua abrindo outro.
@@ -104,10 +105,16 @@ O que a prova ensinou, para construir:
 - **Pela IA** são duas ações: `screen.look` (até 150 itens, numerados) e `screen.click`, com a linha inteira. O número e o nome têm de combinar, e a janela tem de ser a mesma.
 - **O que foi mostrado é o que é clicado:** a janela é lida de novo na hora, e se a coisa mudou nada acontece.
 - **"Voltar" e a aba** são do navegador; "vídeo" é um link com a duração no nome, como faz o YouTube. Em outros sites, escolhe a IA.
-- **A trava dos botões erra para o lado de perguntar:** "Aceitar", "Baixar" e "Salvar" também esperam. Um link com nome longo não, porque costuma ser um título.
+- **As abas da ilha ganham** das do navegador: "vai para a aba do sistema" abre a da ilha.
+- **"Ver", "achar" e "meus" não são busca em site:** "ver as notificações no GitHub" continua com a ilha ou com a IA.
+- **A trava dos botões erra para o lado de perguntar:** "Aceitar", "Baixar" e "Salvar" também esperam. "Próxima página", "Replay" e "Comentários" só dizem o que há ali, e não esperam (`ONLY_NAMES`). Um link com nome longo também não, porque costuma ser um título.
 - **Ele não digita em campos.** Fica para depois, separado.
 
 **Ligado por padrão é uma exceção** à regra do projeto de que nada sai do computador antes de a pessoa ligar. A exceção está no `CLAUDE.md`, na tabela de privacidade do README e nas novidades da versão, que avisam quem já usa a ilha.
+
+### Em aberto
+
+Com o Sem restrições ligado, o que ele leu em uma página pode dar ordens que não perguntam, como mover ou ler arquivos. Apontado na revisão de 28/12/2026, com a proposta de esse modo perguntar como o Automático depois de ler a tela. O usuário ainda não decidiu.
 
 ## 5. O que continua proibido
 

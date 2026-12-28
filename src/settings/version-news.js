@@ -3,6 +3,15 @@
    the release gives it its number and its day (scripts/release-news.js). */
 
 const VERSION_NEWS = [
+  { version: 'next', date: '',
+    pt: {
+      news: [],
+      fixed: ['O Rick não aprende mais o nome errado quando abre outra coisa por não achar o programa', '“Próxima página”, “Replay” e “Comentários” são clicados direto, sem esperar você', '“Ver as notificações no GitHub” não abre mais uma busca no site', '“Vai para a aba do sistema” abre a aba da ilha, e não uma do navegador']
+    },
+    en: {
+      news: [],
+      fixed: ['Rick no longer learns the wrong name when he opens something else because the program was not found', '“Next page”, “Replay” and “Comments” are clicked at once, without waiting for you', '“See the notifications on GitHub” no longer opens a search in the site', '“Go to the system tab” opens the tab of the island, and not one of the browser']
+    } },
   { version: '0.22.0', date: '2026-12-28',
     pt: {
       news: [['O Rick abre programas, jogos e sites na hora, sem usar a sua IA', 'Diga ou digite “abre o Discord”, “abre o Counter-Strike” ou “abre o YouTube pra mim”. Vale para qualquer programa instalado e funciona até sem nenhuma IA'], ['O Rick procura dentro dos sites', 'Diga “toca Queen no Spotify” ou “procura bolo de cenoura no YouTube”. Ele abre a busca pronta, e com “toca Queen no YouTube” já começa o primeiro vídeo'], ['Escolha o navegador na hora', 'Diga “abre o YouTube no Edge”'], ['O Rick aprende como você chama cada coisa', 'Diga “quando eu disser CS, abre o Counter-Strike 2”. Ele também aprende sozinho. A lista fica em Ajustes › Rick › Memória'], ['O Rick vê e clica na janela da frente', 'Diga “abre o segundo vídeo”, “clica em Início” ou “volta”. Vem ligado: os nomes dos botões e links vão para a sua IA, só quando você pede. Bancos, pagamentos e telas com senha ficam de fora. Para desligar: Ajustes › Rick › Permissões'], ['Sempre permitir', 'Na pergunta do Rick, para mexer em arquivos de uma pasta ou ligar o Wi-Fi e o Bluetooth. Para voltar atrás, veja Ajustes › Rick › Permissões']],
