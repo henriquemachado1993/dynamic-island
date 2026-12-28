@@ -29,11 +29,11 @@ const countWords = ask => tr(TURNS_OFF_WORDS[ask.items[0].name] ?? 'rick.starts_
 const cannotGoBack = ({ items, isDeleting }) => isDeleting || items.some(({ name }) => TURNS_OFF_WORDS[name]);
 const askWords = ({ items, isDeleting, isRunning }) => isRunning ? [tr('rick.may_run'), tr('rick.run_hint'), tr('rick.run_it')] : isDeleting ? [tr('rick.may_delete'), tr(isElsewhere(items) ? 'connect.no_undo' : 'rick.delete_hint'), tr('rick.delete_items', { n: askedFor(items) })] : [tr('rick.may_do'), tr('rick.do_hint'), yesWords(items)];
 function rickAskCard(ask) {
-  const { ticket, items, hasReadOutside, startsAt } = ask, [title, hint, yes] = askWords(ask);
-  const button = (verdict, name, look) => `<button class="${look}" data-do="rickanswer:${ticket},${verdict}"${verdict === 'allow' ? ' disabled' : ''}>${name}</button>`;
+  const { ticket, items, always = [], hasReadOutside, startsAt } = ask, [title, hint, yes] = askWords(ask);
+  const button = (verdict, name, look) => `<button class="${look}" data-do="rickanswer:${ticket},${verdict}"${APPROVALS.includes(verdict) ? ' disabled' : ''}>${name}</button>`;
   return `<div data-asking="${rickAskId(ticket)}"><div class="r"><span class="hand">${I('hand')}</span><div class="g"><b>${startsAt ? countWords(ask) : title}</b><small>${hint}</small></div></div>
     <div class="ask-whole"><div class="cmd ask-text">${items.map(rickAskItem).join('')}</div><button class="ask-more" data-do="askmore:${rickAskId(ticket)}" hidden></button></div>${hasReadOutside ? `<div class="hint warned">${tr('rick.suspect')}</div>` : ''}
-    <div class="r answers">${button('allow', yes, cannotGoBack(ask) ? 'p a danger' : 'p a')}${button('deny', tr('check.cancel'), 'p')}</div></div>`;
+    ${always.length ? `<div class="hint always">${esc(tr('always.offers', { what: always.map(alwaysText).join(' · ') }))}</div>` : ''}<div class="r answers">${button('allow', yes, cannotGoBack(ask) ? 'p a danger' : 'p a')}${always.length ? button('always', tr('agent.always'), 'p') : ''}${button('deny', tr('check.cancel'), 'p')}</div></div>`;
 }
 const rickAct = ({ icon, what, detail, undo, isUndone, isStuck }, at) => `<div class="row rick-act${isUndone ? ' undone' : ''}" data-step="act${at}">${I(icon)}<span class="g"><b>${esc(what)}</b><small>${esc(isUndone ? tr('rick.undone') : isStuck ? tr('rick.stuck') : detail)}</small></span>${undo ? `<button class="p fix" data-do="rickundo:${at}">${tr('common.undo')}</button>` : isUndone ? '' : `<span class="did">${I('ok')}</span>`}</div>`;
 const aiName = id => id ? mindName(id) : tr('rick.the_ai');

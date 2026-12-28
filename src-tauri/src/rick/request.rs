@@ -7,6 +7,7 @@ use super::gate::Mode;
 use super::memories::Remembered;
 use super::minds::Rules;
 use super::past::Keeps;
+use super::taught::Taught;
 
 #[derive(Clone, PartialEq, serde::Deserialize)]
 pub struct Choice { pub id: String, pub model: String }
@@ -33,6 +34,9 @@ pub struct Request {
     /// What the user chose about past conversations.
     #[serde(default)]
     pub past: Keeps,
+    /// What the user calls each program.
+    #[serde(default)]
+    pub opens: Vec<Taught>,
     #[serde(default)]
     pub instructions: Instructions,
     /// The other systems turned on.

@@ -65,8 +65,8 @@ sequenceDiagram
     O->>T: texto do que foi dito
     alt comando que a tela lê, como "volume 30"
         T->>T: faz na hora
-    else abrir um programa ou site pelo nome
-        T->>R: só o nome
+    else abrir pelo nome, ou procurar em um site
+        T->>R: só o nome, ou as palavras e o lugar
         R->>R: acha na lista, confere a permissão e abre
     else o modelo pequeno tem certeza
         T->>A: a frase, passando pelo Rust
@@ -101,7 +101,7 @@ O pedido para no primeiro que resolve. Na dúvida, segue adiante: entender errad
 flowchart TD
     pedido["Pedido"] --> palavras{"A tela entende<br/>pelas palavras?<br/>command-words.js"}
     palavras -- sim --> ilha["A ilha faz<br/>ou responde"]
-    palavras -- não --> abrir{"É para abrir um programa<br/>ou site, sem dúvida<br/>no nome?<br/>opening-words.js"}
+    palavras -- não --> abrir{"É para abrir um programa<br/>ou site, ou procurar nele,<br/>sem dúvida no nome?<br/>opening-words.js"}
     abrir -- sim --> porta
     abrir -- não --> temos{"Modelo pequeno baixado,<br/>e o modo não é<br/>Manual nem Planejar?"}
     temos -- não --> ia["A IA escolhida"]
@@ -183,7 +183,9 @@ flowchart TD
     confere -- sim --> porta{"O que diz a porta?<br/>gate.rs"}
     porta -- "nunca" --> recusa
     porta -- "fazer" --> faz["Faz, e oferece Desfazer<br/>quando dá para voltar"]
-    porta -- "perguntar" --> pergunta["Pergunta<br/>por clique ou, em<br/>alguns casos, por voz"]
+    porta -- "perguntar" --> sempre{"Está no<br/>Sempre permitir?<br/>always.rs"}
+    sempre -- sim --> faz
+    sempre -- não --> pergunta["Pergunta<br/>por clique ou, em<br/>alguns casos, por voz"]
     porta -- "clique" --> clique["Apagar ou executar script<br/>só com clique"]
     porta -- "contagem" --> contagem["Desligar ou reiniciar<br/>10 s para dizer não"]
     pergunta -- sim --> faz
@@ -215,6 +217,7 @@ Abrir uma página do computador (`html`, `svg`) depois de ler um texto pergunta 
 ```mermaid
 flowchart LR
     nome["O nome,<br/>como se fala"] --> acha["programs.rs<br/>o mais parecido"]
+    dela["taught.rs<br/>os nomes que a<br/>pessoa ensinou"] --> acha
     apelidos["other_names.rs<br/>apelidos e o nome<br/>em outro idioma"] --> acha
     menu["Menu Iniciar"] --> lista["installed_programs.rs<br/>sem repetidos nem<br/>desinstaladores"]
     lojas["Steam e Epic<br/>store_games.rs"] --> lista
@@ -223,6 +226,8 @@ flowchart LR
     acha -- "um só" --> abre["Abre"]
     acha -- "nenhum, ou dois iguais" --> ia["A IA explica<br/>ou pergunta qual"]
 ```
+
+**Sempre permitir** só vale no Automático e no Aceitar arquivos, para mexer em arquivos de uma pasta e para o Wi-Fi e o Bluetooth, e nunca depois de ler um texto.
 
 A contagem só existe no modo Sem restrições. Nos outros, desligar e reiniciar perguntam.
 
@@ -324,6 +329,7 @@ Três partes seguem a mesma ideia: um contrato, uma lista e um arquivo para cada
 | **Voz** | `Mouth` | `MAKERS`, em `voice/speech/mod.rs` | Um arquivo em `voice/speech/`, os textos e um exemplo por voz |
 | **Ação do computador** | `Prepared` | `PREPARERS`, em `actions/mod.rs`, e `ACTIONS`, em `catalog.rs` | A função em `actions/` e o texto na tela |
 | **Site ou apelido de programa** | Um nome e um lugar | `SITES`, em `known_sites.rs`, ou `ALSO_CALLED`, em `other_names.rs` | Uma linha |
+| **Site para procurar dentro** | Os nomes e o endereço da busca | `SEARCHES`, em `site_searches.rs` | Uma linha |
 | **Ação da ilha** | `level`, `says` e `run` | `ACTIONS`, em `catalog.rs`, e `ISLAND_ACTIONS` ou `RICK_LOOKS`, na tela | Uma entrada em `src/rick/actions/` |
 | **Intenção dos Pedidos rápidos** | Uma ordem ou uma resposta | `HUNCH_ORDERS`, em `hunch-reader.js`, ou `HUNCH_ANSWERS`, em `hunch-answers.js` | Exemplos e provas em `scripts/hunch/`, e treinar de novo |
 

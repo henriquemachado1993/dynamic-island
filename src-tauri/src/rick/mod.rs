@@ -2,6 +2,7 @@
 //! may do, and whether the user has to be asked, is decided here.
 
 mod actions;
+pub mod always;
 pub mod at_once;
 mod briefing;
 mod catalog;
@@ -22,11 +23,13 @@ pub mod request;
 mod resting;
 mod round;
 mod this_computer;
+mod taught;
 mod trial;
 mod turn;
 pub mod voice;
 
 use actions::undo::Undos;
+use always::{Always, Rule};
 use briefing::{briefing, KEEPS_NOTHING};
 use catalog::More;
 use connections::{Connection, Hub};
@@ -36,7 +39,7 @@ use gate::Mode;
 use joining::Joining;
 use memories::Learned;
 use minds::{Fail, Found, Mind, Stop};
-use page::{Before, Page, Tickets};
+use page::{Before, OfTheUser, Page, Tickets};
 use past::{Keeps, Past, Said};
 use request::{order, rules, Choice, Request};
 use resting::{Gone, Resting};
@@ -71,6 +74,7 @@ pub struct Rick {
     /// The other systems, open as long as an AI is.
     hub: Hub,
     free: Free,
+    always: Always,
 }
 
 impl Rick {
@@ -149,7 +153,7 @@ impl Around for Asked<'_> {
     }
     fn answers(&self, talk: &mut Talk, conversation: &mut Conversation, message: &str, is_here: bool) -> Result<Ending, Broken> {
         let (rick, mode) = (self.rick, self.rick.mode(self.request.mode));
-        let page = Page::new(self.app, &rick.tickets, &rick.undos, &rick.joining, &rick.hub, Before { past: &rick.past, keeps: self.request.past, allowed: talk.allowed() }, self.stop, is_here, mode);
+        let page = Page::new(self.app, &rick.tickets, &rick.undos, &rick.joining, &rick.hub, Before { past: &rick.past, keeps: self.request.past, allowed: talk.allowed() }, self.stop, is_here, mode, OfTheUser { always: &rick.always, taught: &self.request.opens });
         talk.answer(conversation, message, mode, &page, self.stop)
     }
 }
@@ -297,12 +301,18 @@ pub fn rick_free_on(rick: State<Rick>, lasts: Lasts) -> Left {
 pub fn rick_free_off(rick: State<Rick>) { rick.free.turn_off() }
 #[tauri::command]
 pub fn rick_free_left(rick: State<Rick>) -> Left { rick.free.left() }
+/// What the user chose not to be asked again.
+#[tauri::command]
+pub fn rick_always(rick: State<Rick>) -> Vec<Rule> { rick.always.all() }
+#[tauri::command]
+pub fn rick_always_forget(rick: State<Rick>, rule: Rule) -> Vec<Rule> { rick.always.forget(&rule); rick.always.all() }
 /// The island opened.
 pub fn start(app: &AppHandle) {
     if let Ok(folder) = app.path().app_local_data_dir() { 
         // The mode without questions of before allowed less, so whoever left it on accepts this one again.
         let _ = std::fs::remove_file(folder.join("rick-free.json"));
         app.state::<Rick>().free.restore(folder.join("rick-unlimited.json"));
+        app.state::<Rick>().always.restore(folder.join("rick-always.json"));
         app.state::<Rick>().past.is_in(folder.join("rick-past.jsonl"));
     }
 }

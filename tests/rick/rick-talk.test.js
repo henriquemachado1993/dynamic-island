@@ -1,11 +1,12 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { loadScripts } = require('../load-scripts.js');
+const { fakeCollection, loadScripts } = require('../load-scripts.js');
 
 const tick = () => new Promise(setImmediate);
 function load({ exp = 'hub', takes = true, isVoiceHere = true } = {}) {
   const sent = [], notices = [], heard = {}, later = [], folds = [], undos = [], aloud = [], clock = { now: 1e12 }; let finish;
   const known = {
+    collection: fakeCollection, APPROVALS: ["allow", "always"], alwaysText: ({ place }) => place,
     RICK_PARTS: {},
     WHEN_CLOSED: [], isl: { matches: () => false }, typing: () => !!known.isTyping, isAtWindow: true, focused: [], typeIn: name => known.focused.push(name), close() { known.S.exp = null }, clearTimeout() {}, rickEars: null, rickVoice: { is_here: isVoiceHere }, ballPlace: () => '[ball]', askLine: (before, after) => `[ask]${after}`, closeEars() {},
     asksForId: name => /^(ids?|.*(_id|Id)s?)$/.test(name), A: {}, N: {}, V: {}, RANK: {}, SENT_AWAY: {}, waiting: [], S: { exp, note: null }, cfg: { rick: { on: true, mode: 'auto', minds: [{ id: 'claude', on: true, model: '' }], leaves: false } }, BRAND_NAMES: { claude: 'Claude' }, view: null, question: '', document: { addEventListener() {}, hasFocus: () => known.isAtWindow },
@@ -13,7 +14,7 @@ function load({ exp = 'hub', takes = true, isVoiceHere = true } = {}) {
     plainWord: text => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, ''), tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join(' ') : ''), esc: text => String(text).replace(/</g, '&lt;'), flash: (kind, ms) => notices.push(kind), lookOf: ({ input: { text } }) => ({ icon: 'note', what: 'Note', detail: text, whole: text === 'page' ? [{ text: '<b>all</b>' }] : [], rows: [] }), computerAct: ({ undo }) => ({ icon: 'file', what: 'Moved', detail: '', undo: undo && (() => undos.shift()) }), checkForRick: () => '', doForRick: async () => ({ result: 'done' }),
     earsLine: () => '', earsText: () => 'listening', tellAloud: ({ told }) => aloud.push(told.say), askAloud() {}, breakSilence() {}, setTimeout: (act, wait) => { (/foldTimer|isRickUsed/.test(act) ? folds : later).push(act); return 0 }, Date: class extends Date { static now() { return clock.now } }, invoke: (command, given) => { sent.push([command, given]); return command === 'rick_ask' ? new Promise(done => { finish = done }) : Promise.resolve() }, mindTests: {}, P: {}, oneDecimal: String, brandLogo: String
   };
-  const loaded = loadScripts(['rick-minds.js', 'long-answer.js', 'rick-talk.js', 'forget-talk.js', 'told-orders.js', 'hunch-reader.js', 'hunch.js', 'opening-words.js', 'rick-view.js', 'answered-where.js', 'rick-shown.js'], known, ['askRick', 'rickBusy', 'asksToForget', 'tellOrder', 'wakeRick', 'setOwnWords: words => { rickTalk.ownWords = words }']);
+  const loaded = loadScripts(['rick-minds.js', 'long-answer.js', 'rick-talk.js', 'forget-talk.js', 'told-orders.js', 'hunch-reader.js', 'hunch.js', 'opening-words.js', 'search-words.js', 'opening-names.js', 'rick-view.js', 'answered-where.js', 'rick-shown.js'], known, ['askRick', 'rickBusy', 'asksToForget', 'tellOrder', 'wakeRick', 'setOwnWords: words => { rickTalk.ownWords = words }']);
   return { ...known, ...loaded, sent, notices, later, fold: () => folds.pop()?.(), folds, known, undos, clock, aloud, hear: told => heard.rick(told), finish: told => finish({ say: '', by: 'claude', refused: false, fail: null, ...told }), replies: () => sent.filter(([command]) => command === 'rick_reply').map(([, given]) => ({ ...given })) };
 }
 const question = { kind: 'ask', ticket: 5, details: { items: [{ name: 'note.create', input: { text: '<all of it>' } }], is_deleting: false, has_read_outside: false } };
@@ -396,4 +397,14 @@ test('where an answer came from is a single line', async () => {
   askRick('x'); await tick(); await hear({ kind: 'looked', details: { connection: 'Bank' } });
   finish({ say: 'ok', by: 'codex' }); await tick();
   assert.match(V['x-rick'](), /<small class="by">rick\.by codex · connect\.looked_at Bank<\/small>/);
+});
+
+test('always is offered only when Rust says for what, and is told back to it', async () => {
+  const { askRick, hear, V, A, replies } = load(), offered = { ...question, details: { ...question.details, always: [{ action: 'file.create', place: '<Desktop>' }] } };
+  askRick('x'); await tick(); await hear(question);
+  assert.doesNotMatch(V['x-rick'](), /rickanswer:5,always/);
+  await hear(offered);
+  assert.match(V['x-rick'](), /always\.offers &lt;Desktop>.*rickanswer:5,always" disabled/s);
+  A.rickanswer('5,always');
+  assert.deepEqual(replies(), [{ ticket: 5, value: 'always' }]);
 });

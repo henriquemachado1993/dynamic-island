@@ -2,6 +2,7 @@
 //! how it went when something is still missing.
 
 use super::catalog::{read_answer, More, Source, Wanted};
+use super::always::verdict_with;
 use super::actions::tells_only_what_was_said;
 use super::gate::{opens_a_page, verdict_for, verdict_there, Mode, Nature, Verdict};
 use super::conversation::{Conversation, Heard, Reach, Unsaid};
@@ -25,6 +26,8 @@ pub trait Island {
     fn added(&self) -> Option<String>;
     /// One yes or no for all of them.
     fn ask(&self, wanted: &[&Wanted], why: Why) -> bool;
+    /// Whether the user chose not to be asked about this again.
+    fn is_always(&self, _: &Wanted) -> bool { false }
     /// What it counts as. For most, it is written in the catalog.
     fn nature(&self, wanted: &Wanted) -> Nature { Nature::of(wanted.action) }
     /// What it brought back, or why it could not be done.
@@ -143,7 +146,8 @@ impl Talk {
             // An address with nothing in it but what the user said takes nothing out, whoever wrote what was read.
             let is_theirs = is_theirs || (one.action.name == "site.open" && tells_only_what_was_said(one.input["address"].as_str().unwrap_or_default(), words));
             let heard = if is_theirs { Source::Own } else { heard };
-            match &nature.place { Some(place) => verdict_there(mode, &nature, heard, self.heard_but(Some(place))), None => verdict_for(mode, one.action.name, nature.kind, heard) }
+            let verdict = match &nature.place { Some(place) => verdict_there(mode, &nature, heard, self.heard_but(Some(place))), None => verdict_for(mode, one.action.name, nature.kind, heard) };
+            verdict_with(verdict, mode, heard, || island.is_always(one))
         }).collect();
         let is_yes_to = |which: Verdict| {
             let asked: Vec<_> = wanted.iter().zip(&verdicts).filter(|(_, verdict)| **verdict == which).map(|(one, _)| one).collect();

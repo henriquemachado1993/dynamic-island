@@ -4,6 +4,7 @@
 //! A new one is a function that returns a `Prepared`, a line in `PREPARERS`, one in `catalog.rs` and its text in
 //! `computer-actions.js`.
 
+mod browsers;
 mod desktop_links;
 mod documents;
 mod file_change;
@@ -22,6 +23,7 @@ mod recycle_bin;
 mod script_run;
 mod secrets;
 mod shell_move;
+mod site_searches;
 mod sites;
 mod store_games;
 pub mod undo;
@@ -30,7 +32,8 @@ pub use file_search::KINDS;
 pub use documents::{too_long, MOST_IN_A_FILE_HERE};
 pub use plain_words::plain;
 pub use programs::surely as sure_program;
-pub use sites::{sure_site, tells_only_what_was_said};
+pub use plain_words::same_name;
+pub use sites::{sure_search, sure_site, tells_only_what_was_said};
 pub use secrets::{has_secret, tells_a_secret};
 
 use super::minds::Stop;

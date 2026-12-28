@@ -1,6 +1,7 @@
 //! Opening a program by its name, as people say it, and never with anything written after it.
 
 use super::installed_programs::{all, Program};
+use super::open_windows::comes_to_front;
 use super::places::Places;
 use super::plain_words::{closeness, plain, words};
 use super::{other_names, text, Done, Prepared};
@@ -66,14 +67,49 @@ fn prepared(program: Program) -> Prepared {
         if crate::shell::opens(&program.address) { Ok(Done::telling(json!({ "opened": program.name }))) } else { Err(format!("Windows could not open {}", program.name)) }
     })
 }
-pub fn open(input: &Value, _: Places) -> Result<Prepared, String> { Ok(prepared(called(&all(), text(input, "name"))?.1.clone())) }
+/// What to do before telling the user that it did not work.
+const ANOTHER_WAY: &str = "Before giving up, try another way by yourself, without asking: the site of it with site.open, when it has one, or files.find when it may be a file or a folder. If nothing works, tell the user what you tried";
+/// How many letters have to change for one to become the other.
+fn letters_apart(one: &str, other: &str) -> usize {
+    let other: Vec<_> = other.chars().collect();
+    let mut row: Vec<usize> = (0..=other.len()).collect();
+    for (at, letter) in one.chars().enumerate() {
+        let mut before = std::mem::replace(&mut row[0], at + 1);
+        for (to, wanted) in other.iter().enumerate() {
+            let changed = before + usize::from(letter != *wanted);
+            before = row[to + 1];
+            row[to + 1] = changed.min(before + 1).min(row[to] + 1);
+        }
+    }
+    row[other.len()]
+}
+/// What the ear may have written wrong: "discorde", "gamers clube".
+fn almost(programs: &[Program], asked: &str) -> Vec<String> {
+    const LETTERS_FOR_EACH_SLIP: usize = 5;
+    let asked = words(asked).concat();
+    let is_almost = |name: &str| { let named = words(name); (1..=named.len()).any(|many| letters_apart(&named[..many].concat(), &asked) <= asked.chars().count() / LETTERS_FOR_EACH_SLIP) };
+    if asked.chars().count() < LETTERS_FOR_EACH_SLIP { return vec![] }
+    programs.iter().filter(|program| is_almost(&program.name)).take(MOST_NAMED).map(|program| program.name.clone()).collect()
+}
+pub fn open(input: &Value, _: Places) -> Result<Prepared, String> {
+    let (programs, asked) = (all(), text(input, "name"));
+    called(&programs, asked).map(|(_, program)| prepared(program.clone())).map_err(|why| {
+        let almost = almost(&programs, asked);
+        if why.starts_with("more than one") { why } else if almost.is_empty() { format!("{why}. {ANOTHER_WAY}") } else { format!("{why}. It may be one of these, heard wrong: {}. {ANOTHER_WAY}", almost.join(", ")) }
+    })
+}
+/// One already open comes to the front, instead of opening twice.
+fn shown_or_opened(program: Program) -> Prepared {
+    let Prepared { facts, act } = prepared(program.clone());
+    Prepared::new(facts, move |stop| if comes_to_front(&program.name) { Ok(Done::telling(json!({ "shown": program.name }))) } else { act(stop) })
+}
 
 /// For who opens without an AI: only what leaves no doubt. `is_exact` is the whole name.
 pub struct Sure { pub is_exact: bool, pub prepared: Prepared }
 pub fn surely(asked: &str) -> Option<Sure> {
     let programs = all();
     let (likeness, program) = called(&programs, asked).ok()?;
-    (likeness <= IS_SURE).then(|| Sure { is_exact: likeness <= IS_THE_NAME, prepared: prepared(program.clone()) })
+    (likeness <= IS_SURE).then(|| Sure { is_exact: likeness <= IS_THE_NAME, prepared: shown_or_opened(program.clone()) })
 }
 
 #[cfg(test)]
@@ -110,6 +146,13 @@ mod tests {
     fn letters_in_the_middle_of_a_name_are_not_sure() {
         let all = some();
         for asked in ["porta", "note", "code x", "relatorio"] { assert!(!called(&all, asked).is_ok_and(|(likeness, _)| likeness <= IS_SURE), "{asked}") }
+    }
+
+    #[test]
+    fn a_name_heard_wrong_brings_the_one_it_may_be() {
+        let all = some();
+        for (asked, name) in [("discorde", "Discord"), ("Gamers Clube", "Gamers Club Anti-Cheat"), ("Conter Strike", "Counter-Strike 2")] { assert_eq!(almost(&all, asked), [name], "{asked}") }
+        for asked in ["porta", "cs", "relatorio"] { assert!(!almost(&all, asked).iter().any(|name| name != "Portal 2"), "{asked}") }
     }
 
     #[test]

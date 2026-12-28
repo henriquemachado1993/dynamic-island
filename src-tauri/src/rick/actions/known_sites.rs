@@ -33,6 +33,12 @@ fn said_whole(asked: &str) -> Option<Site> {
     (is_place && !place.contains(['/', '?', '#']) && super::sites::is_web_address(&address)).then_some(Site { name: place, address })
 }
 
+/// The name of the site whose front page this is.
+pub fn name_of_front(address: &str) -> Option<&'static str> {
+    let plain = |place: &str| place.trim_end_matches('/').trim_start_matches("www.").to_lowercase();
+    let place = plain(address.strip_prefix("https://")?);
+    SITES.iter().find(|(_, _, known)| plain(known) == place).map(|(_, name, _)| *name)
+}
 pub fn host_of(address: &str) -> &str { address.strip_prefix("https://").unwrap_or_default().split(['/', '?', '#']).next().unwrap_or_default() }
 /// Whether it is one of the list, whatever the page.
 pub fn is_known_host(host: &str) -> bool {
@@ -49,6 +55,12 @@ mod tests {
         let address = |asked: &str| called(asked).map(|site| site.address);
         for (asked, found) in [("YouTube", "https://www.youtube.com"), ("you tube", "https://www.youtube.com"), ("mercado livre", "https://www.mercadolivre.com.br"), ("Wikipédia", "https://www.wikipedia.org"), ("globo.com", "https://globo.com"), ("www.uol.com.br", "https://www.uol.com.br")] { assert_eq!(address(asked).as_deref(), Some(found), "{asked}") }
         for asked in ["relatorio.pdf", "node.js", "meu site", "", "a.com/x?y=1", "evil@a.com", "192.168.0.1", "meu banco"] { assert_eq!(address(asked), None, "{asked}") }
+    }
+
+    #[test]
+    fn a_front_page_has_the_name_of_its_site_and_a_page_inside_does_not() {
+        assert_eq!(name_of_front("https://youtube.com/"), Some("YouTube"));
+        assert_eq!(name_of_front("https://www.youtube.com/watch?v=1"), None);
     }
 
     #[test]

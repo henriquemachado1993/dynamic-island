@@ -89,6 +89,12 @@ fn is_web_page(address: &str) -> bool {
     site.is_some_and(|site| site.starts_with(|c: char| c.is_alphanumeric()) && !site.contains(|c: char| c.is_whitespace() || c.is_control() || c == '"'))
 }
 
+/// An address in a program chosen by the user, and nothing else after it. Who calls checks both.
+pub fn opens_with(program: &str, address: &str) -> bool {
+    const IT_WORKED: isize = 32;
+    unsafe { ShellExecuteW(None, w!("open"), &HSTRING::from(program), &HSTRING::from(address), PCWSTR::null(), SW_SHOWNORMAL) }.0 as isize > IT_WORKED
+}
+
 /// A page of the Windows settings, such as "privacy-location".
 pub fn open_settings(page: &str) {
     open_site(&format!("ms-settings:{page}"));

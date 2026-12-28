@@ -1,19 +1,20 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { loadScripts } = require('../load-scripts.js');
+const { fakeCollection, loadScripts } = require('../load-scripts.js');
 
 const settled = () => new Promise(resolve => setTimeout(resolve, 5));
 /* `felt` is what the small model says of any text */
 function load({ felt = null, hunch = 'e5', mode = 'auto', ready = true, chats = [] } = {}) {
   const sent = [], asked = [], told = [], spoken = [];
   const known = {
+    collection: fakeCollection,
     cfg: { lang: 'pt', rick: { on: true, hunch, mode }, chats: { on: true, muted: [] }, theme: 'dark', agents: [] }, navigator: { languages: ['pt-BR'] }, S: {}, A: { tstop(id) { known.timers = known.timers.filter(timer => timer.id !== id) } }, sys: { volume: 40, battery: 80 }, screens: [{ percent: 95 }], timers: [], rickTalk: null, question: '',
     P: {}, V: {}, H: {}, N: {}, values: {}, rings: {}, summary: {}, localStorage: {}, document: { addEventListener() {} }, load: (name, usual) => usual, store() {}, I: String, T: String, draw() {}, esc: String, setInterval() {}, modeInUse: () => mode, rickReady: () => ready, rickBusy: () => known.isBusy?.() ?? false, foldLater() {}, dropRickNotice() {}, whyNot: () => '', hintEars: text => told.push(text), sayAtOnce: (text, say) => told.push(say), apply() {}, themeKey: () => 'theme', themeName: String, THEMES: { dark: {}, light: {}, forest: {} },
     orderedTabs: () => ['now', 'weather', 'notes', 'github'].map(tab => [tab]), hm: () => '15:00', now: () => 'quarta', heardChats: () => chats, chatsOn: () => true, seenMessages: new Set(), mindsInUse: () => [{ id: 'claude' }], mindName: String, BRAND_NAMES: { whatsapp: 'WhatsApp' }, tellOrder: (text, order) => told.push(order), tellAloud: talk => spoken.push(talk.told.say), askRick: text => asked.push(text),
     ISLAND_ACTIONS: new Proxy({}, { get: (_, name) => ({ icon: name, says: input => [name, JSON.stringify(input)], run: input => { sent.push([name, input]); return () => {} } }) }),
     invoke: async (command, given) => { if (command === 'rick_hunch') return felt && { is_sure: true, score: 0.98, ...felt }; sent.push([command, given]) }
   };
-  const loaded = loadScripts(['i18n.js', 'pt.js', 'en.js', 'timers.js', 'quick-math.js', 'hunch-reader.js', 'island-facts.js', 'hunch-answers.js', 'hunch.js', 'opening-words.js'].filter(file => file !== 'timers.js'), { ...known, parseTimer: text => { const found = text.match(/(\d+) min/); return found && { seconds: found[1] * 60, name: '' } }, nameOf: timer => timer.name, leftOf: timer => timer.left, saveTimers() {}, get timers() { return known.timers }, set timers(value) { known.timers = value } }, ['askHereFirst', 'HUNCH_ANSWERS', 'isDoubtful', 'plainSentence', 'dayAsked: undefined', 'talk: () => rickTalk', 'setTalk: value => { rickTalk = value }', 'cfg'].filter(name => !name.startsWith('dayAsked')));
+  const loaded = loadScripts(['i18n.js', 'pt.js', 'en.js', 'timers.js', 'quick-math.js', 'hunch-reader.js', 'island-facts.js', 'hunch-answers.js', 'hunch.js', 'opening-words.js', 'search-words.js', 'opening-names.js'].filter(file => file !== 'timers.js'), { ...known, parseTimer: text => { const found = text.match(/(\d+) min/); return found && { seconds: found[1] * 60, name: '' } }, nameOf: timer => timer.name, leftOf: timer => timer.left, saveTimers() {}, get timers() { return known.timers }, set timers(value) { known.timers = value } }, ['askHereFirst', 'HUNCH_ANSWERS', 'isDoubtful', 'plainSentence', 'dayAsked: undefined', 'talk: () => rickTalk', 'setTalk: value => { rickTalk = value }', 'cfg'].filter(name => !name.startsWith('dayAsked')));
   return { ...loaded, known, sent, asked, told, spoken };
 }
 

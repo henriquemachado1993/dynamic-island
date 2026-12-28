@@ -23,7 +23,7 @@ async function askRick(text, isSpoken = false) {
   // Given up before it went out, it never does.
   const askedAt = Date.now(), told = talk.isStopped ? { say: '', by: '', refused: false, fail: 'stopped' } : await invoke('rick_ask', { request: {
     text: talk.text, now: nowForRick(), language: tr('language.name'),
-    mode: cfg.rick.mode, choices: mindsInUse(), may_leave: cfg.rick.leaves, memories: memoriesToTell(), learns: cfg.rick.learns, past: pastChoice(), knows_pc: cfg.rick.knowsPc, instructions: instructionsToTell(), connections: connectionsToTell()
+    mode: cfg.rick.mode, choices: mindsInUse(), may_leave: cfg.rick.leaves, memories: memoriesToTell(), learns: cfg.rick.learns, past: pastChoice(), knows_pc: cfg.rick.knowsPc, opens: namesTaught(), instructions: instructionsToTell(), connections: connectionsToTell()
   } });
   // What changed in a system since the user chose is waiting for them in the settings.
   told?.changed?.forEach(lookAtConnection);
@@ -31,6 +31,7 @@ async function askRick(text, isSpoken = false) {
   talk.told = told ?? { say: '', by: talk.by, refused: false, fail: 'offline' };
   // Read by the island itself: the AI never had it.
   if (talk.ownWords && !talk.told.fail && !talk.told.refused) talk.told = { ...talk.told, say: [talk.told.say, talk.ownWords].filter(Boolean).join(' ') };
+  learnFromOpening(talk);
   talk.aiTook = Date.now() - askedAt; talk.stage = 'done'; talk.ask = null; talk.doneAt = Date.now();
   // One that failed or had no more room was closed, so it opens ahead again.
   if (talk.told.fail || talk.told.is_asleep) wokenAt = 0;
@@ -47,13 +48,14 @@ function sayAtOnce(text, say, isSpoken = false) {
   isRickTyped = false; S.exp = 'rick'; foldLater(); draw();
   if (isSpoken) tellAloud(rickTalk);
 }
+const OPENS_SOMETHING = ['program.open', 'site.open'];
 const HEARD_FROM_RICK = {
   thinking({ details }) { rickTalk.by = details },
-  ask({ ticket, details: { items, is_deleting, is_running, has_read_outside, starts_in } }) { rickTalk.ask = { ticket, items, isDeleting: is_deleting, isRunning: !!is_running, hasReadOutside: has_read_outside, startsAt: starts_in ? Date.now() + starts_in * 1000 : 0 }; if (starts_in) countDownRick(ticket); rickTalk.wasAsked = true; if (rickTalk.isSpoken) askAloud(rickTalk.ask) },
+  ask({ ticket, details: { always, items, is_deleting, is_running, has_read_outside, starts_in } }) { rickTalk.ask = { ticket, items, always: always ?? [], isDeleting: is_deleting, isRunning: !!is_running, hasReadOutside: has_read_outside, startsAt: starts_in ? Date.now() + starts_in * 1000 : 0 }; if (starts_in) countDownRick(ticket); rickTalk.wasAsked = true; if (rickTalk.isSpoken) askAloud(rickTalk.ask) },
   closed({ ticket }) { if (rickTalk.ask?.ticket === ticket) { rickTalk.ask = null; dropRickNotice() } },
   check({ ticket, details }) { invoke('rick_reply', { ticket, value: details.map(checkForRick) }) },
   looked({ details: { connection } }) { rickTalk.lookedAt = [...new Set([...(rickTalk.lookedAt ?? []), connection])] },
-  did({ details }) { rickTalk.acts.push(computerAct(details)) },
+  did({ details }) { rickTalk.acts.push(computerAct(details)); if (OPENS_SOMETHING.includes(details.name) && details.facts.name) (rickTalk.opened ??= []).push(details.facts.name) },
   async run({ ticket, details }) { invoke('rick_reply', { ticket, value: await doForRick(details, rickTalk.acts) }) }
 };
 listen('rick', async told => {
@@ -72,10 +74,11 @@ function dropRickNotice(kind = 'rickask') {
   waiting = waiting.filter(({ k }) => k !== kind);
   if (S.note?.k === kind) next();
 }
-function answerRick(isYes) {
+/* `answer`: true, false or 'always', which Rust keeps for the next time */
+function answerRick(answer) {
   const { ticket } = rickTalk.ask;
   rickTalk.ask = null; dropRickNotice(); rickTalk.stage = 'thinking'; rickTalk.wasAsked = true;
-  invoke('rick_reply', { ticket, value: isYes });
+  invoke('rick_reply', { ticket, value: answer });
 }
 
 /* without limits, the computer still waits some seconds before it turns off */
@@ -89,7 +92,7 @@ function countDownRick(ticket) {
 }
 
 /* what he does without any AI */
-const answersAlone = text => usesHunch() || !!nameToOpen(text);
+const answersAlone = text => usesHunch() || !!openingAsked(text) || !!nameTaught(text);
 let wokenAt = 0;
 /* starting the AI is part of the wait, so the one that will answer opens while the user still types or speaks */
 function wakeRick() {
@@ -117,7 +120,7 @@ function giveToRick() {
 Object.assign(A, {
   askrick() { giveToRick() },
   // The same lock of the agents' permissions: a double click, or an unread list, answers nothing.
-  rickanswer(choice) { const [ticket, verdict] = choice.split(','); if (rickTalk?.ask?.ticket === +ticket && takesAnswer(rickAskId(+ticket), verdict)) answerRick(verdict === 'allow') },
+  rickanswer(choice) { const [ticket, verdict] = choice.split(','); if (rickTalk?.ask?.ticket === +ticket && takesAnswer(rickAskId(+ticket), verdict)) answerRick(verdict === 'always' ? 'always' : verdict === 'allow') },
   /* what was already done is not to be done twice, so then it is not offered */
   rickagain() { if (canAskAgain(rickTalk)) askRick(rickTalk.text, rickTalk.isSpoken) },
   rickstop() { if (rickTalk) rickTalk.isStopped = true; invoke('rick_stop') },

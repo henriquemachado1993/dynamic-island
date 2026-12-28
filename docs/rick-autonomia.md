@@ -2,7 +2,7 @@
 
 Combinado em 28/12/2026. O usuário achava o Rick "muito preso": ele se enrolava para abrir o YouTube ou um programa. Como ele funciona hoje está em [rick.md](rick.md); aqui ficam as causas, as decisões e o que falta. Ao terminar uma fase, o que mudou vai para lá.
 
-**Situação:** a fase 1 está no código, ainda não publicada. As fases 2 e 3 são plano.
+**Situação:** as fases 1 e 2 estão no código, ainda não publicadas. A fase 3 é plano.
 
 ## 1. Por que ele parecia preso
 
@@ -27,14 +27,30 @@ O usuário já usava o Sem restrições, então as permissões não eram a causa
 
 ❓ Falta provar no uso real: por voz, um jogo da Steam e um da Epic abrindo de verdade, e os programas de outras lojas.
 
-## 3. Fase 2 · Iniciativa
+## 3. Fase 2 · Iniciativa ✅ no código
 
-- **Tentar outro caminho** antes de dizer que não deu.
-- **Aprender o jeito da pessoa:** o nome que ela usa para cada coisa e como cada uma se abre, para não errar de novo. Foi o que o usuário pediu em 27/12/2026.
-- **Procurar dentro dos sites:** "procura vídeo do Adrenaline no YouTube", "toca Queen no Spotify".
-- **Escolher o navegador**, e trazer para a frente o que já está aberto.
-- **Sempre permitir**, para uma ação e um alvo.
-- **Mudar um lembrete** sem perguntar no Automático, com Desfazer.
+- **Tentar outro caminho.** Sem achar o programa, a IA ouve os nomes parecidos (o ouvido erra: "discorde") e a ordem de tentar o site ou os arquivos antes de desistir. Isso vai no motivo da falha, e não nas instruções, então as 86 frases não mudam.
+- **Aprender o jeito da pessoa** (`opening-names.js`), de dois modos:
+  - **Ela diz:** "quando eu disser CS, abre o Counter-Strike 2". Depois, basta "CS", mesmo sem o "abre".
+  - **Ele descobre:** se "abre o joguinho" precisou da IA, e ela abriu uma coisa só, da próxima vez abre na hora. Vale também quando ele perguntou "qual deles?". Aparece na resposta, com Desfazer.
+  - Não aprende o que muda a cada vez ("o último jogo", "aquele"), nem com "Guarda sozinho" desligado. A lista fica em Ajustes › Rick › Memória.
+- **Procurar dentro dos sites** (`search-words.js` e `site_searches.rs`): cerca de 20 sites. No Spotify, usa o programa, se estiver instalado. **Só abre a busca pronta:** escolher e tocar o resultado depende da fase 3.
+- **Escolher o navegador** (`browsers.rs`): "abre o YouTube no Edge", entre os que o Windows conhece.
+- **O que já está aberto vem para a frente**, quando o nome da janela é o do programa. Pela IA, "abrir" continua abrindo outro.
+- **Sempre permitir** (`always.rs`): um botão na pergunta, para uma ação em um lugar, como "criar arquivos em Downloads".
+
+| Sempre permitir | Regra |
+|---|---|
+| Vale para | Criar, editar, mover, copiar e renomear arquivos em uma pasta (as de dentro não entram), e ligar ou desligar o Wi-Fi e o Bluetooth |
+| Nunca vale para | Apagar, ler um arquivo, executar, desligar, sites e conexões |
+| Em que modos | Automático e Aceitar arquivos. Manual e Planejar perguntam sempre |
+| Depois de ler um texto de fora | Volta a perguntar |
+| Quem guarda | O Rust, em `rick-always.json`. A tela só mostra e tira |
+| Como se escolhe | Só com um clique, com a mesma trava do Permitir. A voz não vale |
+
+- **Mudar um lembrete** não pergunta mais no Automático, e tem Desfazer.
+
+❓ Falta provar no uso real: a voz, a busca no Spotify e no navegador escolhido, e a IA tentando outro caminho.
 
 ## 4. Fase 3 · Ver e clicar
 

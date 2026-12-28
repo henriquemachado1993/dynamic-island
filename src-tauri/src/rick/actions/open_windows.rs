@@ -1,6 +1,7 @@
 //! The windows on the desktop, by the name of their program. Their titles are never told: they show pages and messages.
 
 use super::places::Places;
+use super::plain_words::same_name;
 use super::programs::closest;
 use super::{text, Done, Prepared};
 use serde_json::{json, Value};
@@ -101,6 +102,8 @@ fn bring_forward(window: HWND) -> bool {
         GetForegroundWindow() == window
     }
 }
+/// Whether a window of the program with this very name was there, and is in front now.
+pub fn comes_to_front(program: &str) -> bool { on_screen().iter().find(|window| same_name(&window.program, program)).is_some_and(|window| bring_forward(window.handle())) }
 pub fn show(input: &Value, _: Places) -> Result<Prepared, String> {
     let (name, windows) = of_program(text(input, "name"))?;
     Ok(Prepared::new(json!({ "name": name }), move |_| {

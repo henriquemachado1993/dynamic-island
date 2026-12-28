@@ -1,6 +1,7 @@
 //! The island as the page shows it: each question, and each action on the island, goes there with a ticket and waits for
 //! its answer. What touches the computer is done here in Rust, and the page only shows it.
 
+use super::always::{may_be_offered, rule_for, Always, Rule};
 use super::actions::undo::Undos;
 use super::actions::{tells_a_secret, prepare, too_long, Prepared};
 use super::catalog::{Kind, Wanted};
@@ -12,6 +13,7 @@ use super::conversation::Reach;
 use super::past::{Keeps, Past};
 use super::actions::Done;
 use super::passwords::without_passwords;
+use super::taught::{input_meant, Taught};
 use super::turn::{Island, Why};
 use serde_json::{json, Value};
 use std::cell::RefCell;
@@ -50,6 +52,10 @@ impl Tickets {
 #[derive(Clone, Copy)]
 pub struct Before<'a> { pub past: &'a Past, pub keeps: Keeps, pub allowed: Reach }
 
+/// What the user chose, whatever the AI: what is not asked again, and their names for the programs.
+#[derive(Clone, Copy)]
+pub struct OfTheUser<'a> { pub always: &'a Always, pub taught: &'a [Taught] }
+
 pub struct Page<'a> {
     app: &'a AppHandle,
     tickets: &'a Tickets,
@@ -61,13 +67,14 @@ pub struct Page<'a> {
     /// The AI runs on this computer.
     is_local: bool,
     mode: Mode,
+    of_the_user: OfTheUser<'a>,
     /// What was checked and shown is what is done, by the order that asked for it.
     prepared: RefCell<HashMap<String, Prepared>>,
 }
 
 impl<'a> Page<'a> {
-    pub fn new(app: &'a AppHandle, tickets: &'a Tickets, undos: &'a Undos, joining: &'a Joining, hub: &'a Hub, before: Before<'a>, stop: &'a Stop, is_local: bool, mode: Mode) -> Self {
-        Page { app, tickets, undos, joining, hub, before, stop, is_local, mode, prepared: RefCell::default() }
+    pub fn new(app: &'a AppHandle, tickets: &'a Tickets, undos: &'a Undos, joining: &'a Joining, hub: &'a Hub, before: Before<'a>, stop: &'a Stop, is_local: bool, mode: Mode, of_the_user: OfTheUser<'a>) -> Self {
+        Page { app, tickets, undos, joining, hub, before, stop, is_local, mode, of_the_user, prepared: RefCell::default() }
     }
 
     fn tell(&self, kind: &str, details: Value) {
@@ -101,10 +108,14 @@ impl<'a> Page<'a> {
             "connection.use" => Some(self.hub.prepare(named, &one.input["fields"])),
             // It would go with every request from then on.
             "memory.keep" if one.input["text"].as_str().is_some_and(tells_a_secret) => Some(Err("it has what looks like a password, and those are never remembered. Tell the user".into())),
-            name => { let written = one.input[if name == "file.change" { "new" } else { "text" }].as_str().filter(|_| name.starts_with("file.")); written.and_then(|text| too_long(text, self.is_local)).map(Err).or_else(|| prepare(name, &one.input, self.mode == Mode::Free, self.is_local)) }
+            name => { let written = one.input[if name == "file.change" { "new" } else { "text" }].as_str().filter(|_| name.starts_with("file.")); written.and_then(|text| too_long(text, self.is_local)).map(Err).or_else(|| prepare(name, &input_meant(self.of_the_user.taught, one), self.mode == Mode::Free, self.is_local)) }
         }
     }
 
+    fn rule(&self, one: &Wanted) -> Option<Rule> {
+        let prepared = self.prepared.borrow();
+        rule_for(one.action.name, &one.input, prepared.get(&order_of(one)).map_or(&Value::Null, |prepared| &prepared.facts))
+    }
     fn put(&self, kind: &str, details: Value, within: Duration) -> Option<Value> {
         let (answer, answered) = channel();
         let ticket = self.tickets.take(answer);
@@ -147,10 +158,16 @@ impl Island for Page<'_> {
         let there = (wanted.action.name == "connection.use").then(|| self.hub.nature(wanted.input["use"].as_str().unwrap_or_default())).flatten();
         there.unwrap_or_else(|| Nature::of(wanted.action))
     }
+    fn is_always(&self, wanted: &Wanted) -> bool { self.rule(wanted).is_some_and(|rule| self.of_the_user.always.has(&rule)) }
     fn ask(&self, wanted: &[&Wanted], why: Why) -> bool {
         let items: Vec<_> = wanted.iter().map(|one| self.told(one)).collect();
-        let question = json!({ "items": items, "is_deleting": why.is_deleting, "is_running": why.is_running, "has_read_outside": why.has_read_outside, "starts_in": why.starts_alone.then_some(STARTS_ALONE_IN) });
-        self.stop.without(|| hear_while_asking(self.app, || self.put("ask", question, ANSWER_WITHIN))) == Some(Value::Bool(true))
+        // Offered only when it is a plain question, and every step of it has a place of its own.
+        let is_plain = !(why.is_deleting || why.is_running || why.starts_alone || why.has_read_outside) && may_be_offered(self.mode);
+        let rules: Vec<_> = if is_plain { wanted.iter().map(|one| self.rule(one)).collect::<Option<_>>().unwrap_or_default() } else { vec![] };
+        let question = json!({ "always": rules, "items": items, "is_deleting": why.is_deleting, "is_running": why.is_running, "has_read_outside": why.has_read_outside, "starts_in": why.starts_alone.then_some(STARTS_ALONE_IN) });
+        let answer = self.stop.without(|| hear_while_asking(self.app, || self.put("ask", question, ANSWER_WITHIN)));
+        if !rules.is_empty() && answer.as_ref().and_then(Value::as_str) == Some("always") { self.of_the_user.always.add(rules); return true }
+        answer == Some(Value::Bool(true))
     }
     fn run(&self, wanted: &Wanted) -> Result<Value, String> {
         let prepared = self.prepared.borrow_mut().remove(&order_of(wanted));

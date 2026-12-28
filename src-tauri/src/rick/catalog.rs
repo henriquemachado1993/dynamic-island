@@ -166,7 +166,7 @@ pub const ACTIONS: &[Action] = &[
     action("computer.restart", Kind::Power, "restart the computer", &[]),
     action("computer.shutdown", Kind::Power, "turn the computer off", &[]),
     action("radio.switch", Kind::Sensitive, "turn Wi-Fi or Bluetooth on or off", &[("radio", Field::OneOf(&["wifi", "bluetooth"]), NEEDED), ("on", Field::Switch, NEEDED)]),
-    action("reminder.change", Kind::Sensitive, "change the title or the time of a reminder", &[("id", Field::Text, NEEDED), ("title", Field::Text, OPTIONAL), ("when", Field::Time, OPTIONAL)]),
+    action("reminder.change", Kind::Do, "change the title or the time of a reminder", &[("id", Field::Text, NEEDED), ("title", Field::Text, OPTIONAL), ("when", Field::Time, OPTIONAL)]),
     names("connection.describe", Kind::See, "the fields of a use of another system, when they were not told", &[("use", Field::Text, NEEDED)]),
     // What it really counts as depends on the use (`connections`): this is for when nobody knows.
     texts("connection.use", Kind::Sensitive, "use another system the user connected; only with a use that was told to you", &[("use", Field::Text, NEEDED), ("fields", Field::Json, NEEDED)]),

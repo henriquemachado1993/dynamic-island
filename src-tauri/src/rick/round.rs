@@ -132,7 +132,7 @@ mod tests {
         }
         fn ask(&mut self, text: &str) -> Handed {
             let choices = self.choices.iter().map(|id| Choice { id: id.to_string(), model: String::new() }).collect();
-            let request = Request { text: text.into(), now: "2026-12-25T09:00, Friday. Next days: none".into(), language: "en".into(), mode: Mode::Auto, choices, may_leave: self.may_leave, memories: vec![Remembered { id: "m1".into(), text: "likes tea".into(), is_only_here: false, is_asked: false }], learns: true, knows_pc: false, past: Default::default(), instructions: Default::default(), connections: vec![] };
+            let request = Request { text: text.into(), now: "2026-12-25T09:00, Friday. Next days: none".into(), language: "en".into(), mode: Mode::Auto, choices, may_leave: self.may_leave, memories: vec![Remembered { id: "m1".into(), text: "likes tea".into(), is_only_here: false, is_asked: false }], learns: true, knows_pc: false, opens: vec![], past: Default::default(), instructions: Default::default(), connections: vec![] };
             let mut handed = hand_round(&self.scene, self.open.take(), &self.resting, &mut self.conversation, &request, &self.scene.stop);
             self.open = handed.open.take();
             handed
@@ -206,7 +206,7 @@ mod tests {
         let (resting, mut conversation, mut open, mut reopened, mut last) = (Resting::default(), Conversation::default(), None, 0, String::new());
         for number in 1..=40 {
             let asked = if number == 40 { "What is the code of the house?".to_string() } else { format!("{} In one short sentence, what is {number} plus 1?", "I was telling a friend that the river was calm and the boat went on. ".repeat(12)) };
-            let request = Request { text: asked, now: "2026-12-25T09:00, Friday".into(), language: "English".into(), mode: Mode::Auto, choices: vec![Choice { id: id.into(), model: model.into() }], may_leave: false, memories: vec![], learns: false, knows_pc: false, past: Default::default(), instructions: Default::default(), connections: vec![] };
+            let request = Request { text: asked, now: "2026-12-25T09:00, Friday".into(), language: "English".into(), mode: Mode::Auto, choices: vec![Choice { id: id.into(), model: model.into() }], may_leave: false, memories: vec![], learns: false, knows_pc: false, opens: vec![], past: Default::default(), instructions: Default::default(), connections: vec![] };
             let handed = hand_round(&Real(FakeIsland::default(), Stop::default()), open.take(), &resting, &mut conversation, &request, &Stop::default());
             open = handed.open;
             if open.as_ref().is_some_and(|open| open.talk.is_new()) { reopened += 1; println!("{number}: opens again") }

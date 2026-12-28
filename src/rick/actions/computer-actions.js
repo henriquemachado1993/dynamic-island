@@ -23,7 +23,7 @@ const COMPUTER_ACTIONS = {
   'windows.list': { level: 0 },
   'file.open': { level: 1, icon: 'file', says: (_, { items: [{ name, folder }] }) => [tr('rick.opens', { name }), folderText(folder)] },
   'program.open': { level: 1, icon: 'window', says: (_, { name }) => [tr('rick.opens', { name }), ''] },
-  'site.open': { level: 1, icon: 'globe', says: (_, { address, name }) => [name ? tr('rick.opens', { name }) : tr('rick.opens_site'), address] },
+  'site.open': { level: 1, icon: 'globe', says: (_, { address, name, words }) => [words ? tr('rick.searches', { words, name }) : name ? tr('rick.opens', { name }) : tr('rick.opens_site'), address] },
   'program.show': { level: 1, icon: 'window', says: (_, { name }) => [tr('rick.shows', { name }), ''] },
   'program.minimize': { level: 1, icon: 'window', says: (_, facts) => [facts.name ? tr('rick.minimizes', { name: facts.name }) : tr('rick.minimizes_all'), manyWindows(facts)] },
   'folder.create': { level: 2, icon: 'folder', says: (_, { to }) => [tr('rick.makes_folder'), folderText(to)] },

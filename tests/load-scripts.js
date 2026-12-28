@@ -22,4 +22,9 @@ function loadScripts(files, known, wanted) {
   const code = files.map(readSource).join('\n') + `\n;({ ${wanted.join(', ')} })`;
   return vm.runInNewContext(code, { console, Intl, ...known });
 }
-module.exports = { sourceFiles, sourceScripts, readSource, loadScripts };
+/* what the user writes, kept only while the test runs */
+function fakeCollection() {
+  const kept = new Map(); let last = 0;
+  return { all: () => [...kept.values()], find: id => kept.get(id), put(record) { kept.set(record.id, record); return record }, add(record) { return this.put({ id: 'n' + ++last, ...record }) }, remove: id => { kept.delete(id) } };
+}
+module.exports = { fakeCollection, sourceFiles, sourceScripts, readSource, loadScripts };

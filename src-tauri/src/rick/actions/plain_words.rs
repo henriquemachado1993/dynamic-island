@@ -22,6 +22,9 @@ pub fn words(text: &str) -> Vec<String> {
     plain(text).split(|letter: char| !letter.is_alphanumeric()).filter(|word| !word.is_empty()).map(String::from).collect()
 }
 
+/// The same name, however it is written.
+pub fn same_name(one: &str, other: &str) -> bool { let one = words(one).concat(); !one.is_empty() && one == words(other).concat() }
+
 /// How well a name answers what was asked for: 0 is the name itself. None when a word is missing.
 pub fn closeness(name: &str, asked: &str) -> Option<u8> {
     let (name, wanted) = (plain(name), words(asked));

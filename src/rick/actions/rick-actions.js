@@ -12,7 +12,7 @@ Object.assign(ISLAND_ACTIONS, {
     run(input) { const reminder = reminderNamed(input); finishReminder(reminder.id); return putBackReminder(reminder) }
   },
   'reminder.change': {
-    level: 2, icon: 'bell', needs: 'remind', blocked: missing(reminderNamed),
+    level: 1, icon: 'bell', needs: 'remind', blocked: missing(reminderNamed),
     says(input) { const { title, at = null } = reminderNamed(input) ?? { title: goneText() }; return [title, tr('rick.becomes', { what: [input.title ?? title, whenOr(input.at ?? at, tr('rick.no_time'))].join(' · ') })] },
     run(input) {
       const reminder = reminderNamed(input);
