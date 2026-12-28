@@ -69,10 +69,11 @@ pub fn chime() {
 }
 
 /// Addresses come from this program, or were checked by `open_link`.
-pub fn open_site(address: &str) {
-    unsafe {
-        ShellExecuteW(None, w!("open"), &HSTRING::from(address), PCWSTR::null(), PCWSTR::null(), SW_SHOWNORMAL);
-    }
+pub fn open_site(address: &str) { opens(address); }
+/// The same, for who has to tell when Windows could not.
+pub fn opens(address: &str) -> bool {
+    const IT_WORKED: isize = 32;
+    unsafe { ShellExecuteW(None, w!("open"), &HSTRING::from(address), PCWSTR::null(), PCWSTR::null(), SW_SHOWNORMAL) }.0 as isize > IT_WORKED
 }
 
 /// A link written in a note. Only web pages: anything else could start a program.

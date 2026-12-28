@@ -45,7 +45,7 @@ pub struct Places {
     may_script: bool,
 }
 
-fn known(id: &GUID) -> Option<PathBuf> {
+pub fn known(id: &GUID) -> Option<PathBuf> {
     unsafe {
         let text = SHGetKnownFolderPath(id, KF_FLAG_DEFAULT, None).ok()?;
         let path = text.to_string().ok().map(PathBuf::from);

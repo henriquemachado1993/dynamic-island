@@ -6,11 +6,11 @@ const VERSION_NEWS = [
   { version: 'next', date: '',
     pt: {
       news: [],
-      fixed: ['O Rick volta a abrir a IA enquanto você fala, e a resposta chega mais rápido', 'No Automático, o Rick fecha um programa sem perguntar. O programa ainda pede para salvar', '“Guarda isso para sempre que...” não vira mais um lembrete']
+      fixed: ['O Rick encontra os jogos da Steam e da Epic. Antes, pedir um jogo podia abrir só a loja', 'O Rick volta a abrir a IA enquanto você fala, e a resposta chega mais rápido', 'No Automático, o Rick fecha um programa sem perguntar. O programa ainda pede para salvar', '“Guarda isso para sempre que...” não vira mais um lembrete']
     },
     en: {
       news: [],
-      fixed: ['Rick opens the AI while you speak again, so the answer comes sooner', 'In Automatic, Rick closes a program without asking. The program still asks about saving', '“Keep this for whenever I...” no longer becomes a reminder']
+      fixed: ['Rick finds the games of Steam and Epic. Before, asking for a game could open only the store', 'Rick opens the AI while you speak again, so the answer comes sooner', 'In Automatic, Rick closes a program without asking. The program still asks about saving', '“Keep this for whenever I...” no longer becomes a reminder']
     } },
   { version: '0.21.0', date: '2026-12-28',
     pt: {

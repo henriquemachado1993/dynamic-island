@@ -1,51 +1,41 @@
-//! The installed programs, as the Start menu lists them. Only those can be opened, by name and without any argument.
+//! Opening a program by its name, as people say it, and never with anything written after it.
 
+use super::installed_programs::{all, Program};
 use super::places::Places;
-use super::plain_words::{closeness, words};
-use super::{text, Done, Prepared};
+use super::plain_words::{closeness, plain, words};
+use super::{other_names, text, Done, Prepared};
 use serde_json::{json, Value};
-use windows::core::{Interface, PWSTR};
-use windows::Win32::System::Com::{CoInitializeEx, CoTaskMemFree, COINIT_MULTITHREADED};
-use windows::Win32::UI::Shell::{BHID_EnumItems, FOLDERID_AppsFolder, IEnumShellItems, IShellItem, SHGetKnownFolderItem, KF_FLAG_DEFAULT, SIGDN, SIGDN_NORMALDISPLAY, SIGDN_PARENTRELATIVEPARSING};
 
-/// They change what is installed, so opening them is left to the user.
-const CHANGES_PROGRAMS: &[&str] = &["uninstall", "uninstaller", "desinstalar", "desinstalador", "setup", "installer", "instalador", "remove", "remover"];
 const MOST_NAMED: usize = 6;
+const FEWEST_INITIALS: usize = 2;
+/// The farthest that is still sure: a name that only has the letters somewhere in it is for the AI to look at.
+#[cfg(test)]
+const IS_SURE: u8 = 3;
 
-#[derive(Clone, Debug)]
-struct Program { name: String, id: String }
-
-fn read(text: windows::core::Result<PWSTR>) -> Option<String> {
-    let text = text.ok()?;
-    let read = unsafe { text.to_string() }.ok();
-    unsafe { CoTaskMemFree(Some(text.as_ptr() as _)) };
-    read
+/// "cs2" and "cs" for Counter-Strike 2, "gow" for God of War Ragnarök.
+fn has_initials(name: &[String], asked: &str) -> bool {
+    let letters: String = name.iter().map(|word| if word.bytes().all(|byte| byte.is_ascii_digit()) { word.as_str() } else { word.char_indices().nth(1).map_or(word.as_str(), |(end, _)| &word[..end]) }).collect();
+    name.len() >= FEWEST_INITIALS && asked.len() >= FEWEST_INITIALS && letters.starts_with(asked)
 }
-fn installed() -> Vec<Program> {
-    let list = || -> windows::core::Result<Vec<Program>> {
-        unsafe {
-            let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
-            let menu: IShellItem = SHGetKnownFolderItem(&FOLDERID_AppsFolder, KF_FLAG_DEFAULT, None)?;
-            let items: IEnumShellItems = menu.BindToHandler(None, &BHID_EnumItems)?;
-            let (mut programs, mut next) = (vec![], [None]);
-            while items.Next(&mut next, None).is_ok() {
-                let Some(item) = next[0].take() else { break };
-                let say = |how: SIGDN| read(item.cast::<IShellItem>().and_then(|item| item.GetDisplayName(how)));
-                if let (Some(name), Some(id)) = (say(SIGDN_NORMALDISPLAY), say(SIGDN_PARENTRELATIVEPARSING)) { programs.push(Program { name, id }) }
-            }
-            Ok(programs)
-        }
-    };
-    let mut programs = list().unwrap_or_default();
-    // The menu also has links to the pages of the programs.
-    programs.retain(|program| !program.id.contains("://") && !words(&program.name).iter().any(|word| CHANGES_PROGRAMS.contains(&word.as_str())));
-    programs
+/// How well a program answers what was asked for: 0 is the name itself, 1 the same without its
+/// marks, 2 how it starts, 3 some words or the initials of it, and 4 only letters somewhere in it.
+fn likeness(name: &str, asked: &str) -> Option<u8> {
+    let (named, wanted) = (words(name), words(asked));
+    if wanted.is_empty() { return None }
+    if plain(name) == plain(asked.trim()) { return Some(0) }
+    let joined = wanted.concat();
+    if named.concat() == joined { return Some(1) }
+    // "gamersclub" for Gamers Club Anti-Cheat.
+    if (1..named.len()).any(|many| named[..many].concat() == joined) { return Some(2) }
+    if wanted.iter().all(|word| named.contains(word)) || has_initials(&named, &joined) { return Some(3) }
+    closeness(name, asked).map(|_| 4)
 }
 
 /// The one with the name asked for. When there is a doubt the names go back to the AI, which asks the user.
-pub fn closest<'a, T>(all: &'a [T], asked: &str, name_of: impl Fn(&T) -> &str) -> Result<&'a T, String> {
-    let mut near: Vec<_> = all.iter().filter_map(|one| Some((closeness(name_of(one), asked)?, one))).collect();
-    near.sort_by_key(|(closeness, one)| (*closeness, name_of(one).len()));
+pub fn closest<'a, T>(all: &'a [T], asked: &str, name_of: impl Fn(&T) -> &str) -> Result<&'a T, String> { Ok(nearest(all, asked, name_of)?.1) }
+fn nearest<'a, T>(all: &'a [T], asked: &str, name_of: impl Fn(&T) -> &str) -> Result<(u8, &'a T), String> {
+    let mut near: Vec<_> = all.iter().filter_map(|one| Some((likeness(name_of(one), asked)?, one))).collect();
+    near.sort_by_key(|(likeness, one)| (*likeness, name_of(one).len()));
     let named = |some: Vec<&T>| some.into_iter().take(MOST_NAMED).map(|one| name_of(one).to_string()).collect::<Vec<_>>().join(", ");
     match near.as_slice() {
         [] => {
@@ -53,19 +43,30 @@ pub fn closest<'a, T>(all: &'a [T], asked: &str, name_of: impl Fn(&T) -> &str) -
             let alike = named(all.iter().filter(shares).collect());
             Err(if alike.is_empty() { format!("nothing here is called '{asked}'") } else { format!("nothing here is called '{asked}'. There is: {alike}") })
         }
-        [(_, one)] => Ok(one),
-        [(first, one), (second, _), ..] if first < second => Ok(one),
-        [(first, _), ..] => Err(format!("more than one has that name: {}. Ask the user which one", named(near.iter().filter(|(closeness, _)| closeness == first).map(|(_, one)| *one).collect()))),
+        [one] => Ok(*one),
+        [first, second, ..] if first.0 < second.0 => Ok(*first),
+        [(first, _), ..] => Err(format!("more than one has that name: {}. Ask the user which one", named(near.iter().filter(|(likeness, _)| likeness == first).map(|(_, one)| *one).collect()))),
+    }
+}
+/// By the name asked for, and then by the others it may have.
+fn called<'a>(programs: &'a [Program], asked: &str) -> Result<(u8, &'a Program), String> {
+    let found = nearest(programs, asked, |program| &program.name);
+    if found.as_ref().is_ok_and(|(likeness, _)| *likeness == 0) { return found }
+    let same = words(&plain(asked)).join(" ");
+    let other = other_names::of(&same).filter_map(|other| nearest(programs, other, |program| &program.name).ok()).min_by_key(|(likeness, _)| *likeness);
+    match (found, other) {
+        (Ok(found), Some(other)) if found.0 <= other.0 => Ok(found),
+        (_, Some(other)) => Ok(other),
+        (found, None) => found,
     }
 }
 
-pub fn open(input: &Value, _: Places) -> Result<Prepared, String> {
-    let program = closest(&installed(), text(input, "name"), |program| &program.name)?.clone();
-    Ok(Prepared::new(json!({ "name": program.name }), move |_| {
-        crate::shell::open_site(&format!(r"shell:AppsFolder\{}", program.id));
-        Ok(Done::telling(json!({ "opened": program.name })))
-    }))
+fn prepared(program: Program) -> Prepared {
+    Prepared::new(json!({ "name": program.name }), move |_| {
+        if crate::shell::opens(&program.address) { Ok(Done::telling(json!({ "opened": program.name }))) } else { Err(format!("Windows could not open {}", program.name)) }
+    })
 }
+pub fn open(input: &Value, _: Places) -> Result<Prepared, String> { Ok(prepared(called(&all(), text(input, "name"))?.1.clone())) }
 
 #[cfg(test)]
 mod tests {
@@ -80,13 +81,42 @@ mod tests {
         assert!(find("visual studio").unwrap_err().contains("more than one"));
         assert!(find("VS Code").unwrap_err().contains("Visual Studio Code"));
         assert!(find("photoshop").unwrap_err().ends_with("'photoshop'"));
+        assert!(find("").is_err());
+    }
+
+    fn some() -> Vec<Program> {
+        ["Steam", "Steam Support", "Counter-Strike 2", "God of War Ragnarök", "Gamers Club Anti-Cheat", "Discord", "Claude", "Notepad++", "Notepad", "Visual Studio Code", "Google Chrome", "Battlefield™ 6", "Portal 2", "WhatsApp Web"].map(|name| Program { name: name.into(), address: String::new() }).into()
     }
 
     #[test]
-    fn the_start_menu_is_read_without_what_uninstalls() {
-        let programs = installed();
-        assert!(programs.len() > 5, "{programs:?}");
-        assert!(!programs.iter().any(|program| program.name.to_lowercase().starts_with("uninstall")));
+    fn a_program_is_found_as_people_say_it() {
+        let all = some();
+        for (asked, name) in [("counter strike", "Counter-Strike 2"), ("CS2", "Counter-Strike 2"), ("cs", "Counter-Strike 2"), ("cs 2", "Counter-Strike 2"), ("god of war", "God of War Ragnarök"), ("gow", "God of War Ragnarök"), ("gamersclub", "Gamers Club Anti-Cheat"), ("gamers club", "Gamers Club Anti-Cheat"), ("discord", "Discord"), ("claude desktop", "Claude"), ("steam", "Steam"), ("battlefield", "Battlefield™ 6"), ("bloco de notas", "Notepad"), ("VS Code", "Visual Studio Code"), ("zap", "WhatsApp Web")] {
+            let (likeness, found) = called(&all, asked).unwrap();
+            assert_eq!(found.name, name, "{asked}");
+            assert!(likeness <= IS_SURE, "{asked}");
+        }
+    }
+
+    #[test]
+    fn letters_in_the_middle_of_a_name_are_not_sure() {
+        let all = some();
+        for asked in ["porta", "note", "code x", "relatorio"] { assert!(!called(&all, asked).is_ok_and(|(likeness, _)| likeness <= IS_SURE), "{asked}") }
+    }
+
+    #[test]
+    fn a_command_is_not_a_program() {
         assert!(open(&json!({ "name": "cmd /c del" }), Places::here().unwrap()).is_err());
+    }
+
+    /// What this computer would open for each name of `RICK_OPENS`, without opening it:
+    /// `RICK_OPENS="discord,gow" cargo test what_would_open -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn what_would_open_here() {
+        let started = std::time::Instant::now();
+        let programs = all();
+        println!("{} programs in {:?}", programs.len(), started.elapsed());
+        for asked in std::env::var("RICK_OPENS").unwrap_or_default().split(',') { println!("{asked} -> {:?}", called(&programs, asked)) }
     }
 }

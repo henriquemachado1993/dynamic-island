@@ -4,12 +4,15 @@
 //! A new one is a function that returns a `Prepared`, a line in `PREPARERS`, one in `catalog.rs` and its text in
 //! `computer-actions.js`.
 
+mod desktop_links;
 mod documents;
 mod file_change;
 mod file_orders;
 mod file_search;
 mod found_files;
+mod installed_programs;
 mod open_windows;
+mod other_names;
 mod places;
 mod plain_words;
 mod power;
@@ -19,6 +22,7 @@ mod script_run;
 mod secrets;
 mod shell_move;
 mod sites;
+mod store_games;
 pub mod undo;
 
 pub use file_search::KINDS;
