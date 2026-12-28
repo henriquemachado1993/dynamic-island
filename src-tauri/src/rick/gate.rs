@@ -154,7 +154,7 @@ mod tests {
             assert_eq!(verdict_for(Mode::Auto, name, Kind::Do, Source::Texts), Verdict::Do, "{name}");
             for mode in [Mode::Manual, Mode::Plan] { assert_eq!(verdict_for(mode, name, Kind::Do, Source::Texts), Verdict::Ask, "{name}") }
         }
-        for name in ["note.create", "reminder.create", "microphone.switch", "quiet.set", "setting.switch", "file.open", "program.open", "site.open", "screen.lock"] { assert_eq!(verdict_for(Mode::Auto, name, Kind::Do, Source::Texts), Verdict::Ask, "{name}") }
+        for name in ["note.create", "reminder.create", "microphone.switch", "quiet.set", "setting.switch", "file.open", "program.open", "program.close", "site.open", "screen.lock"] { assert_eq!(verdict_for(Mode::Auto, name, Kind::Do, Source::Texts), Verdict::Ask, "{name}") }
     }
 
     #[test]

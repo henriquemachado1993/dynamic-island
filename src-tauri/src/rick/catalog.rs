@@ -159,7 +159,7 @@ pub const ACTIONS: &[Action] = &[
     action("file.copy", Kind::File, "copy files or folders into a folder", &[("paths", Field::Paths, NEEDED), ("folder", Field::Path, NEEDED)]),
     action("file.rename", Kind::File, "give a file or folder another name", &[("path", Field::Path, NEEDED), ("name", Field::Text, NEEDED)]),
     texts("file.read", Kind::Sensitive, "read what is written in a text or Word file, to answer about it or to change it; when goes_on_from comes back there is more, and from continues there", &[("path", Field::Path, NEEDED), ("from", Field::Letters, OPTIONAL)]),
-    action("program.close", Kind::Sensitive, "close a program", &[("name", Field::Text, NEEDED)]),
+    action("program.close", Kind::Do, "close a program", &[("name", Field::Text, NEEDED)]),
     action("drive.eject", Kind::Sensitive, "take out a USB stick or an external disk safely, never to format or erase it; name is its letter or name", &[("name", Field::Text, NEEDED)]),
     action("port.stop", Kind::Sensitive, "end the program that uses a port of system.look", &[("port", Field::Number, NEEDED)]),
     action("computer.sleep", Kind::Sensitive, "put the computer to sleep", &[]),
