@@ -168,4 +168,17 @@ mod tests {
         assert_eq!((ask().unwrap().act)(&crate::rick::minds::Stop::default()).unwrap().result, "done");
         assert!(ask().is_err());
     }
+
+    /// By the name in the Start menu, whose language is the one of Windows: `cargo test opens_by_its_name -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn a_real_program_opens_by_its_name() {
+        let stop = crate::rick::minds::Stop::default();
+        let found = ["mapa de caracteres", "character map"].into_iter().find_map(super::super::programs::surely).expect("no Character Map here");
+        let name = found.prepared.facts["name"].clone();
+        println!("{name}: {:?}", (found.prepared.act)(&stop).map(|done| done.result));
+        std::thread::sleep(Duration::from_secs(2));
+        println!("open now: {:?}", names(&on_screen()));
+        (close(&json!({ "name": name }), Places::here().unwrap()).unwrap().act)(&stop).map(|_| ()).unwrap();
+    }
 }

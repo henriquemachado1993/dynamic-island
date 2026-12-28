@@ -88,6 +88,8 @@ function countDownRick(ticket) {
   }, 1000);
 }
 
+/* what he does without any AI */
+const answersAlone = text => usesHunch() || !!nameToOpen(text);
 let wokenAt = 0;
 /* starting the AI is part of the wait, so the one that will answer opens while the user still types or speaks */
 function wakeRick() {
@@ -98,14 +100,14 @@ function wakeRick() {
 /* under what is typed, for what is neither a sum nor an order */
 function rickOffer(text) {
   if (!cfg.rick.on || text.trim().length < 3) return '';
-  if (!rickReady() && !usesHunch()) return `<div class="row command"><span class="g"><b>${tr('rick.ask')}</b></span><button class="p a fix" data-do="ricksettings">${tr('rick.choose_ai')}</button></div>`;
+  if (!rickReady() && !answersAlone(text)) return `<div class="row command"><span class="g"><b>${tr('rick.ask')}</b></span><button class="p a fix" data-do="ricksettings">${tr('rick.choose_ai')}</button></div>`;
   wakeRick(); wakeHunch();
   return `<div class="row command"><span class="g"><b>${tr('rick.ask')}</b></span><button class="p a fix" data-do="askrick">${tr('rick.send')}</button></div>`;
 }
 /* returns whether he took what is typed in the line */
 function giveToRick() {
   const text = question;
-  if (!(rickReady() || usesHunch()) || !text.trim()) return false;
+  if (!(rickReady() || answersAlone(text)) || !text.trim()) return false;
   question = '';
   const field = view?.querySelector('[data-text="question"]');
   if (field) { field.value = ''; field.blur() }

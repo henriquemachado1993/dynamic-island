@@ -24,6 +24,7 @@ async function findPage() {
 const makeHarmless = `
   for (const name of ${JSON.stringify(TOUCHES_THE_COMPUTER)}) ISLAND_ACTIONS[name].run = () => () => {};
   window.toAI = []; wakeRick = () => {};
+  window.reallyOpens = opensAtOnce; window.toOpen = []; opensAtOnce = async text => { const name = nameToOpen(text); if (name) toOpen.push(name); return false };
   askRick = async (text, isSpoken) => { toAI.push(text); rickTalk = { text, stage: 'done', by: 'claude', acts: [], ask: null, isSpoken, wasAsked: true, doneAt: Date.now(), told: { say: '[mock] this went to the AI', by: 'claude', refused: false, fail: null } }; S.exp = 'rick'; draw() };
   S.choosing = false; endWelcome(); cfg.rick.on = true; cfg.rick.voice.speaks = false; cfg.rick.minds = [{ id: 'claude', on: true, model: '' }]; store('cfg', cfg); draw()`;
 

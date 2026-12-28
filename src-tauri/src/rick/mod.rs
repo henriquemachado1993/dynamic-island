@@ -2,6 +2,7 @@
 //! may do, and whether the user has to be asked, is decided here.
 
 mod actions;
+pub mod at_once;
 mod briefing;
 mod catalog;
 mod free;

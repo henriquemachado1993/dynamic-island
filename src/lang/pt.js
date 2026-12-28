@@ -1292,6 +1292,7 @@ LANGUAGES.pt = {
   'rick.n_windows': { one: '{n} janela', other: '{n} janelas' },
   'rick.files_inside': { one: '{n} arquivo dentro', other: '{n} arquivos dentro' },
   'rick.opens': 'Abrir {name}',
+  'rick.opening': 'Abrindo {name}.',
   'rick.opens_site': 'Abrir no navegador',
   'rick.shows': 'Mostrar {name}',
   'rick.minimizes': 'Minimizar {name}',

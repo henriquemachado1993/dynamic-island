@@ -1292,6 +1292,7 @@ LANGUAGES.en = {
   'rick.n_windows': { one: '{n} window', other: '{n} windows' },
   'rick.files_inside': { one: '{n} file inside', other: '{n} files inside' },
   'rick.opens': 'Open {name}',
+  'rick.opening': 'Opening {name}.',
   'rick.opens_site': 'Open in the browser',
   'rick.shows': 'Show {name}',
   'rick.minimizes': 'Minimize {name}',

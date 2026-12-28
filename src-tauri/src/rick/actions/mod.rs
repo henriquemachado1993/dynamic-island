@@ -11,6 +11,7 @@ mod file_orders;
 mod file_search;
 mod found_files;
 mod installed_programs;
+mod known_sites;
 mod open_windows;
 mod other_names;
 mod places;
@@ -28,6 +29,8 @@ pub mod undo;
 pub use file_search::KINDS;
 pub use documents::{too_long, MOST_IN_A_FILE_HERE};
 pub use plain_words::plain;
+pub use programs::surely as sure_program;
+pub use sites::sure_site;
 pub use secrets::{has_secret, tells_a_secret};
 
 use super::minds::Stop;

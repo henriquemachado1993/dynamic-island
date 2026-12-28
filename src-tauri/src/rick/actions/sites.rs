@@ -1,5 +1,6 @@
 //! Opening a web page. The whole address is shown when the user is asked, because it can carry what was read before.
 
+use super::known_sites::called;
 use super::places::Places;
 use super::{text, Done, Prepared};
 use serde_json::{json, Value};
@@ -15,10 +16,16 @@ fn checked(address: &str) -> Option<&str> {
     (is_name && address.len() <= LONGEST && address.bytes().all(|byte| byte.is_ascii_graphic() && !b"\"<>\\^`{|}".contains(&byte))).then_some(address)
 }
 
-pub fn open(input: &Value, _: Places) -> Result<Prepared, String> {
-    let address = checked(text(input, "address").trim()).ok_or(WRONG)?.to_string();
-    Ok(Prepared::new(json!({ "address": address }), move |_| { crate::shell::open_site(&address); Ok(Done::plainly()) }))
+pub fn is_web_address(address: &str) -> bool { checked(address).is_some() }
+
+fn prepared(address: String, name: Option<String>) -> Prepared {
+    Prepared::new(json!({ "address": address, "name": name }), move |_| if crate::shell::opens(&address) { Ok(Done::plainly()) } else { Err("Windows could not open the browser".into()) })
 }
+pub fn open(input: &Value, _: Places) -> Result<Prepared, String> {
+    Ok(prepared(checked(text(input, "address").trim()).ok_or(WRONG)?.to_string(), None))
+}
+/// For who opens without an AI: the front page of a site by its name.
+pub fn sure_site(asked: &str) -> Option<Prepared> { called(asked).map(|site| prepared(site.address, Some(site.name))) }
 
 #[cfg(test)]
 mod tests {

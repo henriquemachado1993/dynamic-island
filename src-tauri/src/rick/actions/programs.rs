@@ -9,8 +9,8 @@ use serde_json::{json, Value};
 const MOST_NAMED: usize = 6;
 const FEWEST_INITIALS: usize = 2;
 /// The farthest that is still sure: a name that only has the letters somewhere in it is for the AI to look at.
-#[cfg(test)]
 const IS_SURE: u8 = 3;
+const IS_THE_NAME: u8 = 1;
 
 /// "cs2" and "cs" for Counter-Strike 2, "gow" for God of War Ragnarök.
 fn has_initials(name: &[String], asked: &str) -> bool {
@@ -67,6 +67,14 @@ fn prepared(program: Program) -> Prepared {
     })
 }
 pub fn open(input: &Value, _: Places) -> Result<Prepared, String> { Ok(prepared(called(&all(), text(input, "name"))?.1.clone())) }
+
+/// For who opens without an AI: only what leaves no doubt. `is_exact` is the whole name.
+pub struct Sure { pub is_exact: bool, pub prepared: Prepared }
+pub fn surely(asked: &str) -> Option<Sure> {
+    let programs = all();
+    let (likeness, program) = called(&programs, asked).ok()?;
+    (likeness <= IS_SURE).then(|| Sure { is_exact: likeness <= IS_THE_NAME, prepared: prepared(program.clone()) })
+}
 
 #[cfg(test)]
 mod tests {
