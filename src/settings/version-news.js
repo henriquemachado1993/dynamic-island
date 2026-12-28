@@ -3,6 +3,15 @@
    the release gives it its number and its day (scripts/release-news.js). */
 
 const VERSION_NEWS = [
+  { version: 'next', date: '',
+    pt: {
+      news: [],
+      fixed: ['O Rick volta a abrir a IA enquanto você fala, e a resposta chega mais rápido']
+    },
+    en: {
+      news: [],
+      fixed: ['Rick opens the AI while you speak again, so the answer comes sooner']
+    } },
   { version: '0.21.0', date: '2026-12-28',
     pt: {
       news: [['Ensine o Rick a falar um nome', 'Em Ajustes › Rick › Voz do Rick › Como ele fala os nomes. Escreva do jeito que se fala e ouça na hora']],

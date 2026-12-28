@@ -282,8 +282,8 @@ test('all the AIs in use are told when one is opened ahead, because the main one
   const { wakeRick, sent, known } = load();
   known.cfg.rick.minds.push({ id: 'codex', on: true, model: '' });
   wakeRick();
-  const { choices, may_leave } = sent.find(([command]) => command === 'rick_wake')[1];
-  assert.deepEqual([choices.map(({ id }) => id).join(), may_leave], ['claude,codex', false]);
+  const { choices, mayLeave } = sent.find(([command]) => command === 'rick_wake')[1];
+  assert.deepEqual([choices.map(({ id }) => id).join(), mayLeave], ['claude,codex', false]);
 });
 
 test('what he noticed about the user is kept and never shown', async () => {

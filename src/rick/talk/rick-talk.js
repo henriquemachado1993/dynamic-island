@@ -93,7 +93,7 @@ let wokenAt = 0;
 function wakeRick() {
   if (!rickReady() || Date.now() - wokenAt < WAKES_AGAIN_MS || rickBusy()) return;
   wokenAt = Date.now();
-  invoke('rick_wake', { choices: mindsInUse(), may_leave: cfg.rick.leaves, connections: connectionsToTell() });
+  invoke('rick_wake', { choices: mindsInUse(), mayLeave: cfg.rick.leaves, connections: connectionsToTell() });
 }
 /* under what is typed, for what is neither a sum nor an order */
 function rickOffer(text) {
