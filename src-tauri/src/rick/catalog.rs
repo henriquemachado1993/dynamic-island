@@ -19,6 +19,8 @@ pub enum Kind {
     Power,
     /// Something of the user goes away.
     Delete,
+    /// A button in the window of the user that buys, sends, publishes or deletes. Only found out by looking at it.
+    Press,
     /// Does whatever is written in it, and nothing here can take it back.
     Run,
 }
@@ -95,17 +97,18 @@ pub const ACTIONS: &[Action] = &[
     names("island.look", Kind::See, "battery of the computer, timers with their ids, volume, brightness, Wi-Fi, Bluetooth and the weather now in the main city", &[]),
     names("reminders.list", Kind::See, "the pending reminders with their ids, or the ones already done", &[("which", Field::OneOf(&["pending", "done"]), OPTIONAL)]),
     texts("notes.search", Kind::See, "notes that have these words, or the newest ones when words is null, with their ids", &[("words", Field::Text, OPTIONAL)]),
-    action("talk.find", Kind::See, "what the user and you said on other days, by words that are in it, by day such as 2026-12-24, or both", &[("words", Field::Text, OPTIONAL), ("day", Field::Text, OPTIONAL)]),
+    action("talk.find", Kind::See, "what was said on other days, by words, by day such as 2026-12-24, or both", &[("words", Field::Text, OPTIONAL), ("day", Field::Text, OPTIONAL)]),
     texts("music.look", Kind::See, "what is playing", &[]),
-    names("system.look", Kind::See, "computer: processor, memory, graphics card; sound: outputs and volume of each program; devices: free space of the drives, and mouse, headset and others connected; ports: what runs on each port; island: what the island and you take of the computer; settings: power plan, quiet hours, notices, games", &[("part", Field::OneOf(SYSTEM_PARTS), NEEDED)]),
-    action("weather.look", Kind::See, "the weather of any city of the world: now, next hours, 10 days, rain, air, UV, sun and moon; name is null for the main city of the user", &[("name", Field::Text, OPTIONAL)]),
+    names("system.look", Kind::See, "computer: processor, memory, graphics card; sound: outputs and volume of each program; devices: free space of the drives, and what is connected; ports: what runs on each port; island: what the island and you take; settings: power plan, quiet hours, notices, games", &[("part", Field::OneOf(SYSTEM_PARTS), NEEDED)]),
+    action("weather.look", Kind::See, "the weather of any city: now, next hours, 10 days, rain, air, UV, sun and moon; name is null for the main city of the user", &[("name", Field::Text, OPTIONAL)]),
     // Anyone may choose the name they write with, and only the first word of it comes.
     names("messages.look", Kind::See, "who wrote to the user in WhatsApp and other chats, and how many messages, without what they say", &[]),
-    names("agents.look", Kind::See, "the coding agents, such as Claude and Codex: what is left of each limit and when it renews, and which are working, waiting or finished", &[]),
+    names("agents.look", Kind::See, "the coding agents: what is left of each limit and when it renews, and which are working, waiting or finished", &[]),
     // Titles are written by whoever opens them.
     texts("github.look", Kind::See, "the user's pull requests with their checks, reviews waiting for the user and notifications", &[]),
-    names("files.find", Kind::See, "files and folders of the computer by name, the newest first; days is how recent, 2 for yesterday; a folder alone lists what is in it", &[("words", Field::Text, OPTIONAL), ("kind", Field::OneOf(KINDS), OPTIONAL), ("folder", Field::Path, OPTIONAL), ("days", Field::Days, OPTIONAL), ("order", Field::OneOf(&["newest", "biggest"]), OPTIONAL)]),
+    names("files.find", Kind::See, "files and folders by name, the newest first; days is how recent, 2 for yesterday; a folder alone lists what is in it", &[("words", Field::Text, OPTIONAL), ("kind", Field::OneOf(KINDS), OPTIONAL), ("folder", Field::Path, OPTIONAL), ("days", Field::Days, OPTIONAL), ("order", Field::OneOf(&["newest", "biggest"]), OPTIONAL)]),
     action("windows.list", Kind::See, "programs with a window open now", &[]),
+    texts("screen.look", Kind::See, "what can be clicked in the window in front, numbered; only for a request about the screen", &[]),
     action("timer.create", Kind::Do, "start a timer", &[("seconds", Field::Seconds, NEEDED), ("name", Field::Text, OPTIONAL)]),
     action("pomodoro.start", Kind::Do, "start focus and rest cycles, usually 25 and 5", &[("work", Field::Minutes, NEEDED), ("rest", Field::Minutes, NEEDED)]),
     action("stopwatch.start", Kind::Do, "start a stopwatch that counts up; for a given time use timer.create", &[]),
@@ -120,7 +123,7 @@ pub const ACTIONS: &[Action] = &[
     action("music.previous", Kind::Do, "previous song", &[]),
     action("microphone.switch", Kind::Do, "turn the microphone on or off", &[("on", Field::Switch, NEEDED)]),
     action("awake.switch", Kind::Do, "keep the computer from sleeping", &[("on", Field::Switch, NEEDED)]),
-    action("tab.open", Kind::Do, "show a tab of the island; focus has the timers, claude the AI agents, shelf the files, clip what was copied, sys the system, set the settings", &[("tab", Field::OneOf(TABS), NEEDED)]),
+    action("tab.open", Kind::Do, "show a tab; focus has the timers, claude the AI agents, shelf the files, clip what was copied", &[("tab", Field::OneOf(TABS), NEEDED)]),
     action("timer.change", Kind::Do, "pause a timer, let it go on, end it or add seconds to it; timer is its id or name, or null for the only one", &[("timer", Field::Text, OPTIONAL), ("change", Field::OneOf(&["pause", "resume", "cancel", "add"]), NEEDED), ("seconds", Field::Seconds, OPTIONAL)]),
     action("reminder.putoff", Kind::Do, "put a reminder off until later", &[("id", Field::Text, NEEDED), ("when", Field::Time, NEEDED)]),
     action("reminder.reopen", Kind::Do, "make a done reminder pending again", &[("id", Field::Text, NEEDED)]),
@@ -128,7 +131,7 @@ pub const ACTIONS: &[Action] = &[
     action("note.pin", Kind::Do, "pin or unpin a note", &[("id", Field::Text, NEEDED), ("on", Field::Switch, NEEDED)]),
     action("sound.output", Kind::Do, "make the sound come out of another device", &[("name", Field::Text, NEEDED)]),
     action("app.volume", Kind::Do, "volume of one program that is making sound", &[("app", Field::Text, NEEDED), ("percent", Field::Percent, NEEDED)]),
-    action("speed.test", Kind::Do, "measure the speed of the internet; the island tells the result later", &[]),
+    action("speed.test", Kind::Do, "measure the internet speed; the island tells the result later", &[]),
     action("port.open", Kind::Do, "open a port of system.look in the browser", &[("port", Field::Number, NEEDED)]),
     action("model.free", Kind::Do, "take the Ollama model out of the memory", &[]),
     action("power.plan", Kind::Do, "power plan of the computer", &[("plan", Field::OneOf(&["ultimate", "high", "balanced", "saver"]), NEEDED)]),
@@ -150,6 +153,7 @@ pub const ACTIONS: &[Action] = &[
     action("file.open", Kind::Do, "open a document or a folder for the user to see", &[("path", Field::Path, NEEDED)]),
     action("program.open", Kind::Do, "open an installed program or game by its name", &[("name", Field::Text, NEEDED)]),
     action("site.open", Kind::Do, "open a page of the web, or a search as https://www.google.com/search?q=words", &[("address", Field::Text, NEEDED)]),
+    action("screen.click", Kind::Do, "click a thing of screen.look; name is its whole line, with the number", &[("name", Field::Text, NEEDED)]),
     action("program.show", Kind::Do, "bring the window of a program that is already open to the front", &[("name", Field::Text, NEEDED)]),
     action("program.minimize", Kind::Do, "minimize the windows of a program, or every window when name is null", &[("name", Field::Text, OPTIONAL)]),
     action("folder.create", Kind::File, "make a folder", &[("path", Field::Path, NEEDED)]),

@@ -10,7 +10,7 @@ const ORDER_WORDS = {
 const orderNamed = new Map(Object.entries(ORDER_WORDS).flatMap(([order, words]) => words.split(' ').map(word => [word, order])));
 /* these keep the words of the user, so they win over an order named inside those words */
 const KEEP_WORDS = ['timer', 'reminder'];
-const EMPTY_WORDS = new Set('a o as os um uma de do da em no na para pra por cento percent the to at of my me meu minha please favor musica music song faixa track som sound tela screen essa esta this computador computer pc'.split(' '));
+const EMPTY_WORDS = new Set('a o as os um uma de do da em no na para pra por cento percent the to at of my me meu minha please favor video musica music song faixa track som sound tela screen essa esta this computador computer pc'.split(' '));
 const SHORTEST_FIXED = 5;
 const wordsIn = text => [...text.matchAll(/[\p{L}\p{N}]+(?:-\p{L}+)*/gu)].map(found => ({ word: plainWord(found[0]), at: found.index, end: found.index + found[0].length }));
 const without = (text, { at, end }) => text.slice(0, at) + ' ' + text.slice(end);

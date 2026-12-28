@@ -16,7 +16,7 @@ const MOST_TURNS: usize = 10;
 /// What the user has to know about a question besides the actions in it.
 /// `starts_alone`: the page counts some seconds down and says yes by itself, unless the user says no.
 #[derive(Clone, Copy)]
-pub struct Why { pub is_deleting: bool, pub is_running: bool, pub starts_alone: bool, pub has_read_outside: bool }
+pub struct Why { pub is_deleting: bool, pub is_running: bool, pub is_pressing: bool, pub starts_alone: bool, pub has_read_outside: bool }
 
 /// The island, as the loop sees it. The tests have one of their own.
 pub trait Island {
@@ -151,9 +151,9 @@ impl Talk {
         }).collect();
         let is_yes_to = |which: Verdict| {
             let asked: Vec<_> = wanted.iter().zip(&verdicts).filter(|(_, verdict)| **verdict == which).map(|(one, _)| one).collect();
-            asked.is_empty() || island.ask(&asked, Why { is_deleting: which == Verdict::Confirm, is_running: which == Verdict::Click, starts_alone: which == Verdict::Countdown, has_read_outside: heard == Source::Texts })
+            asked.is_empty() || island.ask(&asked, Why { is_deleting: which == Verdict::Confirm, is_running: which == Verdict::Click, is_pressing: which == Verdict::Press, starts_alone: which == Verdict::Countdown, has_read_outside: heard == Source::Texts })
         };
-        let is_permitted = [Verdict::Ask, Verdict::Confirm, Verdict::Click, Verdict::Countdown].into_iter().all(is_yes_to);
+        let is_permitted = [Verdict::Ask, Verdict::Confirm, Verdict::Click, Verdict::Press, Verdict::Countdown].into_iter().all(is_yes_to);
         (verdicts, is_permitted)
     }
 

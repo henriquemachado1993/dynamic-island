@@ -27,7 +27,7 @@ function yesWords(items) {
 const TURNS_OFF_WORDS = { 'computer.restart': 'rick.restarts_in', 'computer.shutdown': 'rick.shuts_down_in' };
 const countWords = ask => tr(TURNS_OFF_WORDS[ask.items[0].name] ?? 'rick.starts_in', { n: secondsLeft(ask) });
 const cannotGoBack = ({ items, isDeleting }) => isDeleting || items.some(({ name }) => TURNS_OFF_WORDS[name]);
-const askWords = ({ items, isDeleting, isRunning }) => isRunning ? [tr('rick.may_run'), tr('rick.run_hint'), tr('rick.run_it')] : isDeleting ? [tr('rick.may_delete'), tr(isElsewhere(items) ? 'connect.no_undo' : 'rick.delete_hint'), tr('rick.delete_items', { n: askedFor(items) })] : [tr('rick.may_do'), tr('rick.do_hint'), yesWords(items)];
+const askWords = ({ items, isDeleting, isRunning, isPressing }) => isPressing ? [tr('sight.may_press'), tr('sight.press_hint'), tr('sight.press_it')] : isRunning ? [tr('rick.may_run'), tr('rick.run_hint'), tr('rick.run_it')] : isDeleting ? [tr('rick.may_delete'), tr(isElsewhere(items) ? 'connect.no_undo' : 'rick.delete_hint'), tr('rick.delete_items', { n: askedFor(items) })] : [tr('rick.may_do'), tr('rick.do_hint'), yesWords(items)];
 function rickAskCard(ask) {
   const { ticket, items, always = [], hasReadOutside, startsAt } = ask, [title, hint, yes] = askWords(ask);
   const button = (verdict, name, look) => `<button class="${look}" data-do="rickanswer:${ticket},${verdict}"${APPROVALS.includes(verdict) ? ' disabled' : ''}>${name}</button>`;

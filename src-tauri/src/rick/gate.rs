@@ -26,6 +26,8 @@ pub enum Verdict {
     Confirm,
     /// A click too, on a button that says that a script will run.
     Click,
+    /// A click too, on a button that says what will be pressed in the window of the user.
+    Press,
     /// Starts by itself after some seconds, unless the user says no.
     Countdown,
     Never,
@@ -39,6 +41,7 @@ pub fn verdict(mode: Mode, kind: Kind, heard: Source) -> Verdict {
         (Kind::Run, Mode::Free) => Verdict::Click,
         (Kind::Run, _) => Verdict::Never,
         (Kind::Delete, _) => Verdict::Confirm,
+        (Kind::Press, _) => Verdict::Press,
         (Kind::Power, Mode::Free) if !is_suspect => Verdict::Countdown,
         (Kind::Power, _) => Verdict::Ask,
         (_, Mode::Free) => Verdict::Do,
@@ -53,6 +56,8 @@ pub fn verdict(mode: Mode, kind: Kind, heard: Source) -> Verdict {
 const HARMLESS: &[&str] = &[
     "timer.create", "pomodoro.start", "stopwatch.start", "volume.set", "sound.mute", "brightness.set", "music.play", "music.next", "music.previous", "awake.switch",
     "tab.open", "theme.set", "city.add", "city.main", "city.remove", "messages.read", "agent.open", "github.open", "github.read", "github.rerun",
+    // A page only takes whoever clicks it to another page: what does more is of the kind `Press`.
+    "screen.click",
     "timer.change", "reminder.putoff", "reminder.reopen", "note.change", "note.pin", "sound.output", "app.volume", "speed.test", "power.plan", "model.free",
 ];
 
@@ -120,6 +125,13 @@ mod tests {
     }
 
     #[test]
+    fn what_buys_or_sends_waits_for_a_click_in_every_mode() {
+        for mode in [Mode::Auto, Mode::Manual, Mode::Files, Mode::Plan, Mode::Free] {
+            for heard in HEARD { assert_eq!(verdict_for(mode, "screen.click", Kind::Press, heard), Verdict::Press, "{mode:?}") }
+        }
+    }
+
+    #[test]
     fn each_mode_asks_what_it_says() {
         let of = |mode| [Kind::See, Kind::Do, Kind::File, Kind::Sensitive].map(|kind| verdict(mode, kind, Source::Names));
         assert_eq!(of(Mode::Auto), [Verdict::Do, Verdict::Do, Verdict::Ask, Verdict::Ask]);
@@ -170,10 +182,10 @@ mod tests {
     #[test]
     fn the_table_of_the_settings_is_true() {
         let page = include_str!("../../../src/rick/settings/mode-table.js");
-        let kinds = [("see", Kind::See), ("act", Kind::Do), ("file", Kind::File), ("read", Kind::Sensitive), ("sensitive", Kind::Sensitive), ("power", Kind::Power), ("delete", Kind::Delete), ("run", Kind::Run)];
+        let kinds = [("see", Kind::See), ("act", Kind::Do), ("file", Kind::File), ("read", Kind::Sensitive), ("sensitive", Kind::Sensitive), ("power", Kind::Power), ("delete", Kind::Delete), ("run", Kind::Run), ("press", Kind::Press)];
         for (name, kind) in kinds {
             let told = page.lines().find_map(|line| line.trim().strip_prefix(&format!("{name}: '"))?.split('\'').next()).unwrap_or_else(|| panic!("no line for {name}"));
-            let done = [Mode::Manual, Mode::Plan, Mode::Auto, Mode::Files, Mode::Free].map(|mode| match verdict(mode, kind, Source::Own) { Verdict::Do => "does", Verdict::Ask => "asks", Verdict::Confirm | Verdict::Click => "confirms", Verdict::Countdown => "waits", Verdict::Never => "never" });
+            let done = [Mode::Manual, Mode::Plan, Mode::Auto, Mode::Files, Mode::Free].map(|mode| match verdict(mode, kind, Source::Own) { Verdict::Do => "does", Verdict::Ask => "asks", Verdict::Confirm | Verdict::Click | Verdict::Press => "confirms", Verdict::Countdown => "waits", Verdict::Never => "never" });
             assert_eq!(told, done.join(" "), "{name}");
         }
     }

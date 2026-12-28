@@ -24,6 +24,8 @@ const COMPUTER_ACTIONS = {
   'file.open': { level: 1, icon: 'file', says: (_, { items: [{ name, folder }] }) => [tr('rick.opens', { name }), folderText(folder)] },
   'program.open': { level: 1, icon: 'window', says: (_, { name }) => [tr('rick.opens', { name }), ''] },
   'site.open': { level: 1, icon: 'globe', says: (_, { address, name, words }) => [words ? tr('rick.searches', { words, name }) : name ? tr('rick.opens', { name }) : tr('rick.opens_site'), address] },
+  'screen.look': { level: 0 },
+  'screen.click': { level: 1, icon: 'window', says: (_, { name, program, site }) => [tr('sight.clicks', { name }), site ?? program] },
   'program.show': { level: 1, icon: 'window', says: (_, { name }) => [tr('rick.shows', { name }), ''] },
   'program.minimize': { level: 1, icon: 'window', says: (_, facts) => [facts.name ? tr('rick.minimizes', { name: facts.name }) : tr('rick.minimizes_all'), manyWindows(facts)] },
   'folder.create': { level: 2, icon: 'folder', says: (_, { to }) => [tr('rick.makes_folder'), folderText(to)] },

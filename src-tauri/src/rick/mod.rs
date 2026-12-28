@@ -22,6 +22,7 @@ mod passwords;
 pub mod request;
 mod resting;
 mod round;
+pub mod sight;
 mod this_computer;
 mod taught;
 mod trial;
@@ -75,6 +76,7 @@ pub struct Rick {
     hub: Hub,
     free: Free,
     always: Always,
+    last_look: sight::LastLook,
 }
 
 impl Rick {
@@ -153,7 +155,7 @@ impl Around for Asked<'_> {
     }
     fn answers(&self, talk: &mut Talk, conversation: &mut Conversation, message: &str, is_here: bool) -> Result<Ending, Broken> {
         let (rick, mode) = (self.rick, self.rick.mode(self.request.mode));
-        let page = Page::new(self.app, &rick.tickets, &rick.undos, &rick.joining, &rick.hub, Before { past: &rick.past, keeps: self.request.past, allowed: talk.allowed() }, self.stop, is_here, mode, OfTheUser { always: &rick.always, taught: &self.request.opens });
+        let page = Page::new(self.app, &rick.tickets, &rick.undos, &rick.joining, &rick.hub, Before { past: &rick.past, keeps: self.request.past, allowed: talk.allowed() }, self.stop, is_here, mode, OfTheUser { always: &rick.always, taught: &self.request.opens, sees: self.request.sees, last_look: &rick.last_look });
         talk.answer(conversation, message, mode, &page, self.stop)
     }
 }

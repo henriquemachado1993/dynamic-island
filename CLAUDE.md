@@ -78,4 +78,4 @@ When finished work is worth a version, say which one and why, and give me the co
 - A permission is answered only through `A.ask` (`ask-guard.js`), which waits for it to settle and to be read whole. `agent-ask.js` must show every field of a request: what is left out would be approved unseen.
 - The scripts share one scope: a name declared twice keeps the whole second file from loading. A test looks for it.
 - Escape outside text with `esc()` before putting it in HTML: song titles, file names, clipboard.
-- Nothing leaves the computer until the user turns that feature on. The weather is the only exception: on by default, with a rounded location. A new service also needs the CSP in `tauri.conf.json` and the Privacy table in the README.
+- Nothing leaves the computer until the user turns that feature on. There are two exceptions, on by default: the weather, with a rounded location, and Rick seeing the window in front (`src-tauri/src/rick/sight/`), which goes to the AI the user turned on, only in a request that needs it. A new service also needs the CSP in `tauri.conf.json` and the Privacy table in the README.

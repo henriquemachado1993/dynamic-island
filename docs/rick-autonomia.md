@@ -2,7 +2,7 @@
 
 Combinado em 28/12/2026. O usuário achava o Rick "muito preso": ele se enrolava para abrir o YouTube ou um programa. Como ele funciona hoje está em [rick.md](rick.md); aqui ficam as causas, as decisões e o que falta. Ao terminar uma fase, o que mudou vai para lá.
 
-**Situação:** as fases 1 e 2 estão no código, ainda não publicadas. A fase 3 é plano.
+**Situação:** as três fases estão no código, ainda não publicadas.
 
 ## 1. Por que ele parecia preso
 
@@ -34,7 +34,7 @@ O usuário já usava o Sem restrições, então as permissões não eram a causa
   - **Ela diz:** "quando eu disser CS, abre o Counter-Strike 2". Depois, basta "CS", mesmo sem o "abre".
   - **Ele descobre:** se "abre o joguinho" precisou da IA, e ela abriu uma coisa só, da próxima vez abre na hora. Vale também quando ele perguntou "qual deles?". Aparece na resposta, com Desfazer.
   - Não aprende o que muda a cada vez ("o último jogo", "aquele"), nem com "Guarda sozinho" desligado. A lista fica em Ajustes › Rick › Memória.
-- **Procurar dentro dos sites** (`search-words.js` e `site_searches.rs`): cerca de 20 sites. No Spotify, usa o programa, se estiver instalado. **Só abre a busca pronta:** escolher e tocar o resultado depende da fase 3.
+- **Procurar dentro dos sites** (`search-words.js` e `site_searches.rs`): cerca de 20 sites. No Spotify, usa o programa, se estiver instalado. Ela abre pronta. "Toca Queen no YouTube" também clica no primeiro vídeo (fase 3); no Spotify, ainda não.
 - **Escolher o navegador** (`browsers.rs`): "abre o YouTube no Edge", entre os que o Windows conhece.
 - **O que já está aberto vem para a frente**, quando o nome da janela é o do programa. Pela IA, "abrir" continua abrindo outro.
 - **Sempre permitir** (`always.rs`): um botão na pergunta, para uma ação em um lugar, como "criar arquivos em Downloads".
@@ -52,9 +52,9 @@ O usuário já usava o Sem restrições, então as permissões não eram a causa
 
 ❓ Falta provar no uso real: a voz, a busca no Spotify e no navegador escolhido, e a IA tentando outro caminho.
 
-## 4. Fase 3 · Ver e clicar
+## 4. Fase 3 · Ver e clicar ✅ no código
 
-Ler os botões e links da janela da frente pela Automação de Interface do Windows, como faz um leitor de tela, e clicar no que a pessoa pediu: "abre o segundo vídeo", "pausa", "volta". A ilha já lê os nomes das abas assim (`browser_tabs.rs`). ❓ Falta provar dentro das páginas do Chrome: é o primeiro passo da fase.
+Ler os botões e links da janela da frente pela Automação de Interface do Windows, como faz um leitor de tela, e clicar no que a pessoa pediu: "abre o segundo vídeo", "pausa", "volta". A ilha já lê os nomes das abas assim (`browser_tabs.rs`). Funciona também dentro das páginas do Chrome, como mostra a prova abaixo.
 
 | Regra | Como fica |
 |---|---|
@@ -66,7 +66,48 @@ Ler os botões e links da janela da frente pela Automação de Interface do Wind
 | Enviar, comprar, excluir, publicar | Sempre pede um clique da pessoa, em qualquer modo |
 | Bancos, pagamentos, campos de senha, janelas de administrador e segurança do Windows | Nunca |
 
-**Ligado por padrão é uma exceção** à regra do projeto de que nada sai do computador antes de a pessoa ligar. Quando a fase 3 for feita, a exceção entra no `CLAUDE.md`, na tabela de privacidade do README e nas novidades da versão, que avisam quem já usa a ilha.
+### A prova no Chrome (28/12/2026)
+
+Um programa à parte leu e clicou em um Chrome 159 próprio, com perfil vazio. O que aconteceu de verdade foi conferido por outro caminho (CDP).
+
+| O que foi testado | Resultado |
+|---|---|
+| Ler só o que está à vista | YouTube: 48 itens em 40 ms. Google: 77 em 40 a 60 ms. Wikipédia: 140 em 0,3 s |
+| Texto que iria para a IA | De 900 a 2.300 letras por tela, contando os botões do navegador |
+| Clicar no segundo vídeo da busca | Abriu o certo e começou a tocar |
+| Pausar pelo botão da página, e Voltar pelo do navegador | Funcionaram |
+| Clicar | Sem mexer no mouse e sem precisar do foco |
+| Campo de senha | Vem marcado como senha, e o valor só com bolinhas |
+
+O que a prova ensinou, para construir:
+
+- **"Comprar agora" foi clicado sem nenhuma barreira.** Só a nossa regra separa esse botão dos outros.
+- **A primeira leitura vem sem a página:** o Chrome começa a montá-la quando alguém pergunta. É preciso ler de novo, cerca de meio segundo depois.
+- **Janela totalmente coberta por outra não mostra a página.** Só vale a da frente.
+- **Avisos do Chrome são janelas à parte**, como o de traduzir. Ler "a primeira janela do programa" pega a errada.
+- **Item sem papel definido não aparece:** um `div` que só reage ao clique não é visto por leitor de tela nenhum.
+- **Ler a página toda** traz demais: 4.838 itens e 138 mil letras na Wikipédia. Só vai o que está à vista.
+
+❓ Não provado: outros navegadores, Discord e Spotify, vídeo em tela cheia e quanto a leitura pesa no Chrome.
+
+### Como ficou
+
+| Parte | O que faz |
+|---|---|
+| `sight/reader.rs` | Lê o que está à vista e clica. Nunca lê o que está escrito em um campo |
+| `sight/closed.rs` | Onde ele não olha nem clica: programas, sites, partes do endereço (`checkout`, `login`), página com campo de senha ou de cartão, programa de administrador e navegador sem endereço conhecido |
+| `sight/guarded.rs` | Os botões que esperam o clique da pessoa em todos os modos, até no Sem restrições |
+| `sight/pick.rs` | Da frase para uma coisa só: "o segundo vídeo", "a aba do Gmail". Com dúvida, não escolhe |
+| `screen-words.js` | Tira da frase o que clicar, sem IA |
+| `rick-sight.js` | O botão de desligar, em Ajustes › Rick › Permissões |
+
+- **Pela IA** são duas ações: `screen.look` (até 150 itens, numerados) e `screen.click`, com a linha inteira. O número e o nome têm de combinar, e a janela tem de ser a mesma.
+- **O que foi mostrado é o que é clicado:** a janela é lida de novo na hora, e se a coisa mudou nada acontece.
+- **"Voltar" e a aba** são do navegador; "vídeo" é um link com a duração no nome, como faz o YouTube. Em outros sites, escolhe a IA.
+- **A trava dos botões erra para o lado de perguntar:** "Aceitar", "Baixar" e "Salvar" também esperam. Um link com nome longo não, porque costuma ser um título.
+- **Ele não digita em campos.** Fica para depois, separado.
+
+**Ligado por padrão é uma exceção** à regra do projeto de que nada sai do computador antes de a pessoa ligar. A exceção está no `CLAUDE.md`, na tabela de privacidade do README e nas novidades da versão, que avisam quem já usa a ilha.
 
 ## 5. O que continua proibido
 

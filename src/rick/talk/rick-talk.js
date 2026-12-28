@@ -23,7 +23,7 @@ async function askRick(text, isSpoken = false) {
   // Given up before it went out, it never does.
   const askedAt = Date.now(), told = talk.isStopped ? { say: '', by: '', refused: false, fail: 'stopped' } : await invoke('rick_ask', { request: {
     text: talk.text, now: nowForRick(), language: tr('language.name'),
-    mode: cfg.rick.mode, choices: mindsInUse(), may_leave: cfg.rick.leaves, memories: memoriesToTell(), learns: cfg.rick.learns, past: pastChoice(), knows_pc: cfg.rick.knowsPc, opens: namesTaught(), instructions: instructionsToTell(), connections: connectionsToTell()
+    mode: cfg.rick.mode, choices: mindsInUse(), may_leave: cfg.rick.leaves, memories: memoriesToTell(), learns: cfg.rick.learns, past: pastChoice(), knows_pc: cfg.rick.knowsPc, opens: namesTaught(), sees: cfg.rick.sees, instructions: instructionsToTell(), connections: connectionsToTell()
   } });
   // What changed in a system since the user chose is waiting for them in the settings.
   told?.changed?.forEach(lookAtConnection);
@@ -51,7 +51,7 @@ function sayAtOnce(text, say, isSpoken = false) {
 const OPENS_SOMETHING = ['program.open', 'site.open'];
 const HEARD_FROM_RICK = {
   thinking({ details }) { rickTalk.by = details },
-  ask({ ticket, details: { always, items, is_deleting, is_running, has_read_outside, starts_in } }) { rickTalk.ask = { ticket, items, always: always ?? [], isDeleting: is_deleting, isRunning: !!is_running, hasReadOutside: has_read_outside, startsAt: starts_in ? Date.now() + starts_in * 1000 : 0 }; if (starts_in) countDownRick(ticket); rickTalk.wasAsked = true; if (rickTalk.isSpoken) askAloud(rickTalk.ask) },
+  ask({ ticket, details: { always, items, is_deleting, is_running, is_pressing, has_read_outside, starts_in } }) { rickTalk.ask = { ticket, items, always: always ?? [], isDeleting: is_deleting, isRunning: !!is_running, isPressing: !!is_pressing, hasReadOutside: has_read_outside, startsAt: starts_in ? Date.now() + starts_in * 1000 : 0 }; if (starts_in) countDownRick(ticket); rickTalk.wasAsked = true; if (rickTalk.isSpoken) askAloud(rickTalk.ask) },
   closed({ ticket }) { if (rickTalk.ask?.ticket === ticket) { rickTalk.ask = null; dropRickNotice() } },
   check({ ticket, details }) { invoke('rick_reply', { ticket, value: details.map(checkForRick) }) },
   looked({ details: { connection } }) { rickTalk.lookedAt = [...new Set([...(rickTalk.lookedAt ?? []), connection])] },
@@ -92,7 +92,7 @@ function countDownRick(ticket) {
 }
 
 /* what he does without any AI */
-const answersAlone = text => usesHunch() || !!openingAsked(text) || !!nameTaught(text);
+const answersAlone = text => usesHunch() || !!openingAsked(text) || !!nameTaught(text) || (cfg.rick.sees && !!pointedAt(text));
 let wokenAt = 0;
 /* starting the AI is part of the wait, so the one that will answer opens while the user still types or speaks */
 function wakeRick() {

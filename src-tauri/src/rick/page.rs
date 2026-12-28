@@ -13,6 +13,7 @@ use super::conversation::Reach;
 use super::past::{Keeps, Past};
 use super::actions::Done;
 use super::passwords::without_passwords;
+use super::sight::{self, LastLook};
 use super::taught::{input_meant, Taught};
 use super::turn::{Island, Why};
 use serde_json::{json, Value};
@@ -54,7 +55,7 @@ pub struct Before<'a> { pub past: &'a Past, pub keeps: Keeps, pub allowed: Reach
 
 /// What the user chose, whatever the AI: what is not asked again, and their names for the programs.
 #[derive(Clone, Copy)]
-pub struct OfTheUser<'a> { pub always: &'a Always, pub taught: &'a [Taught] }
+pub struct OfTheUser<'a> { pub always: &'a Always, pub taught: &'a [Taught], pub sees: bool, pub last_look: &'a LastLook }
 
 pub struct Page<'a> {
     app: &'a AppHandle,
@@ -92,7 +93,7 @@ impl<'a> Page<'a> {
         let done = self.stop.without(|| (prepared.act)(self.stop))?;
         shown["undo"] = done.undo.map(|undo| self.undos.keep(undo)).into();
         // Looking at another system is told too, because something was sent there.
-        if self.nature(wanted).kind != Kind::See { self.tell("did", shown) } else if wanted.action.name == "connection.use" { self.tell("looked", shown["facts"].clone()) }
+        if self.nature(wanted).kind != Kind::See { self.tell("did", shown) } else if ["connection.use", "screen.look"].contains(&wanted.action.name) { self.tell("looked", shown["facts"].clone()) }
         Ok(done.result)
     }
 
@@ -104,6 +105,9 @@ impl<'a> Page<'a> {
                 let (Before { past, keeps, allowed }, of) = (self.before, |field: &str| one.input[field].as_str().unwrap_or_default());
                 Some(past.find(of("words"), of("day"), keeps, allowed).map(|found| Prepared::new(Value::Null, move |_| Ok(Done::telling(found)))))
             }
+            "screen.look" | "screen.click" if !self.of_the_user.sees => Some(Err(sight::IS_OFF.into())),
+            "screen.look" => Some(sight::look(self.of_the_user.last_look)),
+            "screen.click" => Some(sight::click(&one.input, self.of_the_user.last_look)),
             "connection.describe" => Some(self.hub.describe(named)),
             "connection.use" => Some(self.hub.prepare(named, &one.input["fields"])),
             // It would go with every request from then on.
@@ -155,6 +159,8 @@ impl Island for Page<'_> {
         }).collect()
     }
     fn nature(&self, wanted: &Wanted) -> Nature {
+        let is_guarded = wanted.action.name == "screen.click" && self.prepared.borrow().get(&order_of(wanted)).is_some_and(|prepared| prepared.facts["is_guarded"] == true);
+        if is_guarded { return Nature { kind: Kind::Press, ..Nature::of(wanted.action) } }
         let there = (wanted.action.name == "connection.use").then(|| self.hub.nature(wanted.input["use"].as_str().unwrap_or_default())).flatten();
         there.unwrap_or_else(|| Nature::of(wanted.action))
     }
@@ -162,9 +168,9 @@ impl Island for Page<'_> {
     fn ask(&self, wanted: &[&Wanted], why: Why) -> bool {
         let items: Vec<_> = wanted.iter().map(|one| self.told(one)).collect();
         // Offered only when it is a plain question, and every step of it has a place of its own.
-        let is_plain = !(why.is_deleting || why.is_running || why.starts_alone || why.has_read_outside) && may_be_offered(self.mode);
+        let is_plain = !(why.is_deleting || why.is_running || why.is_pressing || why.starts_alone || why.has_read_outside) && may_be_offered(self.mode);
         let rules: Vec<_> = if is_plain { wanted.iter().map(|one| self.rule(one)).collect::<Option<_>>().unwrap_or_default() } else { vec![] };
-        let question = json!({ "always": rules, "items": items, "is_deleting": why.is_deleting, "is_running": why.is_running, "has_read_outside": why.has_read_outside, "starts_in": why.starts_alone.then_some(STARTS_ALONE_IN) });
+        let question = json!({ "always": rules, "items": items, "is_deleting": why.is_deleting, "is_running": why.is_running, "is_pressing": why.is_pressing, "has_read_outside": why.has_read_outside, "starts_in": why.starts_alone.then_some(STARTS_ALONE_IN) });
         let answer = self.stop.without(|| hear_while_asking(self.app, || self.put("ask", question, ANSWER_WITHIN)));
         if !rules.is_empty() && answer.as_ref().and_then(Value::as_str) == Some("always") { self.of_the_user.always.add(rules); return true }
         answer == Some(Value::Bool(true))

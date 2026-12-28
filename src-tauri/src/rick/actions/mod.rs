@@ -32,7 +32,9 @@ pub use file_search::KINDS;
 pub use documents::{too_long, MOST_IN_A_FILE_HERE};
 pub use plain_words::plain;
 pub use programs::surely as sure_program;
-pub use plain_words::same_name;
+pub use known_sites::host_of;
+pub use open_windows::{front_window, FrontWindow};
+pub use plain_words::{same_name, words};
 pub use sites::{sure_search, sure_site, tells_only_what_was_said};
 pub use secrets::{has_secret, tells_a_secret};
 
@@ -54,7 +56,7 @@ impl Prepared {
     }
 }
 impl Done {
-    fn plainly() -> Self { Done::telling("done".into()) }
+    pub fn plainly() -> Self { Done::telling("done".into()) }
     pub fn telling(result: Value) -> Self { Done { result, undo: None } }
     fn with_undo(mut self, undo: impl FnOnce() -> Result<(), String> + Send + 'static) -> Self {
         self.undo = Some(Box::new(undo));

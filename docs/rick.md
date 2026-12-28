@@ -6,13 +6,13 @@ Marcas: ✅ pronto ou verificado · ❓ ainda por verificar · sem marca, ainda 
 
 # Parte A · Como funciona hoje
 
-Situação em 28/12/2026. Publicado desde a versão 0.8.0; os Pedidos rápidos e as 80 ações, desde a 0.20.0. **Abrir na hora**, procurar nos sites, os nomes que ele aprende, o Sempre permitir, os jogos das lojas e a nova regra dos sites estão no código e ainda não foram publicados ([rick-autonomia.md](rick-autonomia.md)). Funciona por **texto e por voz**, com **Claude Code**, **Codex**, **Copilot** e **Ollama**, nas ações da ilha e **do computador** (arquivos, programas, janelas, sites e energia). **Grok** e **Antigravity** estão prontos, mas só foram testados com programas de mentira. Também aceita **chave de API** da Anthropic, OpenAI e Google, provada só com servidor falso e com chave inventada: falta uma de verdade. O "E aí, Rick" foi **adiado** em 23/12/2026.
+Situação em 28/12/2026. Publicado desde a versão 0.8.0; os Pedidos rápidos e as 80 ações (agora 82), desde a 0.20.0. **Abrir na hora**, procurar nos sites, os nomes que ele aprende, o Sempre permitir, ver e clicar na tela, os jogos das lojas e a nova regra dos sites estão no código e ainda não foram publicados ([rick-autonomia.md](rick-autonomia.md)). Funciona por **texto e por voz**, com **Claude Code**, **Codex**, **Copilot** e **Ollama**, nas ações da ilha e **do computador** (arquivos, programas, janelas, sites e energia). **Grok** e **Antigravity** estão prontos, mas só foram testados com programas de mentira. Também aceita **chave de API** da Anthropic, OpenAI e Google, provada só com servidor falso e com chave inventada: falta uma de verdade. O "E aí, Rick" foi **adiado** em 23/12/2026.
 
 ## A1. O caminho de um pedido
 
 1. O usuário clica na esfera, ao lado da ilha fechada ou na aba Agora, e fala; ou clica no teclado e digita. Sem a voz baixada, a esfera já abre o teclado. No que é digitado, `command-words.js` tenta entender **sem IA**; se entende, `command-line.js` mostra e faz.
 2. Se não é comando nem conta, a linha oferece "Perguntar ao Rick". Nesse momento `rick_wake` já abre a IA que vai responder, sem enviar nada, porque abrir é a parte mais demorada.
-   - **Abrir na hora** (`opening-words.js`): "abre o YouTube", "abre o Discord pra mim". Vem antes de tudo, dispensa a IA e o modelo pequeno, e funciona sem nenhum dos dois. A tela só tira o nome da frase; quem acha e decide é o Rust (`at_once.rs`), pela mesma porta. Nome que não é de nada, ou é de dois programas, segue para a IA. Nos modos Manual e Planejar também, porque ela sabe perguntar. Do mesmo jeito, procura dentro de um site ("toca Queen no Spotify", `search-words.js`), usa o navegador pedido ("no Edge") e entende os nomes da pessoa (`opening-names.js`).
+   - **Abrir na hora** (`opening-words.js`): "abre o YouTube", "abre o Discord pra mim". Vem antes de tudo, dispensa a IA e o modelo pequeno, e funciona sem nenhum dos dois. A tela só tira o nome da frase; quem acha e decide é o Rust (`at_once.rs`), pela mesma porta. Nome que não é de nada, ou é de dois programas, segue para a IA. Nos modos Manual e Planejar também, porque ela sabe perguntar. Do mesmo jeito, procura dentro de um site ("toca Queen no Spotify", `search-words.js`), usa o navegador pedido ("no Edge") e entende os nomes da pessoa (`opening-names.js`). "Abre o segundo vídeo", "clica em Início" e "volta" são feitos na janela da frente (`screen-words.js`).
    - **Pedidos rápidos** (`hunch.js`), se a pessoa baixou um modelo e o modo for Automático, Aceitar arquivos ou Sem restrições: antes da IA, `askHereFirst` pergunta ao modelo pequeno, em um programa à parte (`--rick-hunch`), qual das 41 intenções é. Com certeza, a ilha faz ou responde sozinha; com qualquer dúvida, segue para a IA.
 3. `askRick` manda o pedido ao Rust (`rick_ask`) com a hora, o modo, as IAs em ordem e as lembranças.
 4. O que ele precisa saber antes de qualquer pedido (`briefing.rs`: instruções, rotinas e sistemas conectados) vai uma vez para cada IA que abre, e de novo só se mudar. Junto vai o que ela não ouviu da conversa (`conversation.rs`). `Talk::answer` (`turn.rs`) repete, no máximo 10 vezes: a IA responde um JSON → `catalog.rs` confere → quem vai fazer confere (`check`): a tela para a ilha (o id existe? a hora já passou?), o Rust para o computador (o caminho é permitido? o que há nele?) → `gate.rs` decide → a tela pergunta, se preciso (e avisa quando algo de fora foi lido antes) → a tela ou o Rust faz → a IA fica sabendo do resultado.
@@ -72,6 +72,7 @@ O nome na tela diz para que serve. Os dos modelos só aparecem ao escolher ou ba
 | `gate.rs` | A **única porta**: modo + tipo + "leu algo de fora?" → fazer, perguntar, confirmar ou nunca |
 | `at_once.rs` | **Abrir pelo nome, sem IA:** primeiro o programa com aquele nome exato, depois o site, depois o programa mais parecido. "Google" é o site, mesmo com o Google Chrome instalado |
 | `taught.rs` | Os nomes que a pessoa dá aos programas: a tela os guarda e manda em cada pedido, e aqui só trocam um nome por outro |
+| `sight/` | **Ver e clicar na janela da frente:** `reader.rs` lê e clica, `closed.rs` diz onde ele não olha, `guarded.rs`, quais botões esperam a pessoa, e `pick.rs`, qual coisa a frase aponta |
 | `always.rs` | **Sempre permitir:** o que não se pergunta mais, por ação e lugar, no arquivo `rick-always.json` |
 | `joining.rs` | O que a pessoa diz depois do pedido, antes de algo ser feito |
 | `conversation.rs` | **A conversa, que é do Rick e não da IA:** as últimas 8 trocas, com a hora, o que foi feito, se algo veio de fora e até onde podem ir (`Reach`) |
@@ -159,6 +160,8 @@ Para uma IA com chave (`RICK_MIND=gemini`), o dono guarda a chave na ilha instal
 - **Os Pedidos rápidos não passam pela porta em Rust.** Por isso só olham ou fazem o que se desfaz fácil: arquivos, programas, apagar e desligar nunca entram nele. **Abrir na hora passa:** só vão para o Rust as palavras da pessoa, e o programa ou o site sai de listas de lá.
 - **Um programa só abre se já está instalado, e sem nada escrito depois do nome.** Das lojas, só valem os links que iniciam um jogo (`STARTS_A_GAME`): os de comprar, instalar e desinstalar são recusados. Da Área de Trabalho, só um atalho simples: para um `.exe` que não é do Windows nem está em Downloads, e sem argumentos.
 - **O que ele aprende só troca um nome por outro** (`taught.rs`): o que abre continua saindo das listas do Rust. Aprender sozinho aparece na resposta, com Desfazer.
+- **Ver a tela** só acontece em um pedido que precisa disso, e só na janela da frente. O que foi lido conta como texto de fora. Nada do que está escrito em um campo é lido, e a página com campo de senha ou de cartão é recusada inteira. Se o endereço do navegador não é conhecido, também.
+- **Botão que compra, envia, publica ou apaga** (`Kind::Press`) espera um clique em todos os modos, nunca a voz. Quem decide é o nome do botão lido na hora (`guarded.rs`), nunca a IA. Ao mexer na lista, erre para o lado de perguntar.
 - **Sempre permitir** só tira uma pergunta comum, em um lugar, no Automático e no Aceitar arquivos. Nunca apagar, ler, executar nem desligar, e nunca depois de ler um texto. A tela não consegue criar uma regra: só responde "always" a uma pergunta em que o Rust ofereceu.
 - **"Sempre que" sem hora não é lembrete** (`EVERY_TIME_THAT`, em `command-words.js`): é um jeito de fazer as coisas, e segue para a IA. O que eles encontraram não vai para a IA, que só fica sabendo do pedido.
 - **Nada do Sistema é medido à toa:** a ilha só mede com a aba aberta, e `system-ask.js` liga a medida pelo tempo de uma leitura (`lookedFor`) e desliga. O uso do processador precisa de duas, com 2 s entre elas. Por isso ele saiu de `island.look`, que contava um número antigo.
@@ -514,6 +517,8 @@ O usuário escolhe quanto o Rick pergunta. A tabela acima é o modo **Automátic
 | Criar lembrete, nota, timer, pomodoro | 1 |
 | Volume, brilho, saída de som, música, microfone, manter acordado | 1 |
 | Abrir aba, iniciar captura de foto | 1 |
+| Clicar em link, vídeo, aba ou botão comum da janela da frente | 1 |
+| Clicar em comprar, enviar, publicar ou apagar | 3, em todos os modos |
 | Mudar o título ou a hora de um lembrete | 1 |
 | Ligar ou desligar Wi-Fi e Bluetooth, ejetar unidade | 2 |
 | Apagar nota ou lembrete | 3 |
@@ -690,7 +695,7 @@ Cada uma já é útil sozinha e só avança se passar.
 
 ### Mais autonomia
 
-As fases 1 (abrir na hora) e 2 (iniciativa) estão no código. Falta ver e clicar na tela: [as causas, as decisões e as fases](rick-autonomia.md).
+As três fases estão no código: abrir na hora, iniciativa e ver e clicar na tela. Falta o uso real, digitar em campos e o Spotify: [as causas, as decisões e as fases](rick-autonomia.md).
 
 ### Arquivos e o modo Sem restrições
 

@@ -34,6 +34,9 @@ pub struct Request {
     /// What the user chose about past conversations.
     #[serde(default)]
     pub past: Keeps,
+    /// Whether he may look at the window in front, and click in it.
+    #[serde(default)]
+    pub sees: bool,
     /// What the user calls each program.
     #[serde(default)]
     pub opens: Vec<Taught>,

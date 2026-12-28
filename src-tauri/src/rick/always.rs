@@ -81,7 +81,7 @@ mod tests {
         assert_eq!(after(Verdict::Ask, Mode::Auto, Source::Names), Verdict::Do);
         assert_eq!(after(Verdict::Ask, Mode::Auto, Source::Texts), Verdict::Ask);
         for mode in [Mode::Manual, Mode::Plan] { assert_eq!(after(Verdict::Ask, mode, Source::Own), Verdict::Ask) }
-        for verdict in [Verdict::Confirm, Verdict::Click, Verdict::Countdown, Verdict::Never] { assert_eq!(after(verdict, Mode::Auto, Source::Own), verdict) }
+        for verdict in [Verdict::Confirm, Verdict::Click, Verdict::Press, Verdict::Countdown, Verdict::Never] { assert_eq!(after(verdict, Mode::Auto, Source::Own), verdict) }
     }
 
     #[test]

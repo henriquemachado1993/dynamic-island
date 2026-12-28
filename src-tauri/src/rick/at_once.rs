@@ -11,10 +11,10 @@ use super::Rick;
 use serde_json::{json, Value};
 use tauri::State;
 
-/// `name` is what to open. To look for something, `words` and the `place`, or only the `place` with the words after it.
+/// `plays`: the first video found is played, which only YouTube has. `name` is what to open. To look for something, `words` and the `place`, or only the `place` with the words after it.
 #[derive(serde::Deserialize, Default)]
 #[serde(default)]
-pub struct Opening { name: String, words: String, place: String, browser: String }
+pub struct Opening { name: String, words: String, place: String, browser: String, plays: bool }
 /// As the page shows any action done here.
 #[derive(serde::Serialize)]
 pub struct Opened { name: &'static str, input: Value, facts: Value }
@@ -45,7 +45,12 @@ pub fn rick_open_at_once(rick: State<Rick>, opening: Opening, taught: Vec<Taught
         Some(Opened { name, input, facts })
     };
     // A program that did not open may still have a site.
-    does(wanted_by(&opening, &taught)?).or_else(|| does(("site.open", sure_site(&opening.name, "")?)))
+    let opened = does(wanted_by(&opening, &taught)?);
+    if let Some(Opened { facts, .. }) = opened.as_ref().filter(|_| opening.plays) {
+        let site = super::actions::host_of(facts["address"].as_str().unwrap_or_default());
+        if site == "www.youtube.com" { super::sight::plays_first_video(site.into(), facts["words"].as_str().unwrap_or_default().into()) }
+    }
+    opened.or_else(|| does(("site.open", sure_site(&opening.name, "")?)))
 }
 
 /// What a name would open, for the user to teach another name for it: as it is called here, or nothing.

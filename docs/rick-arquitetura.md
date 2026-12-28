@@ -186,7 +186,7 @@ flowchart TD
     porta -- "perguntar" --> sempre{"Está no<br/>Sempre permitir?<br/>always.rs"}
     sempre -- sim --> faz
     sempre -- não --> pergunta["Pergunta<br/>por clique ou, em<br/>alguns casos, por voz"]
-    porta -- "clique" --> clique["Apagar ou executar script<br/>só com clique"]
+    porta -- "clique" --> clique["Apagar, executar script<br/>ou botão que compra,<br/>envia ou apaga<br/>só com clique"]
     porta -- "contagem" --> contagem["Desligar ou reiniciar<br/>10 s para dizer não"]
     pergunta -- sim --> faz
     clique -- sim --> faz
@@ -228,6 +228,23 @@ flowchart LR
 ```
 
 **Sempre permitir** só vale no Automático e no Aceitar arquivos, para mexer em arquivos de uma pasta e para o Wi-Fi e o Bluetooth, e nunca depois de ler um texto.
+
+### Ver e clicar na janela da frente
+
+```mermaid
+flowchart LR
+    frase["'Abre o segundo vídeo'"] --> ligado{"Está ligado?"}
+    ligado -- não --> nada["Não olha"]
+    ligado -- sim --> fechado{"Banco, pagamento,<br/>senha, administrador?<br/>closed.rs"}
+    fechado -- sim --> nada
+    fechado -- não --> le["Lê o que está à vista<br/>reader.rs"]
+    le --> acha{"É uma coisa só?<br/>pick.rs"}
+    acha -- não --> ia["A IA olha e escolhe"]
+    acha -- sim --> botao{"Compra, envia,<br/>publica ou apaga?<br/>guarded.rs"}
+    ia --> botao
+    botao -- sim --> espera["Espera o clique<br/>da pessoa"]
+    botao -- não --> clica["Lê de novo,<br/>confere e clica"]
+```
 
 A contagem só existe no modo Sem restrições. Nos outros, desligar e reiniciar perguntam.
 

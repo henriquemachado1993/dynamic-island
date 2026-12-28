@@ -77,6 +77,14 @@ fn on_screen() -> Vec<Window> {
     }).collect()
 }
 
+/// The one the user is looking at, which is never the island.
+pub struct FrontWindow { pub handle: isize, pub process: u32, pub program: String, pub file: String }
+pub fn front_window() -> Option<FrontWindow> {
+    let window = on_screen().into_iter().find(|window| !unsafe { IsIconic(window.handle()) }.as_bool())?;
+    let process = process_of(window.handle());
+    Some(FrontWindow { handle: window.handle, process, file: crate::games::file_of_process(process)?, program: window.program })
+}
+
 fn names(windows: &[Window]) -> Vec<String> {
     let mut names: Vec<String> = vec![];
     for window in windows { if !names.contains(&window.program) { names.push(window.program.clone()) } }

@@ -60,7 +60,7 @@ async function takesHunch(text, isSpoken) {
 }
 async function askHereFirst(text, isSpoken = false) {
   if (rickBusy()) return;
-  if (await opensAtOnce(text, isSpoken) || await takesHunch(text, isSpoken)) return;
+  if (await opensAtOnce(text, isSpoken) || await clicksAtOnce(text, isSpoken) || await takesHunch(text, isSpoken)) return;
   if (!rickReady()) return void (isSpoken ? hintEars(tr('rick.voice_no_ai', { text }), true) : sayAtOnce(text, tr('rick.voice_no_ai', { text })));
   return askRick(text, isSpoken);
 }

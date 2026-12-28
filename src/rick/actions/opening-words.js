@@ -21,7 +21,7 @@ function nameToOpen(text) {
   const name = said.slice(start[0].length).replace(AFTER_THE_NAME, '').replace(BEFORE_THE_NAME, '').trim();
   return name.length <= LONGEST_OPENED ? name : '';
 }
-/* { name } to open, { words, place } to look for, and the `browser` for both, or null */
+/* { name } to open, { words, place } to look for, and whether to play the first, and the `browser` for both, or null */
 function openingAsked(text) {
   const { browser, rest } = browserAsked(text), search = searchAsked(rest);
   if (search) return { ...search, browser };
