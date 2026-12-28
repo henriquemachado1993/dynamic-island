@@ -28,7 +28,7 @@ impl Island for FakeIsland {
         wanted.iter().map(|one| (one.action.name == self.has_no).then(|| "no such id".into())).collect()
     }
     fn ask(&self, wanted: &[&Wanted], why: Why) -> bool {
-        self.log.borrow_mut().push(format!("{} {}", if why.is_deleting { "confirm" } else if why.is_running { "click" } else if why.is_pressing { "press" } else { "ask" }, wanted.iter().map(|one| one.action.name).collect::<Vec<_>>().join("+")));
+        self.log.borrow_mut().push(format!("{} {}", if why.is_deleting { "confirm" } else if why.is_running { "click" } else if why.is_pressing { "press" } else if why.starts_alone { "count" } else { "ask" }, wanted.iter().map(|one| one.action.name).collect::<Vec<_>>().join("+")));
         !self.says_no
     }
     fn run(&self, wanted: &Wanted) -> Result<Value, String> {

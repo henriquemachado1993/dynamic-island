@@ -140,7 +140,7 @@ If a system changes something you had allowed, it is paused until you look at it
 | **Accept files** | Also makes, edits, moves and renames files without asking |
 | **Manual** | Asks before any change |
 | **Plan** | Shows every step, and starts only with your OK |
-| **Unrestricted** | Does the rest without asking, and also writes scripts, at your own risk. Deleting and running a script still wait for a click. It has to be unlocked, and lasts as long as you choose: 15 or 30 minutes, an hour, a day or until you turn it off |
+| **Unrestricted** | Does the rest without asking, and also writes scripts, at your own risk. Deleting and running a script still wait for a click, and after reading the screen or a text he says what he is about to do and leaves 10 seconds to cancel. It has to be unlocked, and lasts as long as you choose: 15 or 30 minutes, an hour, a day or until you turn it off |
 
 In **Settings, Rick, Permissions**, *What each mode allows* opens the whole table.
 

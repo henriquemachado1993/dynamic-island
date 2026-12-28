@@ -6,7 +6,7 @@ const tick = () => new Promise(setImmediate);
 function load({ ready = true, isHere = true, mic = null, orders = {} } = {}) {
   const woken = [], sent = [], asked = [], answers = [], heard = {};
   const known = {
-    collection: fakeCollection,
+    collection: fakeCollection, COMPUTER_ACTIONS: { 'file.move': {} },
     told: [], tellOrder: (text, { name }) => known.told.push([text, name]),
     speaks: ['pt-BR', 'en-US'], LANGUAGES: { pt: {}, en: {} }, localeOf: code => ({ pt: 'pt-BR', en: 'en-US' })[code] ?? code,
     WHEN_CLOSED: [], isl: { matches: () => false }, typing: () => false, typeIn() {}, close() { known.S.exp = null }, clearTimeout() {}, question: '', hearLoudness() {}, speechChosen: () => ({ maker: 'pocket', voice: 'alba' }), speechSpeed: () => 1, namesToSay: language => ['names in ' + language], woken, wakeRick: () => woken.push(1), rickWords: ({ say }) => say,
@@ -16,7 +16,7 @@ function load({ ready = true, isHere = true, mic = null, orders = {} } = {}) {
     answerRick: isYes => answers.push(`7,${isYes ? 'allow' : 'deny'} at once`), rickBusy: () => !!known.busy, invoke: async (command, given) => { sent.push([command, given]); if (command === 'rick_say' && known.saying) await known.saying; if (command === 'rick_deaf') await known.closing; return command === 'rick_voice' ? { is_here: isHere, speaks: known.speaks, megabytes: 425 } : command === 'rick_listen' ? true : command === 'rick_say' ? 200 : command === 'rick_join' ? !known.isLate : undefined }
   };
   // What is shared changes while the test runs, as it does in the page.
-  const loaded = loadScripts(['hunch-reader.js', 'hunch.js', 'opening-words.js', 'search-words.js', 'opening-names.js', 'screen-words.js', 'spoken-words.js', 'long-answer.js', 'rick-shown.js', 'rick-ears.js', 'turn-taking.js', 'interrupting.js'], known, ['breakSilence', 'tellAloud', 'times: () => voiceTimes', 'sayAloud', 'needsClick', 'askAloud', 'talkByKeys', 'earsText', 'getEars: () => rickEars', 'talk: value => value === undefined ? rickTalk : (rickTalk = value)', 'busy: is => { rickBusy = () => is }']);
+  const loaded = loadScripts(['hunch-reader.js', 'hunch.js', 'opening-words.js', 'search-words.js', 'opening-names.js', 'screen-words.js', 'spoken-words.js', 'long-answer.js', 'rick-shown.js', 'rick-ears.js', 'turn-taking.js', 'interrupting.js'], known, ['breakSilence', 'tellAloud', 'times: () => voiceTimes', 'sayAloud', 'needsClick', 'askAloud', 'tellWhatComes', 'talkByKeys', 'earsText', 'getEars: () => rickEars', 'talk: value => value === undefined ? rickTalk : (rickTalk = value)', 'busy: is => { rickBusy = () => is }']);
   const hear = async (kind, more) => { await heard['rick-voice']({ kind, ...more }); await tick() };
   return { ...known, ...loaded, known, sent, asked, answers, hear, names: () => sent.map(([name]) => name), async open() { await known.A.rickears(); await tick(); await hear('ready', { took: 130 }) }, say: text => hear('said', { text }) };
 }
@@ -322,4 +322,20 @@ test('under a full screen the text of a file is not said, so a yes to it waits f
   ears.S.covered = true; ears.talk({ ...asking(), ask: { ...asking().ask, items: [{ name: 'file.create', whole: [{ text: '<h1>' }] }] } });
   await ears.askAloud(ears.talk().ask); await ears.say('Sim');
   assert.deepEqual(ears.answers, []);
+});
+
+test('what is about to be done is said with how to cancel, over a game too, and cancel stops it', async () => {
+  const rick = load(), ask = { ...asking().ask, isComing: true, items: [{ name: 'file.move' }] };
+  await rick.open(); rick.getEars().byKeys = true; rick.S.covered = true; rick.talk({ ask });
+  assert.equal(await rick.tellWhatComes(ask), true);
+  assert.match(rick.sent.find(([command]) => command === 'rick_say')[1].text, /^rick\.will file\.move.*rick\.voice_cancel/);
+  await rick.say('cancela');
+  assert.deepEqual(rick.answers, ['7,deny at once']);
+});
+
+test('without his voice, only what is on the screen counts as told', async () => {
+  const rick = load(), { ask } = asking();
+  assert.equal(await rick.tellWhatComes(ask), true);
+  rick.S.covered = true;
+  assert.equal(await rick.tellWhatComes(ask), false);
 });

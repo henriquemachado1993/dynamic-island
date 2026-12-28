@@ -16,9 +16,9 @@ const lacksVoice = () => !!rickVoice && !speaksIn(locale());
 
 const TURNS_COMPUTER_OFF = ['computer.restart', 'computer.shutdown'];
 /* a voice may come from the television, so what matters most needs the hand */
-const needsClick = ({ items, isDeleting, isRunning, isPressing, startsAt }) => isDeleting || isRunning || isPressing || !!startsAt || items.some(({ name }) => TURNS_COMPUTER_OFF.includes(name));
+const needsClick = ({ items, isDeleting, isRunning, isPressing, isComing, startsAt }) => isDeleting || isRunning || isPressing || !!isComing || !!startsAt || items.some(({ name }) => TURNS_COMPUTER_OFF.includes(name));
 /* a text may hide orders, so a yes to what comes after one is said to him by name */
-const howToAnswer = ask => needsClick(ask) ? 'rick.voice_click' : ask.hasReadOutside ? 'rick.voice_permit' : 'rick.voice_yes_or_no';
+const howToAnswer = ask => ask.isComing ? 'rick.voice_cancel' : needsClick(ask) ? 'rick.voice_click' : ask.hasReadOutside ? 'rick.voice_permit' : 'rick.voice_yes_or_no';
 
 /* Opening and closing reach Rust one at a time, in the order they were asked for: a quick close and open would leave the
    microphone open with the island saying that it is closed. */
@@ -91,6 +91,17 @@ async function askAloud(ask) {
   await sayAloud(`${what}. ${tr(howToAnswer(ask))}`, false);
   // The text of a file is not said, and what was only named is not approved without being seen.
   ask.isSaid = !ask.items.some(asked => lookOf(asked).whole.length);
+}
+/* "Vou mover 3 itens, para Documentos. Diga cancela se não quiser." Returns whether the user knows: heard to the end, or on
+   the screen with nothing over the island. */
+async function tellWhatComes(ask) {
+  const named = ask.items.map(asked => { const { what, detail } = lookOf(asked); return [what, detail].filter(Boolean).join(', ') }), [first] = named;
+  // Only what is done to the computer is named by a verb.
+  const isVerb = named.length === 1 && ask.items[0].name in COMPUTER_ACTIONS;
+  const text = isVerb ? tr('rick.will', { what: first[0].toLowerCase() + first.slice(1) }) : tr('rick.will_do', { what: named.join('. ') });
+  if (maySpeak() && await sayAloud(`${text}. ${tr('rick.voice_cancel')}.`, false) != null) return ask.isSaid = true;
+  if (S.covered) cueEars('ask');
+  return !S.covered;
 }
 /* What each part of the last answer took, in ms, for the Voice page: { heard, ai, voice }. A question in the middle, or
    going on speaking, waits for the user, so it is not counted. */

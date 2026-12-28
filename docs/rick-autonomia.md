@@ -2,7 +2,7 @@
 
 Combinado em 28/12/2026. O usuário achava o Rick "muito preso": ele se enrolava para abrir o YouTube ou um programa. Como ele funciona hoje está em [rick.md](rick.md); aqui ficam as causas, as decisões e o que falta. Ao terminar uma fase, o que mudou vai para lá.
 
-**Situação:** as três fases estão no código, ainda não publicadas.
+**Situação:** as três fases estão publicadas, desde a 0.22.0.
 
 ## 1. Por que ele parecia preso
 
@@ -112,9 +112,22 @@ O que a prova ensinou, para construir:
 
 **Ligado por padrão é uma exceção** à regra do projeto de que nada sai do computador antes de a pessoa ligar. A exceção está no `CLAUDE.md`, na tabela de privacidade do README e nas novidades da versão, que avisam quem já usa a ilha.
 
-### Em aberto
+### Depois de ler, no Sem restrições
 
-Com o Sem restrições ligado, o que ele leu em uma página pode dar ordens que não perguntam, como mover ou ler arquivos. Apontado na revisão de 28/12/2026, com a proposta de esse modo perguntar como o Automático depois de ler a tela. O usuário ainda não decidiu.
+Decidido em 28/12/2026, depois da revisão: uma página podia esconder uma ordem que esse modo cumpria sem perguntar. Em vez de perguntar tudo, ele **avisa e deixa cancelar** (`countOnceTold`):
+
+1. Diz "Vou mover 3 itens, para Documentos. Diga cancela se não quiser", também com um jogo na frente.
+2. Os 10 segundos só começam quando ele termina de falar. Se a pessoa está falando, ele espera ouvir.
+3. "Cancela", o botão Cancelar ou o "Fazer agora". Sem resposta, ele segue.
+
+| Depois de ler a tela ou outro texto | O que faz |
+|---|---|
+| O que não faz mal (`HARMLESS`) | Faz |
+| Criar, editar, mover arquivos, abrir ou fechar programas, Wi-Fi | Avisa e conta |
+| Ler um arquivo; gravar em uma conexão o que veio de outro lugar | Pergunta: o que saiu do computador não volta |
+| Desligar, abrir páginas | Pergunta, como antes |
+
+Se ele não puder falar e a ilha estiver escondida, ninguém ficaria sabendo: então vira pergunta e espera. Acaba depois de 5 minutos sem um pedido.
 
 ## 5. O que continua proibido
 

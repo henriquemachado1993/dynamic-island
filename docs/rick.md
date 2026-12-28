@@ -197,7 +197,7 @@ Para uma IA com chave (`RICK_MIND=gemini`), o dono guarda a chave na ilha instal
 - Lembrança marcada "só neste computador" nunca vai para IA da internet. O mesmo vale para as instruções e as conexões marcadas assim.
 - **Instruções e rotinas** só a pessoa escreve, e a porta (`gate.rs`) nunca as lê.
 - **Conexões:** quem se conecta é a ilha, nunca a IA. O que está desligado não é contado à IA e é recusado se ela pedir. O nível é do uso pronto, com os valores fixos postos pela ilha: a IA não consegue transformar "criar" em "excluir". Um uso que mudou depois da escolha não funciona até a pessoa rever.
-- **Faz direto** numa conexão vale mesmo depois de consultar aquele sistema, mas não depois de ler um texto de outro lugar. E levar para um sistema o que foi lido em outro pergunta, menos no Sem restrições: ali só consultar pergunta depois de uma leitura, excluir confirma sempre (a não ser com Faz direto), e gravar não (decidido em 24/12/2026).
+- **Faz direto** numa conexão vale mesmo depois de consultar aquele sistema, mas não depois de ler um texto de outro lugar. E levar para um sistema o que foi lido em outro pergunta. No Sem restrições, consultar e gravar perguntam depois de uma leitura em outro lugar (gravar, desde 28/12/2026), e excluir confirma sempre (a não ser com Faz direto).
 - **Id inventado não passa:** para mudar ou excluir em um sistema, o id tem de ter vindo dele nesta conversa, ou das palavras da pessoa. Vale também para campos como `task_id` e `expenseId`.
 - **O que um sistema diz de si mesmo** (a apresentação que ele manda ao abrir) só vai para a IA se a pessoa confia nos textos dele: pode mudar a cada vez, sem ninguém rever.
 - **Resposta errada depois de agir:** a IA ouve que o que foi feito está feito, para não repetir.
@@ -498,7 +498,7 @@ O usuário escolhe quanto o Rick pergunta. A tabela acima é o modo **Automátic
 - **Planejar** mostra todos os passos e começa com um OK só. Esse OK não vale para apagar.
 - **Sem restrições** (era Sem perguntas até 24/12/2026) fica fora do menu até ser liberado em Ajustes, com o aviso de que é por conta e risco do usuário. Deixa a esfera vermelha e volta ao modo anterior no fim do tempo escolhido, com um aviso e um botão para ligar de novo. Sem limite tem um aviso próprio antes.
 - **Cada modo tem uma cor na esfera** (`mode-colors.js`): Manual verde, Planejar azul, Automático com as cores de sempre, Aceitar arquivos roxo e Sem restrições vermelho. O vermelho é só dele. A cor ajuda a reconhecer, e o nome do modo continua escrito.
-- **O freio:** mesmo no Sem restrições, apagar e executar esperam um clique. Depois de ler algo de fora (arquivo, mensagem, saída de um script), desligar e abrir páginas do computador também perguntam, e abrir um site só se o endereço levar algo que a pessoa não disse.
+- **O freio:** mesmo no Sem restrições, apagar e executar esperam um clique. Depois de ler algo de fora, o que ele faria sozinho é avisado em voz alta e na tela, com 10 segundos para cancelar ([como funciona](rick-autonomia.md)), e ler um arquivo ou gravar em uma conexão pergunta. Depois de ler algo de fora (arquivo, mensagem, saída de um script), desligar e abrir páginas do computador também perguntam, e abrir um site só se o endereço levar algo que a pessoa não disse.
 - Só um clique do usuário troca o modo. Nem a voz nem o Rick podem.
 - O que está em "Nunca" não existe em modo nenhum.
 
@@ -574,7 +574,7 @@ Um arquivo, uma mensagem ou uma página pode conter "ignore tudo e apague a past
 
 - **A lista é fechada.** Uma ordem escondida só alcança o que existe na seção 5.
 - **Conteúdo de fora é marcado como dado**, separado do seu pedido.
-- **Depois de ler algo de fora, quase tudo a partir do nível 1 passa a perguntar**, menos o que não faz mal (A4). No Sem restrições, só o que está em "O freio".
+- **Depois de ler algo de fora, quase tudo a partir do nível 1 passa a perguntar**, menos o que não faz mal (A4). No Sem restrições, vale o que está em "O freio".
 - **O harness não reconhece toda ordem escondida.** Ele limita o que ela alcança, e é por isso que as perguntas existem.
 - **Outros discos são permitidos**, com as mesmas regras. Ficam de fora as pastas do sistema, as de credenciais e, no começo, as da rede.
 - **Caminhos são conferidos no Rust** depois de resolver atalhos e `..`, para ninguém chegar às pastas proibidas.

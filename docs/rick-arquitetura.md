@@ -187,7 +187,7 @@ flowchart TD
     sempre -- sim --> faz
     sempre -- não --> pergunta["Pergunta<br/>por clique ou, em<br/>alguns casos, por voz"]
     porta -- "clique" --> clique["Apagar, executar script<br/>ou botão que compra,<br/>envia ou apaga<br/>só com clique"]
-    porta -- "contagem" --> contagem["Desligar ou reiniciar<br/>10 s para dizer não"]
+    porta -- "contagem" --> contagem["Desligar, ou agir depois<br/>de ler um texto<br/>10 s para dizer não"]
     pergunta -- sim --> faz
     clique -- sim --> faz
     contagem -- "ninguém disse não" --> faz
@@ -246,7 +246,7 @@ flowchart LR
     botao -- não --> clica["Lê de novo,<br/>confere e clica"]
 ```
 
-A contagem só existe no modo Sem restrições. Nos outros, desligar e reiniciar perguntam.
+A contagem só existe no modo Sem restrições: para desligar, e para o que ele faria sozinho depois de ler um texto. Começa quando ele termina de avisar. Nos outros, desligar e reiniciar perguntam.
 
 ## 4. De quem é a vez de falar
 

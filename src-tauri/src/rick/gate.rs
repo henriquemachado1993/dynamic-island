@@ -44,6 +44,8 @@ pub fn verdict(mode: Mode, kind: Kind, heard: Source) -> Verdict {
         (Kind::Press, _) => Verdict::Press,
         (Kind::Power, Mode::Free) if !is_suspect => Verdict::Countdown,
         (Kind::Power, _) => Verdict::Ask,
+        // A text may hide the order, so the user hears of it first and has some seconds to say no.
+        (_, Mode::Free) if is_suspect => Verdict::Countdown,
         (_, Mode::Free) => Verdict::Do,
         _ if is_suspect => Verdict::Ask,
         (Kind::Do, Mode::Auto | Mode::Files) | (Kind::File, Mode::Files) => Verdict::Do,
@@ -67,6 +69,8 @@ pub fn verdict_for(mode: Mode, name: &str, kind: Kind, heard: Source) -> Verdict
         "memory.keep" if heard > Source::Own => Verdict::Never,
         // An address can carry what was read to whoever owns the site. One with only the words of the user does not (`permitted`).
         "site.open" if heard > Source::Own => Verdict::Ask,
+        // What is in a file goes to the AI, and no undo brings it back.
+        "file.read" if mode == Mode::Free && heard == Source::Texts => Verdict::Ask,
         _ if HARMLESS.contains(&name) => verdict(mode, kind, Source::Own),
         _ => verdict(mode, kind, heard),
     }
@@ -94,6 +98,8 @@ pub fn verdict_there(mode: Mode, nature: &Nature, heard: Source, elsewhere: Sour
     match nature.kind {
         // Even looking sends something there.
         Kind::See if elsewhere == Source::Texts => Verdict::Ask,
+        // What is written there does not come back either, so without limits it asks, but only for what was read elsewhere.
+        Kind::Do | Kind::File | Kind::Sensitive if mode == Mode::Free => if elsewhere == Source::Texts { Verdict::Ask } else { Verdict::Do },
         Kind::Delete if nature.is_direct && verdict(mode, Kind::Do, elsewhere) == Verdict::Do => Verdict::Do,
         Kind::Do if nature.is_direct => verdict(mode, Kind::Do, elsewhere),
         kind => verdict(mode, kind, heard),
@@ -116,7 +122,7 @@ mod tests {
     #[test]
     fn without_limits_only_deleting_and_running_wait_for_a_click() {
         for kind in [Kind::See, Kind::Do, Kind::File, Kind::Sensitive] {
-            for heard in HEARD { assert_eq!(verdict(Mode::Free, kind, heard), Verdict::Do, "{kind:?}") }
+            for heard in [Source::Own, Source::Names] { assert_eq!(verdict(Mode::Free, kind, heard), Verdict::Do, "{kind:?}") }
         }
         for heard in HEARD {
             assert_eq!(verdict(Mode::Free, Kind::Run, heard), Verdict::Click);
@@ -128,6 +134,24 @@ mod tests {
     fn what_buys_or_sends_waits_for_a_click_in_every_mode() {
         for mode in [Mode::Auto, Mode::Manual, Mode::Files, Mode::Plan, Mode::Free] {
             for heard in HEARD { assert_eq!(verdict_for(mode, "screen.click", Kind::Press, heard), Verdict::Press, "{mode:?}") }
+        }
+    }
+
+    #[test]
+    fn without_limits_an_order_that_may_be_of_a_text_leaves_time_to_say_no() {
+        let after = |name, kind| verdict_for(Mode::Free, name, kind, Source::Texts);
+        for (name, kind) in [("file.move", Kind::File), ("file.create", Kind::File), ("program.open", Kind::Do), ("program.close", Kind::Do), ("radio.switch", Kind::Sensitive)] { assert_eq!(after(name, kind), Verdict::Countdown, "{name}") }
+        for name in ["volume.set", "music.play", "screen.click"] { assert_eq!(after(name, Kind::Do), Verdict::Do, "{name}") }
+        assert_eq!(after("file.read", Kind::Sensitive), Verdict::Ask);
+        assert_eq!(verdict_for(Mode::Free, "file.read", Kind::Sensitive, Source::Names), Verdict::Do);
+    }
+
+    #[test]
+    fn without_limits_what_was_read_elsewhere_is_not_written_in_another_system_unasked() {
+        let nature = |is_direct| Nature { kind: Kind::Do, source: Source::Texts, place: Some("bank".into()), is_direct, brings: false };
+        for is_direct in [false, true] {
+            assert_eq!(verdict_there(Mode::Free, &nature(is_direct), Source::Texts, Source::Texts), Verdict::Ask);
+            assert_eq!(verdict_there(Mode::Free, &nature(is_direct), Source::Texts, Source::Own), Verdict::Do, "it was only read there");
         }
     }
 

@@ -6,11 +6,11 @@ const VERSION_NEWS = [
   { version: 'next', date: '',
     pt: {
       news: [],
-      fixed: ['O Rick não aprende mais o nome errado quando abre outra coisa por não achar o programa', '“Próxima página”, “Replay” e “Comentários” são clicados direto, sem esperar você', '“Ver as notificações no GitHub” não abre mais uma busca no site', '“Vai para a aba do sistema” abre a aba da ilha, e não uma do navegador']
+      fixed: ['No Sem restrições, depois de ler a tela ou um texto, o Rick diz o que vai fazer e espera 10 segundos: diga “cancela” se não quiser. Antes, uma página com uma ordem escondida podia mover arquivos sem você saber', 'Também no Sem restrições, depois de ler a tela ou um texto, o Rick pergunta antes de ler um arquivo ou de gravar em uma conexão', 'O Rick não aprende mais o nome errado quando abre outra coisa por não achar o programa', '“Próxima página”, “Replay” e “Comentários” são clicados direto, sem esperar você', '“Ver as notificações no GitHub” não abre mais uma busca no site', '“Vai para a aba do sistema” abre a aba da ilha, e não uma do navegador']
     },
     en: {
       news: [],
-      fixed: ['Rick no longer learns the wrong name when he opens something else because the program was not found', '“Next page”, “Replay” and “Comments” are clicked at once, without waiting for you', '“See the notifications on GitHub” no longer opens a search in the site', '“Go to the system tab” opens the tab of the island, and not one of the browser']
+      fixed: ['In Unrestricted, after reading the screen or a text, Rick says what he is about to do and waits 10 seconds: say “cancel” if you do not want it. Before, a page with a hidden order could move files without you knowing', 'Also in Unrestricted, after reading the screen or a text, Rick asks before reading a file or writing in a connection', 'Rick no longer learns the wrong name when he opens something else because the program was not found', '“Next page”, “Replay” and “Comments” are clicked at once, without waiting for you', '“See the notifications on GitHub” no longer opens a search in the site', '“Go to the system tab” opens the tab of the island, and not one of the browser']
     } },
   { version: '0.22.0', date: '2026-12-28',
     pt: {

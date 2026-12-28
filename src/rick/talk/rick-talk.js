@@ -51,7 +51,7 @@ function sayAtOnce(text, say, isSpoken = false) {
 const OPENS_SOMETHING = ['program.open', 'site.open'];
 const HEARD_FROM_RICK = {
   thinking({ details }) { rickTalk.by = details },
-  ask({ ticket, details: { always, items, is_deleting, is_running, is_pressing, has_read_outside, starts_in } }) { rickTalk.ask = { ticket, items, always: always ?? [], isDeleting: is_deleting, isRunning: !!is_running, isPressing: !!is_pressing, hasReadOutside: has_read_outside, startsAt: starts_in ? Date.now() + starts_in * 1000 : 0 }; if (starts_in) countDownRick(ticket); rickTalk.wasAsked = true; if (rickTalk.isSpoken) askAloud(rickTalk.ask) },
+  ask({ ticket, details: { always, items, is_deleting, is_running, is_pressing, has_read_outside, starts_in } }) { rickTalk.ask = { ticket, items, always: always ?? [], isDeleting: is_deleting, isRunning: !!is_running, isPressing: !!is_pressing, hasReadOutside: has_read_outside, isComing: !!starts_in, startsAt: 0 }; rickTalk.wasAsked = true; if (starts_in) countOnceTold(rickTalk.ask, starts_in); else if (rickTalk.isSpoken) askAloud(rickTalk.ask) },
   closed({ ticket }) { if (rickTalk.ask?.ticket === ticket) { rickTalk.ask = null; dropRickNotice() } },
   check({ ticket, details }) { invoke('rick_reply', { ticket, value: details.map(checkForRick) }) },
   looked({ details: { connection } }) { rickTalk.lookedAt = [...new Set([...(rickTalk.lookedAt ?? []), connection])] },
@@ -83,11 +83,21 @@ function answerRick(answer) {
 
 /* without limits, the computer still waits some seconds before it turns off */
 const secondsLeft = ({ startsAt }) => Math.max(0, Math.ceil((startsAt - Date.now()) / 1000));
+/* The seconds begin only when the user knows of it: after he said it, or with it on the screen. When neither is possible it
+   becomes a question, and waits. */
+async function countOnceTold(ask, seconds) {
+  const knows = await tellWhatComes(ask);
+  if (rickTalk?.ask !== ask) return;
+  if (knows) { ask.startsAt = Date.now() + seconds * 1000; countDownRick(ask.ticket) } else ask.isComing = false;
+  draw();
+}
+/* a "cancel" still being said or written down is waited for */
+const mayBeCancelling = () => ['hearing', 'writing'].includes(rickEars?.stage);
 function countDownRick(ticket) {
   setTimeout(() => {
     const ask = rickTalk?.ask;
     if (ask?.ticket !== ticket) return;
-    if (secondsLeft(ask)) { draw(); countDownRick(ticket) } else { answerRick(true); draw() }
+    if (secondsLeft(ask) || mayBeCancelling()) { draw(); countDownRick(ticket) } else { answerRick(true); draw() }
   }, 1000);
 }
 

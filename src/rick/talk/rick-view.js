@@ -19,19 +19,20 @@ const isElsewhere = items => items.some(({ name }) => name === 'connection.use')
 /* what is asked, under it, and the button */
 /* the button says what it does, and not only yes */
 const YES_WORDS = { 'file.move': 'move', 'file.copy': 'copy', 'file.rename': 'rename', 'file.create': 'create', 'folder.create': 'create', 'file.change': 'change', 'file.read': 'read', 'program.close': 'close', 'computer.sleep': 'sleep', 'computer.restart': 'restart', 'computer.shutdown': 'shutdown' };
-function yesWords(items) {
+function yesWords(items, isComing) {
   const [{ name, facts }] = items;
-  if (items.length > 1) return tr('rick.yes_all', { n: items.length });
+  if (items.length > 1 && !isComing) return tr('rick.yes_all', { n: items.length });
+  if (isComing && !TURNS_OFF_WORDS[name]) return tr('rick.do_now');
   return YES_WORDS[name] ? tr('rick.yes_' + YES_WORDS[name], { n: facts?.items?.length ?? 1 }) : tr('rick.do');
 }
 const TURNS_OFF_WORDS = { 'computer.restart': 'rick.restarts_in', 'computer.shutdown': 'rick.shuts_down_in' };
 const countWords = ask => tr(TURNS_OFF_WORDS[ask.items[0].name] ?? 'rick.starts_in', { n: secondsLeft(ask) });
 const cannotGoBack = ({ items, isDeleting }) => isDeleting || items.some(({ name }) => TURNS_OFF_WORDS[name]);
-const askWords = ({ items, isDeleting, isRunning, isPressing }) => isPressing ? [tr('sight.may_press'), tr('sight.press_hint'), tr('sight.press_it')] : isRunning ? [tr('rick.may_run'), tr('rick.run_hint'), tr('rick.run_it')] : isDeleting ? [tr('rick.may_delete'), tr(isElsewhere(items) ? 'connect.no_undo' : 'rick.delete_hint'), tr('rick.delete_items', { n: askedFor(items) })] : [tr('rick.may_do'), tr('rick.do_hint'), yesWords(items)];
+const askWords = ({ items, isDeleting, isRunning, isPressing, isComing }) => isPressing ? [tr('sight.may_press'), tr('sight.press_hint'), tr('sight.press_it')] : isRunning ? [tr('rick.may_run'), tr('rick.run_hint'), tr('rick.run_it')] : isDeleting ? [tr('rick.may_delete'), tr(isElsewhere(items) ? 'connect.no_undo' : 'rick.delete_hint'), tr('rick.delete_items', { n: askedFor(items) })] : [tr('rick.may_do'), tr('rick.do_hint'), yesWords(items, isComing)];
 function rickAskCard(ask) {
-  const { ticket, items, always = [], hasReadOutside, startsAt } = ask, [title, hint, yes] = askWords(ask);
+  const { ticket, items, always = [], hasReadOutside, isComing, startsAt } = ask, [title, hint, yes] = askWords(ask);
   const button = (verdict, name, look) => `<button class="${look}" data-do="rickanswer:${ticket},${verdict}"${APPROVALS.includes(verdict) ? ' disabled' : ''}>${name}</button>`;
-  return `<div data-asking="${rickAskId(ticket)}"><div class="r"><span class="hand">${I('hand')}</span><div class="g"><b>${startsAt ? countWords(ask) : title}</b><small>${hint}</small></div></div>
+  return `<div data-asking="${rickAskId(ticket)}"><div class="r"><span class="hand">${I('hand')}</span><div class="g"><b>${startsAt ? countWords(ask) : isComing ? tr('rick.about_to') : title}</b><small>${hint}</small></div></div>
     <div class="ask-whole"><div class="cmd ask-text">${items.map(rickAskItem).join('')}</div><button class="ask-more" data-do="askmore:${rickAskId(ticket)}" hidden></button></div>${hasReadOutside ? `<div class="hint warned">${tr('rick.suspect')}</div>` : ''}
     ${always.length ? `<div class="hint always">${esc(tr('always.offers', { what: always.map(alwaysText).join(' · ') }))}</div>` : ''}<div class="r answers">${button('allow', yes, cannotGoBack(ask) ? 'p a danger' : 'p a')}${always.length ? button('always', tr('agent.always'), 'p') : ''}${button('deny', tr('check.cancel'), 'p')}</div></div>`;
 }

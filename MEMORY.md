@@ -48,6 +48,7 @@ Decisions and findings that the code does not explain. Keep it short: one line e
 - Rick opens programs and sites at once by their name, without an AI, and closing a program asks nothing in Automatic. A site asks only when its address carries something the user did not say. Seeing and clicking on the screen is on by default with a switch, as the user asked: an exception to "off until turned on" (`docs/rick-autonomia.md`, 2026-12-28).
 - Rick learns by himself what a name opens, and shows it with an undo. "Always allow" is of one action in one folder, never for deleting, reading, running or turning off (2026-12-28).
 - What buys, sends, publishes or deletes on the screen waits for a click in every mode, and Rick does not type in fields: left for later (2026-12-28).
+- In Unrestricted, after a text from outside was read, he says what he will do and leaves 10 seconds to cancel, instead of asking: the user preferred to be told. The seconds begin after he speaks (2026-12-28).
 - Banks are left out of the sites Rick opens by name: opening a wrong one is dangerous (2026-12-28).
 - Where an answer came from is a small computer or cloud at the foot of it, explained only under the pointer, as the user asked (2026-12-26).
 
