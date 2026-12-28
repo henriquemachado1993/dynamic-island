@@ -48,8 +48,11 @@ function readPomodoro(rest) {
 /* "tomorrow" is what most changes a reminder, so it is the only word of the user that is fixed */
 const fixTomorrow = text => text.replace(/\p{L}+/gu, word => { const typed = plainWord(word); return typed !== 'manha' && !['amanha', 'tomorrow'].includes(typed) && ['amanha', 'tomorrow'].some(day => isNearly(typed, day)) ? tomorrowLike(typed) : word });
 const tomorrowLike = typed => isNearly(typed, 'amanha') ? 'amanhã' : 'tomorrow';
+/* "guarda um lembrete: sempre que for abrir algo, tenta de outra forma" is a way of doing things, with no hour to be told */
+const EVERY_TIME_THAT = /\b(?:sempre que|toda vez que|todas as vezes que|whenever|every time)\b/;
 function readReminderOrder(rest) {
   const text = fixTomorrow(rest).replace(/\s+/g, ' ').trim();
+  if (EVERY_TIME_THAT.test(plainWord(text)) && !readReminder(text).at) return null;
   if (!leftovers(text).length) return { needs: 'reminder' };
   const { title, at, level, repeat } = readReminder(text);
   return { name: 'reminder.create', input: { title, at, level, repeat } };

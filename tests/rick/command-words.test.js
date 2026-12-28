@@ -81,3 +81,8 @@ test('what is about a reminder that exists does not make another one', () => {
   for (const text of ['apaga o lembrete da academia', 'conclui o lembrete da luz', 'cancela o lembrete da reunião', 'marca o lembrete da luz como feito', 'muda o lembrete da luz para as 10h', 'quais meus lembretes de hoje', 'delete the gym reminder', 'what reminders do I have', 'me lembra daquele negócio', 'remind me about that thing']) assert.equal(read(text), null, text);
   for (const text of ['me lembra de apagar a luz amanhã às 9', 'lembrete de cancelar a academia', 'cria um lembrete de pagar a luz', 'remind me to delete the photos tomorrow']) assert.equal(read(text)?.name, 'reminder.create', text);
 });
+
+test('a way of doing things from now on is not a reminder', () => {
+  for (const text of ['Guarda um lembrete para isso, sempre que precisar abrir algo, você já tem a receita ou tentar fazer de outra forma', 'lembra disso toda vez que eu pedir um jogo', 'reminder: whenever I ask for a game, try Steam']) assert.equal(read(text), null, text);
+  assert.equal(read('me lembra amanhã às 9 de sempre que possível beber água')?.name, 'reminder.create');
+});

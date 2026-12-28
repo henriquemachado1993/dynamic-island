@@ -6,11 +6,11 @@ const VERSION_NEWS = [
   { version: 'next', date: '',
     pt: {
       news: [],
-      fixed: ['O Rick volta a abrir a IA enquanto você fala, e a resposta chega mais rápido']
+      fixed: ['O Rick volta a abrir a IA enquanto você fala, e a resposta chega mais rápido', '“Guarda isso para sempre que...” não vira mais um lembrete']
     },
     en: {
       news: [],
-      fixed: ['Rick opens the AI while you speak again, so the answer comes sooner']
+      fixed: ['Rick opens the AI while you speak again, so the answer comes sooner', '“Keep this for whenever I...” no longer becomes a reminder']
     } },
   { version: '0.21.0', date: '2026-12-28',
     pt: {
