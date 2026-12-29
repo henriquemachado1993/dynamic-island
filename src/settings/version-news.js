@@ -3,7 +3,7 @@
    the release gives it its number and its day (scripts/release-news.js). */
 
 const VERSION_NEWS = [
-  { version: 'next', date: '',
+  { version: '0.25.0', date: '2026-12-29',
     pt: {
       news: [['Volte ao que já conversou com o Rick', 'Na resposta dele, role para cima ou clique em Anteriores, por voz ou por texto. As falas de outros dias também aparecem, se ele guarda as conversas']],
       fixed: ['Na conversa com o Rick, o Sem restrições virou um cadeado aberto no pé da resposta, e não ocupa mais o lugar da sua pergunta. Pare o mouse nele para ver o que é e quanto tempo falta', 'Ao digitar para o Rick, o microfone vira uma seta de enviar, no lugar da linha “Perguntar ao Rick” que aparecia embaixo']
