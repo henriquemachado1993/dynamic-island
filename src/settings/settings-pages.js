@@ -22,7 +22,7 @@ SUB.general = () => back(tr('settings.general'))
   + groupOf(tr('settings.help'), checkupRow() + welcomeAgainRow() + logRow()) + quitRow();
 
 /* ---------- the first page ---------- */
-const tabsSummary = () => `${tr('settings.tabs_summary', { n: orderedTabs().length })} · ${tr(codes() ? 'use.coder' : 'use.general')}`;
+const tabsSummary = () => [tr('settings.tabs_summary', { n: orderedTabs().length }), ...codes() ? [tr('use.tools')] : []].join(' · ');
 /* what needs the user does not wait inside a category */
 function checkupAlert() {
   const missing = findings ? checks().filter(toSolve).length : 0;

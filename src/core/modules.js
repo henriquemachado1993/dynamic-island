@@ -29,13 +29,15 @@ const noticesInUse = () => NOTICES.filter(notice => tabOn(NOTICE_TAB[notice]));
 const tabSwitch = tab => ALWAYS_SHOWN.includes(tab) ? '' : `<button class="tog" role="switch" aria-checked="${tabOn(tab)}" data-do="showtab:${tab}" aria-label="${tr('tab.' + tab)}"></button>`;
 /* the handle is also where the keyboard moves it from */
 const grip = tab => `<span class="grip" tabindex="0" role="button" data-name="${tab}" aria-label="${tr('settings.move_tab', { tab: tr('tab.' + tab) })}">${I('grip')}</span>`;
-SUB.tabs = () => back(tr('settings.tabs')) + useRow() + `<div class="hint">${tr('settings.tabs_hint')}</div>`
+SUB.tabs = () => back(tr('settings.tabs')) + `<div class="card">${useRows()}</div>` + `<div class="hint">${tr('settings.tabs_hint')}</div>`
   + `<div class="tab-list">${allTabs().map(([tab, symbol]) => `<div class="row" data-tab-item="${tab}">${grip(tab)}${I(symbol)}<span class="g">${tr('tab.' + tab)}</span><span class="tog-place">${tabSwitch(tab)}</span></div>`).join('')}</div>`
   + (tabOn('weather') ? toggle(tr('settings.forecast'), cfg.forecast, 'forecast') : '');
 
 const codes = () => CODER_TABS.some(tabOn);
-const useRow = () => line(tr('use.title'), `<div class="seg">${[['general', !codes()], ['coder', codes()]].map(([use, on]) => `<button data-do="use:${use}" aria-pressed="${on}">${tr('use.' + use)}</button>`).join('')}</div>`);
+function showCoderTabs(isShown) { CODER_TABS.forEach(tab => showTab(tab, isShown)) }
+/* one does not depend on the other: Rick is not only for who codes, nor the other way round */
+const useRows = () => rowSaying(tr('rick.use'), tr('use.rick_hint'), switchFor('rickon', cfg.rick.on, tr('rick.use')), I('rick')) + rowSaying(tr('use.tools'), tr('use.tools_hint'), switchFor('codertools', codes(), tr('use.tools')), I('code'));
 Object.assign(A, {
   showtab(tab) { showTab(tab, !tabOn(tab)) },
-  use(kind) { CODER_TABS.forEach(tab => showTab(tab, kind === 'coder')) }
+  codertools() { showCoderTabs(!codes()) }
 });

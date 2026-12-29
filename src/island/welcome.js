@@ -44,7 +44,7 @@ const pageOfNow = PAGE_INSIDE.now;
 PAGE_INSIDE.now = () => cfg.welcome?.step ?? pageOfNow?.() ?? '';
 
 Object.assign(A, {
-  welcomeuse(kind) { A.use(kind); goToWelcomeStep('look') },
+  welcomeuse(kind) { showCoderTabs(kind === 'coder'); goToWelcomeStep('look') },
   welcomego(by) {
     const { step, starts } = cfg.welcome, steps = welcomeSteps();
     if (step === 'on' && +by > 0) startWithWindows(starts);
