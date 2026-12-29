@@ -39,6 +39,8 @@ struct Codex { rpc: Rpc, thread: String, schema: Value }
 fn open(model: &str, rules: &Rules) -> Result<Box<dyn Mind>, Fail> {
     let stop = Stop::default();
     let mut rpc = start(&stop)?;
+    // A version that does not know the question goes on, and says it later.
+    if rpc.ask("account/read", json!({ "refreshToken": false }), &stop, why).is_ok_and(|told| lacks_account(&told)) { return Err(Fail::SignedOut) }
     let settings = rpc.ask("config/read", json!({ "includeLayers": false }), &stop, why)?;
     let mut thread = json!({ "cwd": own_folder("codex"), "ephemeral": true, "sandbox": "read-only", "approvalPolicy": "never", "baseInstructions": rules.system, "config": without_servers(&settings["config"]) });
     if !model.is_empty() { thread["model"] = json!(model) }
@@ -52,11 +54,15 @@ fn without_servers(settings: &Value) -> Map<String, Value> {
     settings["mcp_servers"].as_object().into_iter().flat_map(|servers| servers.keys()).map(|name| (format!("mcp_servers.{name}.enabled"), json!(false))).collect()
 }
 
+/// Without an account it tries to connect for 15 seconds before giving up. One that uses another service needs none.
+fn lacks_account(told: &Value) -> bool { told["account"].is_null() && told["requiresOpenaiAuth"] == true }
+
 /// Its errors have a name (`codexErrorInfo`), or an object with one when the connection failed.
 fn why(error: &Value) -> Fail {
     let info = &error["codexErrorInfo"];
     let name = info.as_str().or_else(|| info.as_object()?.keys().next().map(String::as_str)).unwrap_or_default();
-    if name == "unauthorized" { Fail::SignedOut }
+    let is_refused = info.as_object().is_some_and(|named| named.values().any(|about| about["httpStatusCode"] == 401));
+    if name == "unauthorized" || is_refused { Fail::SignedOut }
     else if name.ends_with("Exceeded") && name != "contextWindowExceeded" { Fail::Limit }
     else if name == "modelNotFound" { Fail::Missing }
     else { Fail::Offline }
@@ -88,9 +94,15 @@ mod tests {
 
     #[test]
     fn a_failure_says_why() {
-        for (info, fail) in [(json!("unauthorized"), Fail::SignedOut), (json!("usageLimitExceeded"), Fail::Limit), (json!("modelNotFound"), Fail::Missing), (json!({ "httpConnectionFailed": {} }), Fail::Offline), (json!("contextWindowExceeded"), Fail::Offline), (Value::Null, Fail::Offline)] {
+        for (info, fail) in [(json!("unauthorized"), Fail::SignedOut), (json!("usageLimitExceeded"), Fail::Limit), (json!("modelNotFound"), Fail::Missing), (json!({ "httpConnectionFailed": {} }), Fail::Offline), (json!({ "httpConnectionFailed": { "httpStatusCode": 401 } }), Fail::SignedOut), (json!({ "httpConnectionFailed": { "httpStatusCode": 503 } }), Fail::Offline), (json!("contextWindowExceeded"), Fail::Offline), (Value::Null, Fail::Offline)] {
             assert_eq!(why(&json!({ "codexErrorInfo": info })), fail, "{info}");
         }
+    }
+
+    #[test]
+    fn nobody_signed_in_is_known_before_asking() {
+        assert!(lacks_account(&json!({ "account": null, "requiresOpenaiAuth": true })));
+        for told in [json!({ "account": { "type": "chatgpt" }, "requiresOpenaiAuth": true }), json!({ "account": null, "requiresOpenaiAuth": false }), json!({})] { assert!(!lacks_account(&told), "{told}") }
     }
 
     #[test]
