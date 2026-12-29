@@ -85,7 +85,8 @@ fn read_assistant(message: &Value) -> Vec<Entry> {
 }
 
 pub fn read(row: &Value) -> Vec<Entry> {
-    if row["isSidechain"] == true || row["isMeta"] == true {
+    // The summary left by /compact is written as if the user had said it, and no answer follows it.
+    if row["isSidechain"] == true || row["isMeta"] == true || row["isCompactSummary"] == true {
         return vec![];
     }
     let mut entries: Vec<Entry> = row["cwd"].as_str().map(|path| Entry::Folder { path: path.to_string() }).into_iter().collect();
@@ -108,6 +109,14 @@ mod tests {
         assert_eq!(read(&row("<system-reminder>secret</system-reminder>\nfix it"))[0], Entry::User { text: "fix it".into() });
         assert!(read(&row("<command-name>/model</command-name><command-args>x</command-args>")).is_empty());
         assert_eq!(read(&row("[Request interrupted by user]")), [Entry::Working { on: false }]);
+    }
+
+    #[test]
+    fn a_conversation_that_was_compacted_is_not_working() {
+        let summary = json!({ "type": "user", "cwd": "D:/shop", "isCompactSummary": true, "message": { "content": "This session is being continued from a previous conversation" } });
+        let command = json!({ "type": "user", "message": { "content": "<command-name>/compact</command-name><command-message>compact</command-message>" } });
+        let output = json!({ "type": "user", "message": { "content": "<local-command-stdout>Compacted</local-command-stdout>" } });
+        for row in [summary, command, output] { assert_eq!(read(&row), [], "{row}") }
     }
 
     #[test]

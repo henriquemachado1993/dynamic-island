@@ -3,6 +3,15 @@
    the release gives it its number and its day (scripts/release-news.js). */
 
 const VERSION_NEWS = [
+  { version: 'next', date: '',
+    pt: {
+      news: [],
+      fixed: ['Depois de um /compact no Claude Code, a conversa não aparece mais como trabalhando sem nada estar rodando']
+    },
+    en: {
+      news: [],
+      fixed: ['After a /compact in Claude Code, the conversation no longer looks like it is working with nothing running']
+    } },
   { version: '0.27.0', date: '2026-12-29',
     pt: {
       news: [['Limites do Grok e do Antigravity', 'Em Agentes de IA › Limites, para quem os acompanha. Ainda experimental, e pede o programa atualizado: no Antigravity, a partir da versão 1.5.22']],
