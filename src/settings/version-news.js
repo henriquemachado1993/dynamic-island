@@ -3,7 +3,7 @@
    the release gives it its number and its day (scripts/release-news.js). */
 
 const VERSION_NEWS = [
-  { version: 'next', date: '',
+  { version: '0.27.1', date: '2026-12-29',
     pt: {
       news: [],
       fixed: ['Depois de um /compact no Claude Code, a conversa não aparece mais como trabalhando sem nada estar rodando', 'Depois de reiniciar o computador, um agente que foi interrompido não aparece mais como trabalhando']
