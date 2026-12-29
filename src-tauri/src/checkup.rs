@@ -2,7 +2,7 @@
 
 use crate::agent_log::antigravity;
 use crate::{claude, github};
-use crate::installed::{find_antigravity, find_codex, find_program};
+use crate::installed::{find_antigravity, find_codex, find_copilot, find_program};
 use crate::problem_log::{answer, note};
 use std::os::windows::process::CommandExt;
 use std::path::PathBuf;
@@ -75,11 +75,12 @@ pub fn checkup() -> Findings {
         installer: winget().is_some(),
         claude: claude::find_cli().is_some(),
         github: github::find_cli().is_some(),
-        codex: keeps_folder(".codex"),
-        copilot: keeps_folder(".copilot"),
+        // Just installed, they have no folder yet; and without the program, there may be conversations of their editors.
+        codex: find_codex().is_some() || keeps_folder(".codex"),
+        copilot: find_copilot().is_some() || keeps_folder(".copilot"),
         grok: find_program(&["grok.exe"]).is_some() || grok_is_ready(),
         grok_ready: grok_is_ready(),
-        antigravity: std::env::var_os("USERPROFILE").is_some_and(|home| antigravity::is_here(home.as_ref())),
+        antigravity: find_antigravity().is_some() || std::env::var_os("USERPROFILE").is_some_and(|home| antigravity::is_here(home.as_ref())),
     }
 }
 

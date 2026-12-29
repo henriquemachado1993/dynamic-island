@@ -3,10 +3,10 @@
 
 use super::acp::Acp;
 use super::{own_folder, Fail, Maker, Mind, Rules, Stop, AUTOMATIC};
-use crate::installed::find_program;
+use crate::installed::find_copilot;
 use crate::quiet_run::run_quietly;
 use serde_json::Value;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::Command;
 use std::time::Duration;
 
@@ -14,10 +14,6 @@ pub const MAKER: Maker = Maker { id: "copilot", is_local: false, open, is_proven
 const CONVERSATIONS: &str = "session-state";
 const FORGOTTEN_AFTER: Duration = Duration::from_secs(3600);
 const HELPS_IN: Duration = Duration::from_secs(20);
-/// The one that comes with VS Code only offers to install it.
-fn find_copilot() -> Option<PathBuf> {
-    find_program(&["copilot.exe", "copilot.cmd"]).filter(|found| !found.to_string_lossy().contains("copilot-shim"))
-}
 fn command(arguments: &[&str]) -> Option<Command> {
     let mut command = Command::new(find_copilot()?);
     command.args(arguments).env(crate::agent_pipe::OWN_RUN, "1").env("COPILOT_HOME", own_folder("copilot")).env("COPILOT_PLUGIN_DIR_ONLY", "true").env("COPILOT_AUTO_UPDATE", "false").env_remove("COPILOT_ALLOW_ALL");

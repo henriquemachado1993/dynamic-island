@@ -60,6 +60,10 @@ pub fn find_program(names: &[&str]) -> Option<PathBuf> {
 pub fn find_codex() -> Option<PathBuf> {
     find_program(&["codex.exe", "codex.cmd", "codex-x86_64-pc-windows-msvc.exe"])
 }
+/// The one that comes with VS Code only offers to install it.
+pub fn find_copilot() -> Option<PathBuf> {
+    find_program(&["copilot.exe", "copilot.cmd"]).filter(|found| !found.to_string_lossy().contains("copilot-shim"))
+}
 /// The terminal program of Antigravity, which is not its editor.
 pub fn find_antigravity() -> Option<PathBuf> {
     find_program(&["agy.exe", "agy.cmd", "cli_windows_x64.exe"])

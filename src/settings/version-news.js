@@ -6,11 +6,11 @@ const VERSION_NEWS = [
   { version: 'next', date: '',
     pt: {
       news: [],
-      fixed: ['Quem ainda não entrou no GitHub vê o botão Entrar, e não mais um erro de conexão']
+      fixed: ['Codex e Copilot aparecem como encontrados logo depois de instalados', 'Quem ainda não entrou no GitHub vê o botão Entrar, e não mais um erro de conexão']
     },
     en: {
       news: [],
-      fixed: ['Who has not signed in to GitHub yet sees the Sign in button, and no longer a connection error']
+      fixed: ['Codex and Copilot are found as soon as they are installed', 'Who has not signed in to GitHub yet sees the Sign in button, and no longer a connection error']
     } },
   { version: '0.25.0', date: '2026-12-29',
     pt: {
