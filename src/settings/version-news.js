@@ -3,7 +3,7 @@
    the release gives it its number and its day (scripts/release-news.js). */
 
 const VERSION_NEWS = [
-  { version: 'next', date: '',
+  { version: '0.24.0', date: '2026-12-29',
     pt: {
       news: [['Novos sons do Rick, à sua escolha', 'Em Ajustes › Rick › Voz do Rick. São seis conjuntos: Criatura (o novo padrão), Gotas, Madeira, Vidro, Seda e Cósmico. Ouça cada um antes de escolher, ou fique sem sons. Eles tocam quando você chama o Rick pelo atalho do teclado'], ['Calendário novo, com seus lembretes', 'Clique na data, na primeira aba. O mês fica de um lado e o dia escolhido do outro, e os pontos mostram os dias com algo a fazer'], ['Crie eventos', 'No calendário, escreva “dentista 15h às 16h” no dia escolhido ou use o +. O evento pode ter hora para acabar e avisar de 10 minutos a 1 dia antes, e aparece também nos Lembretes']],
       fixed: []
