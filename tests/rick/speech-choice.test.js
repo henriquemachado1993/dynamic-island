@@ -3,10 +3,10 @@ const assert = require('node:assert/strict');
 const { loadScripts } = require('../load-scripts.js');
 
 const tick = () => new Promise(setImmediate);
-function load({ here = ['windows'], works = true, why = null, ears = null, language = 'pt' } = {}) {
+function load({ here = ['windows'], works = true, why = null, ears = null, language = 'pt', hunch = null } = {}) {
   const sent = [], closed = [];
   const known = {
-    P: {}, SUB: {}, TAB_WIDTHS: {}, voiceTook: null, voiceBroken: '', lacksVoice: () => false, WHEN_HELPED: [], A: { sub() {} }, S: { confirming: '' }, HEARD_FROM_EARS: { fetching: told => sent.push(['hearing', told.percent]) }, cfg: { rick: { on: true, voice: { speaks: true } } }, rickEars: ears, voicePercent: null,
+    P: {}, SUB: {}, TAB_WIDTHS: {}, voiceTook: null, voiceBroken: '', lacksVoice: () => false, WHEN_HELPED: [], A: { sub() {} }, S: { confirming: '' }, HEARD_FROM_EARS: { fetching: told => sent.push(['hearing', told.percent]) }, cfg: { rick: { on: true, voice: { speaks: true } } }, rickEars: ears, voicePercent: null, hunchFetching: hunch,
     saveRickVoice: change => Object.assign(known.cfg.rick.voice, change), closeEars: () => { closed.push(1); known.S.ears = null }, readRickVoice() {}, draw() {}, namesToSay: language => [language], LANGUAGES: { pt: { 'language.name': 'Português', 'speech.sample': 'Oi' }, en: { 'language.name': 'English', 'speech.sample': 'Hi' } }, localeOf: code => ({ pt: 'pt-BR', en: 'en-US' })[code], locale: () => 'pt-BR', languageInUse: () => language, console: { error() {} },
     tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join(' ') : ''), esc: String, back: String, line: (name, control) => name + control, I: name => `<i ${name}>`, bt: (act, icon) => `<button ${act} ${icon}>`, fix: (act, name) => ({ act, name }), fixButton: ({ act, name }) => `<button ${act}>${name}`,
     asksFor: helper => `<ask ${helper}>`, confirmsFor: ({ helper, act }) => known.S.confirming === 'install-' + helper ? `<confirm ${act}>` : '',
@@ -144,4 +144,12 @@ test('the samples are heard in the language picked', async () => {
   page.A.speechlanguage('en');
   await page.A.speechhear('supertonic,F1'); await tick();
   assert.deepEqual(page.sent.at(-1), ['fetch', 'voices/supertonic-F1-en.webm']);
+});
+
+test('while the quick requests come, the voice says that it waits instead of failing', async () => {
+  const free = load(), waits = load({ hunch: { id: 'gemma', percent: 3 } });
+  for (const { readSpeeches, S, A } of [free, waits]) { await readSpeeches(); A.speechlook('pocket'); S.confirming = 'install-speech-pocket' }
+  assert.match(free.page(), /<confirm speechget:pocket/);
+  assert.match(waits.page(), /rick\.one_download/);
+  assert.doesNotMatch(waits.page(), /<confirm/);
 });

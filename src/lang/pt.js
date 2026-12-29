@@ -1436,6 +1436,7 @@ LANGUAGES.pt = {
   'rick.voice_get_hint': '{n} MB, uma vez só, do GitHub e do Hugging Face. Não precisa de placa de vídeo',
   'rick.voice_get_failed': 'Não deu para baixar. Veja a internet e o espaço no disco e tente de novo',
   'rick.voice_download': 'Baixar',
+  'rick.one_download': 'Um download por vez',
   'rick.voice_getting': 'Baixando, {percent}%',
   'rick.voice_here': 'Pronto neste computador',
   'rick.voice_fast': 'Entende uma frase curta em {time} s',

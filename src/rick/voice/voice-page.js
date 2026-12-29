@@ -29,7 +29,7 @@ function hearingRow() {
   const { is_here, megabytes } = rickVoice;
   if (voicePercent != null) return rowSaying(hearingProgress(), '', fixButton(fix('voicestop', tr('check.cancel'))));
   // One download at a time: they are stopped together.
-  if (!is_here) return rowSaying(tr('rick.voice_get'), tr(voiceFailed ? 'rick.voice_get_failed' : 'rick.voice_get_hint', { n: megabytes }), speechFetching ? '' : fixButton(fix('voiceget', tr('rick.voice_download')), 'a'), I('mic'));
+  if (!is_here) return rowSaying(tr('rick.voice_get'), tr(voiceFailed ? 'rick.voice_get_failed' : 'rick.voice_get_hint', { n: megabytes }), downloadOrWait(fixButton(fix('voiceget', tr('rick.voice_download')), 'a')), I('mic'));
   if (isDeleting('hearing')) return deleteRow('voiceremove', tr('rick.delete_ask', { n: megabytes }), tr('rick.voice_delete_hint'));
   return rowSaying(tr('rick.voice_here'), voiceSpeed(), voiceFix() + deleteButton('hearing', tr('rick.voice_remove', { n: megabytes })), I(voiceBroken ? 'alert' : 'ok')) + (voiceBroken ? confirmsFor(helperTerms('visual_c')) : '');
 }

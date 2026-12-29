@@ -18,9 +18,9 @@ function hunchRow({ id, megabytes, stays, is_here }, { name = HUNCH_NAMES[id], a
   if (isDeleting(what)) return deleteRow('hunchremove:' + id, tr('rick.delete_ask', { n: stays }));
   if (is_here) return rowSaying(name, tr(cfg.rick.hunch === id ? 'hunch.in_use' : 'hunch.is_here'), deleteButton(what, tr('speech.remove', { n: stays })) + switchFor('hunchuse:' + id, cfg.rick.hunch === id, name));
   const terms = confirmsFor({ helper: what, text: `${tr(`hunch.${id}_terms`, { n: megabytes, stays })} <button class="text-link" data-do="hunchterms:${id}">${tr('speech.rules')}</button>`, act, name: tr('hunch.agree') });
-  if (terms) return terms;
+  if (terms && !isDownloading()) return terms;
   const failed = hunchFailed?.id === id ? tr(hunchFailed.why === 'broken' ? 'hunch.broken' : 'rick.voice_get_failed') : about;
-  return rowSaying(name, failed, hunchFetching || isFetchingVoice() ? '' : fixButton(fix('confirm:install-' + what, tr('speech.download', { n: megabytes }))));
+  return rowSaying(name, failed, downloadOrWait(fixButton(fix('confirm:install-' + what, tr('speech.download', { n: megabytes })))));
 }
 /* which one answers first, by their names */
 const hunchOrder = () => { const names = mindsInUse().map(({ id }) => mindName(id)); return usesHunch() && names.length ? `<div class="hint">${esc([tr('hunch.title'), ...names].join(' → '))}</div>` : '' };

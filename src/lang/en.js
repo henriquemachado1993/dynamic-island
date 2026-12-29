@@ -1436,6 +1436,7 @@ LANGUAGES.en = {
   'rick.voice_get_hint': '{n} MB, only once, from GitHub and Hugging Face. It needs no graphics card',
   'rick.voice_get_failed': 'It could not be downloaded. Check the internet and the space on the disk, and try again',
   'rick.voice_download': 'Download',
+  'rick.one_download': 'One download at a time',
   'rick.voice_getting': 'Downloading, {percent}%',
   'rick.voice_here': 'Ready on this computer',
   'rick.voice_fast': 'Understands a short sentence in {time} s',

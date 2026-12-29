@@ -53,10 +53,11 @@ const hearsRow = () => rowSaying(tr('speech.hear_in'), '', choiceOf('speechlangu
 const speechTerms = ({ id }, megabytes, packs, helper) => ({ helper, text: `${tr('speech.terms', { n: megabytes })} <button class="text-link" data-do="speechrules:${id}">${tr('speech.rules')}</button>`, act: `speechget:${id},${codesOf(packs)}`, name: tr('rick.voice_download') });
 const quietRow = (text, control) => `<div class="row"><span class="g wrap"><small class="wrap">${text}</small></span>${control}</div>`;
 /* One download at a time: they are stopped together. */
-const isFetchingVoice = () => !!speechFetching || voicePercent != null;
+const isDownloading = () => !!speechFetching || !!hunchFetching || voicePercent != null;
+const downloadOrWait = button => isDownloading() ? `<small>${tr('rick.one_download')}</small>` : button;
 function speechDownloadRow(speech, packs, helper, text) {
   const megabytes = megabytesOf(speech, packs);
-  return confirmsFor(speechTerms(speech, megabytes, packs, helper)) || text(isFetchingVoice() ? '' : fixButton(fix('confirm:install-' + helper, tr('speech.download', { n: megabytes })), 'a'));
+  return !isDownloading() && confirmsFor(speechTerms(speech, megabytes, packs, helper)) || text(downloadOrWait(fixButton(fix('confirm:install-' + helper, tr('speech.download', { n: megabytes })), 'a')));
 }
 /* each language that is here, or could be, once there is one */
 function packRow(speech, pack) {
@@ -112,7 +113,7 @@ Object.assign(A, {
   speechuse(given) {
     const [maker, voice] = twoOf(given);
     if (speechOf(maker).is_here) { saveRickVoice({ maker, voice }); return readRickVoice() }
-    if (isFetchingVoice()) return;
+    if (isDownloading()) return;
     speechLookedAt = maker; speechWanted = { maker, voice }; S.confirming = 'install-speech-' + maker;
   },
   /* "pocket,pt+en"; no language when one download has them all */
