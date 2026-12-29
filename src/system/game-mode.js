@@ -10,6 +10,8 @@ let missed = {}, comingBack = 0;
 /* { name, file, since } */
 let playing = null, played = null, breakTimer = 0;
 
+/* a series or a film was on when the screen was covered, or when it was uncovered */
+let wasWatching = false;
 const holdsNotices = () => !!S.covered;
 const countMissed = kind => { const group = MISSED_GROUPS[kind] ?? 'others'; if (!COMES_BACK_WHOLE.has(kind)) missed[group] = (missed[group] ?? 0) + 1 };
 const missedText = () => Object.entries(missed).map(([group, n]) => tr('missed.' + group, { n })).join(' · ');
@@ -17,6 +19,7 @@ const missedCount = () => Object.values(missed).reduce((sum, n) => sum + n, 0);
 
 listen('covered', on => {
   clearTimeout(comingBack);
+  wasWatching = isWatching() || !on && wasWatching;
   if (on && cfg.gamemode) { S.covered = true; clearTimeout(tm) } else if (S.covered) comingBack = setTimeout(uncover, GAME_ENDS_WITHIN);
 });
 /* one missed thing speaks for itself; more than one, or the end of a game, become a summary */
@@ -24,14 +27,14 @@ function uncover() {
   const kept = [S.note, ...waiting].filter(Boolean), summed = missedCount() > 1 || !!played;
   S.covered = false; S.note = null;
   waiting = summed ? kept.filter(({ k }) => COMES_BACK_WHOLE.has(k)) : kept;
-  if (summed) wait({ k: 'missed', ms: 12000, data: { played, playing: playing?.name, text: missedText() } });
+  if (summed) wait({ k: 'missed', ms: 12000, data: { played, playing: playing?.name, isWatched: wasWatching, text: missedText() } });
   missed = {}; played = null;
   next(); draw();
 }
 RANK.missed = 2; RANK.playbreak = 3;
-N.missed = ({ played, playing, text }) => {
-  const title = played ? tr('game.played', { name: esc(played.name), time: playTime(played.time) }) : playing ? tr('game.while_playing', { name: esc(playing) }) : tr('game.while_covered');
-  return [I(played || playing ? 'gamepad' : 'bell'), title, text || tr('game.nothing_missed'), text ? `<button class="p fix" data-do="seemissed">${tr('common.view')}</button>` : '', 440];
+N.missed = ({ played, playing, isWatched, text }) => {
+  const title = played ? tr('game.played', { name: esc(played.name), time: playTime(played.time) }) : playing ? tr('game.while_playing', { name: esc(playing) }) : tr(isWatched ? 'game.while_watching' : 'game.while_covered');
+  return [I(played || playing ? 'gamepad' : isWatched ? 'film' : 'bell'), title, text || tr('game.nothing_missed'), text ? `<button class="p fix" data-do="seemissed">${tr('common.view')}</button>` : '', 440];
 };
 A.seemissed = () => { S.exp = 'hub'; A.tab('now'); next() };
 

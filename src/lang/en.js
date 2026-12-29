@@ -948,6 +948,7 @@ LANGUAGES.en = {
   'game.break_every': 'Remind me to take a break',
   'game.break_never': 'No',
   'game.break_hint': 'Counts while a game is open. In full screen only the sound tells you.',
+  'game.while_watching': 'While you watched',
   'game.while_covered': 'During full screen',
   'game.while_playing': 'While you played {name}',
   'game.played': '{name}: played for {time}',

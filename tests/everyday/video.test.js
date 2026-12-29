@@ -13,7 +13,7 @@ function load(media) {
     P: {}, A: {}, values: {}, sys: { media }, BRAND_NAMES: { hbomax: 'HBO Max', primevideo: 'Prime Video', twitch: 'Twitch' }, Date: class extends Date { static now() { return clock.now } }, songTime: () => AT, control: (what, seconds) => moved.push([what, seconds]),
     tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks) : ''), dateText: date => `${date.getHours()}:${date.getMinutes()}`, esc: text => String(text).replace(/</g, '&lt;'), T: String, I: String, bt: act => `[${act}]`, hub: () => '', eq: () => '', coverWithSource: () => '', playersChoice: () => '', playedBar: () => ''
   };
-  return { ...known, clock, moved, ...loadScripts(['video.js'], known, ['mediaNames', 'isVideo', 'videoPlayer']) };
+  return { ...known, clock, moved, ...loadScripts(['video.js'], known, ['mediaNames', 'isVideo', 'isWatching', 'videoPlayer']) };
 }
 const namesOf = media => { const { title, by } = load(media).mediaNames(media); return [title, by] };
 
@@ -48,6 +48,7 @@ test('clicks in a row add up, and it never leaves the video', () => {
   assert.equal(near.moved[0][1], AT + 4);
 });
 
-test('YouTube is still music', () => {
+test('YouTube is still music, and a paused video is not being watched', () => {
   assert.equal(load(SONG).isVideo(SONG), false);
+  assert.deepEqual([load(HBO).isWatching(), load({ ...HBO, playing: false }).isWatching(), load(null).isWatching()], [true, false, false]);
 });

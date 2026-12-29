@@ -11,7 +11,7 @@ function load() {
     cfg: { gamemode: true, playbreak: '0' }, S: { note: null }, A: { set() {} }, N: {}, SUB: {}, values: {}, tm: 0, Date: { now: () => clock.now }, allowed: () => true, draw() {}, store() {},
     tr: (key, blanks) => key + (blanks?.n ?? ''), esc: String, I: String, p2: n => String(n).padStart(2, '0'), appIcon: () => '', T: String, back: String, toggle: String, seg: String, line: String,
     listen: (event, hear) => { heard[event] = hear }, invoke: command => asked.push(command), clearTimeout() {}, clearInterval() {}, setTimeout: run => timers.push(run), setInterval: run => timers.push(run),
-    arm: ms => { known.armed = ms }, leftOutWhileTucked: () => false
+    arm: ms => { known.armed = ms }, leftOutWhileTucked: () => false, isWatching: () => !!known.isOn
   };
   known.suggestUltimate = () => { known.suggested = true };
   const { flash, queue } = require('node:vm').runInNewContext(QUEUE + readSource('game-mode.js') + '\n;({ flash, queue: () => [S.note, ...waiting].filter(Boolean) })', known);
@@ -77,4 +77,15 @@ test('the break is only counted when asked for, and sounds even in full screen',
   heard.game({ name: 'Forza', file: 'f' }); heard.covered(true); passes();
   assert.deepEqual(asked, ['chime']);
   assert.deepEqual(kinds(), ['playbreak']);
+});
+
+test('after a series or a film, the summary says it was while watching', () => {
+  const titleOf = (before, after) => {
+    const { heard, flash, passes, queue, known } = load();
+    known.isOn = before; heard.covered(true);
+    flash('message', 7000, { message: 1 }); flash('message', 7000, { message: 2 });
+    known.isOn = after; heard.covered(false); passes();
+    return known.N.missed(queue()[0].data)[1];
+  };
+  assert.deepEqual([titleOf(true, false), titleOf(false, true), titleOf(false, false)], ['game.while_watching', 'game.while_watching', 'game.while_covered']);
 });

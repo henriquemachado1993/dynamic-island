@@ -948,6 +948,7 @@ LANGUAGES.pt = {
   'game.break_every': 'Lembrar de fazer uma pausa',
   'game.break_never': 'Não',
   'game.break_hint': 'Conta enquanto um jogo está aberto. Em tela cheia, só o som avisa.',
+  'game.while_watching': 'Enquanto você assistia',
   'game.while_covered': 'Enquanto a tela estava cheia',
   'game.while_playing': 'Enquanto você jogava {name}',
   'game.played': '{name}: {time} de jogo',

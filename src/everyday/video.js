@@ -10,6 +10,7 @@ Object.assign(P, {
 const ONLY_NAMED = { disneyplus: 'Disney+', globoplay: 'Globoplay' };
 const VIDEO_SITES = new Set(['netflix', 'primevideo', 'hbomax', 'appletv', 'paramountplus', 'crunchyroll', 'twitch', 'vimeo', ...Object.keys(ONLY_NAMED)]);
 const isVideo = media => VIDEO_SITES.has(media?.source);
+const isWatching = () => !!sys?.media?.playing && isVideo(sys.media);
 const isLive = media => isVideo(media) && !(media.duration > 0) && !media.can_seek;
 
 /* Prime Video tells Windows "Prime Video: The X-Files - Season 1" */
