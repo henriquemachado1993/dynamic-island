@@ -3,23 +3,23 @@
 use crate::agent_log::antigravity;
 use crate::{claude, github};
 use crate::installed::{find_antigravity, find_codex, find_copilot, find_program};
-use crate::problem_log::{answer, note};
+use crate::problem_log::note;
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Command;
 use windows::UI::Notifications::Management::{UserNotificationListener, UserNotificationListenerAccessStatus};
-use windows::Win32::System::Threading::{CREATE_NEW_CONSOLE, CREATE_NO_WINDOW};
+use windows::Win32::System::Threading::CREATE_NEW_CONSOLE;
 
 #[derive(serde::Serialize)]
 pub struct Findings { notifications_denied: bool, installer: bool, claude: bool, github: bool, codex: bool, copilot: bool, grok: bool, grok_ready: bool, antigravity: bool }
 
 /// The only programs the page can ask for.
-#[derive(serde::Deserialize, Clone, Copy)]
+#[derive(serde::Serialize, serde::Deserialize, Clone, Copy, Debug, PartialEq)]
 #[serde(rename_all = "snake_case")]
 pub enum Helper { Claude, Github, Grok, Codex, Copilot, Antigravity, Ollama, VisualC }
 
 impl Helper {
-    fn package(self) -> &'static str {
+    pub fn package(self) -> &'static str {
         match self {
             Helper::Claude => "Anthropic.ClaudeCode",
             Helper::Github => "GitHub.cli",
@@ -46,14 +46,8 @@ impl Helper {
     }
 }
 
-fn winget() -> Option<PathBuf> {
+pub fn winget() -> Option<PathBuf> {
     find_program(&["winget.exe"])
-}
-
-/// The page asks the user before this: accepting the package's terms is part of what they confirm.
-fn install_arguments(helper: Helper) -> Vec<&'static str> {
-    vec!["install", "--id", helper.package(), "--exact", "--source", "winget", "--silent", "--disable-interactivity",
-        "--accept-package-agreements", "--accept-source-agreements"]
 }
 
 fn keeps_folder(name: &str) -> bool {
@@ -86,21 +80,6 @@ pub fn checkup() -> Findings {
         grok_ready: grok_is_ready(),
         antigravity: find_antigravity().is_some() || std::env::var_os("USERPROFILE").is_some_and(|home| antigravity::is_here(home.as_ref())),
     }
-}
-
-/// Waits for the installer. False means it could not install.
-#[tauri::command(async)]
-pub fn install_helper(helper: Helper) -> bool {
-    let Some(winget) = winget() else { return false };
-    note("install", || format!("{} starts", helper.package()));
-    let mut command = Command::new(winget);
-    command.args(install_arguments(helper)).creation_flags(CREATE_NO_WINDOW.0).stdin(Stdio::null());
-    let ended = command.output();
-    note("install", || match &ended {
-        Ok(said) => format!("{} ended with {}", helper.package(), answer(said.status.code(), &String::from_utf8_lossy(&said.stdout), &String::from_utf8_lossy(&said.stderr))),
-        Err(e) => format!("winget did not start: {e}"),
-    });
-    ended.is_ok_and(|said| said.status.success())
 }
 
 fn in_a_window(program: PathBuf, arguments: &[&str]) -> Command {
@@ -139,10 +118,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn installs_exactly_one_known_package() {
-        let arguments = install_arguments(Helper::Claude);
-        assert_eq!(arguments[..4], ["install", "--id", "Anthropic.ClaudeCode", "--exact"]);
-        assert_eq!(install_arguments(Helper::Grok)[2], "xAI.GrokBuild");
+    fn only_known_programs_can_be_asked_for() {
         assert!(serde_json::from_str::<Helper>("\"claude\"").is_ok() && serde_json::from_str::<Helper>("\"grok\"").is_ok());
         assert!(serde_json::from_str::<Helper>("\"anything else\"").is_err());
     }

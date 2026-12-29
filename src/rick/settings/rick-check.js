@@ -10,7 +10,7 @@ function checkRick() {
   // The quick requests work without any AI, so that may be all this user wants.
   if (!main) return cfg.rick.hunch ? { name, state: 'optional', text: tr('check.rick_simple'), fix: fix('sub:rickai', tr('common.view')) } : { name, state: 'missing', text: tr('rick.start_no_ai'), fix: solve };
   const signsIn = SIGNS_IN_WITH[main.id], doing = helperDoing(signsIn);
-  if (doing) return { name, state: 'wait', text: tr('check.' + doing), fix: leaveLineFix(signsIn) };
+  if (doing) return { name, state: 'wait', text: helperSays(signsIn), fix: cancelFix(signsIn) };
   if (mindUsable(main.id)) return { name, state: 'missing', text: tr('rick.fail_signed_out', { ai: mindName(main.id) }), fix: fix('signin:' + signsIn, tr('check.sign_in')) };
   return { name, state: 'missing', text: nextStep(main.id)?.text ?? tr('rick.none_ready'), fix: solve };
 }

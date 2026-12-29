@@ -672,6 +672,8 @@ LANGUAGES.en = {
   'check.not_installed': '{program} is not installed',
   'check.install': 'Install',
   'check.installing': 'Installing. This may take a few minutes...',
+  'check.download_begins': 'Downloading...',
+  'check.downloading': 'Downloading: {percent}% of {size} MB',
   'check.install_terms': 'winget, from Microsoft, will download and install {program}, from {maker}. By installing, you accept its terms. Windows may ask for your permission.',
   'check.install_failed': 'Could not install it. Try the official page.',
   'check.no_installer': 'Not installed, and this Windows does not have winget',

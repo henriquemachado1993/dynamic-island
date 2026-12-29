@@ -11,8 +11,21 @@ function helperDoing(helper) {
 }
 const installFailed = helper => !!S.installsFailed?.includes(helper);
 const forgetFailed = helper => { S.installsFailed = (S.installsFailed ?? []).filter(other => other !== helper) };
-/* only what has not begun can be left: an installer stopped halfway leaves things behind */
-const leaveLineFix = helper => helperDoing(helper) === 'queued' ? fix('leaveline:' + helper, tr('check.cancel')) : undefined;
+/* { is_downloading, arrived: { done, total } } of the install going on, from helper_install.rs */
+listen('installing', step => { if (S.helperBusy) { S.helperBusy.step = step; draw() } });
+const downloadOf = helper => helper && S.helperBusy?.helper === helper && S.helperBusy.step?.is_downloading ? S.helperBusy.step : null;
+/* what its row says while something goes on */
+function helperSays(helper) {
+  const download = downloadOf(helper);
+  if (!download) return tr('check.' + helperDoing(helper));
+  const { done, total } = download.arrived ?? {};
+  return total ? tr('check.downloading', { percent: Math.floor(done * 100 / total), size: Math.max(1, Math.round(total / 1e6)) }) : tr('check.download_begins');
+}
+/* only what waits or still downloads can be left: an installer stopped halfway leaves things behind */
+function cancelFix(helper) {
+  if (helperDoing(helper) === 'queued') return fix('leaveline:' + helper, tr('check.cancel'));
+  return downloadOf(helper) ? fix('installstop', tr('check.cancel')) : undefined;
+}
 
 /* some packages bring another one, which asks for the permission of an administrator */
 function installTerms(helper) {
@@ -31,10 +44,10 @@ function runHelper(helper, doing, command) {
 async function nextHelper() {
   if (S.helperBusy || !helperLine.length) return draw();
   const { helper, doing, command } = helperLine.shift();
-  S.helperBusy = { helper, doing }; draw();
+  const busy = S.helperBusy = { helper, doing }; draw();
   const done = await invoke(command, { helper });
   S.helperBusy = null;
-  if (doing === 'installing' && !done) S.installsFailed = [...S.installsFailed ?? [], helper];
+  if (doing === 'installing' && !done && !busy.isStopped) S.installsFailed = [...S.installsFailed ?? [], helper];
   nextHelper();
   askAgain();
   await lookAround();
@@ -43,5 +56,7 @@ async function nextHelper() {
 Object.assign(A, {
   install(helper) { runHelper(helper, 'installing', 'install_helper') },
   signin(helper) { runHelper(helper, 'signing_in', 'sign_in_helper') },
+  /* told before it ends, or it would look like a failure; too late, it goes on */
+  async installstop() { const busy = S.helperBusy; if (!busy) return; busy.isStopped = true; busy.isStopped = !!await invoke('install_stop') },
   leaveline(helper) { helperLine = helperLine.filter(step => step.helper !== helper) }
 });

@@ -3,12 +3,12 @@ const assert = require('node:assert/strict');
 const { loadScripts } = require('../load-scripts.js');
 
 const tick = () => new Promise(setImmediate);
-function load() {
-  const begun = [], told = [], ends = [], S = {}, known = {
-    S, A: {}, HELPERS: {}, WHEN_HELPED: [(...step) => told.push(step.join(' '))], tr: String, fix: (act, name) => ({ act, name }), draw() {}, askAgain() {}, lookAround: async () => {},
-    invoke: (command, { helper }) => { begun.push(command + ' ' + helper); return new Promise(resolve => ends.push(resolve)) }
+function load(answers = {}) {
+  const begun = [], told = [], ends = [], heard = {}, S = {}, known = {
+    S, A: {}, HELPERS: {}, WHEN_HELPED: [(...step) => told.push(step.join(' '))], tr: (key, told) => key + (told ? ' ' + Object.values(told) : ''), listen: (event, act) => { heard[event] = act }, fix: (act, name) => ({ act, name }), draw() {}, askAgain() {}, lookAround: async () => {},
+    invoke: (command, { helper } = {}) => { if (command in answers) return Promise.resolve(answers[command]); begun.push(command + ' ' + helper); return new Promise(resolve => ends.push(resolve)) }
   };
-  return { ...known, begun, told, end: async done => { ends.shift()(done); await tick() }, ...loadScripts(['helper-steps.js'], known, ['helperDoing', 'installFailed', 'leaveLineFix']) };
+  return { ...known, heard, begun, told, end: async done => { ends.shift()(done); await tick() }, ...loadScripts(['helper-steps.js'], known, ['helperDoing', 'installFailed', 'cancelFix', 'helperSays']) };
 }
 
 test('a second program asked for meanwhile waits in line and is installed after the first', async () => {
@@ -22,10 +22,10 @@ test('a second program asked for meanwhile waits in line and is installed after 
 });
 
 test('asked for twice, it is installed once, and one in line can be left', async () => {
-  const { A, begun, end, helperDoing, leaveLineFix } = load();
+  const { A, begun, end, helperDoing, cancelFix } = load();
   A.install('codex'); A.install('codex'); A.install('claude');
-  assert.equal(leaveLineFix('codex'), undefined, 'what has begun goes on');
-  assert.equal(leaveLineFix('claude').act, 'leaveline:claude');
+  assert.equal(cancelFix('codex'), undefined, 'what has begun goes on');
+  assert.equal(cancelFix('claude').act, 'leaveline:claude');
   A.leaveline('claude');
   assert.equal(helperDoing('claude'), '');
   await end(true);
@@ -40,4 +40,26 @@ test('one that failed still says so while the next goes on, until it is tried ag
   await end(true);
   A.install('codex');
   assert.equal(installFailed('codex'), false);
+});
+
+const COMING = { is_downloading: true, arrived: { done: 51e6, total: 208e6 } };
+test('a download says how much has come and can be cancelled, but not what is already being installed', async () => {
+  const { A, heard, cancelFix, helperSays } = load();
+  A.install('codex');
+  assert.equal(helperSays('codex'), 'check.installing');
+  heard.installing(COMING);
+  assert.deepEqual([helperSays('codex'), cancelFix('codex').act, cancelFix('claude')], ['check.downloading 24,208', 'installstop', undefined]);
+  heard.installing({ is_downloading: true, arrived: null });
+  assert.equal(helperSays('codex'), 'check.download_begins');
+  heard.installing({ is_downloading: false, arrived: null });
+  assert.deepEqual([helperSays('codex'), cancelFix('codex')], ['check.installing', undefined]);
+});
+
+test('an install that was cancelled is not a failure, and one that could not be cancelled may still fail', async () => {
+  for (const isStopped of [true, false]) {
+    const { A, heard, end, installFailed, helperDoing } = load({ install_stop: isStopped });
+    A.install('codex'); heard.installing(COMING);
+    await A.installstop(); await end(false);
+    assert.deepEqual([installFailed('codex'), helperDoing('codex')], [!isStopped, '']);
+  }
 });

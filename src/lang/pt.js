@@ -672,6 +672,8 @@ LANGUAGES.pt = {
   'check.not_installed': 'Falta instalar o {program}',
   'check.install': 'Instalar',
   'check.installing': 'Instalando. Pode levar alguns minutos...',
+  'check.download_begins': 'Baixando...',
+  'check.downloading': 'Baixando: {percent}% de {size} MB',
   'check.install_terms': 'O winget, da Microsoft, vai baixar e instalar o {program}, feito por {maker}. Ao instalar, você aceita os termos dele. O Windows pode pedir sua autorização.',
   'check.install_failed': 'Não consegui instalar. Tente pela página oficial.',
   'check.no_installer': 'Não está instalado, e este Windows não tem o winget',

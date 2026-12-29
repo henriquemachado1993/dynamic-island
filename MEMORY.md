@@ -77,6 +77,7 @@ Decisions and findings that the code does not explain. Keep it short: one line e
 - Antigravity's calls have no id: the results are the rows right after, in order. Its real store is a private SQLite, and `transcript_full.jsonl` is a copy for reading. `transcript.jsonl` has long texts cut (`antigravity.rs`).
 - `gh` ends with 4 when signed out, but with 1 and "HTTP 401" when the token stopped working. With `GH_HOST` set and nobody signed in, it asks without an account and gets a 403 of too many requests (2.108, 2026-12-29).
 - The winget packages of Codex and Grok bring Visual C++ along, and the one of Copilot, PowerShell 7 (370 MB).
+- winget says no percentage when its window is hidden, only the address of what it downloads, and goes on when the island closes. The file on the disk jumps from empty to whole. How much came is known by Delivery Optimization (`delivery.rs`), which goes on downloading after winget is ended until told to stop, and forgets a file up to 4 seconds before winget says that it is installing (2026-12-29).
 - The Bluetooth adapter is told apart by its own class or by the USB class E0/01/01: the sound of paired headsets hangs from it, so by its parts it looked like a sound device (`plugged.rs`).
 - An external hard disk says it is fixed, like the ones inside: what tells it apart is the USB bus (`drives.rs`).
 - The yellow border around what is captured goes away with `SetIsBorderRequired(false)`, without the permission Microsoft's page asks of Store apps. Tested on Windows 11 with the border on and off (`capture/source.rs`).

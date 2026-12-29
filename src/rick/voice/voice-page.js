@@ -11,7 +11,7 @@ const voiceSpeed = () => voiceBroken || (voiceTook == null ? '' : tr(voiceTook >
 /* what is usually missing is one click away, and tried again when it is there */
 function voiceFix() {
   const doing = helperDoing('visual_c');
-  if (doing) return `<small>${tr('check.' + doing)}</small>`;
+  if (doing) return `<small>${helperSays('visual_c')}</small>`;
   const test = `<button class="p fix" data-do="voicetry">${tr('rick.test')}</button>`;
   if (!voiceBroken) return test;
   return (installFailed('visual_c') ? fixButton(fix('helperpage:visual_c', tr('check.open_page'))) : asksFor('visual_c', tr('check.install'))) + test;

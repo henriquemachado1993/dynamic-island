@@ -33,7 +33,7 @@ const WHEN_HELPED = [];
    on does not work without it; otherwise it is only offered. */
 function checkInstalled(helper, isNeeded = true) {
   const { name, program } = HELPERS[helper], doing = helperDoing(helper), state = isNeeded ? 'missing' : 'optional';
-  if (doing) return { name, state: 'wait', text: tr('check.' + doing), fix: leaveLineFix(helper) };
+  if (doing) return { name, state: 'wait', text: helperSays(helper), fix: cancelFix(helper) };
   if (findings[helper]) return null;
   const failed = installFailed(helper);
   if (failed || !findings.installer) return { name, state, text: tr(failed ? 'check.install_failed' : 'check.no_installer'), fix: fix('helperpage:' + helper, tr('check.open_page')) };

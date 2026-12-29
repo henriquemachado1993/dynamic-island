@@ -20,8 +20,8 @@ const asksFor = (helper, name) => S.confirming === 'install-' + helper ? '' : fi
 
 /* { text, button, below } of the next step, or null when nothing is missing */
 function nextStep(id) {
-  const helper = missingProgram(id), doing = helperDoing(helper ?? SIGNS_IN_WITH[id]);
-  if (doing) return { text: tr('check.' + doing), button: doing === 'queued' ? fixButton(leaveLineFix(helper ?? SIGNS_IN_WITH[id])) : '', below: '' };
+  const helper = missingProgram(id), inLine = helper ?? SIGNS_IN_WITH[id], cancel = cancelFix(inLine);
+  if (helperDoing(inLine)) return { text: helperSays(inLine), button: cancel ? fixButton(cancel) : '', below: '' };
   if (helper) {
     if (installFailed(helper) || findings && !findings.installer) return { text: tr(findings?.installer ? 'check.install_failed' : 'check.no_installer'), button: fixButton(fix('helperpage:' + helper, tr('check.open_page'))), below: '' };
     return { text: tr('check.not_installed', HELPERS[helper]), button: asksFor(helper, tr('check.install')), below: confirmsFor(helperTerms(helper)) };

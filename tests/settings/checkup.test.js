@@ -6,7 +6,7 @@ const GOOD = { notifications_denied: false, installer: true, claude: true, githu
 async function check(found, { hidden = [], usage = { limits: [] }, S = {}, github = {}, agents = [], rick = { on: false }, minds = [], signedOut = [] } = {}) {
   const inUse = minds.map(({ id }) => ({ id })), known = {
     mindsFound: minds, mindsInUse: () => inUse, mindUsable: id => minds.find(mind => mind.id === id).is_here, mindsReady: () => inUse.filter(({ id }) => known.mindUsable(id)), mindName: String, isSignedOut: id => signedOut.includes(id), SIGNS_IN_WITH: { claude: 'claude', codex: 'codex' }, nextStep: id => ({ text: 'install ' + id }), findMinds() {},
-    cfg: { rick, hidden, agents, tabs: [], forecast: true, chats: { on: true }, github: true, keys: { label: 'Alt + I' } }, shortcutWorks: () => true, S: { hooksOn: true, ...S }, A: {}, P: {}, SUB: {}, TABS: [], NOTICES: [], BRAND_NAMES: { codex: 'Codex', copilot: 'Copilot', grok: 'Grok', antigravity: 'Antigravity' }, EXPERIMENTAL_AGENTS: ['grok', 'antigravity'],
+    cfg: { rick, hidden, agents, tabs: [], forecast: true, chats: { on: true }, github: true, keys: { label: 'Alt + I' } }, shortcutWorks: () => true, S: { hooksOn: true, ...S }, A: {}, listen() {}, P: {}, SUB: {}, TABS: [], NOTICES: [], BRAND_NAMES: { codex: 'Codex', copilot: 'Copilot', grok: 'Grok', antigravity: 'Antigravity' }, EXPERIMENTAL_AGENTS: ['grok', 'antigravity'],
     tr: String, esc: String, I: String, bt: () => '', back: () => '', line: String, store() {}, draw() {}, auto: true, usage, weather: {}, weatherError: false, weatherBlocked: () => false, askUsage() {}, askGithub() {}, github: { error: null, ...github },
     invoke: async command => command === 'checkup' ? { ...GOOD, ...found } : true
   };
