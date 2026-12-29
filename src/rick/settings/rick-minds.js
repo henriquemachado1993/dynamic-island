@@ -30,13 +30,15 @@ const needsTest = id => foundMind(id)?.is_proven === false && !cfg.rick.minds.fi
 const ABOUT_MINDS = { ollama: 'rick.is_local', copilot: 'rick.needs_gh', anthropic: 'rick.key_paid', openai: 'rick.key_paid', gemini: 'rick.key_gemini' };
 /* in the ones that do not say it in ABOUT_MINDS */
 const runsWhere = id => tr(foundMind(id).is_local ? 'rick.runs_here' : 'rick.runs_online');
+/* a key is not an account to sign in to */
+const mindFailure = id => { const { fail } = mindTests[id]; return tr(fail === 'signed_out' && foundMind(id)?.needs_key ? 'rick.key_refused' : 'rick.fail_' + fail, { ai: mindName(id) }) };
 function mindState({ id, on }, place) {
   const found = foundMind(id), test = mindTests[id];
   if (!found) return tr('rick.looking');
   if (!found.is_here) return tr('rick.not_here');
   if (!found.models.length) return tr('rick.model_missing');
   if (test?.isGoing) return tr('rick.testing');
-  if (test) return test.took != null ? tr('rick.took', { time: oneDecimal(test.took / 1000) }) : tr('rick.fail_' + test.fail, { ai: mindName(id) });
+  if (test) return test.took != null ? tr('rick.took', { time: oneDecimal(test.took / 1000) }) : mindFailure(id);
   if (needsTest(id)) return tr('rick.test_first');
   if (!on && (found.is_local || !ABOUT_MINDS[id])) return tr(ABOUT_MINDS[id] ?? 'rick.is_online');
   return tr(on ? place ? 'rick.reserve' : 'rick.main' : ABOUT_MINDS[id]) + ' · ' + runsWhere(id);

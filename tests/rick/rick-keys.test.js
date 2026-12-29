@@ -11,7 +11,7 @@ function load(accepts = true) {
     store() {}, draw() {}, flash() {}, saveRick: change => Object.assign(known.cfg.rick, change),
     invoke: async (command, given) => { sent.push([command, given]); if (command === 'rick_key') { if (!given.key) kept.delete(given.id); else if (accepts) kept.add(given.id); return accepts } if (command === 'rick_minds') return [{ id: 'openai', is_here: kept.has('openai'), is_local: false, is_proven: false, needs_key: true, models: ['auto'] }]; return command === 'rick_test' ? { took: 900, report: '' } : null }
   };
-  return { ...known, sent, field, ...loadScripts(['rick-page.js', 'rick-minds.js', 'mind-setup.js', 'helper-steps.js', 'rick-keys.js'], known, ['findMinds', 'isMissingKey', 'keyRows', 'RICK_PARTS', 'getClips: () => clips']) };
+  return { ...known, sent, field, ...loadScripts(['rick-page.js', 'rick-minds.js', 'mind-setup.js', 'helper-steps.js', 'rick-keys.js'], known, ['findMinds', 'isMissingKey', 'keyRows', 'RICK_PARTS', 'mindTests', 'getClips: () => clips']) };
 }
 
 test('a key goes to Windows and leaves no trace on the page', async () => {
@@ -49,4 +49,11 @@ test('the island waits open while a key is being copied from its page', async ()
   assert.equal(holds(), true);
   A.keysave('openai'); for (let i = 0; i < 6; i++) await tick();
   assert.equal(holds(), false);
+});
+
+test('a key that was refused is not told to sign in', async () => {
+  const { mindTests, cfg, RICK_PARTS, findMinds, A } = load();
+  A.keysave('openai'); for (let i = 0; i < 6; i++) await tick();
+  await findMinds(); cfg.rick.minds[0].on = true; mindTests.openai = { took: null, fail: 'signed_out', report: '' };
+  assert.match(RICK_PARTS.rickai.draw(), /rick\.key_refused/);
 });

@@ -1616,6 +1616,7 @@ LANGUAGES.en = {
   'rick.key_forget': 'Delete the key',
   'rick.key_here': 'Key kept',
   'rick.key_odd': 'That does not look like a key. Copy it again, whole',
+  'rick.key_refused': 'The key was not accepted. Delete it and paste another in Use an API key',
   'rick.key_paid': 'Charged by use',
   'rick.key_gemini': 'Charged by use. On the free plan, Google may use your requests',
   'keys.talk': 'Talk to Rick and stop',

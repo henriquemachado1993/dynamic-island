@@ -1616,6 +1616,7 @@ LANGUAGES.pt = {
   'rick.key_forget': 'Apagar a chave',
   'rick.key_here': 'Chave guardada',
   'rick.key_odd': 'Isso não parece uma chave. Copie de novo, inteira',
+  'rick.key_refused': 'A chave não foi aceita. Apague e cole outra em Usar uma chave de API',
   'rick.key_paid': 'Paga por uso',
   'rick.key_gemini': 'Paga por uso. No plano grátis, o Google pode usar os seus pedidos',
   'keys.talk': 'Falar com o Rick e parar',
