@@ -356,7 +356,7 @@ These are the only cases where something leaves your computer:
 | Weather | [Open-Meteo](https://open-meteo.com) | Your coordinates rounded to about 11 km, and the cities you add; the same for its air quality service, only with the weather tab open. On by default; turn it off in the settings |
 | Lyrics | [LRCLIB](https://lrclib.net) | Song title and artist |
 | Claude limits | Your own Claude Code CLI | Whatever the CLI sends; only if it is installed and the agents tab is shown |
-| Codex limits | OpenAI, through your own Codex | Only the question of how much of your plan is left; if you follow it, with its limits on screen or when you ask Rick, at most every 5 minutes. |
+| Limits of the other agents | OpenAI or GitHub, through your own Codex or `gh` | Only the question of how much of your plan is left; for the agents you follow, with their limits on screen or when you ask Rick, at most every 5 minutes. For Copilot, GitHub does not document this question, and it may stop working |
 | GitHub | GitHub, through your own `gh` | The search for your pull requests and notifications, and what you press: run again or mark as read. Off until you turn it on |
 | Answer time (ping) | Cloudflare, at 1.1.1.1 | An empty ping every 3 seconds, only while the internet page of the system tab is open. Off until you turn it on |
 | Speed test | [Cloudflare](https://speed.cloudflare.com) | Meaningless bytes, for about 17 seconds. Only when you press Measure |

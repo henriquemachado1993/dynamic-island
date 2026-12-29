@@ -6,11 +6,11 @@ const VERSION_NEWS = [
   { version: 'next', date: '',
     pt: {
       news: [],
-      fixed: ['Os limites do Codex voltaram a aparecer, e agora são os do momento, e não os da última conversa']
+      fixed: ['Os limites do Codex voltaram a aparecer, e agora são os do momento, e não os da última conversa', 'Os limites do Copilot voltaram a aparecer, lidos na hora pela sua conta do GitHub, com o GitHub CLI']
     },
     en: {
       news: [],
-      fixed: ['The limits of Codex are back, and now they are the ones of the moment, and not of the last conversation']
+      fixed: ['The limits of Codex are back, and now they are the ones of the moment, and not of the last conversation', 'The limits of Copilot are back, read at the moment through your GitHub account, with the GitHub CLI']
     } },
   { version: '0.26.0', date: '2026-12-29',
     pt: {

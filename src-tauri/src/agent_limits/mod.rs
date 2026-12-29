@@ -1,7 +1,8 @@
-//! How much of the plan of each agent is left. The program of Codex is asked, which spends nothing of the plan;
-//! what an agent last wrote in its conversations is for when it does not answer. Claude Code is asked in `claude.rs`.
+//! How much of the plan of each agent is left. Its own program is asked, which spends nothing of the plan; what it last
+//! wrote in its conversations is for when it does not answer. Claude Code is asked in `claude.rs`.
 
 mod codex;
+mod copilot;
 mod written;
 
 use crate::agent_log::Agent;
@@ -12,6 +13,7 @@ use std::time::{Duration, Instant};
 
 /// Each answer takes a program opened and a request to who keeps the plan.
 const KEPT_FOR: Duration = Duration::from_secs(300);
+const MONTH: u64 = 30 * 24 * 60;
 
 /// One limit: minutes it takes to renew, percent left and when it renews.
 type Reading = (Option<u64>, f64, Value);
@@ -33,7 +35,8 @@ static KEPT: Mutex<Option<HashMap<Agent, Kept>>> = Mutex::new(None);
 fn ask(agent: Agent) -> Option<Vec<Reading>> {
     match agent {
         Agent::Codex => codex::ask(),
-        Agent::Claude | Agent::Copilot | Agent::Grok | Agent::Antigravity => None,
+        Agent::Copilot => copilot::ask(),
+        Agent::Claude | Agent::Grok | Agent::Antigravity => None,
     }.filter(|limits| !limits.is_empty())
 }
 

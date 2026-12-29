@@ -46,7 +46,8 @@ pub fn command(arguments: &[&str]) -> Option<Command> {
     Some(command)
 }
 
-fn ask(arguments: &[&str]) -> Option<Said> {
+/// Out of sight, and never asking anything of the user.
+pub fn ask(arguments: &[&str]) -> Option<Said> {
     let mut command = command(arguments)?;
     command.env("GH_PROMPT_DISABLED", "1").env("NO_COLOR", "1").env("GH_HOST", "github.com");
     run_quietly(command, PATIENCE)
