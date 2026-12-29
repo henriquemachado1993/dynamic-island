@@ -13,7 +13,7 @@ listen('rick-model', percent => { if (modelPercent != null) { modelPercent = per
 const needsModel = id => id === 'ollama' && !!foundMind(id)?.is_here && !foundMind(id).models.length;
 const gigabytes = megabytes => oneDecimal(megabytes / 1000);
 
-const helperTerms = helper => ({ helper, text: tr('check.install_terms', HELPERS[helper]), act: 'install:' + helper, name: tr('check.install') });
+const helperTerms = helper => ({ helper, text: installTerms(helper), act: 'install:' + helper, name: tr('check.install') });
 const modelTerms = () => ({ helper: 'model', text: tr('rick.model_terms', { model: modelPlan.model, size: gigabytes(modelPlan.megabytes) }) + (modelPlan.is_slow_here ? ' ' + tr('rick.model_slow') : ''), act: 'modelget', name: tr('rick.model_prepare') });
 const confirmsFor = ({ helper, text, act, name }) => S.confirming !== 'install-' + helper ? '' : `<div class="row confirming"><span class="g wrap"><small class="wrap">${text}</small></span>${fixButton({ act: 'confirm:', name: tr('check.cancel') })}${fixButton({ act, name }, 'a')}</div>`;
 const asksFor = (helper, name) => S.confirming === 'install-' + helper ? '' : fixButton(fix('confirm:install-' + helper, name));

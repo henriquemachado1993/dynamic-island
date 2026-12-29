@@ -6,11 +6,11 @@ const VERSION_NEWS = [
   { version: 'next', date: '',
     pt: {
       news: [],
-      fixed: ['Na Verificação, em Ajustes › Geral, o Claude não aparece mais como obrigatório: cada agente só é cobrado de quem o acompanha, e todos podem ser instalados ali', 'Codex e Copilot aparecem como encontrados logo depois de instalados, e o Grok só conta como pronto depois que você entra na conta', 'Pedir para instalar um segundo programa enquanto outro instala não se perde mais: ele espera na fila', 'Quem ainda não entrou no GitHub vê o botão Entrar, e não mais um erro de conexão']
+      fixed: ['Na Verificação, em Ajustes › Geral, o Claude não aparece mais como obrigatório: cada agente só é cobrado de quem o acompanha, e todos podem ser instalados ali', 'Codex e Copilot aparecem como encontrados logo depois de instalados, e o Grok só conta como pronto depois que você entra na conta', 'Pedir para instalar um segundo programa enquanto outro instala não se perde mais: ele espera na fila', 'Quem ainda não entrou no GitHub vê o botão Entrar, e não mais um erro de conexão', 'Antes de instalar o Codex ou o Grok, a ilha avisa que o Visual C++ vai junto']
     },
     en: {
       news: [],
-      fixed: ['In the Checkup, in Settings › General, Claude no longer looks required: each agent is only asked of who follows it, and all of them can be installed there', 'Codex and Copilot are found as soon as they are installed, and Grok only counts as ready after you sign in', 'Asking to install a second program while another installs is no longer lost: it waits in line', 'Who has not signed in to GitHub yet sees the Sign in button, and no longer a connection error']
+      fixed: ['In the Checkup, in Settings › General, Claude no longer looks required: each agent is only asked of who follows it, and all of them can be installed there', 'Codex and Copilot are found as soon as they are installed, and Grok only counts as ready after you sign in', 'Asking to install a second program while another installs is no longer lost: it waits in line', 'Who has not signed in to GitHub yet sees the Sign in button, and no longer a connection error', 'Before installing Codex or Grok, the island says that Visual C++ comes along']
     } },
   { version: '0.25.0', date: '2026-12-29',
     pt: {

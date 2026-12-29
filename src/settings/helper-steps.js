@@ -14,6 +14,12 @@ const forgetFailed = helper => { S.installsFailed = (S.installsFailed ?? []).fil
 /* only what has not begun can be left: an installer stopped halfway leaves things behind */
 const leaveLineFix = helper => helperDoing(helper) === 'queued' ? fix('leaveline:' + helper, tr('check.cancel')) : undefined;
 
+/* some packages bring another one, which asks for the permission of an administrator */
+function installTerms(helper) {
+  const { brings } = HELPERS[helper];
+  return tr('check.install_terms', HELPERS[helper]) + (brings ? ' ' + tr('check.brings', HELPERS[brings]) : '');
+}
+
 function runHelper(helper, doing, command) {
   S.confirming = '';
   if (helperDoing(helper)) return;

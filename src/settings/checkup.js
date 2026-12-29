@@ -24,20 +24,20 @@ function checkMessages() {
   if (findings.notifications_denied || S.messagesBlocked) return { name, state: 'missing', text: tr('check.notifications_denied'), fix: fix('msgprivacy', tr('check.open_settings')) };
   return cfg.chats.on ? { name, state: 'ok', text: tr('check.on') } : { name, state: 'optional', text: tr('check.messages_off'), fix: fix('tab:msgs', tr('common.view')) };
 }
-/* the programs the island can install and sign in to; the names are the ones checkup.rs knows */
-const HELPERS = { claude: { name: 'Claude Code', program: 'Claude Code', maker: 'Anthropic' }, github: { name: 'GitHub', program: 'GitHub CLI', maker: 'GitHub' }, grok: { name: 'Grok', program: 'Grok Build', maker: 'xAI' },
-  codex: { name: 'Codex', program: 'Codex CLI', maker: 'OpenAI' }, copilot: { name: 'Copilot', program: 'Copilot CLI', maker: 'GitHub' }, antigravity: { name: 'Antigravity', program: 'Antigravity CLI', maker: 'Google' }, ollama: { name: 'Ollama', program: 'Ollama', maker: 'Ollama' }, visual_c: { name: 'Visual C++', program: 'Visual C++', maker: 'Microsoft' } };
+/* the programs the island can install and sign in to; the names are the ones checkup.rs knows. `brings`: what its package installs along */
+const HELPERS = { claude: { name: 'Claude Code', program: 'Claude Code', maker: 'Anthropic' }, github: { name: 'GitHub', program: 'GitHub CLI', maker: 'GitHub' }, grok: { name: 'Grok', program: 'Grok Build', maker: 'xAI', brings: 'visual_c' },
+  codex: { name: 'Codex', program: 'Codex CLI', maker: 'OpenAI', brings: 'visual_c' }, copilot: { name: 'Copilot', program: 'Copilot CLI', maker: 'GitHub' }, antigravity: { name: 'Antigravity', program: 'Antigravity CLI', maker: 'Google' }, ollama: { name: 'Ollama', program: 'Ollama', maker: 'Ollama' }, visual_c: { name: 'Visual C++', program: 'Visual C++', maker: 'Microsoft' } };
 /* told when a step ends, whichever page asked for it: (helper, doing, done) */
 const WHEN_HELPED = [];
 /* the row while the program is missing or being set up, and nothing once it is there. `isNeeded`: something the user turned
    on does not work without it; otherwise it is only offered. */
 function checkInstalled(helper, isNeeded = true) {
-  const { name, program, maker } = HELPERS[helper], doing = helperDoing(helper), state = isNeeded ? 'missing' : 'optional';
+  const { name, program } = HELPERS[helper], doing = helperDoing(helper), state = isNeeded ? 'missing' : 'optional';
   if (doing) return { name, state: 'wait', text: tr('check.' + doing), fix: leaveLineFix(helper) };
   if (findings[helper]) return null;
   const failed = installFailed(helper);
   if (failed || !findings.installer) return { name, state, text: tr(failed ? 'check.install_failed' : 'check.no_installer'), fix: fix('helperpage:' + helper, tr('check.open_page')) };
-  return { name, state, text: isNeeded ? tr('check.not_installed', { program }) : tr('check.not_found'), fix: fix('confirm:install-' + helper, tr('check.install')), confirm: { id: 'install-' + helper, text: tr('check.install_terms', { program, maker }), fix: fix('install:' + helper, tr('check.install')) } };
+  return { name, state, text: isNeeded ? tr('check.not_installed', { program }) : tr('check.not_found'), fix: fix('confirm:install-' + helper, tr('check.install')), confirm: { id: 'install-' + helper, text: installTerms(helper), fix: fix('install:' + helper, tr('check.install')) } };
 }
 const signedOut = (helper, isNeeded = true) => ({ name: HELPERS[helper].name, state: isNeeded ? 'missing' : 'optional', text: tr('check.signed_out'), fix: fix('signin:' + helper, tr('check.sign_in')) });
 function checkClaude() {

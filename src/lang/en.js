@@ -659,6 +659,7 @@ LANGUAGES.en = {
   'check.install_failed': 'Could not install it. Try the official page.',
   'check.no_installer': 'Not installed, and this Windows does not have winget',
   'check.queued': 'In line. Starts when the other step ends',
+  'check.brings': '{program}, from {maker}, comes along if it is not here yet.',
   'check.signed_out': 'Installed, but signed out',
   'check.sign_in': 'Sign in',
   'check.signing_in': 'Continue in the window that opened...',

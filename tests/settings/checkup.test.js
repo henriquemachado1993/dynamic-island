@@ -81,3 +81,9 @@ test('Claude Code signed out matters only to who connected it', async () => {
   const state = async hooksOn => claudeIn(await check({}, { usage: { error: 'login', limits: [] }, S: { hooksOn } })).state;
   assert.deepEqual([await state(false), await state(true)], ['optional', 'missing']);
 });
+
+test('what another package brings along is said before installing', async () => {
+  const terms = async helper => (await check({ claude: false, codex: false }, { S: { confirming: 'install-' + helper } })).html;
+  assert.match(await terms('codex'), /check\.brings/);
+  assert.doesNotMatch(await terms('claude'), /check\.brings/);
+});
