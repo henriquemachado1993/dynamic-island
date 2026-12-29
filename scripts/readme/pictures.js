@@ -25,7 +25,7 @@ const namesIn = part => typeof part === 'string' ? [part] : part.inside.flatMap(
 
 async function takeScene(page, name) {
   await page.js(`(async () => { demoCalm(); ${SCENES[name]}; draw() })().then(() => 0)`); await wait(SETTLES_LATER[name] ?? SETTLES_MS);
-  await page.js(`document.querySelectorAll('.eq i').forEach((bar, i) => { bar.style.transform = \`scaleY(\${[0.5, 1, 0.7, 0.35][i % 4]})\` }); 0`); await wait(150);
+  await page.js(`moveSoundBars([90, 70, 80, 75, 60]); 0`); await wait(150);
   // The ball of Rick is beside the island while it is closed.
   const area = JSON.parse(await page.js(`(() => {
     const island = isl.getBoundingClientRect(), ball = document.querySelector('#seat')?.getBoundingClientRect(), hasBall = cfg.rick.on && !S.exp && !S.note && ball?.width > 0, x = hasBall ? Math.min(ball.x, island.x) : island.x;

@@ -1,5 +1,5 @@
 //! Beat levels for the equalizer. Listens to what the speakers are playing (WASAPI loopback),
-//! keeps four numbers per frame and throws the samples away.
+//! keeps one number for each range per frame and throws the samples away.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
@@ -19,53 +19,65 @@ pub static HIDDEN: AtomicBool = AtomicBool::new(false);
 /// One wake up, one frame: 20 a second.
 const TICK: Duration = Duration::from_millis(50);
 
-/// Where one bar's frequencies end and the next one's begin, in Hz.
-const CUTOFFS: [f32; 3] = [150.0, 800.0, 3500.0];
+/// One for each bar. Where they stand is in `src/everyday/sound-bars.js`.
+const RANGES: usize = 5;
+/// The middle of each, in Hz.
+const CENTERS: [f32; RANGES] = [70.0, 220.0, 700.0, 2300.0, 8000.0];
+/// How narrow each one is: here, the next begins about where this one ends.
+const SHARPNESS: f32 = 0.9;
 /// Loudness below this is treated as silence.
 const FLOOR: f32 = 0.002;
 
+/// Lets one range of the sound through.
+#[derive(Clone, Copy)]
+struct Filter { gain: f32, back: [f32; 2], heard: [f32; 2], told: [f32; 2] }
+impl Filter {
+    fn new(center: f32, rate: f32) -> Self {
+        let turn = std::f32::consts::TAU * center / rate;
+        let width = turn.sin() / (2.0 * SHARPNESS);
+        Filter { gain: width / (1.0 + width), back: [-2.0 * turn.cos() / (1.0 + width), (1.0 - width) / (1.0 + width)], heard: [0.0; 2], told: [0.0; 2] }
+    }
+    fn pass(&mut self, x: f32) -> f32 {
+        let y = self.gain * (x - self.heard[1]) - self.back[0] * self.told[0] - self.back[1] * self.told[1];
+        self.heard = [x, self.heard[0]];
+        self.told = [y, self.told[0]];
+        y
+    }
+}
+
 struct Bands {
-    step: [f32; 3],
-    low: [[f32; 2]; 3],
-    energy: [f32; 4],
+    filters: [Filter; RANGES],
+    energy: [f32; RANGES],
     count: u32,
-    peak: [f32; 4],
-    level: [f32; 4],
+    peak: [f32; RANGES],
+    level: [f32; RANGES],
 }
 
 impl Bands {
     fn new(rate: f32) -> Self {
-        let step = CUTOFFS.map(|hz| 1.0 - (-std::f32::consts::TAU * hz / rate).exp());
-        Bands { step, low: [[0.0; 2]; 3], energy: [0.0; 4], count: 0, peak: [FLOOR; 4], level: [0.0; 4] }
+        Bands { filters: CENTERS.map(|center| Filter::new(center, rate)), energy: [0.0; RANGES], count: 0, peak: [FLOOR; RANGES], level: [0.0; RANGES] }
     }
 
     fn push(&mut self, x: f32) {
-        for (stage, step) in self.low.iter_mut().zip(self.step) {
-            stage[0] += step * (x - stage[0]);
-            stage[1] += step * (stage[0] - stage[1]);
-        }
-        let [a, b, c] = self.low.map(|s| s[1]);
-        for (energy, band) in self.energy.iter_mut().zip([a, b - a, c - b, x - c]) {
-            *energy += band * band;
-        }
+        for (energy, filter) in self.energy.iter_mut().zip(&mut self.filters) { *energy += filter.pass(x).powi(2) }
         self.count += 1;
     }
 
     /// Closes a frame: each bar is this frame's loudness against its band's recent loudest.
-    fn frame(&mut self) -> [f32; 4] {
+    fn frame(&mut self) -> [f32; RANGES] {
         let count = self.count.max(1) as f32;
         let loudness = self.energy.map(|e| (e / count).sqrt());
-        for i in 0..4 {
+        for i in 0..RANGES {
             self.peak[i] = loudness[i].max(self.peak[i] * 0.985).max(FLOOR);
         }
         // A band with next to nothing in it must not be stretched to full height.
         let shared = self.peak.iter().fold(0.0f32, |a, &b| a.max(b)) * 0.15;
-        for i in 0..4 {
+        for i in 0..RANGES {
             let now = (loudness[i] / self.peak[i].max(shared)).powi(2);
             // Jump up with the hit, fall back gently.
             self.level[i] = now.max(self.level[i] * 0.6);
         }
-        self.energy = [0.0; 4];
+        self.energy = [0.0; RANGES];
         self.count = 0;
         self.level
     }
@@ -130,13 +142,13 @@ pub fn start(app: AppHandle) {
         let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
         let Ok(devices) = CoCreateInstance::<_, IMMDeviceEnumerator>(&MMDeviceEnumerator, None, CLSCTX_ALL) else { return };
         let mut capture: Option<Capture> = None;
-        let (mut checked, mut sent) = (Instant::now(), [0u8; 4]);
+        let (mut checked, mut sent) = (Instant::now(), [0u8; RANGES]);
         loop {
             let wanted = PLAYING.load(Ordering::Relaxed) && SHOWN.load(Ordering::Relaxed) && !HIDDEN.load(Ordering::Relaxed);
             if !wanted {
                 if let Some(old) = capture.take() {
                     let _ = old.client.Stop();
-                    sent = [0; 4];
+                    sent = [0; RANGES];
                     let _ = app.emit("levels", sent);
                 }
                 std::thread::sleep(Duration::from_millis(200));
@@ -177,12 +189,12 @@ mod tests {
         for i in 0..9600 {
             bands.push((std::f32::consts::TAU * hz * i as f32 / 48_000.0).sin() * 0.5);
         }
-        (0..4).max_by(|&a, &b| bands.energy[a].total_cmp(&bands.energy[b])).unwrap()
+        (0..RANGES).max_by(|&a, &b| bands.energy[a].total_cmp(&bands.energy[b])).unwrap()
     }
 
     #[test]
     fn each_range_lights_its_own_bar() {
-        assert_eq!([60.0, 350.0, 1800.0, 10_000.0].map(loudest), [0, 1, 2, 3]);
+        assert_eq!([50.0, 230.0, 800.0, 2500.0, 10_000.0].map(loudest), [0, 1, 2, 3, 4]);
     }
 
     #[test]
@@ -228,7 +240,7 @@ mod tests {
                 drain(&mut capture).unwrap();
                 let levels = capture.bands.frame();
                 lit += levels.iter().any(|&v| v > 0.05) as u32;
-                for i in 0..4 {
+                for i in 0..RANGES {
                     top[i] = top[i].max(levels[i]);
                 }
             }

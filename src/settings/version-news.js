@@ -3,6 +3,15 @@
    the release gives it its number and its day (scripts/release-news.js). */
 
 const VERSION_NEWS = [
+  { version: 'next', date: '',
+    pt: {
+      news: [],
+      fixed: ['As barras da música agora são 5, em forma de onda: a batida aparece no meio, e as pontas ficam redondas']
+    },
+    en: {
+      news: [],
+      fixed: ['The bars of the music are now 5, in the shape of a wave: the beat shows in the middle, and the ends stay round']
+    } },
   { version: '0.22.1', date: '2026-12-28',
     pt: {
       news: [],

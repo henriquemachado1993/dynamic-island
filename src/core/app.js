@@ -79,7 +79,6 @@ const mark = () => brandLogo('claude', 'inline');
 const askUsage = () => invoke('claude_limits', { wanted: agentsOn() });
 
 const cover = small => art ? `<img class="art${small ? ' s' : ''}" src="${esc(art)}" alt="">` : `<span class="art${small ? ' s' : ''}">${I('music')}</span>`;
-const eq = () => `<span class="eq${sys?.media?.playing ? '' : ' off'}"><i></i><i></i><i></i><i></i></span>`;
 const rings = {};
 const ring = (id, l) => `<svg class="ring${l ? ' l' : ''}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="10" stroke-dasharray="62.8" data-ring="${id}"/></svg>`;
 const T = k => `<span class="num" data-t="${k}"></span>`;
@@ -352,8 +351,6 @@ listen('claude', report => {
   if (worst && (step < warned || allowed('limit'))) warned = step;
   if (sys) draw();
 });
-// One height per bar, 0 to 100, from what is playing right now.
-listen('levels', levels => each('.eq:not(.off)', eq => levels.forEach((v, i) => eq.children[i].style.transform = `scaleY(${0.2 + v * 0.008})`)));
 listen('downloaded', path => { keep(path); flash('downloaded', 7000, { paths: [path] }) });
 // A click elsewhere is someone working: it closes the island but does not eat a notice they may not have seen.
 listen('outside', () => {
