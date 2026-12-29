@@ -214,3 +214,9 @@ test('a step of an unknown tool shows its name in words, and not the code it was
   assert.equal(going('wrap_up', '{"ask":"Which one?","actions":[{"label":"This"}]}'), 'Wrap up');
   assert.equal(going('search_docs', 'streaming'), 'Search docs streaming');
 });
+
+test('what is read as the island opens counts from when it was written, and not from when it was read', () => {
+  const moodAfter = minutes => { const { takeNews, sessionOf, moodBadge } = load(); takeNews({ agent: 'claude', session: 's', entries: [step('1', 'ls'), working(true)], first: true, quiet_ms: minutes * minute }); return moodBadge(sessionOf('s', 'claude')) };
+  assert.match(moodAfter(2), /is-working/);
+  assert.match(moodAfter(16), /is-silent.*ago 16/);
+});

@@ -55,12 +55,12 @@ const ENTRY_KINDS = {
   working(session, { on }) { session.working = on; if (!on) finishSteps(session) }
 };
 /* returns whether the agent finished just now */
-function takeNews({ agent, session: id, entries, first }) {
+function takeNews({ agent, session: id, entries, first, quiet_ms = 0 }) {
   const session = sessionOf(id, agent), wasWorking = session.working;
   if (first) Object.assign(session, { log: [], plan: [], turn: 0, request: '' });
   for (const entry of entries) ENTRY_KINDS[entry.kind]?.(session, entry);
   session.log = session.log.slice(-LOG_KEPT);
-  session.seenAt = Date.now();
+  session.seenAt = Date.now() - quiet_ms;
   if (first) session.since = 0; else if (wasWorking !== session.working || entries.some(({ kind }) => kind === 'user')) session.since = session.seenAt;
   return !first && wasWorking && !session.working;
 }

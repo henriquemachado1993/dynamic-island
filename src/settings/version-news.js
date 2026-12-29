@@ -6,11 +6,11 @@ const VERSION_NEWS = [
   { version: 'next', date: '',
     pt: {
       news: [],
-      fixed: ['Depois de um /compact no Claude Code, a conversa não aparece mais como trabalhando sem nada estar rodando']
+      fixed: ['Depois de um /compact no Claude Code, a conversa não aparece mais como trabalhando sem nada estar rodando', 'Depois de reiniciar o computador, um agente que foi interrompido não aparece mais como trabalhando']
     },
     en: {
       news: [],
-      fixed: ['After a /compact in Claude Code, the conversation no longer looks like it is working with nothing running']
+      fixed: ['After a /compact in Claude Code, the conversation no longer looks like it is working with nothing running', 'After the computer restarts, an agent that was interrupted no longer looks like it is working']
     } },
   { version: '0.27.0', date: '2026-12-29',
     pt: {

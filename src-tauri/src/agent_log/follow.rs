@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter};
+use windows::Win32::System::SystemInformation::GetTickCount64;
 
 const PAUSE: Duration = Duration::from_millis(900);
 const LOOK_AROUND: Duration = Duration::from_secs(4);
@@ -24,12 +25,22 @@ const FIRST_ENTRIES: usize = 160;
 static WANTED: Mutex<(Vec<Agent>, bool)> = Mutex::new((Vec::new(), false));
 
 #[derive(serde::Serialize, Clone)]
-struct News { agent: Agent, session: String, entries: Vec<Entry>, first: bool }
+struct News {
+    agent: Agent,
+    session: String,
+    entries: Vec<Entry>,
+    first: bool,
+    /// How long ago the last of it was written: what is read as the island opens may be from before the computer restarted.
+    quiet_ms: u64,
+}
 
 struct Conversation { agent: Agent, session: String, tail: Tail, folder: String, first: bool }
 
+fn quiet_for(path: &Path) -> Option<Duration> {
+    path.metadata().and_then(|file| file.modified()).ok().map(|time| time.elapsed().unwrap_or_default())
+}
 fn is_recent(path: &Path) -> bool {
-    path.metadata().and_then(|file| file.modified()).is_ok_and(|time| time.elapsed().unwrap_or_default() < RECENT)
+    quiet_for(path).is_some_and(|quiet| quiet < RECENT)
 }
 
 fn inside(folder: &Path) -> Vec<PathBuf> {
@@ -112,7 +123,8 @@ impl Conversation {
         }
     }
 
-    fn news(&mut self) -> Option<News> {
+    /// `awake_ms`: how long ago the computer started.
+    fn news(&mut self, awake_ms: u64) -> Option<News> {
         let mut rows = self.tail.read_new().ok()?;
         if self.first && !matches!(self.agent, Agent::Grok | Agent::Antigravity) {
             // The start tells the folder, and may be out of the recent part. In the others it is the first question.
@@ -130,7 +142,10 @@ impl Conversation {
             entries.splice(0..0, about);
         }
         let first = std::mem::take(&mut self.first);
-        (!entries.is_empty()).then(|| News { agent: self.agent, session: self.session.clone(), entries, first })
+        let quiet_ms = quiet_for(&self.tail.path).unwrap_or_default().as_millis() as u64;
+        // Nothing goes on through a restart, whatever the last row says.
+        if first && !entries.is_empty() && quiet_ms > awake_ms { entries.push(Entry::Working { on: false }) }
+        (!entries.is_empty()).then(|| News { agent: self.agent, session: self.session.clone(), entries, first, quiet_ms })
     }
 }
 
@@ -173,7 +188,7 @@ pub fn start(app: AppHandle) {
                 }
                 look_for_new(&wanted, &home, &mut seen, &mut open);
             }
-            for news in open.values_mut().filter_map(Conversation::news) {
+            for news in open.values_mut().filter_map(|conversation| conversation.news(unsafe { GetTickCount64() })) {
                 let _ = app.emit("agent_log", news);
             }
         }
@@ -205,6 +220,19 @@ mod tests {
     }
 
     #[test]
+    fn what_was_going_on_before_the_computer_started_is_not_going_on() {
+        let path = std::env::temp_dir().join(format!("island-follow-restart-{}.jsonl", std::process::id()));
+        std::fs::write(&path, "{\"type\":\"user\",\"message\":{\"content\":\"fix it\"}}\n").unwrap();
+        let minutes = |count: u64| Duration::from_secs(count * 60);
+        std::fs::File::options().write(true).open(&path).unwrap().set_modified(std::time::SystemTime::now() - minutes(3)).unwrap();
+        let told = |awake: u64| Conversation::open(Agent::Claude, path.clone(), "one".into()).news(minutes(awake).as_millis() as u64).unwrap();
+        assert_eq!(told(60).entries.last(), Some(&Entry::Working { on: true }));
+        assert_eq!(told(1).entries.last(), Some(&Entry::Working { on: false }));
+        assert!((180_000..200_000).contains(&told(60).quiet_ms));
+        std::fs::remove_file(&path).unwrap();
+    }
+
+    #[test]
     fn a_grok_conversation_is_found_and_its_question_told_once() {
         let home = std::env::temp_dir().join(format!("island-follow-grok-{}", std::process::id()));
         let folder = home.join(".grok/sessions/D%3A%5Cshop/one");
@@ -213,7 +241,7 @@ mod tests {
         std::fs::write(folder.join("updates.jsonl"), "{\"params\":{\"update\":{\"sessionUpdate\":\"user_message_chunk\",\"content\":{\"type\":\"text\",\"text\":\"fix it\"}}}}\n").unwrap();
         let found = conversations_of(Agent::Grok, &home, &mut HashSet::new());
         assert_eq!((found.len(), found[0].1.as_str()), (1, "one"));
-        let news = Conversation::open(Agent::Grok, found[0].0.clone(), found[0].1.clone()).news().unwrap();
+        let news = Conversation::open(Agent::Grok, found[0].0.clone(), found[0].1.clone()).news(u64::MAX).unwrap();
         assert_eq!(news.entries, [Entry::Folder { path: "D:\\shop".into() }, Entry::Title { text: "Cart".into() }, Entry::User { text: "fix it".into() }, Entry::Working { on: true }]);
         std::fs::remove_dir_all(&home).unwrap();
     }
@@ -228,7 +256,7 @@ mod tests {
         let found = conversations_of(Agent::Antigravity, &home, &mut HashSet::new());
         assert_eq!(found, [(path.clone(), "one".to_string())]);
         assert!(!is_helper(Agent::Antigravity, &path));
-        let entries = Conversation::open(Agent::Antigravity, path, "one".into()).news().unwrap().entries;
+        let entries = Conversation::open(Agent::Antigravity, path, "one".into()).news(u64::MAX).unwrap().entries;
         let folders: Vec<_> = entries.iter().filter(|entry| matches!(entry, Entry::Folder { .. })).collect();
         assert_eq!(folders, [&Entry::Folder { path: "D:/shop".into() }]);
         std::fs::remove_dir_all(&home).unwrap();
@@ -246,7 +274,7 @@ mod tests {
         let any = |folder: &str, levels| deep_inside(&home.join(folder), levels).into_iter().filter(|p| p.extension().is_some_and(|e| e == "jsonl")).max_by_key(|p| p.metadata().unwrap().len()).unwrap();
         for (agent, path) in [(Agent::Claude, any(".claude/projects", 2)), (Agent::Codex, any(".codex/sessions", 4)), (Agent::Copilot, any(".copilot/session-state", 2))] {
             let started = Instant::now();
-            let entries = Conversation::open(agent, path, String::new()).news().unwrap().entries;
+            let entries = Conversation::open(agent, path, String::new()).news(u64::MAX).unwrap().entries;
             let count = |name: &str| entries.iter().filter(|e| format!("{e:?}").starts_with(name)).count();
             let files: usize = entries.iter().map(|e| if let Entry::Done { files, .. } = e { files.len() } else { 0 }).sum();
             println!("{agent:?}: user={} say={} step={} done={} plan={} files={files} in {:?}", count("User"), count("Say"), count("Step"), count("Done"), count("Plan"), started.elapsed());
