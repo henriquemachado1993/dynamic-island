@@ -98,8 +98,9 @@ const lyrics = () => S.askLyrics ? `<div class="row"><span class="g wrap">${tr('
 V['x-music'] = () => {
   const m = sys?.media, many = sys?.players ?? [];
   if (!m) return note(I('music'), tr('music.nothing'), tr('music.press_play'), bt('mixer', 'mixer', tr('mixer.title'), 'n') + hub(), 380);
-  loadLyrics();
-  const words = lyrics();
+  // The words of a film are not looked for, nor is its name sent to who keeps lyrics.
+  if (!isVideo(m)) loadLyrics();
+  const words = isVideo(m) ? '' : lyrics();
   return `<div class="x${words ? ' halves' : ''}" style="--w:${words ? 760 : 400}px"><div><div class="r">${coverWithSource()}<div class="g"><b>${esc(m.title)}</b><small>${esc(m.artist)}</small></div>${eq()}${hub()}</div>
     ${many.length > 1 ? `<div class="seg players">${many.map((p, i) => `<button data-do="player:${i}" aria-pressed="${p.id === m.app}">${esc(p.name)}</button>`).join('')}</div>` : ''}
     ${m.duration > 0 ? `<div class="r" style="margin:12px 0 4px"><small>${T('mt')}</small>${rng('seek', tr('music.position'), Math.round(m.duration), '--fc:var(--accink)')}<small>${T('ml')}</small></div>` : ''}

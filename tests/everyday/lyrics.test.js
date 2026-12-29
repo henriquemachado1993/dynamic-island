@@ -3,11 +3,11 @@ const assert = require('node:assert/strict');
 const { loadScripts } = require('../load-scripts.js');
 
 const tick = () => new Promise(setImmediate);
-function load(cfg) {
+function load(cfg, isFilm = false) {
   const asked = [], sys = { media: { title: 'Song', artist: 'Band', app: 'Spotify.exe', duration: 60, position: 0, playing: true } };
   const known = {
     P: {}, V: {}, A: {}, N: {}, values: {}, ranges: {}, summary: {}, cfg, sys, S: { exp: 'music' }, art: null, view: null, dock: { style: { setProperty() {} } },
-    listen() {}, setInterval() {}, setTimeout() {}, store() {}, draw() {}, document: { addEventListener() {} }, tr: key => key, esc: String, I: String, T: String, bt: () => '', rng: () => '', hub: () => '', eq: () => '', coverWithSource: () => '',
+    listen() {}, setInterval() {}, setTimeout() {}, store() {}, draw() {}, document: { addEventListener() {} }, tr: key => key, esc: String, I: String, T: String, bt: () => '', rng: () => '', hub: () => '', eq: () => '', isVideo: () => isFilm, coverWithSource: () => '',
     getJson: async address => { asked.push(address); return [{ duration: 60, syncedLyrics: '[00:01.00] words' }] }
   };
   loadScripts(['music.js'], known, []);
@@ -28,4 +28,11 @@ test('nothing is asked until they are turned on, and then at once', () => {
   assert.equal(asked.length, 0);
   A.lyricsok(); V['x-music']();
   assert.equal(asked.length, 1);
+});
+
+test('the name of a film is never sent to look for lyrics', async () => {
+  const { V, asked } = load({ lyrics: true }, true);
+  assert.doesNotMatch(V['x-music'](), /class="lyrics"|lyrics_loading/);
+  await tick();
+  assert.equal(asked.length, 0);
 });
