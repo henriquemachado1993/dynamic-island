@@ -6,11 +6,11 @@ const VERSION_NEWS = [
   { version: 'next', date: '',
     pt: {
       news: [['Volte ao que já conversou com o Rick', 'Na resposta dele, role para cima ou clique em Anteriores, por voz ou por texto. As falas de outros dias também aparecem, se ele guarda as conversas']],
-      fixed: ['Na conversa com o Rick, o Sem restrições virou um cadeado aberto no pé da resposta, e não ocupa mais o lugar da sua pergunta. Pare o mouse nele para ver o que é e quanto tempo falta']
+      fixed: ['Na conversa com o Rick, o Sem restrições virou um cadeado aberto no pé da resposta, e não ocupa mais o lugar da sua pergunta. Pare o mouse nele para ver o que é e quanto tempo falta', 'Ao digitar para o Rick, o microfone vira uma seta de enviar, no lugar da linha “Perguntar ao Rick” que aparecia embaixo']
     },
     en: {
       news: [['Go back to what you already talked about with Rick', 'On his answer, scroll up or click Earlier, by voice or by typing. What was said on other days is there too, if he keeps the conversations']],
-      fixed: ['In the conversation with Rick, Unrestricted is now an open lock at the foot of the answer, and no longer takes the room of your question. Stop the mouse on it to see what it is and how long is left']
+      fixed: ['In the conversation with Rick, Unrestricted is now an open lock at the foot of the answer, and no longer takes the room of your question. Stop the mouse on it to see what it is and how long is left', 'When you type to Rick, the microphone becomes an arrow that sends, in place of the “Ask Rick” line that used to appear below']
     } },
   { version: '0.24.0', date: '2026-12-29',
     pt: {

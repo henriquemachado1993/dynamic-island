@@ -76,7 +76,7 @@ const takesLong = ({ askedAt, wasAsked }) => !wasAsked && Date.now() - askedAt >
 const thinkingLine = talk => `<small class="thinks">${takesLong(talk) ? tr('rick.still_thinking', { ai: esc(aiName(talk.by)) }) : tr('rick.thinking')}</small>`;
 
 /* ---------- going on by typing ---------- */
-const goOnLine = () => askLine('', speakButton(), tr('rick.go_on'));
+const goOnLine = () => askLine('', talkOrSend(), tr('rick.go_on'));
 /* only for who is still here: whoever went to another window keeps the keyboard there */
 function goOnTyping() { if (S.exp === 'rick' && !rickTalk.told.fail && document.hasFocus()) typeIn('question') }
 const rickView = (width, inside) => `<div class="x rick" style="--w:${width}px">${inside}</div>`;
@@ -98,7 +98,7 @@ V['x-rick'] = () => {
   const { text, stage, acts, ask, told } = rickTalk ?? {};
   if (ask) return rickView(480, rickHead(esc(text), 'before', '') + rickAskCard(ask) + footWith(earsLine()));
   if (isThreadOpen) return wholeTalk();
-  if (isRickTyped) return rickView(400, askLine(ballPlace(), threadIcon() + speakButton() + shutButton()));
+  if (isRickTyped) return rickView(400, askLine(ballPlace(), threadIcon() + talkOrSend() + shutButton()));
   if (!rickTalk) return rickView(360, rickHead(rickEars ? esc(earsText()) : tr('rick.voice_open'), 'waits', freeMark() + threadIcon() + voiceTools()));
   const done = acts.length ? `<div class="pane list">${acts.map(rickAct).join('')}</div>` : '';
   if (stage === 'thinking') return rickView(400, rickHead(esc(text), 'heard', stopButton()) + footWith(thinkingLine(rickTalk)) + done + (rickEars?.hint ? earsLine() : ''));

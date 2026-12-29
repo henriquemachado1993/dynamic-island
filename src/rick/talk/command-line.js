@@ -24,9 +24,7 @@ function doTyped() {
   const { icon, says, run } = ISLAND_ACTIONS[read.name], [what, detail] = says(read.input);
   const typed = question.trim();
   tellOrder(typed, read);
-  question = '';
-  const field = view?.querySelector('[data-text="question"]');
-  if (field) { field.value = ''; field.blur() }
+  emptyAskLine();
   if (read.name === 'memory.keep') { rememberAtOnce(typed, read.input); return true }
   const undo = run(read.input);
   // What only shows a page or skips a song is its own answer.

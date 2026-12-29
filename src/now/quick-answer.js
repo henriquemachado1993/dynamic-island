@@ -56,7 +56,15 @@ function showAnswer() {
   const place = view?.querySelector('.answer-place');
   if (!place) return;
   place.innerHTML = answerBox();
+  swapSendButton();
   fit(); edges();
+}
+/* what was typed went on its way: the page may be drawn just as it was before the typing, and would not change by itself */
+function emptyAskLine() {
+  question = '';
+  const field = view?.querySelector('[data-text="question"]');
+  if (field) { field.value = ''; field.blur() }
+  showAnswer();
 }
 async function copyAnswer() {
   if (doTyped()) return;

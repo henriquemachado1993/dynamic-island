@@ -10,7 +10,7 @@ function load({ hidden = [], media = null, sum = null, question = '', read = nul
     sys: { volume: 60, muted: true, media }, screens: [], watch: null, control: (order, value) => done.push([order, value].filter(part => part !== undefined).join(' ')), invoke() {}, tabOn: tab => !hidden.includes(tab),
     addTimer: (seconds, name) => { done.push(`timer ${seconds} ${name}`); return { id: 7 } }, span: seconds => seconds / 60 + ' min', notes: { add: note => { kept.push(note); return { id: 'n' } }, remove: () => kept.pop() },
     tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join(' ') : ''), esc: text => String(text).replace(/</g, '&lt;'), I: String, draw() {}, next() { known.S.note = null }, flash: (kind, ms, data) => { known.S.note = { k: kind, data }; notices.push(data) },
-    readQuestion: () => sum, decimalMark: () => ',', ownCoin: () => 'BRL', readCommand: () => known.read, rickReady: () => false
+    readQuestion: () => sum, emptyAskLine() { known.isEmptied = true }, decimalMark: () => ',', ownCoin: () => 'BRL', readCommand: () => known.read, rickReady: () => false
   };
   const loaded = loadScripts(['island-actions.js', 'command-line.js'], known, ['commandBox', 'doTyped', 'ISLAND_ACTIONS']);
   return { ...known, ...loaded, known, done, notices, kept };

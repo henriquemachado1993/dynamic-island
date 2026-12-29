@@ -41,3 +41,4 @@ canvas.orb{display:block;width:62px;height:62px;margin:-10px}.now-head .ball-but
 .by-rick{max-width:92%;padding:2px 4px;font-size:14.5px;line-height:1.42;overflow-wrap:anywhere}.by-rick.left-out{font-size:13px;color:rgb(var(--fg)/calc(.6 + var(--firm)))}
 .deed{display:flex;gap:8px;align-self:flex-start;max-width:92%;padding:7px 12px;border-radius:14px;background:rgb(var(--fg)/.078);font-size:14px;overflow-wrap:anywhere}.deed svg.i{width:16px;height:16px;margin-top:2px;color:var(--good,#4ade80)}
 .rick-thread :is(.said,.thinks){padding:2px 4px}
+.b.send{background:var(--acc);color:var(--on)}.b.send:hover{background:var(--acc);filter:brightness(1.1)}.b.send svg.i{width:18px;height:18px;stroke-width:2.2}.b.send.arrives svg{animation:send-arrives .16s ease-out}@keyframes send-arrives{from{opacity:0;scale:.6}}

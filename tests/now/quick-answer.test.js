@@ -5,14 +5,14 @@ const { loadScripts } = require('../load-scripts.js');
 const tick = () => new Promise(setImmediate);
 const TABLE = { date: '2026-12-22', rates: { USD: 1.1, BRL: 5.5 } };
 function load({ answer = async () => ({ ok: true, json: async () => TABLE }), kept = null } = {}) {
-  const events = {}, asked = [], copied = [], place = { innerHTML: '' };
+  const swaps = { count: 0 }, events = {}, asked = [], copied = [], place = { innerHTML: '' };
   const known = {
-    A: {}, TAB_SHOWN: { now() {} }, document: { addEventListener: (event, act) => { events[event] = act } }, view: { querySelector: () => place }, fit() {}, edges() {}, locale: () => 'pt-BR', load: () => kept, store() {}, console: { error() {} }, flash() {}, commandBox: () => '', doTyped: () => false, rickOffer: () => '', giveToRick: () => false,
+    A: {}, TAB_SHOWN: { now() {} }, document: { addEventListener: (event, act) => { events[event] = act } }, view: { querySelector: () => place }, fit() {}, edges() {}, locale: () => 'pt-BR', load: () => kept, store() {}, console: { error() {} }, flash() {}, commandBox: () => '', doTyped: () => false, rickOffer: () => '', giveToRick: () => false, swapSendButton: () => { swaps.count++ }, swaps,
     tr: (key, blanks) => key + (blanks?.rate ?? ''), esc: text => text.replace(/</g, '&lt;'), bt: String, dateText: () => '22/12', fetch: async address => { asked.push(address); return answer() }, invoke: async (command, given) => { copied.push(given.text) }
   };
-  loadScripts(['quick-math.js', 'quick-answer.js'], known, ['askLine']);
+  const { emptyAskLine } = loadScripts(['quick-math.js', 'quick-answer.js'], known, ['askLine', 'emptyAskLine']);
   const target = { dataset: { text: 'question' } };
-  return { ...known, asked, copied, place, type: value => events.input({ target: { ...target, value } }), enter: () => events.keydown({ key: 'Enter', target }) };
+  return { ...known, emptyAskLine, asked, copied, place, type: value => events.input({ target: { ...target, value } }), enter: () => events.keydown({ key: 'Enter', target }) };
 }
 
 test('nothing goes to the internet for a sum, or before the money is fully typed', () => {
@@ -49,4 +49,12 @@ test('Enter copies the answer, and only then says it did not understand', async 
   assert.equal(place.innerHTML, '');
   enter(); await tick();
   assert.match(place.innerHTML, /answer\.unknown/);
+});
+
+test('once sent, the line is empty and nothing of what was typed stays around it', () => {
+  const { type, place, emptyAskLine, swaps } = load();
+  place.blur = () => {};
+  type('15% de 340'); assert.match(place.innerHTML, /51/);
+  const before = swaps.count; emptyAskLine();
+  assert.deepEqual([place.innerHTML, place.value, swaps.count], ['', '', before + 1]);
 });

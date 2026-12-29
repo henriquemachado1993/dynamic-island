@@ -112,20 +112,18 @@ function wakeRick() {
   wokenAt = Date.now();
   invoke('rick_wake', { choices: mindsInUse(), mayLeave: cfg.rick.leaves, connections: connectionsToTell() });
 }
-/* under what is typed, for what is neither a sum nor an order */
+/* Under what is typed, for what is neither a sum nor an order: nothing, unless there is no AI to send it to. */
 function rickOffer(text) {
   if (!cfg.rick.on || text.trim().length < 3) return '';
   if (!rickReady() && !answersAlone(text)) return `<div class="row command"><span class="g"><b>${tr('rick.ask')}</b></span><button class="p a fix" data-do="ricksettings">${tr('rick.choose_ai')}</button></div>`;
   wakeRick(); wakeHunch();
-  return `<div class="row command"><span class="g"><b>${tr('rick.ask')}</b></span><button class="p a fix" data-do="askrick">${tr('rick.send')}</button></div>`;
+  return '';
 }
 /* returns whether he took what is typed in the line */
 function giveToRick() {
   const text = question;
   if (!(rickReady() || answersAlone(text)) || !text.trim()) return false;
-  question = '';
-  const field = view?.querySelector('[data-text="question"]');
-  if (field) { field.value = ''; field.blur() }
+  emptyAskLine();
   askHereFirst(text);
   return true;
 }
