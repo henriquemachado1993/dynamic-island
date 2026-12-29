@@ -29,6 +29,8 @@ function endWelcome() { delete cfg.welcome; store('cfg', cfg) }
 const readyMinds = () => (mindsFound ?? []).filter(({ id, needs_key }) => !needs_key && mindUsable(id) && !needsTest(id));
 /* the one turned on here gives its place to the next one picked: what is asked goes only where the page says */
 let mindPickedHere = '';
+/* an installed AI may still be signed out, and it is better to know here than in the first request */
+const tryWelcomeMind = id => { if (!mindTests[id]) A.mindtest(id) };
 function pickWelcomeMind(id) {
   const { minds } = cfg.rick, replaced = mindPickedHere !== id && mindPickedHere;
   if (!minds.find(mind => mind.id === id).on) mindPickedHere = id;
@@ -49,10 +51,15 @@ Object.assign(A, {
     goToWelcomeStep(steps[steps.indexOf(step) + +by]);
   },
   welcomestarts() { cfg.welcome.starts = !cfg.welcome.starts; store('cfg', cfg) },
-  welcomerick() { A.rickon(); if (cfg.rick.on && !mindsInUse().length) pickWelcomeMind(readyMinds()[0].id) },
+  welcomerick() {
+    A.rickon();
+    if (!cfg.rick.on) return;
+    if (!mindsInUse().length) pickWelcomeMind(readyMinds()[0].id);
+    tryWelcomeMind(mindsInUse()[0].id);
+  },
   /* with it he already does what is simple, also without any AI */
   welcomehunch(id) { if (!cfg.rick.on) A.rickon(); return A.hunchget(id) },
-  welcomemind(id) { pickWelcomeMind(id) },
+  welcomemind(id) { pickWelcomeMind(id); tryWelcomeMind(id) },
   welcomeminds() { endWelcome(); if (!cfg.rick.on) A.rickon(); openRickPart('rickai') },
   welcomeend() { endWelcome(); S.exp = null },
   welcomeagain() { cfg.welcome = { step: 'use', starts: auto }; store('cfg', cfg); A.hub() }

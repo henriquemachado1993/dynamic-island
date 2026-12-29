@@ -29,9 +29,15 @@ function agentsFound() {
 /* ---------- Rick ---------- */
 /* said before the first request: who gets what is asked */
 const whoGetsIt = id => foundMind(id)?.is_local ? tr('welcome.mind_local') : tr('welcome.mind_online', { maker: HELPERS[id]?.maker ?? mindName(id) });
+function mindTried(id) {
+  const step = nextStep(id), test = mindTests[id];
+  if (step) return rowSaying(step.text, '', step.button);
+  if (test?.isGoing) return rowSaying(tr('rick.testing'), '');
+  return test?.fail ? rowSaying(tr('rick.fail_' + test.fail, { ai: mindName(id) }), '', fixButton(fix('mindtest:' + id, tr('rick.test')))) : '';
+}
 function mindPicked() {
   const inUse = mindsInUse()[0]?.id, choices = readyMinds().map(({ id }) => [id, mindName(id)]);
-  return rowSaying(tr('rick.part_ai'), inUse ? whoGetsIt(inUse) : '', choices.length > 1 || !inUse ? choiceOf('welcomemind', choices, inUse) : `<small>${mindName(inUse)}</small>`);
+  return rowSaying(tr('rick.part_ai'), inUse ? whoGetsIt(inUse) : '', choices.length > 1 || !inUse ? choiceOf('welcomemind', choices, inUse) : `<small>${mindName(inUse)}</small>`) + (inUse ? mindTried(inUse) : '');
 }
 const rickVoiceRow = () => rickVoice && !rickVoice.is_here ? `<div class="card">${hearingRow()}</div>` : '';
 /* optional, and only the recommended one: the other is in the settings */

@@ -4,12 +4,14 @@ const { loadScripts } = require('../load-scripts.js');
 
 const ANYTHING = () => '';
 /* `saved`: what was in the settings, or null on a new computer */
-function open(saved, { minds = [], isAuto = false, hunches = null } = {}) {
+function open(saved, { minds = [], isAuto = false, hunches = null, isSignedOut = false } = {}) {
   const asked = [], read = [], S = {}, cfg = { hidden: [], tabs: [], forecast: true, chats: { on: false }, agents: [], shape: 'pill', ...saved };
   cfg.rick = { on: false, minds: minds.map(({ id }) => ({ id, on: false })), ...saved?.rick };
   const A = { hub() { S.exp = 'hub'; S.tab = 'now' }, rickon() { cfg.rick.on = !cfg.rick.on } };
+  const mindTests = {};
+  A.mindtest = id => { read.push('test ' + id); mindTests[id] = { fail: isSignedOut ? 'signed_out' : null } };
   const known = {
-    checkInstalled: (helper, isNeeded) => ({ state: isNeeded ? 'missing' : 'optional' }), checkRow: ({ state }) => `[github ${state}]`,
+    mindTests, nextStep: id => mindTests[id]?.fail ? { text: 'signed out', button: `[signin:${id}]` } : null, checkInstalled: (helper, isNeeded) => ({ state: isNeeded ? 'missing' : 'optional' }), checkRow: ({ state }) => `[github ${state}]`,
     cfg, S, A, asked, localStorage: saved ? { cfg: 'saved' } : {}, TABS: [['now', ''], ['claude', ''], ['github', ''], ['set', '']], NOTICES: [], P: {}, SUB: {}, PAGE_INSIDE: {}, V: { 'x-hub': () => 'the hub' }, HELPERS: { claude: { maker: 'Anthropic' }, codex: { maker: 'OpenAI' } },
     auto: isAuto, tr: (key, values) => key + (values?.maker ?? ''), esc: String, I: String, store() {}, draw() {}, switchAgents() {}, line: ANYTHING, back: ANYTHING, toggle: ANYTHING, placeRow: ANYTHING, colorRow: ANYTHING, firstThemes: ANYTHING, orb: ANYTHING, brandLogo: ANYTHING, hearingRow: () => '[voice]',
     invoke: async (name, { set }) => { asked.push([name, set]); return set },
@@ -115,6 +117,18 @@ test('seen again, it shows how things are', () => {
   assert.equal(island.S.exp, 'hub');
   assert.equal(island.cfg.welcome.starts, true);
   assert.match(island.view(), /welcome\.use/);
+});
+
+test('the AI picked there is tried at once, and one that is signed out can sign in on the spot', () => {
+  const step = { welcome: { step: 'rick', starts: true } }, minds = [{ id: 'claude' }, { id: 'codex' }], island = open(step, { minds, isSignedOut: true });
+  island.A.welcomerick();
+  assert.deepEqual(island.read, ['test claude']);
+  assert.match(island.view(), /signed out[\s\S]*\[signin:claude\]/);
+  island.A.welcomemind('codex'); island.A.welcomemind('claude');
+  assert.deepEqual(island.read, ['test claude', 'test codex'], 'each only once');
+  const fine = open(step, { minds });
+  fine.A.welcomerick();
+  assert.doesNotMatch(fine.view(), /signin/);
 });
 
 test('GitHub CLI is only offered to who did not turn GitHub on', () => {
