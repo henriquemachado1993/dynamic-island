@@ -31,6 +31,7 @@ mod helper_install;
 mod installed;
 mod internet;
 mod location;
+mod media_sites;
 mod media_source;
 mod messages;
 mod notification_site;

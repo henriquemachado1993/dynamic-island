@@ -2,43 +2,12 @@
 //! so the site is recognized by the browser's windows, tabs and address.
 
 use crate::browser_tabs::{BrowserWindow, TabReader};
+use crate::media_sites::{lookup, site_at, site_named};
 use std::collections::HashMap;
 use windows::core::BOOL;
 use windows::Win32::Foundation::{HWND, LPARAM};
-use windows::Win32::UI::WindowsAndMessaging::{EnumWindows, GetClassNameW, GetWindowTextW};
+use windows::Win32::UI::WindowsAndMessaging::{EnumWindows, GetClassNameW, GetWindowTextW, GetWindowThreadProcessId};
 
-/// Longer names first: "YouTube Music" also contains "YouTube".
-const SITES: [(&str, &str); 12] = [
-    ("youtube music", "ytmusic"),
-    ("youtube", "youtube"),
-    ("deezer", "deezer"),
-    ("spotify", "spotify"),
-    ("soundcloud", "soundcloud"),
-    ("apple music", "applemusic"),
-    ("amazon music", "amazonmusic"),
-    ("prime video", "primevideo"),
-    ("netflix", "netflix"),
-    ("twitch", "twitch"),
-    ("tidal", "tidal"),
-    ("vimeo", "vimeo"),
-];
-const HOSTS: [(&str, &str); 13] = [
-    ("music.youtube.com", "ytmusic"),
-    ("youtube.com", "youtube"),
-    ("deezer.com", "deezer"),
-    ("spotify.com", "spotify"),
-    ("soundcloud.com", "soundcloud"),
-    ("music.apple.com", "applemusic"),
-    ("music.amazon.com", "amazonmusic"),
-    ("music.amazon.com.br", "amazonmusic"),
-    ("primevideo.com", "primevideo"),
-    ("netflix.com", "netflix"),
-    ("twitch.tv", "twitch"),
-    ("tidal.com", "tidal"),
-    ("vimeo.com", "vimeo"),
-];
-/// How browsers mark, in the tab's name, that it is making sound.
-const AUDIBLE: [&str; 5] = ["audio playing", "playing audio", "reproduzindo áudio", "áudio em reprodução", "reprodução de áudio"];
 const APPS: [(&str, &str); 9] = [
     ("spotify", "spotify"),
     ("deezer", "deezer"),
@@ -53,11 +22,6 @@ const APPS: [(&str, &str); 9] = [
 const BROWSERS: [(&str, &str); 6] =
     [("chrome", "chrome"), ("msedge", "edge"), ("308046b0af4a39cb", "firefox"), ("firefox", "firefox"), ("brave", "brave"), ("opera", "opera")];
 
-fn lookup(table: &[(&str, &'static str)], text: &str) -> Option<&'static str> {
-    let text = text.to_lowercase();
-    table.iter().find(|(word, _)| text.contains(word)).map(|(_, source)| *source)
-}
-
 pub fn is_browser(app: &str) -> bool {
     lookup(&BROWSERS, app).is_some()
 }
@@ -67,27 +31,32 @@ fn site_showing(song: &str, window_title: &str) -> Option<&'static str> {
     let at = window_title.find(song)?;
     let around = format!("{} {}", &window_title[..at], &window_title[at + song.len()..]);
     // The Spotify site shows only "Song • Artist".
-    lookup(&SITES, &around).or_else(|| around.contains(" • ").then_some("spotify"))
+    site_named(&around).or_else(|| around.contains(" • ").then_some("spotify"))
 }
 
-fn site_at(address: &str) -> Option<&'static str> {
-    let address = address.split_once("://").map_or(address, |(_, rest)| rest).to_lowercase();
-    let host = address.split(['/', '?', ':']).next()?;
-    HOSTS.iter().find(|(site, _)| host == *site || host.ends_with(&format!(".{site}"))).map(|(_, source)| *source)
+#[derive(Debug, PartialEq)]
+enum Open {
+    Site(&'static str),
+    /// Several make sound, and nothing says which one this is.
+    Unsure,
+    Unknown,
 }
 
-/// From the surest sign to the weakest: the address of the window with the song, a tab with the song,
-/// a tab making sound, and at last the only music site open.
-fn site_open(song: &str, windows: &[BrowserWindow]) -> Option<&'static str> {
+/// From the surest sign to the weakest: the address of the window with the song, a tab with the song, the tabs making
+/// sound, and at last the only known site open.
+fn site_open(song: &str, artist: &str, windows: &[BrowserWindow]) -> Open {
     let tabs = || windows.iter().flat_map(|window| &window.tabs);
-    let audible = |tab: &&String| AUDIBLE.iter().any(|mark| tab.to_lowercase().contains(mark));
     let by_address = windows.iter().filter(|window| window.title.contains(song)).find_map(|window| site_at(&window.address));
-    by_address.or_else(|| tabs().find_map(|tab| site_showing(song, tab))).or_else(|| tabs().filter(audible).find_map(|tab| lookup(&SITES, tab))).or_else(|| {
-        let mut open: Vec<_> = tabs().filter_map(|tab| lookup(&SITES, tab)).collect();
-        open.sort();
-        open.dedup();
-        if let [only] = open[..] { Some(only) } else { None }
-    })
+    if let Some(site) = by_address.or_else(|| tabs().find_map(|tab| site_showing(song, &tab.name))) { return Open::Site(site) }
+    let distinct = |mut sites: Vec<&'static str>| { sites.sort(); sites.dedup(); sites };
+    let audible = distinct(tabs().filter(|tab| tab.is_audible).filter_map(|tab| site_named(&tab.name)).collect());
+    if let [only] = audible[..] { return Open::Site(only) }
+    if !audible.is_empty() {
+        // A live has the channel in its tab, and Prime Video says its own name in the title.
+        let by_artist = || tabs().filter(|tab| tab.is_audible && !artist.is_empty() && tab.name.contains(artist)).find_map(|tab| site_named(&tab.name));
+        return site_named(song).filter(|site| audible.contains(site)).or_else(by_artist).map_or(Open::Unsure, Open::Site);
+    }
+    match distinct(tabs().filter_map(|tab| site_named(&tab.name)).collect())[..] { [only] => Open::Site(only), _ => Open::Unknown }
 }
 
 pub fn browser_windows() -> Vec<(HWND, String)> {
@@ -110,6 +79,14 @@ pub fn browser_windows() -> Vec<(HWND, String)> {
     windows
 }
 
+/// What is open in another browser says nothing of what this one plays. A program that cannot be asked for its name stays.
+fn belongs_to(browser: &str, program: Option<&str>) -> bool { program.is_none_or(|program| lookup(&BROWSERS, program) == Some(browser)) }
+fn program_of(window: HWND) -> Option<String> {
+    let mut id = 0;
+    unsafe { GetWindowThreadProcessId(window, Some(&mut id)) };
+    crate::games::file_of_process(id)?.rsplit('\\').next().map(String::from)
+}
+
 /// Remembers the last site of each browser: the next song usually plays in the same tab, even in the background.
 #[derive(Default)]
 pub struct SourceFinder {
@@ -123,24 +100,28 @@ impl SourceFinder {
             return source;
         }
         let Some(browser) = lookup(&BROWSERS, app) else { return "" };
-        let windows = browser_windows();
+        let windows: Vec<_> = browser_windows().into_iter().filter(|(window, _)| belongs_to(browser, program_of(*window).as_deref())).collect();
         let titles: Vec<String> = windows.iter().map(|(_, title)| title.clone()).collect();
         if titles.iter().all(|title| site_showing(song, title).is_none()) {
-            if let Some(site) = self.site_in_tabs(song, windows) {
-                self.last_site.insert(app.to_string(), site);
-                return site;
+            let windows = self.read_tabs(windows);
+            match site_open(song, artist, &windows) {
+                Open::Site(site) => {
+                    self.last_site.insert(app.to_string(), site);
+                    return site;
+                }
+                Open::Unsure => { self.last_site.remove(app); }
+                Open::Unknown => {}
             }
         }
         self.site_among(app, song, artist, &titles).unwrap_or(browser)
     }
 
-    fn site_in_tabs(&mut self, song: &str, windows: Vec<(HWND, String)>) -> Option<&'static str> {
+    fn read_tabs(&mut self, windows: Vec<(HWND, String)>) -> Vec<BrowserWindow> {
         if self.tab_reader.is_none() {
             self.tab_reader = TabReader::new().ok();
         }
-        let reader = self.tab_reader.as_ref()?;
-        let windows: Vec<_> = windows.into_iter().map(|(handle, title)| reader.read(handle, title)).collect();
-        site_open(song, &windows)
+        let Some(reader) = self.tab_reader.as_ref() else { return vec![] };
+        windows.into_iter().map(|(handle, title)| reader.read(handle, title)).collect()
     }
 
     fn site_among(&mut self, app: &str, song: &str, artist: &str, titles: &[String]) -> Option<&'static str> {
@@ -156,6 +137,7 @@ impl SourceFinder {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::browser_tabs::Tab;
 
     #[test]
     fn site_comes_from_the_window_playing_the_song() {
@@ -168,26 +150,39 @@ mod tests {
     }
 
     fn window(title: &str, address: &str, tabs: &[&str]) -> BrowserWindow {
-        BrowserWindow { title: title.into(), address: address.into(), tabs: tabs.iter().map(|tab| tab.to_string()).collect() }
+        BrowserWindow { title: title.into(), address: address.into(), tabs: tabs.iter().map(|tab| Tab::named(tab)).collect() }
     }
 
     #[test]
     fn a_site_playing_in_a_background_tab_is_recognized() {
-        let mail = |tabs| [window("Inbox - Google Chrome", "mail.google.com/mail", tabs)];
-        assert_eq!(site_open("Rain", &mail(&["Inbox", "Rain - Haru - Deezer"])), Some("deezer"));
-        assert_eq!(site_open("Rain", &mail(&["Trailer - YouTube", "Home - Deezer - Reproduzindo áudio"])), Some("deezer"));
-        assert_eq!(site_open("Rain", &mail(&["Inbox", "Deezer"])), Some("deezer"));
-        assert_eq!(site_open("Rain", &mail(&["Trailer - YouTube", "Deezer"])), None);
-        assert_eq!(site_open("Rain", &mail(&["Inbox"])), None);
+        let open = |tabs| site_open("Rain", "", &[window("Inbox - Google Chrome", "mail.google.com/mail", tabs)]);
+        assert_eq!(open(&["Inbox", "Rain - Haru - Deezer"]), Open::Site("deezer"));
+        assert_eq!(open(&["Trailer - YouTube", "Home - Deezer - Reproduzindo áudio"]), Open::Site("deezer"));
+        assert_eq!(open(&["Inbox", "Deezer"]), Open::Site("deezer"));
+        assert_eq!(open(&["Trailer - YouTube", "Deezer"]), Open::Unknown);
+        assert_eq!(open(&["Inbox"]), Open::Unknown);
+    }
+
+    /// As Chrome had them on 2026-12-29, with the three playing at once.
+    #[test]
+    fn with_several_sites_making_sound_none_gets_the_logo_of_another() {
+        let tabs = ["\u{2068}Red Tide\u{2069} • HBO\u{a0}Max - Audio playing", "Prime Video: The X-Files - Season 1 - Audio playing", "caspervandien - Twitch - Audio playing"];
+        let windows = [window("caspervandien - Twitch - Google Chrome", "twitch.tv/caspervandien", &tabs)];
+        assert_eq!(site_open("Front Page Today!", "caspervandien", &windows), Open::Site("twitch"));
+        assert_eq!(site_open("Prime Video: The X-Files - Season 1", "", &windows), Open::Site("primevideo"));
+        assert_eq!(site_open("The Mentalist", "", &windows), Open::Unsure);
+    }
+
+    #[test]
+    fn only_the_windows_of_the_browser_that_plays_count() {
+        for (browser, program, is_its) in [("firefox", Some("firefox.exe"), true), ("firefox", Some("chrome.exe"), false), ("chrome", Some("msedge.exe"), false), ("edge", Some("msedge.exe"), true), ("chrome", Some("Discord.exe"), false), ("opera", None, true)] {
+            assert_eq!(belongs_to(browser, program), is_its, "{browser} {program:?}");
+        }
     }
 
     #[test]
     fn the_address_tells_when_the_title_does_not() {
-        assert_eq!(site_open("Rain", &[window("Rain - Haru - Google Chrome", "deezer.com/br/album/1", &["Rain - Haru"])]), Some("deezer"));
-        assert_eq!(site_at("https://www.youtube.com/watch?v=1"), Some("youtube"));
-        assert_eq!(site_at("music.youtube.com/watch"), Some("ytmusic"));
-        assert_eq!(site_at("notdeezer.com"), None);
-        assert_eq!(site_at("example.com/deezer.com"), None);
+        assert_eq!(site_open("Rain", "", &[window("Rain - Haru - Google Chrome", "deezer.com/br/album/1", &["Rain - Haru"])]), Open::Site("deezer"));
     }
 
     #[test]
@@ -199,14 +194,23 @@ mod tests {
         assert_eq!(finder.site_among("MSEdge", "Two", "", &[]), None);
     }
 
-    /// What is found right now for a song: `ILHA_SONG="..." cargo test site_now -- --ignored --nocapture`.
+    /// What is found right now for a song: `ILHA_SONG="..." ILHA_APP=Firefox cargo test site_now -- --ignored --nocapture`.
     #[test]
     #[ignore]
     fn site_now() {
         let _ = unsafe { windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_MULTITHREADED) };
         let song = std::env::var("ILHA_SONG").expect("ILHA_SONG");
+        let app = std::env::var("ILHA_APP").unwrap_or("Chrome".into());
+        let mut finder = SourceFinder::default();
+        for (window, title) in browser_windows() {
+            let program = program_of(window);
+            if lookup(&BROWSERS, &app).is_some_and(|browser| belongs_to(browser, program.as_deref())) {
+                let read = finder.read_tabs(vec![(window, title)]);
+                println!("{program:?} at {:?}: {} tabs, sites {:?}", site_at(&read[0].address), read[0].tabs.len(), read[0].tabs.iter().filter_map(|tab| Some((site_named(&tab.name)?, tab.is_audible))).collect::<Vec<_>>());
+            }
+        }
         let start = std::time::Instant::now();
-        println!("site={} took={:?}", SourceFinder::default().find("Chrome", &song, ""), start.elapsed());
+        println!("site={:?} took={:?}", finder.find(&app, &song, ""), start.elapsed());
     }
 
     #[test]

@@ -71,6 +71,7 @@ Decisions and findings that the code does not explain. Keep it short: one line e
 - Notification events only reach packaged apps, so messages are polled.
 - Only the thread that receives the shortcut may bring the window forward, and only at that moment (`shortcut.rs`).
 - Browsers report media as "Chrome". The site comes from window titles, then tab names and the address, read through UI Automation. Chrome marks a tab with sound in its name, in the browser's language: "Audio playing", "Reprodução de áudio" (`media_source.rs`).
+- A browser tells Windows of one media at a time, the last that began, and calls all of it music. HBO Max tells the series and writes the episode only in the tab, with a space that does not break in its own name; Prime Video puts its own name in the title; a live of Twitch has neither length nor seeking. Firefox marks a tab with sound by a button inside it, and its address bar is not an `Edit` but the one called `urlbar-input` (tried with Chrome and Firefox, 2026-12-29).
 - Claude Code records edits made by shell commands too (`bashEditDiff`), next to those of its own tools (`structuredPatch`).
 - Copilot writes quotas outside the plan as zero of zero: not a limit reached (`limits.rs`).
 - AirPods do not give Windows the battery of each side or of the case.
