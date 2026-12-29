@@ -14,20 +14,6 @@ const USES = { general: 'home', assistant: 'rick', coder: 'code' };
 const useChoice = ([use, symbol]) => `<button class="choice" data-do="welcomeuse:${use}">${I(symbol)}<b>${tr('use.' + use)}</b><span>${tr(`use.${use}_hint`)}</span></button>`;
 const shapeChoice = shape => `<button class="choice" data-do="set:shape=${shape}" aria-pressed="${cfg.shape === shape}"><i class="tiny-screen ${shape}"></i><b>${tr('settings.' + shape)}</b><span>${tr(`welcome.${shape}_hint`)}</span></button>`;
 
-/* ---------- agents ---------- */
-const foundAgents = () => ['codex', 'copilot'].filter(agent => findings[agent]);
-const claudeFollowed = () => S.leavingClaude ? disconnectRow() : followRow('claude', !!S.hooksOn, S.hooksOn ? 'leaveclaude' : 'hooks:on') + connectHint();
-function githubFollowed() {
-  const missing = checkInstalled('github', cfg.github);
-  if (missing) return checkRow(missing);
-  return rowSaying('GitHub', tr('welcome.github_hint'), switchFor('githubswitch', cfg.github, 'GitHub'), brandLogo('github')) + (cfg.github && github?.error === 'login' ? checkRow(signedOut('github')) : '');
-}
-function agentsFound() {
-  if (!findings) return `<div class="zone">${tr('check.checking')}</div>`;
-  const rows = (findings.claude ? claudeFollowed() : '') + foundAgents().map(agent => followRow(agent, cfg.agents.includes(agent), 'follow:' + agent)).join('');
-  return (rows || `<div class="zone">${tr('welcome.no_agents')}</div>`) + githubFollowed();
-}
-
 /* ---------- Rick ---------- */
 const RICK_EXAMPLES = ['remind', 'volume', 'find'];
 const rickPresented = () => `<div class="r welcome-rick">${orb()}<div class="g">${welcomeTitle('welcome.rick', 'welcome.rick_does')}</div></div><div class="welcome-says">${RICK_EXAMPLES.map(example => `<span>${tr('welcome.say_' + example)}</span>`).join('')}</div>`;

@@ -69,9 +69,10 @@ const checks = () => allChecks().sort((a, b) => toSolve(b) - toSolve(a));
 const allChecks = () => [checkAutostart(), checkShortcut(), ...forecastOn() ? [checkWeather()] : [], ...tabOn('msgs') ? [checkMessages()] : [], ...cfg.rick.on ? [checkRick()] : [], ...agentsOn() ? [checkClaude(), checkOther('codex'), checkOther('copilot'), ...EXPERIMENTAL_AGENTS.filter(agent => cfg.agents.includes(agent)).map(agent => agent === 'grok' ? checkGrok() : checkOther(agent))] : [], ...tabOn('github') ? [checkGithub()] : []];
 
 const fixButton = ({ act, name }, look = '') => `<button class="p fix ${look}" data-do="${act}">${name}</button>`;
-const checkRow = ({ name, state, text, fix, confirm }) => {
+/* `lead`: a logo in the place of the symbol of the state */
+const checkRow = ({ name, state, text, fix, confirm, lead }) => {
   const asking = confirm && S.confirming === confirm.id;
-  return `<div class="row check ${state}${asking ? ' confirming' : ''}">${I(CHECK_SYMBOLS[state])}<span class="g wrap">${esc(name)}<small class="wrap">${esc(asking ? confirm.text : text)}</small></span>${asking ? fixButton({ act: 'confirm:', name: tr('check.cancel') }) + fixButton(confirm.fix, 'a') : fix ? fixButton(fix) : ''}</div>`;
+  return `<div class="row check ${state}${asking ? ' confirming' : ''}">${lead ?? I(CHECK_SYMBOLS[state])}<span class="g wrap">${esc(name)}<small class="wrap">${esc(asking ? confirm.text : text)}</small></span>${asking ? fixButton({ act: 'confirm:', name: tr('check.cancel') }) + fixButton(confirm.fix, 'a') : fix ? fixButton(fix) : ''}</div>`;
 };
 function checkSummary() {
   if (!findings) return '';

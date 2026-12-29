@@ -1,5 +1,5 @@
 /* The first time the island opens: a short walk through what to choose, one step at a time. Each choice counts at once.
-   What each step shows is in welcome-steps.js, with the AI of Rick in welcome-mind.js. */
+   What each step shows is in welcome-steps.js, with the agents in welcome-agents.js and the AI of Rick in welcome-mind.js. */
 
 /* kept until it is finished or skipped: { step, starts, use, meets, mind, turnedOn }. `starts`: the island is to open with Windows.
    It comes turned on, so it is only done when the user goes on from the step where it can be seen. `use`: the card picked

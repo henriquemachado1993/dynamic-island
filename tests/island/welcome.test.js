@@ -26,7 +26,7 @@ function open(saved, { minds = [], isAuto = false, hunches = null, isSignedOut =
     rickVoice: { is_here: false }, findings: found, github: null, mindsFound: minds.map(mind => ({ is_here: true, is_proven: mind.id !== 'grok' && !mind.needs_key, ...mind })), mindUsable: isHere, needsTest: id => (id === 'grok' || !!minds.find(mind => mind.id === id)?.needs_key) && !passed.has(id), mindName: String, foundMind: id => minds.find(mind => mind.id === id), saveRick: change => Object.assign(cfg.rick, change),
     mindsInUse: () => cfg.rick.minds.filter(({ on }) => on)
   };
-  return { ...known, read, view: () => known.V['x-hub'](), ...loadScripts(['modules.js', 'welcome.js', 'welcome-steps.js', 'welcome-mind.js'], known, ['askFirstUse', 'agentsOn', 'welcomeSteps', 'githubFollowed', 'paste: id => { pastingKeyOf = id; openedFold = "keys" }']) };
+  return { ...known, read, view: () => known.V['x-hub'](), ...loadScripts(['modules.js', 'welcome.js', 'welcome-steps.js', 'welcome-agents.js', 'welcome-mind.js'], known, ['askFirstUse', 'agentsOn', 'welcomeSteps', 'githubFollowed', 'paste: id => { pastingKeyOf = id; openedFold = "keys" }']) };
 }
 const goTo = (island, step) => { while (island.cfg.welcome.step !== step) island.A.welcomego(1) };
 const RICK_STEP = { welcome: { step: 'rick', starts: true } };
@@ -189,6 +189,16 @@ test('the AI picked there is tried at once, and one that is signed out can sign 
   assert.match(island.view(), /signed out[\s\S]*\[signin:claude\]/);
   await island.A.welcomemind('codex'); await island.A.welcomemind('claude');
   assert.deepEqual(island.read, ['test claude', 'test codex'], 'each only once');
+});
+
+test('agents are followed or installed there, and one installed there is followed', () => {
+  const found = { claude: true }, island = open({ welcome: { step: 'agents', starts: true } }, { found });
+  assert.match(island.view(), /\[follow claude false\][\s\S]*\[fold agents\][\s\S]*\[codex optional welcomeinstall:codex\]/);
+  for (const agent of ['codex', 'claude']) { island.A.welcomeinstall(agent); island.WHEN_HELPED[0](agent, 'installing', true) }
+  island.WHEN_HELPED[0]('copilot', 'installing', true);
+  assert.deepEqual([...island.cfg.agents], ['codex'], 'Claude Code changes a file, so it has its own switch');
+  island.A.welcomeinstall('grok'); island.WHEN_HELPED[0]('grok', 'installing', false);
+  assert.deepEqual([...island.cfg.agents], ['codex']);
 });
 
 test('GitHub CLI is only offered to who did not turn GitHub on', () => {
