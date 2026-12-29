@@ -3,7 +3,7 @@
 use super::ollama::{connect, is_running, models};
 use crate::installed::find_program;
 use serde_json::{json, Value};
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, ErrorKind, Write};
 use std::os::windows::process::CommandExt;
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -34,6 +34,8 @@ pub fn plan() -> Plan {
     Plan { model: suggested.name, megabytes: suggested.megabytes, is_slow_here: memory < ROOM_FOR_SMALL }
 }
 
+/// What the page reads as the user's own choice, and not as a failure.
+const STOPPED: &str = "stopped";
 static IS_STOPPED: AtomicBool = AtomicBool::new(false);
 static IS_AT_WORK: AtomicBool = AtomicBool::new(false);
 pub fn stop() { IS_STOPPED.store(true, Ordering::Relaxed) }
@@ -45,9 +47,31 @@ fn open_it() -> Result<(), String> {
     let app = server.with_file_name("ollama app.exe");
     let mut command = if app.is_file() { Command::new(app) } else { let mut command = Command::new(server); command.arg("serve"); command };
     command.creation_flags(CREATE_NO_WINDOW.0).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn().map_err(|error| error.to_string())?;
+    wait_until(is_running, &IS_STOPPED)
+}
+fn wait_until(is_open: impl Fn() -> bool, stop: &AtomicBool) -> Result<(), String> {
     let asked = Instant::now();
-    while asked.elapsed() < OPENS_WITHIN { if is_running() { return Ok(()) } std::thread::sleep(LOOKS_EVERY) }
+    while asked.elapsed() < OPENS_WITHIN {
+        if stop.load(Ordering::Relaxed) { return Err(STOPPED.into()) }
+        if is_open() { return Ok(()) }
+        std::thread::sleep(LOOKS_EVERY)
+    }
     Err("Ollama did not open".into())
+}
+
+/// The next line, or nothing at the end. `from` gives up often, so that stopping is noticed also while nothing comes.
+fn next_line(from: &mut impl BufRead, stop: &AtomicBool) -> Result<Option<String>, String> {
+    let (mut line, asked) = (Vec::new(), Instant::now());
+    loop {
+        if stop.load(Ordering::Relaxed) { return Err(STOPPED.into()) }
+        // What came before it gave up stays in `line`.
+        match from.read_until(b'\n', &mut line) {
+            Ok(0) if line.is_empty() => return Ok(None),
+            Ok(_) => return Ok(Some(String::from_utf8_lossy(&line).trim_end().into())),
+            Err(error) if matches!(error.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) && asked.elapsed() < SPEAKS_WITHIN => {}
+            Err(error) => return Err(error.to_string()),
+        }
+    }
 }
 
 #[derive(Debug, PartialEq)]
@@ -63,13 +87,12 @@ fn read_news(line: &str, whole: u64) -> News {
 /// Closing the connection is how Ollama knows to stop. What already came is not lost: it goes on from there next time.
 fn download(model: &Suggested, mut tell: impl FnMut(u64)) -> Result<(), String> {
     let mut stream = connect().ok_or("Ollama is closed")?;
-    stream.set_read_timeout(Some(SPEAKS_WITHIN)).map_err(|error| error.to_string())?;
+    stream.set_read_timeout(Some(LOOKS_EVERY)).map_err(|error| error.to_string())?;
     let body = json!({ "model": model.name, "stream": true }).to_string();
     write!(stream, "POST /api/pull HTTP/1.0\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}", body.len()).map_err(|error| error.to_string())?;
-    let mut told = None;
-    for line in BufReader::new(stream).lines() {
-        if IS_STOPPED.load(Ordering::Relaxed) { return Err("stopped".into()) }
-        match read_news(&line.map_err(|error| error.to_string())?, model.megabytes * 1_000_000) {
+    let (mut told, mut answer) = (None, BufReader::new(stream));
+    while let Some(line) = next_line(&mut answer, &IS_STOPPED)? {
+        match read_news(&line, model.megabytes * 1_000_000) {
             News::Percent(percent) if told != Some(percent) => { told = Some(percent); tell(percent) }
             News::Done => return Ok(()),
             News::Failed(why) => return Err(why),
@@ -91,6 +114,7 @@ pub fn prepare(tell: impl FnMut(u64)) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::io::Read;
 
     #[test]
     fn the_model_has_to_fit_in_the_graphics_card() {
@@ -105,6 +129,32 @@ mod tests {
         assert_eq!(read_news(r#"{"status":"success"}"#, whole), News::Done);
         assert_eq!(read_news(r#"{"error":"no space"}"#, whole), News::Failed("no space".into()));
         assert_eq!(read_news("HTTP/1.0 200 OK", whole), News::Nothing);
+    }
+
+    /// Says each piece after a wait that gives up, as a slow connection does, and then nothing more.
+    struct Slow(Vec<&'static str>, bool);
+    impl Read for Slow {
+        fn read(&mut self, into: &mut [u8]) -> std::io::Result<usize> {
+            self.1 = !self.1;
+            if self.1 || self.0.is_empty() { std::thread::sleep(Duration::from_millis(5)); return Err(ErrorKind::TimedOut.into()) }
+            let piece = self.0.remove(0).as_bytes();
+            into[..piece.len()].copy_from_slice(piece);
+            Ok(piece.len())
+        }
+    }
+
+    #[test]
+    fn stopping_is_noticed_while_nothing_comes() {
+        let stop = AtomicBool::new(false);
+        let mut answer = BufReader::new(Slow(vec!["one, in ", "two pieces\n"], false));
+        assert_eq!(next_line(&mut answer, &stop), Ok(Some("one, in two pieces".into())));
+        std::thread::scope(|scope| {
+            scope.spawn(|| { std::thread::sleep(Duration::from_millis(100)); stop.store(true, Ordering::Relaxed) });
+            let asked = Instant::now();
+            assert_eq!(next_line(&mut answer, &stop), Err(STOPPED.into()));
+            assert_eq!(wait_until(|| false, &stop), Err(STOPPED.into()));
+            assert!(asked.elapsed() < Duration::from_secs(3));
+        });
     }
 
     /// Asks for a model that this computer already has, so nothing is downloaded: `cargo test already_here -- --ignored`.
