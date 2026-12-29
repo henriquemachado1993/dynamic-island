@@ -6,12 +6,12 @@ const ink = new Proxy({}, { get: () => () => ({ addColorStop() {} }), set: () =>
 /* a monitor of 240 pictures a second, and one ball on the screen */
 function load({ motion, less = false, choices = [], previews = [], look, eyes = false, hasCard = true }) {
   let ask = null, wake = null, pictures = 0, now = 1000;
-  const canvasOf = mode => ({ clientWidth: 54, width: 300, height: 150, dataset: { mode }, getBoundingClientRect: () => ({ x: 0, y: 0, width: 54, height: 54 }), addEventListener() {}, getContext(kind) { if (kind === 'webgl') return hasCard ? new Proxy({}, { get: (_, name) => name === 'getParameter' ? () => hasCard : ink.any, set: () => true }) : null; pictures++; this.drawn = (this.drawn ?? 0) + 1; return ink } }), canvas = canvasOf(), box = { className: '', style: {}, setAttribute() {}, append() {}, classList: { contains: () => false } };
+  const canvasOf = mode => ({ clientWidth: 54, width: 300, height: 150, dataset: { mode }, getBoundingClientRect: () => ({ x: 0, y: 0, width: 54, height: 54 }), addEventListener() {}, getContext(kind) { if (kind.startsWith('webgl')) return hasCard ? new Proxy({}, { get: (_, name) => name === 'getParameter' ? () => hasCard : ink.any, set: () => true }) : null; pictures++; this.drawn = (this.drawn ?? 0) + 1; return ink } }), canvas = canvasOf(), box = { className: '', style: {}, setAttribute() {}, append() {}, classList: { contains: () => false } };
   const balls = [...choices.map(canvasOf), ...previews.map(look => Object.assign(canvasOf(''), { dataset: { mode: '', look } }))], known = {
-    ORB_SHADER: '', invoke() {}, listen: (event, act) => { known[event] = act }, cfg: { motion, rick: { on: true, look, eyes } }, rickEars: { stage: 'listening' }, rickTalk: null, rickBusy: () => false, isFree: () => !!known.free, view: { querySelectorAll: () => balls }, frame: { append() {} }, isBallHome: () => true, tr: String, matchMedia: () => ({ matches: less }), lessMotion: { matches: less }, console: { error() {} }, devicePixelRatio: 1,
+    ORB_SHADER: '', METABALLS_SHADER: '', performance: { now: () => now }, invoke() {}, listen: (event, act) => { known[event] = act }, cfg: { motion, rick: { on: true, look, eyes } }, rickEars: { stage: 'listening' }, rickTalk: null, rickBusy: () => false, isFree: () => !!known.free, view: { querySelectorAll: () => balls }, frame: { append() {} }, isBallHome: () => true, tr: String, matchMedia: () => ({ matches: less }), lessMotion: { matches: less }, console: { error() {} }, devicePixelRatio: 1,
     document: { createElement: kind => kind === 'canvas' ? canvas : box }, requestAnimationFrame: act => { ask = act; return 1 }, setTimeout: (act, wait) => { wake = { act, at: now + wait }; return 1 }, clearTimeout: () => { wake = null }
   };
-  const island = loadScripts(['motion.js', 'mode-colors.js', 'orb-looks.js', 'orb-gaze.js', 'rick-orb.js'], known, ['wakeOrb', 'hearLoudness', 'MODE_COLORS', 'VIVID_MODES', 'ORB_LOOKS', 'modeInUse', 'lookInUse', 'eyesOver', 'modeTint', 'eyesNow: () => ({ gazeHeld, eyesClosed })', 'paintLook', 'painter: () => lookPainter', 'state: () => ({ orbLoud, orbSpeed })', 'closeMicrophone: () => { rickEars = null }']);
+  const island = loadScripts(['motion.js', 'mode-colors.js', 'orb-looks.js', 'orb-bubbles.js', 'orb-gaze.js', 'rick-orb.js'], known, ['wakeOrb', 'hearLoudness', 'MODE_COLORS', 'VIVID_MODES', 'ORB_LOOKS', 'modeInUse', 'lookInUse', 'eyesOver', 'modeTint', 'eyesNow: () => ({ gazeHeld, eyesClosed })', 'seatEyes', 'bubblePlaces', 'bubbleDepth', 'paintLook', 'painter: () => lookPainter', 'state: () => ({ orbLoud, orbSpeed })', 'closeMicrophone: () => { rickEars = null }']);
   const run = seconds => { const before = pictures; for (let i = 0; i < seconds * 240; i++) { now += 1000 / 240; if (wake?.at <= now) { const { act } = wake; wake = null; act() } const act = ask; ask = null; act?.(now) } return pictures - before };
   island.wakeOrb();
   return { ...island, known, canvas, balls, ears: known.rickEars, run, isAsleep: () => !ask && !wake };
@@ -111,4 +111,26 @@ test('the looks to choose from move by themselves, as often as the user chose fo
 test('the place where the looks are drawn is a square that fits the largest of them', () => {
   const { paintLook, painter } = load({ motion: '30', look: 'hole' }), of = clientWidth => ({ clientWidth, getContext: () => ink });
   for (const [size, wanted] of [[62, 93], [92, 138], [40, 138], [124, 186]]) { paintLook(of(size), 'hole', 'auto', { turned: 1 }); assert.deepEqual([painter().canvas.width, painter().canvas.height], [wanted, wanted]) }
+});
+
+test('the eyes of the bubbles stay on them while they change, whatever he does', () => {
+  const { seatEyes, bubblePlaces, bubbleDepth } = load({ motion: '60', look: 'bubbles', eyes: true });
+  for (const size of [0.62, 0.92, 0.46]) {
+    const canvas = {}; let outside = 0, farthest = 0, before = null;
+    for (let i = 0; i < 1500; i++) {
+      const time = i / 60 * 2.6, [across, up] = seatEyes(canvas, time, size, i * 1000 / 60).map(at => at / 1.12), places = bubblePlaces(time);
+      for (const side of [-1, 1]) if (bubbleDepth(places, size, across + side * 0.07, up) < 0.4) outside++;
+      if (before) farthest = Math.max(farthest, Math.hypot(across - before[0], up - before[1]));
+      before = [across, up];
+    }
+    assert.ok(outside / 3000 < 0.02, `size ${size}: ${outside} of 3000 outside`);
+    assert.ok(farthest < 0.12, `they jumped ${farthest}`);
+  }
+});
+
+test('the effect of others is told where it comes from, on the page and beside it', () => {
+  const { readFileSync } = require('node:fs'), { join } = require('node:path'), read = file => readFileSync(join(__dirname, '../..', file), 'utf8');
+  for (const file of ['src/lang/pt.js', 'src/lang/en.js']) assert.match(read(file), /'look\.credit': '[^']*[Pp]owered by Paper Shaders'/);
+  assert.match(read('src/rick/talk/paper-shaders-license.txt'), /Powered by Paper Shaders[\s\S]*Apache License/);
+  assert.match(read('README.md'), /Paper Shaders\]\(https:\/\/shaders\.paper\.design\)/);
 });

@@ -1306,6 +1306,8 @@ LANGUAGES.en = {
   'look.smooth': 'Smooth',
   'look.metal': 'Liquid metal',
   'look.hole': 'Black hole',
+  'look.bubbles': 'Metaballs',
+  'look.credit': 'Metaballs: powered by Paper Shaders',
   'look.eyes': 'Eyes',
   'look.eyes_hint': 'They look at the mouse when it comes close, and blink',
   'look.no_card': 'The other looks need a graphics card, which this computer does not offer now.',

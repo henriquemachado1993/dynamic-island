@@ -1,8 +1,8 @@
 /* The looks of Rick's ball. The lights are the first one, drawn on the page; the others are drawn by the graphics card
    (orb-shader.js), and where there is none he goes back to the lights by himself: without one they would take a whole core. */
 
-/* what each one is called in the shader; the lights are not there */
-const ORB_LOOKS = { lights: -1, smooth: 1, metal: 0, hole: 2 };
+/* what each one is called in the shader. The lights and the bubbles (orb-bubbles.js) are not there. */
+const ORB_LOOKS = { lights: null, smooth: 1, metal: 0, hole: 2, bubbles: null };
 const isVividLook = look => look !== 'lights';
 /* a turn of theirs, in the seconds of the shader for each second. The lights have their own (ORB_TURNS). */
 const LOOK_TURNS = { still: 0, drifting: 0.8, hearing: 1.3, thinking: 2.6 };
@@ -35,7 +35,8 @@ function makeLookPainter() {
   return { canvas, gl, at: Object.fromEntries(SHADER_VALUES.map(name => [name, gl.getUniformLocation(program, name)])) };
 }
 const canPaintLooks = () => (lookPainter ??= makeLookPainter()) !== null;
-const lookInUse = () => { const { look } = cfg.rick; return look && Object.hasOwn(ORB_LOOKS, look) && isVividLook(look) && canPaintLooks() ? look : 'lights' };
+const canDraw = look => !isVividLook(look) || (look === 'bubbles' ? canPaintBubbles() : canPaintLooks());
+const lookInUse = () => { const { look } = cfg.rick; return look && Object.hasOwn(ORB_LOOKS, look) && canDraw(look) ? look : 'lights' };
 
 function paintLook(target, look, mode, { turned, loud = 0, thinks = 0, gaze = [0, 0], blink = 0 }) {
   const size = Math.round(target.clientWidth * devicePixelRatio * 1.5), { base, lights, energy } = VIVID_MODES[mode];
@@ -52,6 +53,7 @@ function paintLook(target, look, mode, { turned, loud = 0, thinks = 0, gaze = [0
   ink.setTransform(1, 0, 0, 1, 0, 0); ink.clearRect(0, 0, size, size); ink.drawImage(canvas, 0, canvas.height - size, size, size, 0, 0, size, size);
 }
 function drawLook(canvas, look, mode, state) {
+  if (look === 'bubbles') return paintBubbles(canvas, mode, state);
   if (isVividLook(look)) return paintLook(canvas, look, mode, state);
   const { turned, loud = 0, thinks = 0, gaze = [0, 0], blink = 0 } = state;
   drawLights(canvas, mode, turned, loud, cfg.rick.eyes ? { thinks, gaze, blink } : null);

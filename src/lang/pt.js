@@ -1306,6 +1306,8 @@ LANGUAGES.pt = {
   'look.smooth': 'Lisa',
   'look.metal': 'Metal líquido',
   'look.hole': 'Buraco negro',
+  'look.bubbles': 'Metabolhas',
+  'look.credit': 'Metabolhas: powered by Paper Shaders',
   'look.eyes': 'Olhos',
   'look.eyes_hint': 'Olham para o mouse quando ele chega perto, e piscam',
   'look.no_card': 'As outras formas precisam de uma placa de vídeo, que este computador não oferece agora.',
