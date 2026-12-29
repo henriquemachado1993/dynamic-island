@@ -26,6 +26,7 @@ async function saveKey(id) {
   if (!refusedKey) changeMind(id, { on: false, passed: false });
   await findMinds();
   if (refusedKey) return;
+  if (cfg.welcome) { A.welcomemind(id); return draw() }
   // It is turned on only after passing, so the test comes right away.
   pastingKeyOf = ''; openedFold = 'others'; draw();
   A.mindtest(id); draw();

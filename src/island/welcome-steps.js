@@ -29,30 +29,6 @@ function agentsFound() {
 }
 
 /* ---------- Rick ---------- */
-/* said before the first request: who gets what is asked */
-const whoGetsIt = id => foundMind(id)?.is_local ? tr('welcome.mind_local') : tr('welcome.mind_online', { maker: HELPERS[id]?.maker ?? mindName(id) });
-function mindTried(id) {
-  const step = nextStep(id), test = mindTests[id];
-  if (step) return rowSaying(step.text, '', step.button);
-  if (test?.isGoing) return rowSaying(tr('rick.testing'), '');
-  return test?.fail ? rowSaying(tr('rick.fail_' + test.fail, { ai: mindName(id) }), '', fixButton(fix('mindtest:' + id, tr('rick.test')))) : '';
-}
-function mindPicked() {
-  const inUse = mindsInUse()[0]?.id, choices = readyMinds().map(({ id }) => [id, mindName(id)]);
-  return rowSaying(tr('rick.part_ai'), inUse ? whoGetsIt(inUse) : '', choices.length > 1 || !inUse ? choiceOf('welcomemind', choices, inUse) : `<small>${mindName(inUse)}</small>`) + (inUse ? mindTried(inUse) : '');
-}
-const rickVoiceRow = () => rickVoice && !rickVoice.is_here ? `<div class="card">${hearingRow()}</div>` : '';
-/* optional, and only the recommended one: the other is in the settings */
-function hunchOffered() {
-  const [model] = hunches ?? [];
-  if (!model) return '';
-  return `<div class="card">${hunchRow(model, { name: tr('hunch.title'), about: tr('welcome.hunch_hint'), act: 'welcomehunch:' + model.id })}</div>`;
-}
-function rickOffered() {
-  if (!mindsFound) return `<div class="zone">${tr('rick.looking')}</div>`;
-  if (!readyMinds().length) return `<div class="zone">${tr('welcome.no_minds')}</div><button class="p flat" data-do="welcomeminds">${tr('welcome.see_minds')}</button>` + hunchOffered() + (usesHunch() ? rickVoiceRow() : '');
-  return rowSaying(tr('rick.use'), tr('welcome.rick_hint'), switchFor('welcomerick', cfg.rick.on, tr('rick.use'))) + (cfg.rick.on ? mindPicked() + hunchOffered() + rickVoiceRow() : '');
-}
 const RICK_EXAMPLES = ['remind', 'volume', 'find'];
 const rickPresented = () => `<div class="r welcome-rick">${orb()}<div class="g">${welcomeTitle('welcome.rick', 'welcome.rick_does')}</div></div><div class="welcome-says">${RICK_EXAMPLES.map(example => `<span>${tr('welcome.say_' + example)}</span>`).join('')}</div>`;
 

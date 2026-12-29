@@ -51,6 +51,15 @@ test('the island waits open while a key is being copied from its page', async ()
   assert.equal(holds(), false);
 });
 
+test('a key pasted in the introduction becomes the AI picked there', async () => {
+  const { A, cfg, sent, findMinds } = load(), picked = [];
+  await findMinds();
+  cfg.welcome = { step: 'rick' }; A.welcomemind = id => { picked.push(id) };
+  A.keysave('openai'); for (let i = 0; i < 6; i++) await tick();
+  assert.deepEqual(picked, ['openai']);
+  assert.ok(!sent.some(([command]) => command === 'rick_test'), 'picking it is what tries it');
+});
+
 test('a key that was refused is not told to sign in', async () => {
   const { mindTests, cfg, RICK_PARTS, findMinds, A } = load();
   A.keysave('openai'); for (let i = 0; i < 6; i++) await tick();

@@ -8,7 +8,7 @@ A dynamic island for Windows, built with [Tauri](https://tauri.app). It floats a
 
 The interface is in English and Brazilian Portuguese. It follows the Windows language until you choose one in the settings.
 
-The first time it opens, a short introduction helps you set it up: how you will use it, how it looks, what to turn on, and Rick. **Everyday** keeps to the essentials and only offers Rick at the end. **With an assistant** adds him. **For coding** adds GitHub and the AI agents. Rick and the coding tools are turned on apart from each other, in **Settings, Tabs**. Starting with Windows comes turned on there, and counts only when you press Continue. You can skip it, change everything later in the settings, and see it again in **Settings, General**.
+The first time it opens, a short introduction helps you set it up: how you will use it, how it looks, what to turn on, and Rick. **Everyday** keeps to the essentials and only offers Rick at the end. **With an assistant** sets him up right there: pick an AI, install it, sign in and test it, or use only the quick requests. **For coding** adds GitHub and the AI agents. Rick and the coding tools are turned on apart from each other, in **Settings, Tabs**. Starting with Windows comes turned on there, and counts only when you press Continue. You can skip it, change everything later in the settings, and see it again in **Settings, General**.
 
 ## Features
 

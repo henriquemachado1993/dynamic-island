@@ -51,14 +51,15 @@ const modelChoices = ({ id, model }) => `<div class="row models"><span>${tr('ric
 const modelButtons = mind => foundMind(mind.id).models.length <= MODELS_IN_SIGHT || choosingModelOf === mind.id ? modelChoices(mind)
   : `<button class="row" data-do="mindmodels:${mind.id}"><span class="g">${tr('rick.model', { name: modelName(mind.model) })}</span>${I('more')}</button>`;
 const copyTest = ({ id }) => mindTests[id]?.report ? bt('mindcopy:' + id, 'copy', tr('rick.copy_test'), 'n sm') : '';
+const mindLogo = id => BRAND_NAMES[id] ? brandLogo(id, 'inline') : I(foundMind(id)?.needs_key ? 'key' : 'local');
 function mindRows(mind) {
-  const { id, on } = mind, place = mindsInUse().findIndex(other => other.id === id), logo = BRAND_NAMES[id] ? brandLogo(id, 'inline') : I(foundMind(id)?.needs_key ? 'key' : 'local'), usable = mindUsable(id);
+  const { id, on } = mind, place = mindsInUse().findIndex(other => other.id === id), usable = mindUsable(id);
   const step = foundMind(id) && nextStep(id);
   const testButton = step ? '' : usable && (on || needsTest(id)) ? `<button class="p fix" data-do="mindtest:${id}"${mindTests[id]?.isGoing ? ' disabled' : ''}>${tr('rick.test')}</button>` : '';
   const first = place > 0 ? bt('mindfirst:' + id, 'up', tr('rick.make_main'), 'n sm') : '';
   // Nothing to turn on before the next step is done.
   const power = step && !on ? '' : `<button class="tog" role="switch" aria-checked="${on}" data-do="mind:${id}" aria-label="${mindName(id)}"${on || (usable && !needsTest(id)) ? '' : ' disabled'}></button>`;
-  return rowSaying(mindName(id), step ? step.text : mindState(mind, place), copyTest(mind) + first + (step?.button ?? '') + testButton + power, logo) + (step?.below ?? '') + (on && usable ? modelButtons(mind) : '');
+  return rowSaying(mindName(id), step ? step.text : mindState(mind, place), copyTest(mind) + first + (step?.button ?? '') + testButton + power, mindLogo(id)) + (step?.below ?? '') + (on && usable ? modelButtons(mind) : '');
 }
 /* the ones turned off wait folded, unless there is nothing else to see */
 function otherMinds() {
