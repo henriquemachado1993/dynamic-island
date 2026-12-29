@@ -5,11 +5,11 @@
 const VERSION_NEWS = [
   { version: 'next', date: '',
     pt: {
-      news: [],
+      news: [['Limites do Grok e do Antigravity', 'Em Agentes de IA › Limites, para quem os acompanha. Ainda experimental, e pede o programa atualizado: no Antigravity, a partir da versão 1.5.22']],
       fixed: ['Os limites do Codex voltaram a aparecer, e agora são os do momento, e não os da última conversa', 'Os limites do Copilot voltaram a aparecer, lidos na hora pela sua conta do GitHub, com o GitHub CLI']
     },
     en: {
-      news: [],
+      news: [['Limits of Grok and Antigravity', 'In AI agents › Limits, for who follows them. Still experimental, and it needs the program up to date: for Antigravity, version 1.5.22 or later']],
       fixed: ['The limits of Codex are back, and now they are the ones of the moment, and not of the last conversation', 'The limits of Copilot are back, read at the moment through your GitHub account, with the GitHub CLI']
     } },
   { version: '0.26.0', date: '2026-12-29',

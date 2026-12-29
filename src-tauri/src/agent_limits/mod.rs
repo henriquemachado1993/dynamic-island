@@ -1,8 +1,10 @@
 //! How much of the plan of each agent is left. Its own program is asked, which spends nothing of the plan; what it last
 //! wrote in its conversations is for when it does not answer. Claude Code is asked in `claude.rs`.
 
+mod antigravity;
 mod codex;
 mod copilot;
+mod grok;
 mod written;
 
 use crate::agent_log::Agent;
@@ -13,6 +15,8 @@ use std::time::{Duration, Instant};
 
 /// Each answer takes a program opened and a request to who keeps the plan.
 const KEPT_FOR: Duration = Duration::from_secs(300);
+const HOURS_5: u64 = 300;
+const WEEK: u64 = 7 * 24 * 60;
 const MONTH: u64 = 30 * 24 * 60;
 
 /// One limit: minutes it takes to renew, percent left and when it renews.
@@ -36,7 +40,9 @@ fn ask(agent: Agent) -> Option<Vec<Reading>> {
     match agent {
         Agent::Codex => codex::ask(),
         Agent::Copilot => copilot::ask(),
-        Agent::Claude | Agent::Grok | Agent::Antigravity => None,
+        Agent::Grok => grok::ask(),
+        Agent::Antigravity => antigravity::ask(),
+        Agent::Claude => None,
     }.filter(|limits| !limits.is_empty())
 }
 

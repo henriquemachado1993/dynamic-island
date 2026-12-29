@@ -38,7 +38,7 @@ LANGUAGES.pt = {
   'usage.all_models': 'todos os modelos',
   'usage.left': '{percent}% restante',
   'usage.no_reading': 'sem leitura',
-  'usage.not_told': 'Os limites deste agente ainda não são lidos',
+  'usage.not_told': 'O programa deste agente não informou os limites. Veja se ele está atualizado e com login',
   'usage.asking': 'Consultando os limites...',
   'usage.use_again': 'renovado, sem leitura nova',
   'usage.loading': 'Consultando os limites do Claude Code...',

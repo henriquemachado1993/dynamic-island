@@ -38,7 +38,7 @@ LANGUAGES.en = {
   'usage.all_models': 'all models',
   'usage.left': '{percent}% left',
   'usage.no_reading': 'no reading',
-  'usage.not_told': 'Limits are not read from this agent yet',
+  'usage.not_told': 'The program of this agent did not tell its limits. See whether it is up to date and signed in',
   'usage.asking': 'Checking the limits...',
   'usage.use_again': 'renewed, no new reading',
   'usage.loading': 'Checking your Claude Code limits...',
