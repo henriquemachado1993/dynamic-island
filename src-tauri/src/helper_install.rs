@@ -1,5 +1,5 @@
-//! Installing a program with winget. What it says goes to a file, and who it is to another, to know how it goes and
-//! whether it can still be stopped.
+//! Installing a program with winget, which goes on by itself when the island closes. What it says goes to a file, and
+//! who it is to another, so that the island opened again finds the install where it is.
 
 use crate::checkup::{winget, Helper};
 use crate::delivery::{abandon, arrived, Arrived};
@@ -127,6 +127,18 @@ pub fn install_helper(app: AppHandle, helper: Helper) -> bool {
     start(&kept, helper).is_some_and(|process| follow(&app, &kept, helper, *process))
 }
 
+/// What an island closed since then was installing, if it is still going.
+#[tauri::command(async)]
+pub fn install_left(app: AppHandle) -> Option<Helper> {
+    Kept::of(&app)?.running().map(|(running, _)| running.helper)
+}
+/// Goes on waiting for it, as if it had been asked for now.
+#[tauri::command(async)]
+pub fn install_go_on(app: AppHandle, helper: Helper) -> bool {
+    let Some(kept) = Kept::of(&app) else { return false };
+    kept.running().is_some_and(|(running, process)| running.helper == helper && follow(&app, &kept, helper, *process))
+}
+
 /// Only while it downloads: an installer ended halfway leaves things behind. False when it was too late.
 #[tauri::command(async)]
 pub fn install_stop(app: AppHandle) -> bool {
@@ -169,5 +181,22 @@ mod tests {
         assert!(is_whole(one, Some(Arrived { done: 2, total: 2 }), &mut seen));
         assert!(is_whole(one, None, &mut seen), "Windows has already forgotten it");
         assert!(!is_whole(two, None, &mut seen));
+    }
+
+    #[test]
+    fn an_install_is_found_again_only_while_it_is_the_same_program() {
+        let kept = Kept(std::env::temp_dir().join(format!("island-installing-{}", std::process::id())));
+        std::fs::create_dir_all(&kept.0).unwrap();
+        assert!(kept.running().is_none(), "nothing was left");
+        let mut child = Command::new("ping").args(["-n", "30", "127.0.0.1"]).stdout(Stdio::null()).creation_flags(CREATE_NO_WINDOW.0).spawn().unwrap();
+        let running = Running { helper: Helper::Codex, process: child.id(), born: born(*open(child.id()).unwrap()).unwrap() };
+        kept.write(running);
+        assert_eq!(kept.running().map(|(running, _)| running), Some(running));
+        kept.write(Running { born: running.born - 1, ..running });
+        assert!(kept.running().is_none(), "another program got its number");
+        kept.write(running);
+        child.kill().unwrap(); child.wait().unwrap();
+        assert!(kept.running().is_none(), "it has ended");
+        kept.clear();
     }
 }

@@ -13,6 +13,7 @@ readOutputs();
 if (cfg.power) switchPower();
 registerAll();
 recoverRecording();
+goOnInstalling();
 loadWeather();
 lookAtReminders();
 startWarnings();

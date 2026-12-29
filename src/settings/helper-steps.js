@@ -53,6 +53,11 @@ async function nextHelper() {
   await lookAround();
   WHEN_HELPED.forEach(tell => tell(helper, doing, done));
 }
+/* winget goes on when the island closes: opened again, it waits for what was being installed */
+async function goOnInstalling() {
+  const helper = await invoke('install_left');
+  if (helper) runHelper(helper, 'installing', 'install_go_on');
+}
 Object.assign(A, {
   install(helper) { runHelper(helper, 'installing', 'install_helper') },
   signin(helper) { runHelper(helper, 'signing_in', 'sign_in_helper') },

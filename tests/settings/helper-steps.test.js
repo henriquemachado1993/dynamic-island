@@ -8,7 +8,7 @@ function load(answers = {}) {
     S, A: {}, HELPERS: {}, WHEN_HELPED: [(...step) => told.push(step.join(' '))], tr: (key, told) => key + (told ? ' ' + Object.values(told) : ''), listen: (event, act) => { heard[event] = act }, fix: (act, name) => ({ act, name }), draw() {}, askAgain() {}, lookAround: async () => {},
     invoke: (command, { helper } = {}) => { if (command in answers) return Promise.resolve(answers[command]); begun.push(command + ' ' + helper); return new Promise(resolve => ends.push(resolve)) }
   };
-  return { ...known, heard, begun, told, end: async done => { ends.shift()(done); await tick() }, ...loadScripts(['helper-steps.js'], known, ['helperDoing', 'installFailed', 'cancelFix', 'helperSays']) };
+  return { ...known, heard, begun, told, end: async done => { ends.shift()(done); await tick() }, ...loadScripts(['helper-steps.js'], known, ['helperDoing', 'installFailed', 'cancelFix', 'helperSays', 'goOnInstalling']) };
 }
 
 test('a second program asked for meanwhile waits in line and is installed after the first', async () => {
@@ -62,4 +62,12 @@ test('an install that was cancelled is not a failure, and one that could not be 
     await A.installstop(); await end(false);
     assert.deepEqual([installFailed('codex'), helperDoing('codex')], [!isStopped, '']);
   }
+});
+
+test('an install left going when the island closed is shown again, and waited for', async () => {
+  const left = load({ install_left: 'ollama' }), none = load({ install_left: null });
+  await left.goOnInstalling(); await none.goOnInstalling();
+  assert.deepEqual([left.begun, left.helperDoing('ollama'), none.begun], [['install_go_on ollama'], 'installing', []]);
+  await left.end(true);
+  assert.deepEqual(left.told, ['ollama installing true']);
 });
