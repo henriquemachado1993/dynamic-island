@@ -16,7 +16,7 @@ const shapeChoice = shape => `<button class="choice" data-do="set:shape=${shape}
 const foundAgents = () => ['codex', 'copilot'].filter(agent => findings[agent]);
 const claudeFollowed = () => S.leavingClaude ? disconnectRow() : followRow('claude', !!S.hooksOn, S.hooksOn ? 'leaveclaude' : 'hooks:on') + connectHint();
 function githubFollowed() {
-  const missing = checkInstalled('github');
+  const missing = checkInstalled('github', cfg.github);
   if (missing) return checkRow(missing);
   return rowSaying('GitHub', tr('welcome.github_hint'), switchFor('githubswitch', cfg.github, 'GitHub'), brandLogo('github')) + (cfg.github && github?.error === 'login' ? checkRow(signedOut('github')) : '');
 }

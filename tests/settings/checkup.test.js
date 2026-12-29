@@ -9,9 +9,9 @@ async function check(found, { hidden = [], usage = { limits: [] }, S = {}, githu
     tr: String, esc: String, I: String, bt: () => '', back: () => '', line: String, store() {}, draw() {}, auto: true, usage, weather: {}, weatherError: false, weatherBlocked: () => false, askUsage() {}, askGithub() {}, github: { error: null, ...github },
     invoke: async command => command === 'checkup' ? { ...GOOD, ...found } : true
   };
-  const island = loadScripts(['modules.js', 'checkup.js', 'helper-steps.js'], known, ['checks', 'lookAround', 'SUB']);
+  const island = loadScripts(['modules.js', 'checkup.js', 'helper-steps.js'], known, ['checks', 'lookAround', 'SUB', 'checkSummary']);
   await island.lookAround();
-  return { rows: island.checks(), html: island.SUB.check() };
+  return { rows: island.checks(), html: island.SUB.check(), summary: island.checkSummary() };
 }
 const claudeIn = ({ rows }) => rows.find(({ name }) => name === 'Claude Code');
 
@@ -67,4 +67,17 @@ test('who follows Grok can install it and then sign in', async () => {
   assert.equal((await row({ grok: false })).fix.act, 'confirm:install-grok');
   assert.equal((await row({ grok: true, grok_ready: false })).fix.act, 'signin:grok');
   assert.equal((await row({ grok: true, grok_ready: true })).state, 'ok');
+});
+
+test('no agent is required over the others: each is missing only for who follows it', async () => {
+  const onlyCodex = await check({ claude: false }, { S: { hooksOn: false }, agents: ['codex'] });
+  assert.deepEqual([claudeIn(onlyCodex).state, claudeIn(onlyCodex).fix.act, onlyCodex.summary], ['optional', 'confirm:install-claude', 'check.all_good']);
+  const codexIn = ({ rows }) => rows.find(({ name }) => name === 'Codex'), gone = { claude: true, codex: false };
+  assert.deepEqual([codexIn(await check(gone)).state, codexIn(await check(gone)).fix.act], ['optional', 'confirm:install-codex']);
+  assert.equal(codexIn(await check(gone, { agents: ['codex'] })).state, 'missing');
+});
+
+test('Claude Code signed out matters only to who connected it', async () => {
+  const state = async hooksOn => claudeIn(await check({}, { usage: { error: 'login', limits: [] }, S: { hooksOn } })).state;
+  assert.deepEqual([await state(false), await state(true)], ['optional', 'missing']);
 });

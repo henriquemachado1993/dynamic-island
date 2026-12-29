@@ -29,21 +29,22 @@ const HELPERS = { claude: { name: 'Claude Code', program: 'Claude Code', maker: 
   codex: { name: 'Codex', program: 'Codex CLI', maker: 'OpenAI' }, copilot: { name: 'Copilot', program: 'Copilot CLI', maker: 'GitHub' }, antigravity: { name: 'Antigravity', program: 'Antigravity CLI', maker: 'Google' }, ollama: { name: 'Ollama', program: 'Ollama', maker: 'Ollama' }, visual_c: { name: 'Visual C++', program: 'Visual C++', maker: 'Microsoft' } };
 /* told when a step ends, whichever page asked for it: (helper, doing, done) */
 const WHEN_HELPED = [];
-/* the row while the program is missing or being set up, and nothing once it is there */
-function checkInstalled(helper) {
-  const { name, program, maker } = HELPERS[helper], doing = helperDoing(helper);
+/* the row while the program is missing or being set up, and nothing once it is there. `isNeeded`: something the user turned
+   on does not work without it; otherwise it is only offered. */
+function checkInstalled(helper, isNeeded = true) {
+  const { name, program, maker } = HELPERS[helper], doing = helperDoing(helper), state = isNeeded ? 'missing' : 'optional';
   if (doing) return { name, state: 'wait', text: tr('check.' + doing), fix: leaveLineFix(helper) };
   if (findings[helper]) return null;
   const failed = installFailed(helper);
-  if (failed || !findings.installer) return { name, state: 'missing', text: tr(failed ? 'check.install_failed' : 'check.no_installer'), fix: fix('helperpage:' + helper, tr('check.open_page')) };
-  return { name, state: 'missing', text: tr('check.not_installed', { program }), fix: fix('confirm:install-' + helper, tr('check.install')), confirm: { id: 'install-' + helper, text: tr('check.install_terms', { program, maker }), fix: fix('install:' + helper, tr('check.install')) } };
+  if (failed || !findings.installer) return { name, state, text: tr(failed ? 'check.install_failed' : 'check.no_installer'), fix: fix('helperpage:' + helper, tr('check.open_page')) };
+  return { name, state, text: isNeeded ? tr('check.not_installed', { program }) : tr('check.not_found'), fix: fix('confirm:install-' + helper, tr('check.install')), confirm: { id: 'install-' + helper, text: tr('check.install_terms', { program, maker }), fix: fix('install:' + helper, tr('check.install')) } };
 }
-const signedOut = helper => ({ name: HELPERS[helper].name, state: 'missing', text: tr('check.signed_out'), fix: fix('signin:' + helper, tr('check.sign_in')) });
+const signedOut = (helper, isNeeded = true) => ({ name: HELPERS[helper].name, state: isNeeded ? 'missing' : 'optional', text: tr('check.signed_out'), fix: fix('signin:' + helper, tr('check.sign_in')) });
 function checkClaude() {
-  const { name } = HELPERS.claude, missing = checkInstalled('claude');
+  const { name } = HELPERS.claude, isFollowed = !!S.hooksOn, missing = checkInstalled('claude', isFollowed);
   if (missing) return missing;
   if (!usage) return { name, state: 'wait', text: tr('check.checking') };
-  if (usage.error === 'login') return signedOut('claude');
+  if (usage.error === 'login') return signedOut('claude', isFollowed);
   if (!S.hooksOn) return { name, state: 'optional', text: S.hooksError ? tr('agent.connect_failed', { reason: S.hooksError }) : tr('check.not_connected'), fix: fix('confirm:hooks', tr('check.connect')), confirm: { id: 'hooks', text: tr('agent.connect_hint'), fix: fix('hooks:on', tr('check.connect')) } };
   return usage.error ? { name, state: 'optional', text: tr('usage.failed'), fix: fix('recheck', tr('common.retry')) } : { name, state: 'ok', text: tr('check.connected') };
 }
@@ -59,7 +60,7 @@ function checkGithub() {
 }
 /* only for who chose to follow it */
 const checkGrok = () => checkInstalled('grok') ?? (findings.grok_ready ? { name: HELPERS.grok.name, state: 'ok', text: tr('check.found') } : signedOut('grok'));
-const checkOther = agent => ({ name: BRAND_NAMES[agent], ...findings[agent] ? { state: 'ok', text: tr('check.found') } : { state: 'optional', text: tr('check.not_found') } });
+const checkOther = agent => checkInstalled(agent, cfg.agents.includes(agent)) ?? { name: HELPERS[agent].name, state: 'ok', text: tr('check.found') };
 
 /* only the parts in use: nobody is told to install what they chose not to see */
 const toSolve = ({ state }) => state === 'missing';

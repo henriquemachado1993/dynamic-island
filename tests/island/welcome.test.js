@@ -9,6 +9,7 @@ function open(saved, { minds = [], isAuto = false, hunches = null } = {}) {
   cfg.rick = { on: false, minds: minds.map(({ id }) => ({ id, on: false })), ...saved?.rick };
   const A = { hub() { S.exp = 'hub'; S.tab = 'now' }, rickon() { cfg.rick.on = !cfg.rick.on } };
   const known = {
+    checkInstalled: (helper, isNeeded) => ({ state: isNeeded ? 'missing' : 'optional' }), checkRow: ({ state }) => `[github ${state}]`,
     cfg, S, A, asked, localStorage: saved ? { cfg: 'saved' } : {}, TABS: [['now', ''], ['claude', ''], ['github', ''], ['set', '']], NOTICES: [], P: {}, SUB: {}, PAGE_INSIDE: {}, V: { 'x-hub': () => 'the hub' }, HELPERS: { claude: { maker: 'Anthropic' }, codex: { maker: 'OpenAI' } },
     auto: isAuto, tr: (key, values) => key + (values?.maker ?? ''), esc: String, I: String, store() {}, draw() {}, switchAgents() {}, line: ANYTHING, back: ANYTHING, toggle: ANYTHING, placeRow: ANYTHING, colorRow: ANYTHING, firstThemes: ANYTHING, orb: ANYTHING, brandLogo: ANYTHING, hearingRow: () => '[voice]',
     invoke: async (name, { set }) => { asked.push([name, set]); return set },
@@ -18,7 +19,7 @@ function open(saved, { minds = [], isAuto = false, hunches = null } = {}) {
     rickVoice: { is_here: false }, findings: null, github: null, mindsFound: minds, mindUsable: () => true, needsTest: id => id === 'grok', mindName: String, foundMind: id => minds.find(mind => mind.id === id), saveRick: change => Object.assign(cfg.rick, change),
     mindsInUse: () => cfg.rick.minds.filter(({ on }) => on)
   };
-  return { ...known, read, view: () => known.V['x-hub'](), ...loadScripts(['modules.js', 'welcome.js', 'welcome-steps.js'], known, ['askFirstUse', 'agentsOn', 'welcomeSteps']) };
+  return { ...known, read, view: () => known.V['x-hub'](), ...loadScripts(['modules.js', 'welcome.js', 'welcome-steps.js'], known, ['askFirstUse', 'agentsOn', 'welcomeSteps', 'githubFollowed']) };
 }
 const goTo = (island, step) => { while (island.cfg.welcome.step !== step) island.A.welcomego(1) };
 const settle = () => new Promise(resolve => setImmediate(resolve));
@@ -114,4 +115,11 @@ test('seen again, it shows how things are', () => {
   assert.equal(island.S.exp, 'hub');
   assert.equal(island.cfg.welcome.starts, true);
   assert.match(island.view(), /welcome\.use/);
+});
+
+test('GitHub CLI is only offered to who did not turn GitHub on', () => {
+  const step = { welcome: { step: 'agents', starts: true }, github: false }, island = open(step);
+  assert.match(island.githubFollowed(), /github optional/);
+  island.cfg.github = true;
+  assert.match(island.githubFollowed(), /github missing/);
 });
