@@ -3,13 +3,14 @@ const assert = require('node:assert/strict');
 const { loadScripts } = require('../load-scripts.js');
 
 const GOOD = { notifications_denied: false, installer: true, claude: true, github: true, codex: true, copilot: false };
-async function check(found, { hidden = [], usage = { limits: [] }, S = {}, github = {}, agents = [] } = {}) {
-  const known = {
-    cfg: { hidden, agents, tabs: [], forecast: true, chats: { on: true }, github: true, keys: { label: 'Alt + I' } }, shortcutWorks: () => true, S: { hooksOn: true, ...S }, A: {}, P: {}, SUB: {}, TABS: [], NOTICES: [], BRAND_NAMES: { codex: 'Codex', copilot: 'Copilot', grok: 'Grok', antigravity: 'Antigravity' }, EXPERIMENTAL_AGENTS: ['grok', 'antigravity'],
+async function check(found, { hidden = [], usage = { limits: [] }, S = {}, github = {}, agents = [], rick = { on: false }, minds = [], signedOut = [] } = {}) {
+  const inUse = minds.map(({ id }) => ({ id })), known = {
+    mindsFound: minds, mindsInUse: () => inUse, mindUsable: id => minds.find(mind => mind.id === id).is_here, mindsReady: () => inUse.filter(({ id }) => known.mindUsable(id)), mindName: String, isSignedOut: id => signedOut.includes(id), SIGNS_IN_WITH: { claude: 'claude', codex: 'codex' }, nextStep: id => ({ text: 'install ' + id }), findMinds() {},
+    cfg: { rick, hidden, agents, tabs: [], forecast: true, chats: { on: true }, github: true, keys: { label: 'Alt + I' } }, shortcutWorks: () => true, S: { hooksOn: true, ...S }, A: {}, P: {}, SUB: {}, TABS: [], NOTICES: [], BRAND_NAMES: { codex: 'Codex', copilot: 'Copilot', grok: 'Grok', antigravity: 'Antigravity' }, EXPERIMENTAL_AGENTS: ['grok', 'antigravity'],
     tr: String, esc: String, I: String, bt: () => '', back: () => '', line: String, store() {}, draw() {}, auto: true, usage, weather: {}, weatherError: false, weatherBlocked: () => false, askUsage() {}, askGithub() {}, github: { error: null, ...github },
     invoke: async command => command === 'checkup' ? { ...GOOD, ...found } : true
   };
-  const island = loadScripts(['modules.js', 'checkup.js', 'helper-steps.js'], known, ['checks', 'lookAround', 'SUB', 'checkSummary']);
+  const island = loadScripts(['modules.js', 'checkup.js', 'helper-steps.js', 'rick-check.js'], known, ['checks', 'lookAround', 'SUB', 'checkSummary']);
   await island.lookAround();
   return { rows: island.checks(), html: island.SUB.check(), summary: island.checkSummary() };
 }
@@ -80,6 +81,19 @@ test('no agent is required over the others: each is missing only for who follows
 test('Claude Code signed out matters only to who connected it', async () => {
   const state = async hooksOn => claudeIn(await check({}, { usage: { error: 'login', limits: [] }, S: { hooksOn } })).state;
   assert.deepEqual([await state(false), await state(true)], ['optional', 'missing']);
+});
+
+test('Rick is there when he is on, and says what he lacks', async () => {
+  const row = async more => (await check({ grok_ready: false }, { rick: { on: true }, ...more })).rows.find(({ name }) => name === 'Rick'), here = id => ({ id, is_here: true });
+  assert.equal((await check({})).rows.some(({ name }) => name === 'Rick'), false);
+  assert.deepEqual([(await row()).state, (await row()).fix.act], ['missing', 'sub:rickai']);
+  assert.equal((await row({ rick: { on: true, hunch: 'gemma' } })).state, 'optional');
+  assert.equal((await row({ minds: [{ id: 'codex', is_here: false }] })).text, 'install codex');
+  const out = { minds: [here('claude')], signedOut: ['claude'] };
+  assert.deepEqual([(await row(out)).state, (await row(out)).fix.act], ['missing', 'signin:claude']);
+  assert.equal((await row({ minds: [here('claude')], usage: { error: 'login', limits: [] } })).fix.act, 'signin:claude');
+  const spare = await row({ minds: [here('claude'), here('codex')], signedOut: ['claude'] });
+  assert.deepEqual([spare.state, spare.text], ['ok', 'codex']);
 });
 
 test('what another package brings along is said before installing', async () => {

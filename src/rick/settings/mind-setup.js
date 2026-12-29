@@ -33,11 +33,13 @@ function nextStep(id) {
   if (isSignedOut(id)) return { text: tr('check.signed_out'), button: fixButton(fix('signin:' + SIGNS_IN_WITH[id], tr('check.sign_in')), 'a'), below: '' };
   return null;
 }
+/* the test spends a request, so out of the page of the AIs it is only for one in use */
+const isMindInSight = id => S.sub === 'rickai' || (S.sub === 'check' || cfg.welcome?.step === 'rick') && cfg.rick.on && mindsInUse().some(mind => mind.id === id);
 /* one step ends and the next is already seen: the test says whether it is signed in */
 WHEN_HELPED.push(async (helper, doing, done) => {
-  if (S.sub !== 'rickai') return;
-  await findMinds();
   const id = Object.keys(NEEDS_PROGRAMS).find(id => NEEDS_PROGRAMS[id].includes(helper));
+  if (!isMindInSight(id)) return;
+  await findMinds();
   if (id && done && mindUsable(id) && !missingProgram(id)) { A.mindtest(id); draw() }
 });
 Object.assign(A, {

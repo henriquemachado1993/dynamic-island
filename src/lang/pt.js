@@ -660,6 +660,7 @@ LANGUAGES.pt = {
   'check.no_installer': 'Não está instalado, e este Windows não tem o winget',
   'check.queued': 'Na fila. Começa quando a outra etapa terminar',
   'check.brings': 'Junto vai o {program}, da {maker}, se ainda não estiver aqui.',
+  'check.rick_simple': 'Sem IA, só faz o que é simples. Opcional',
   'check.signed_out': 'Instalado, mas sem login',
   'check.sign_in': 'Entrar',
   'check.signing_in': 'Continue o login na janela que abriu...',

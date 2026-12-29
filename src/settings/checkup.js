@@ -66,7 +66,7 @@ const checkOther = agent => checkInstalled(agent, cfg.agents.includes(agent)) ??
 const toSolve = ({ state }) => state === 'missing';
 /* what needs the user comes first */
 const checks = () => allChecks().sort((a, b) => toSolve(b) - toSolve(a));
-const allChecks = () => [checkAutostart(), checkShortcut(), ...forecastOn() ? [checkWeather()] : [], ...tabOn('msgs') ? [checkMessages()] : [], ...agentsOn() ? [checkClaude(), checkOther('codex'), checkOther('copilot'), ...EXPERIMENTAL_AGENTS.filter(agent => cfg.agents.includes(agent)).map(agent => agent === 'grok' ? checkGrok() : checkOther(agent))] : [], ...tabOn('github') ? [checkGithub()] : []];
+const allChecks = () => [checkAutostart(), checkShortcut(), ...forecastOn() ? [checkWeather()] : [], ...tabOn('msgs') ? [checkMessages()] : [], ...cfg.rick.on ? [checkRick()] : [], ...agentsOn() ? [checkClaude(), checkOther('codex'), checkOther('copilot'), ...EXPERIMENTAL_AGENTS.filter(agent => cfg.agents.includes(agent)).map(agent => agent === 'grok' ? checkGrok() : checkOther(agent))] : [], ...tabOn('github') ? [checkGithub()] : []];
 
 const fixButton = ({ act, name }, look = '') => `<button class="p fix ${look}" data-do="${act}">${name}</button>`;
 const checkRow = ({ name, state, text, fix, confirm }) => {
@@ -91,8 +91,8 @@ async function lookAround() {
 /* what the programs say of themselves */
 function askAgain() { usage = null; github = null; askUsage(); askGithub() }
 Object.assign(A, {
-  checkup() { S.exp = 'hub'; S.tab = 'set'; if (S.sub !== 'check') checkFrom = S.sub === 'general' ? 'general' : ''; A.sub('check'); S.confirming = ''; lookAround(); if (agentsOn() && !usage) askUsage() },
-  recheck() { S.installsFailed = []; askAgain(); if (forecastOn()) loadWeather(); lookAround() },
+  checkup() { S.exp = 'hub'; S.tab = 'set'; if (S.sub !== 'check') checkFrom = S.sub === 'general' ? 'general' : ''; A.sub('check'); S.confirming = ''; lookAround(); if (cfg.rick.on) findMinds(); if (agentsOn() && !usage) askUsage() },
+  recheck() { S.installsFailed = []; askAgain(); if (cfg.rick.on) findMinds(); if (forecastOn()) loadWeather(); lookAround() },
   confirm(what) { S.confirming = what },
   pickkeys() { S.sub = 'keys'; if (S.rec !== 'open') A.record('open') },
   helperpage(helper) { invoke('helper_page', { helper }) }

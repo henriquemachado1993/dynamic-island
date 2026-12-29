@@ -137,3 +137,14 @@ test('the internet is offered as a way out only when the main one is local', asy
   A.mindfirst('ollama');
   assert.match(page(), /\[rickleaves\]/);
 });
+
+test('out of the page of the AIs, only one in use is tried again after signing in', async () => {
+  const { S, cfg, card, WHEN_HELPED } = await load({ fail: 'signed_out', report: '' }), signIn = async helper => { await WHEN_HELPED[0](helper, 'signing_in', true); await new Promise(setImmediate) };
+  await signIn('claude');
+  assert.doesNotMatch(card('claude'), /signin:claude/);
+  cfg.welcome = { step: 'rick' };
+  await signIn('github');
+  assert.doesNotMatch(card('copilot'), /signin:github/, 'it is not in use, so nothing is spent');
+  await signIn('claude');
+  assert.match(card('claude'), /signin:claude/);
+});
