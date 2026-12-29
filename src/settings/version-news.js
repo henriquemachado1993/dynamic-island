@@ -3,6 +3,15 @@
    the release gives it its number and its day (scripts/release-news.js). */
 
 const VERSION_NEWS = [
+  { version: 'next', date: '',
+    pt: {
+      news: [['Novos sons do Rick, à sua escolha', 'Em Ajustes › Rick › Voz do Rick. São seis conjuntos: Criatura (o novo padrão), Gotas, Madeira, Vidro, Seda e Cósmico. Ouça cada um antes de escolher, ou fique sem sons. Eles tocam quando você chama o Rick pelo atalho do teclado']],
+      fixed: []
+    },
+    en: {
+      news: [['New sounds for Rick, and you choose', 'In Settings › Rick › Rick\'s voice. There are six sets: Creature (the new default), Drops, Wood, Glass, Silk and Cosmic. Hear each one before choosing, or have no sounds. They play when you call Rick with the keyboard shortcut']],
+      fixed: []
+    } },
   { version: '0.23.0', date: '2026-12-28',
     pt: {
       news: [['Escolha a aparência do Rick', 'Em Ajustes › Rick › Início: Luzes (a de sempre), Lisa, Metal líquido, Buraco negro ou Metabolhas. Nas formas novas, a cor de cada modo é mais viva, e quanto mais livre o modo, mais agitado ele fica'], ['O Rick pode ter olhos', 'No mesmo lugar, para qualquer forma. Eles olham para o mouse quando ele chega perto, e piscam']],

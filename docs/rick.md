@@ -118,6 +118,8 @@ O nome na tela diz para que serve. Os dos modelos só aparecem ao escolher ou ba
 
 **Nova aparência:** um número em `ORB_LOOKS`, o desenho em `orb-shader.js` com esse número em `S`, e o nome em `look.` nos dois idiomas. A tela a mostra sozinha.
 
+**Novo conjunto de sons:** o desenho em `scripts/rick-sounds/make.js`, que grava os arquivos em `voice/cues/`; uma linha em `SETS` (`cue.rs`) e outra em `CUE_SETS` (`rick-sounds.js`); e o nome em `cue.` nos dois idiomas. Rode `the_real_ears_take_no_sound_for_words` para saber se ele parece fala.
+
 **Nova parte nos ajustes:** uma linha em `RICK_MENU` (`rick-page.js`), com ícone e nome, e um arquivo que põe `{ draw, opens, isMissing }` em `RICK_PARTS`. A página, o menu, a largura e o aviso de "falta algo" vêm prontos.
 
 **Nova ação do computador:** uma função que devolve um `Prepared` (o que será mostrado e o que será feito), uma linha em `PREPARERS`, uma em `ACTIONS` e o texto em `computer-actions.js`. Todo caminho vem de `Places` (`existing`, `wished` ou `movable`), nunca direto do pedido.
@@ -281,7 +283,8 @@ Quando um resultado "ok" chegar, rode as 86 frases com aquela pessoa, ou ao meno
 - **Claude por chave** pede `fallbacks: "default"`: se o modelo recusar por segurança, a Anthropic responde com outro. O `claude-opus-5-6` exige que a Anthropic guarde os pedidos por 30 dias.
 - **Google grátis:** os pedidos podem ser usados para melhorar os produtos deles. A página avisa.
 - **Rede dentro de um comando da ilha:** a tarefa criada ali fica na fila da própria linha que espera por ela, e trava. `web::wait` a entrega por outra linha. Só apareceu no app; agora há um teste.
-- **Atalho da voz:** `Alt + Win + A` é o sugerido. `F`, `R` e `T` já têm dono no Windows. Os sons são os do próprio Windows ("Speech On", "Speech Off").
+- **Atalho da voz:** `Alt + Win + A` é o sugerido. `F`, `R` e `T` já têm dono no Windows. Os sons são nossos e só tocam por ele.
+- **Sons do Rick** (29/12/2026): seis conjuntos, escolhidos em Voz do Rick, com Criatura como padrão. O microfone já está aberto quando eles tocam, e o Parakeet escreveu os de Criatura e Seda como fala ("Huh?", "Uh"), e um do Cósmico ("Yeah."). Com esses três, o Rick não escuta enquanto o som toca (`deaf for`, em `ears.rs`); Vidro, Madeira e Gotas não foram tomados por fala, fora o de fechar da Madeira, que toca com o microfone já fechando. Medido com as gravações direto no detector: ❓ falta com caixa de som e microfone de verdade.
 - **Do fim da fala à resposta** (24/12/2026, Claude Sonnet, primeiro pedido, 3 a 4 rodadas alternadas): de cerca de 4,5 s para 2,8 s. Abrir a IA junto com o microfone tirou uns 1,5 s; escrever durante a pausa, 0,2 s. Do que resta, 1 s é a espera do silêncio. Compare versões com a mesma pasta de usuário: sem o login da IA, a falha volta em 0,6 s e parece rapidez.
 - **Smart Turn no próprio Windows** (24/12/2026): o Windows 11 já traz o que roda o modelo (Windows ML), então só se baixam 8,7 MB. O arquivo se declara mais novo do que o Windows aceita, sem usar nada novo: `sentence_end.rs` baixa dois números na memória. Um Windows mais antigo não o abre, e a pausa volta a ser fixa. Ele acerta mais com 0,2 s de silêncio no fim. Com as vozes do Windows, todas as frases cortadas foram percebidas, pelo tom ou pela palavra; já pedidos curtos, como "Abre o Spotify", às vezes parecem incompletos, e por isso a espera na dúvida é curta. ❓ Falta medir com vozes de pessoas.
 - **Vozes, medidas aqui** (24/12/2026): o Pocket TTS começa a falar em cerca de 0,05 s, abre em 0,4 s e ocupa uns 250 a 325 MB; o Supertonic, em 0,4 a 1 s, com uns 450 MB. Os dois só ficam na memória enquanto o microfone está aberto. O Rick entendeu o que os dois falam, mas o Pocket TTS errou "downloads".

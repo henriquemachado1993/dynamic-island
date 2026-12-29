@@ -1,6 +1,6 @@
 //! The program that hears, apart from the island: this same executable, started with a mark. The models stay in its
 //! memory only while it runs, and if they break the island goes on. It says what happens in lines of JSON, obeys
-//! "hold", "over", "go on", "asked" and "answered", and ends when the island closes its input, or when nobody speaks for some minutes.
+//! "hold", "over", "go on", "asked", "answered" and "deaf for", and ends when the island closes its input, or when nobody speaks for some minutes.
 
 use super::engine::{Engine, PIECE, RATE};
 use super::pace::Pace;
@@ -12,6 +12,7 @@ use serde_json::{json, Value};
 use std::io::{BufRead, Write};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::time::{Duration, Instant};
 use windows::Win32::System::Com::{CoInitializeEx, COINIT_MULTITHREADED};
@@ -22,6 +23,8 @@ pub const OVER: &str = "over";
 pub const GO_ON: &str = "go on";
 pub const ASKED: &str = "asked";
 pub const ANSWERED: &str = "answered";
+/// Followed by how many ms: one of his own sounds is playing.
+pub const DEAF_FOR: &str = "deaf for ";
 const READS_EVERY: Duration = Duration::from_millis(30);
 const LOOKS_FOR_ANOTHER_EVERY: Duration = Duration::from_secs(2);
 /// The last seconds are shown, so that the microphone never closes by surprise.
@@ -33,6 +36,10 @@ static IS_HELD: AtomicBool = AtomicBool::new(false);
 static IS_OVER_HIM: AtomicBool = AtomicBool::new(false);
 /// Set while a question of his waits for the user, who may answer aloud.
 static IS_ASKED: AtomicBool = AtomicBool::new(false);
+/// Apart from `IS_HELD`, or the end of a sound would let him hear his own voice that began meanwhile.
+static DEAF_UNTIL: Mutex<Option<Instant>> = Mutex::new(None);
+fn is_deaf() -> bool { DEAF_UNTIL.lock().unwrap().is_some_and(|until| Instant::now() < until) }
+fn deaf_time(order: &str) -> Option<Duration> { order.strip_prefix(DEAF_FOR)?.parse().ok().map(Duration::from_millis) }
 
 fn tell(line: Value) {
     let mut out = std::io::stdout().lock();
@@ -42,6 +49,7 @@ fn tell(line: Value) {
 
 fn obey() {
     for line in std::io::stdin().lock().lines().map_while(Result::ok) {
+        if let Some(time) = deaf_time(line.trim()) { *DEAF_UNTIL.lock().unwrap() = Some(Instant::now() + time); continue }
         let (is_held, is_over_him) = match line.trim() { HOLD => (true, false), OVER => (false, true), GO_ON => (false, false), other => { if [ASKED, ANSWERED].contains(&other) { IS_ASKED.store(other == ASKED, Ordering::Relaxed) } continue } };
         IS_HELD.store(is_held, Ordering::Relaxed);
         IS_OVER_HIM.store(is_over_him, Ordering::Relaxed);
@@ -125,7 +133,7 @@ fn listen(mut engine: Engine, tone: Option<SentenceEnd>, pace: Pace, limit: Dura
     let mut patience = Patience { limit, since: Instant::now(), is_warning: false };
     loop {
         match sounds.recv_timeout(Duration::from_millis(500)) { Ok(sound) => left.extend(sound), Err(RecvTimeoutError::Timeout) => {} Err(RecvTimeoutError::Disconnected) => return }
-        if IS_HELD.load(Ordering::Relaxed) {
+        if IS_HELD.load(Ordering::Relaxed) || is_deaf() {
             if utterance.is_going() { tell(json!({ "kind": "noise" })) }
             left.clear(); utterance = Utterance::default(); draft = None; engine.forget_what_was_heard(); patience.start_over();
             continue;
@@ -202,6 +210,12 @@ mod tests {
         assert!((0.3..0.7).contains(&loudness(&[0.06; PIECE])));
         assert_eq!(loudness(&[-0.9; PIECE]), 1.0);
         assert_eq!(loudness(&[]), 0.0);
+    }
+
+    #[test]
+    fn it_is_deaf_only_for_the_time_it_was_told() {
+        assert_eq!(deaf_time("deaf for 450"), Some(Duration::from_millis(450)));
+        assert_eq!((deaf_time("hold"), deaf_time("deaf for ever")), (None, None));
     }
 
     /// Only counts what comes, and keeps nothing: `cargo test the_real_microphone -- --ignored --nocapture`.

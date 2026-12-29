@@ -14,7 +14,7 @@ mod utterance;
 pub mod windows_model;
 
 use crate::footprint::roles::{self, Role};
-use ears::{ANSWERED, ASKED, EARS_FLAG, GO_ON, HOLD, OVER};
+use ears::{ANSWERED, ASKED, DEAF_FOR, EARS_FLAG, GO_ON, HOLD, OVER};
 use serde_json::{json, Value};
 use speech::{Chosen, Speaker};
 use std::io::{BufRead, BufReader, Write};
@@ -160,8 +160,13 @@ pub fn hear_while_asking<T>(app: &AppHandle, ask: impl FnOnce() -> T) -> T {
 /// Where Windows adds a voice in another language.
 #[tauri::command]
 pub fn open_voices() { crate::shell::open_settings("speech") }
-#[tauri::command]
-pub fn rick_cue(what: String) { cue::cue(&what) }
+/// `set` is the one the user chose. The microphone hears it too, and does not listen while it could be taken for a voice.
+#[tauri::command(async)]
+pub fn rick_cue(voice: State<Voice>, set: String, what: String) {
+    let Some(cue) = cue::Cue::of(&set, &what) else { return };
+    if let Some(time) = cue.deaf_for() { order(&voice, &format!("{DEAF_FOR}{}", time.as_millis())) }
+    cue.play();
+}
 #[tauri::command]
 pub fn rick_quiet(voice: State<Voice>) { voice.speaker.be_quiet() }
 /// Someone speaks over him. What they say decides whether he goes on.

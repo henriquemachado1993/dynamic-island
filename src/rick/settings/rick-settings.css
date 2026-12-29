@@ -48,3 +48,5 @@
 /* his looks, each drawn as it is */
 .looks{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.look{min-width:0;overflow:clip;display:grid;grid-template-columns:minmax(0,1fr);white-space:normal;justify-items:center;align-content:start;padding:8px 4px 10px;border-radius:18px;background:rgb(var(--fg)/.071);text-align:center;font-weight:600;font-size:13px;line-height:1.25}.look:hover{background:rgb(var(--fg)/.122)}
 .look>canvas.orb{width:92px;height:92px;margin:-8px -9px -6px}.look small{display:block;height:16px;font-weight:400}.look[aria-checked=true]{box-shadow:inset 0 0 0 2px var(--accink)}.looks+.card{margin-top:8px}
+/* his sounds: what each is like goes under its name */
+.cues .voice-options{padding:6px 8px}.cues .voice-option>.g{display:grid;grid-template-columns:1fr auto;gap:0 6px;align-content:center;min-height:46px}.cues .voice-option small{grid-column:1}.cues .voice-option svg{grid-area:1/2/span 2}

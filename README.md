@@ -150,6 +150,8 @@ Some questions have **Always allow**, for one action in one place, such as makin
 
 In **Settings, Rick, Start** you choose how he looks: lights, smooth, liquid metal, a black hole or metaballs, with or without eyes that follow the mouse. All but the lights need a graphics card. The metaballs are powered by [Paper Shaders](https://shaders.paper.design) (Apache 2.0).
 
+In **Settings, Rick, Rick's voice** you choose the sounds he makes when you call him with the shortcut: creature, drops, wood, glass, silk, cosmic, or none.
+
 The ball of Rick has a colour for each mode: green for Manual, blue for Plan, his usual colours for Automatic, purple for Accept files, and red only for Unrestricted.
 
 - **Answering by voice** works with the microphone open: "yes", "allow", "no". After he read a text, such as what comes from a connection, a yes needs his name: "Rick, allow".

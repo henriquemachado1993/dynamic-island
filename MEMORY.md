@@ -50,6 +50,7 @@ Decisions and findings that the code does not explain. Keep it short: one line e
 - What buys, sends, publishes or deletes on the screen waits for a click in every mode, and Rick does not type in fields: left for later (2026-12-28).
 - In Unrestricted, after a text from outside was read, he says what he will do and leaves 10 seconds to cancel, instead of asking: the user preferred to be told. The seconds begin after he speaks (2026-12-28).
 - Rick's ball has looks to choose from, with the lights as the default, as the user asked, and eyes as a switch for any of them. Three discreet looks were refused: the user wanted it surprising. Only the metaballs came from a library, and only that effect of it: ours stayed after being seen beside theirs (2026-12-28).
+- Rick's sounds are ours, six sets to choose from: the user disliked those of Windows and picked the creature, that murmurs, as the default (2026-12-29).
 - Banks are left out of the sites Rick opens by name: opening a wrong one is dangerous (2026-12-28).
 - Where an answer came from is a small computer or cloud at the foot of it, explained only under the pointer, as the user asked (2026-12-26).
 

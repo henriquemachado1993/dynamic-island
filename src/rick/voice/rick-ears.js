@@ -35,7 +35,7 @@ async function openEars(byKeys = false) {
   const isOpen = await orderEars(() => rickEars !== opening || invoke('rick_listen', { minutes: cfg.rick.voice.minutes, pace: cfg.rick.voice.pace, language: locale(), chosen: speechChosen() }));
   if (!isOpen && rickEars === opening) { rickEars = null; await readRickVoice() }
 }
-const cueEars = what => { if (rickEars?.byKeys) invoke('rick_cue', { what }) };
+const cueEars = what => { if (rickEars?.byKeys) playCue(what) };
 function closeEars() { dropJoining(); cueEars('off'); rickEars = null; sleepHunch(); invoke('rick_quiet'); orderEars(() => invoke('rick_deaf')); leaveEmptyRick() }
 /* Words he could not use may come from someone else in the room, so with the island closed they do not open it. */
 const hintEars = (text, isForHim = false) => { if (rickEars) rickEars.hint = text; cueEars('unclear'); if (isForHim && !S.exp) showRick() };
