@@ -15,7 +15,7 @@ function open(saved, { minds = [], isAuto = false, hunches = null, isSignedOut =
     cfg, S, A, asked, localStorage: saved ? { cfg: 'saved' } : {}, TABS: [['now', ''], ['claude', ''], ['github', ''], ['set', '']], NOTICES: [], P: {}, SUB: {}, PAGE_INSIDE: {}, V: { 'x-hub': () => 'the hub' }, HELPERS: { claude: { maker: 'Anthropic' }, codex: { maker: 'OpenAI' } },
     auto: isAuto, tr: (key, values) => key + (values?.maker ?? ''), esc: String, I: String, store() {}, draw() {}, switchAgents() {}, line: ANYTHING, back: ANYTHING, toggle: ANYTHING, placeRow: ANYTHING, colorRow: ANYTHING, firstThemes: ANYTHING, orb: ANYTHING, brandLogo: ANYTHING, hearingRow: () => '[voice]',
     invoke: async (name, { set }) => { asked.push([name, set]); return set },
-    rowSaying: (title, hint, control = '') => `${title} ${hint} ${control}\n`, switchFor: (act, isOn) => `[${act} ${!!isOn}]`, choiceOf: (act, options, chosen) => `[${act} ${options.map(([id]) => id)} ${chosen}]`,
+    fix: (act, name) => ({ act, name }), fixButton: ({ act }) => `[${act}]`, rowSaying: (title, hint, control = '') => `${title} ${hint} ${control}\n`, switchFor: (act, isOn) => `[${act} ${!!isOn}]`, choiceOf: (act, options, chosen) => `[${act} ${options.map(([id]) => id)} ${chosen}]`,
     update: { possible: true }, shortcutWorks: () => true, keysOf: () => ({ label: 'Alt + Win + I' }), lookAround: () => read.push('programs'), githubOn: () => false, findMinds: () => read.push('minds'), readRickVoice: () => read.push('voice'), openRickPart: page => { S.sub = page },
     hunches, readHunches: () => read.push('hunches'), hunchRow: ({ id }, { act }) => `[suggests ${id} ${act}]`, usesHunch: () => cfg.rick.on && !!cfg.rick.hunch,
     rickVoice: { is_here: false }, findings: null, github: null, mindsFound: minds, mindUsable: () => true, needsTest: id => id === 'grok', mindName: String, foundMind: id => minds.find(mind => mind.id === id), saveRick: change => Object.assign(cfg.rick, change),
@@ -35,19 +35,33 @@ test('the introduction is only for who never opened the island', () => {
   fresh.askFirstUse();
   assert.equal(fresh.S.exp, 'hub');
   assert.ok(!fresh.agentsOn());
-  assert.match(fresh.view(), /welcomeuse:general[\s\S]*welcomeuse:coder/);
+  assert.match(fresh.view(), /welcomeuse:general[\s\S]*welcomeuse:assistant[\s\S]*welcomeuse:coder/);
 });
 
 test('who left the old question unanswered gets the introduction', () => {
   assert.match(open({ welcome: true }).view(), /welcomeuse:general/);
 });
 
-test('the step of the agents is only for who codes', () => {
-  const everyday = open(null), coder = open(null);
-  everyday.A.welcomeuse('general'); coder.A.welcomeuse('coder');
-  assert.deepEqual([...everyday.welcomeSteps()], ['use', 'look', 'on', 'rick', 'ready']);
-  assert.deepEqual([...coder.welcomeSteps()], ['use', 'look', 'on', 'agents', 'rick', 'ready']);
-  assert.ok(coder.agentsOn());
+test('each way of using the island has its own steps', () => {
+  const stepsOf = kind => { const island = open(null); island.A.welcomeuse(kind); return [[...island.welcomeSteps()].join(' '), island.agentsOn()] };
+  assert.deepEqual(stepsOf('general'), ['use look on ready', false]);
+  assert.deepEqual(stepsOf('assistant'), ['use look on rick ready', false]);
+  assert.deepEqual(stepsOf('coder'), ['use look on agents rick ready', true]);
+});
+
+test('in everyday use Rick is an invitation at the end, and accepting it shows his step', () => {
+  const island = open(null, { minds: [{ id: 'claude' }] });
+  island.A.welcomeuse('general'); goTo(island, 'ready');
+  assert.match(island.view(), /\[welcomemeet\]/);
+  island.A.welcomemeet();
+  assert.match(island.view(), /welcome\.rick_does/);
+  island.A.welcomego(1);
+  assert.equal(island.cfg.welcome.step, 'ready');
+  assert.doesNotMatch(island.view(), /welcomemeet/);
+});
+
+test('an introduction left halfway by the version before goes on with all its steps', () => {
+  assert.deepEqual([...open({ welcome: { step: 'rick', starts: true }, hidden: ['claude', 'github'] }).welcomeSteps()], ['use', 'look', 'on', 'rick', 'ready']);
 });
 
 test('starting with Windows comes turned on, and is done only when going on from its step', async () => {

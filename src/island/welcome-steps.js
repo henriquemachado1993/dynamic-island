@@ -9,7 +9,9 @@ Object.assign(P, {
 const welcomeTitle = (title, hint) => `<div class="welcome-title"><b>${tr(title)}</b><small>${tr(hint)}</small></div>`;
 const welcomeSwitch = (symbol, name, isOn, act) => rowSaying(tr('welcome.' + name), tr(`welcome.${name}_hint`), switchFor(act, isOn, tr('welcome.' + name)), I(symbol));
 
-const useChoice = (use, symbol) => `<button class="choice" data-do="welcomeuse:${use}">${I(symbol)}<b>${tr('use.' + use)}</b><span>${tr(`use.${use}_hint`)}</span></button>`;
+/* by card: its symbol. The names are also the ones `cfg.welcome.use` keeps. */
+const USES = { general: 'home', assistant: 'rick', coder: 'code' };
+const useChoice = ([use, symbol]) => `<button class="choice" data-do="welcomeuse:${use}">${I(symbol)}<b>${tr('use.' + use)}</b><span>${tr(`use.${use}_hint`)}</span></button>`;
 const shapeChoice = shape => `<button class="choice" data-do="set:shape=${shape}" aria-pressed="${cfg.shape === shape}"><i class="tiny-screen ${shape}"></i><b>${tr('settings.' + shape)}</b><span>${tr(`welcome.${shape}_hint`)}</span></button>`;
 
 /* ---------- agents ---------- */
@@ -54,9 +56,11 @@ function rickOffered() {
 const RICK_EXAMPLES = ['remind', 'volume', 'find'];
 const rickPresented = () => `<div class="r welcome-rick">${orb()}<div class="g">${welcomeTitle('welcome.rick', 'welcome.rick_does')}</div></div><div class="welcome-says">${RICK_EXAMPLES.map(example => `<span>${tr('welcome.say_' + example)}</span>`).join('')}</div>`;
 
+const rickInvited = () => `<div class="card">${rowSaying(tr('welcome.meet'), tr('welcome.meet_hint'), fixButton(fix('welcomemeet', tr('welcome.meet_go'))), I('rick'))}</div>`;
+
 /* ---------- the steps ---------- */
 const WELCOME_STEPS = {
-  use: () => welcomeTitle('welcome.use', 'welcome.use_hint') + `<div class="choices">${useChoice('general', 'home')}${useChoice('coder', 'code')}</div>`,
+  use: () => welcomeTitle('welcome.use', 'welcome.use_hint') + `<div class="choices uses">${Object.entries(USES).map(useChoice).join('')}</div>`,
   look: () => welcomeTitle('welcome.look', 'welcome.look_hint') + `<div class="choices">${['pill', 'notch'].map(shapeChoice).join('')}</div>` + placeRow() + firstThemes() + colorRow(),
   on: () => welcomeTitle('welcome.on', 'welcome.on_hint') + welcomeSwitch('poweron', 'starts', cfg.welcome.starts, 'welcomestarts')
     + welcomeSwitch('chat', 'messages', cfg.chats.on, 'chats') + (S.messagesBlocked ? `<button class="row" data-do="msgprivacy"><span class="g wrap">${tr('chat.blocked')}</span></button>` : '')
@@ -65,7 +69,7 @@ const WELCOME_STEPS = {
   rick: () => rickPresented() + rickOffered(),
   ready: () => welcomeTitle('welcome.ready', 'welcome.ready_hint') + rowSaying(tr('welcome.click'), tr('gesture.click_does'), '', I('pointer'))
     + (shortcutWorks('open') ? rowSaying(tr('welcome.keys'), tr('welcome.keys_hint'), `<kbd>${esc(keysOf('open').label)}</kbd>`, I('keyboard')) : '')
-    + rowSaying(tr('gesture.carry'), tr('gesture.carry_does'), '', I('carry'))
+    + rowSaying(tr('gesture.carry'), tr('gesture.carry_does'), '', I('carry')) + (meetsRick() || cfg.rick.on ? '' : rickInvited())
 };
 const welcomeButton = (act, name, look = 'quiet-act') => `<button class="${look}" data-do="${act}">${tr('welcome.' + name)}</button>`;
 function welcomeEnds(step) {
