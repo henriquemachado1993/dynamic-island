@@ -99,5 +99,6 @@ test('Rick is there when he is on, and says what he lacks', async () => {
 test('what another package brings along is said before installing', async () => {
   const terms = async helper => (await check({ claude: false, codex: false }, { S: { confirming: 'install-' + helper } })).html;
   assert.match(await terms('codex'), /check\.brings/);
+  assert.match((await check({ copilot: false }, { S: { confirming: 'install-copilot' } })).html, /check\.brings/);
   assert.doesNotMatch(await terms('claude'), /check\.brings/);
 });

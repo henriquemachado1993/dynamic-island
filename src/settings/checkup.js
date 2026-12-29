@@ -24,9 +24,9 @@ function checkMessages() {
   if (findings.notifications_denied || S.messagesBlocked) return { name, state: 'missing', text: tr('check.notifications_denied'), fix: fix('msgprivacy', tr('check.open_settings')) };
   return cfg.chats.on ? { name, state: 'ok', text: tr('check.on') } : { name, state: 'optional', text: tr('check.messages_off'), fix: fix('tab:msgs', tr('common.view')) };
 }
-/* the programs the island can install and sign in to; the names are the ones checkup.rs knows. `brings`: what its package installs along */
+/* the programs the island can install and sign in to; the names are the ones checkup.rs knows. `brings`: what its package installs along, such as PowerShell, which is only named */
 const HELPERS = { claude: { name: 'Claude Code', program: 'Claude Code', maker: 'Anthropic' }, github: { name: 'GitHub', program: 'GitHub CLI', maker: 'GitHub' }, grok: { name: 'Grok', program: 'Grok Build', maker: 'xAI', brings: 'visual_c' },
-  codex: { name: 'Codex', program: 'Codex CLI', maker: 'OpenAI', brings: 'visual_c' }, copilot: { name: 'Copilot', program: 'Copilot CLI', maker: 'GitHub' }, antigravity: { name: 'Antigravity', program: 'Antigravity CLI', maker: 'Google' }, ollama: { name: 'Ollama', program: 'Ollama', maker: 'Ollama' }, visual_c: { name: 'Visual C++', program: 'Visual C++', maker: 'Microsoft' } };
+  codex: { name: 'Codex', program: 'Codex CLI', maker: 'OpenAI', brings: 'visual_c' }, copilot: { name: 'Copilot', program: 'Copilot CLI', maker: 'GitHub', brings: 'power_shell' }, antigravity: { name: 'Antigravity', program: 'Antigravity CLI', maker: 'Google' }, ollama: { name: 'Ollama', program: 'Ollama', maker: 'Ollama' }, visual_c: { name: 'Visual C++', program: 'Visual C++', maker: 'Microsoft' }, power_shell: { name: 'PowerShell', program: 'PowerShell 7', maker: 'Microsoft' } };
 /* told when a step ends, whichever page asked for it: (helper, doing, done) */
 const WHEN_HELPED = [];
 /* the row while the program is missing or being set up, and nothing once it is there. `isNeeded`: something the user turned
