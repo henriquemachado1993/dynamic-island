@@ -22,14 +22,16 @@ const isAnsweringRick = () => !!rickTalk?.told?.say?.trim().endsWith('?') && Dat
 /* shown as any other answer, and it says that no AI was used */
 function showHunch(text, isSpoken, { say = '', rows = [], acts = [] }) {
   dropRickNotice('rickdone');
-  const talk = rickTalk = { text, stage: 'done', by: '', acts, ask: null, isSpoken, wasAsked: true, doneAt: Date.now(), told: { say, more: { show: '', rows }, by: '', refused: false, fail: null } };
+  const talk = beginTalk({ text, stage: 'done', by: '', acts, ask: null, isSpoken, wasAsked: true, doneAt: Date.now(), told: { say, more: { show: '', rows }, by: '', refused: false, fail: null } });
+  threadToEnd();
   isRickTyped = false; S.exp = 'rick'; foldLater(); draw();
   if (isSpoken) tellAloud(say ? talk : { ...talk, told: { ...talk.told, say: acts.map(({ what, detail }) => [what, detail].filter(Boolean).join(', ')).join('. ') } });
 }
 /* for an answer that takes some seconds to be measured */
 function thinkHere(text, isSpoken) {
   dropRickNotice('rickdone');
-  rickTalk = { text, stage: 'thinking', by: '', acts: [], ask: null, told: null, isSpoken, wasAsked: true, askedAt: Date.now() };
+  beginTalk({ text, stage: 'thinking', by: '', acts: [], ask: null, told: null, isSpoken, wasAsked: true, askedAt: Date.now() });
+  threadToEnd();
   isRickTyped = false; S.exp = 'rick'; draw();
 }
 /* the AI hears only that it was done or answered, and never what was found */

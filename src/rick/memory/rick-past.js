@@ -10,6 +10,7 @@ COMPUTER_ACTIONS['talk.find'] = { level: 0 };
 let pastTalks = null;
 async function readPast() { pastTalks = await invoke('rick_past', { days: cfg.rick.pastDays }) ?? []; draw() }
 async function forgetPast(ids) {
+  dropTalksHere(ids);
   if (!await invoke('rick_past_forget', { ids })) flash('failed', 8000, { text: tr('rick.past_stuck') });
   await readPast();
 }

@@ -13,7 +13,8 @@ const rickBusy = () => !!rickTalk && rickTalk.stage !== 'done';
 async function askRick(text, isSpoken = false) {
   if (!text.trim() || rickBusy()) return;
   if (asksToForget(text)) return forgetTalk(text.trim(), isSpoken);
-  const talk = rickTalk = { text: text.trim(), stage: 'thinking', by: mindsInUse()[0]?.id ?? '', acts: [], ask: null, told: null, isSpoken, askedAt: Date.now() };
+  const talk = beginTalk({ text: text.trim(), stage: 'thinking', by: mindsInUse()[0]?.id ?? '', acts: [], ask: null, told: null, isSpoken, askedAt: Date.now() });
+  threadToEnd();
   // The last answer may still be on the screen as a notice, and there is none any more.
   dropRickNotice('rickdone');
   if (isSpoken) breakSilence(talk);
@@ -44,7 +45,8 @@ async function askRick(text, isSpoken = false) {
 /* an answer that needs no AI */
 function sayAtOnce(text, say, isSpoken = false) {
   dropRickNotice('rickdone');
-  rickTalk = { text, stage: 'done', by: '', acts: [], ask: null, isSpoken, doneAt: Date.now(), told: { say, by: '', refused: false, fail: null } };
+  beginTalk({ text, stage: 'done', by: '', acts: [], ask: null, isSpoken, doneAt: Date.now(), told: { say, by: '', refused: false, fail: null } });
+  threadToEnd();
   isRickTyped = false; S.exp = 'rick'; foldLater(); draw();
   if (isSpoken) tellAloud(rickTalk);
 }

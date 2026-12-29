@@ -18,10 +18,10 @@ const placeMark = talk => {
    red too, but a colour alone is not seen by everyone. */
 Object.assign(P, { unlocked: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.700-1.500"/>' });
 const freeMark = () => isFree() ? `<span class="free-mark" role="img" aria-label="${tr('rick.mode_free')}. ${freeLeftText()}" data-tip="${tr('rick.mode_free')}" data-tip-about="${tr('rick.mode_free_hint')}" data-tip-left="${freeLeftText()}">${I('unlocked')}</span>` : '';
-/* the last line of what he shows, with the marks at the end of it */
-function footWith(words, mark = '') {
+/* the last line of what he shows, with the marks at the end of it, and what goes back to what was said before at the start */
+function footWith(words, mark = '', back = '') {
   const marks = freeMark() + mark;
-  return words || marks ? `<div class="rick-foot"><div class="g">${words}</div>${marks}</div>` : '';
+  return words || marks || back ? `<div class="rick-foot">${back}<div class="g">${words}</div>${marks}</div>` : '';
 }
 /* of an answer: where it came from, and the microphone */
-const rickFoot = talk => footWith(sourceLine(talk) + earsLine(), placeMark(talk));
+const rickFoot = talk => footWith(sourceLine(talk) + earsLine(), placeMark(talk), threadButton());

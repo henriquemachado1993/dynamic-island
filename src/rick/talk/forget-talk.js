@@ -10,5 +10,7 @@ const asksToForget = text => FORGETS_TALK.test(plainWord(text).split(/[^a-z0-9]+
 function forgetTalk(text, isSpoken = false) {
   wokenAt = 0;
   forgettingTalk = invoke('rick_forget_talk');
+  dropTalksHere(); pastTalks = null;
+  if (isThreadOpen) forgettingTalk.then(readPast);
   sayAtOnce(text, tr('rick.talk_forgotten'), isSpoken);
 }

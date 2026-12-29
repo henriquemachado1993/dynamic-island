@@ -44,7 +44,9 @@ const hintEars = (text, isForHim = false) => { if (rickEars) rickEars.hint = tex
 async function doSpoken(text, { name, input }) {
   if (name === 'memory.keep') { tellOrder(text, { name, input }); return rememberAtOnce(text, input, true) }
   const { icon, says, run } = ISLAND_ACTIONS[name], [what, detail] = says(input);
-  rickTalk = { text, stage: 'done', by: '', acts: [{ icon, what, detail, undo: await run(input) }], ask: null, doneAt: Date.now(), told: { say: '', by: '', refused: false, fail: null } };
+  const undo = await run(input);
+  beginTalk({ text, stage: 'done', by: '', acts: [{ icon, what, detail, undo }], ask: null, doneAt: Date.now(), told: { say: '', by: '', refused: false, fail: null } });
+  threadToEnd();
   tellOrder(text, { name, input });
   if (name !== 'tab.open') showRick();
   // With a game over the island, only a sound tells that it was done.

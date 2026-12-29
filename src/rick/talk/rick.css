@@ -33,3 +33,11 @@ canvas.orb{display:block;width:62px;height:62px;margin:-10px}.now-head .ball-but
 .rick-piece{padding:8px 12px 0;font:600 13px/1.35 "Segoe UI Variable Text","Segoe UI",sans-serif;color:rgb(var(--fg)/calc(.659 + var(--firm)));box-shadow:inset 0 1px rgb(var(--fg)/.071)}.ask-text .rick-piece+.rick-whole{padding-top:4px;box-shadow:none}.ask-text .rick-whole.gone{color:var(--bad,#ff9d8f)}.ask-text .rick-whole.added{color:var(--good,#86e8a8)}
 /* the microphone open */
 .card .bar{display:block;height:5px;margin-top:8px;border-radius:3px;background:rgb(var(--fg)/.122);overflow:hidden}.card .bar i{display:block;height:100%;border-radius:3px;background:var(--accink)}
+/* the whole conversation, over the last answer */
+.thread-fold{display:flex;align-items:center;gap:4px;flex:none;height:26px;margin:-4px 0 -4px -6px;padding:0 10px 0 5px;border-radius:13px;font-size:13px;color:rgb(var(--fg)/calc(.659 + var(--firm)))}.thread-fold:hover{background:rgb(var(--fg)/.122);color:rgb(var(--fg))}.thread-fold svg.i{width:16px;height:16px}
+.rick-thread{display:flex;flex-direction:column;gap:6px;max-height:290px;padding:2px 6px 2px 0;overflow-y:auto;user-select:text}.rick-thread>*{flex:none}.rick-thread:focus{outline-offset:-2px}.rick-thread>.older{align-self:center}
+.thread-day{align-self:center;padding:6px 0 2px;font-size:12px;color:rgb(var(--fg)/calc(.6 + var(--firm)))}
+.by-user{align-self:flex-end;max-width:82%;margin-top:6px;padding:7px 12px;border-radius:16px 16px 5px 16px;background:rgb(var(--fg)/.141);font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+.by-rick{max-width:92%;padding:2px 4px;font-size:14.5px;line-height:1.42;overflow-wrap:anywhere}.by-rick.left-out{font-size:13px;color:rgb(var(--fg)/calc(.6 + var(--firm)))}
+.deed{display:flex;gap:8px;align-self:flex-start;max-width:92%;padding:7px 12px;border-radius:14px;background:rgb(var(--fg)/.078);font-size:14px;overflow-wrap:anywhere}.deed svg.i{width:16px;height:16px;margin-top:2px;color:var(--good,#4ade80)}
+.rick-thread :is(.said,.thinks){padding:2px 4px}

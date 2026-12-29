@@ -76,23 +76,34 @@ const takesLong = ({ askedAt, wasAsked }) => !wasAsked && Date.now() - askedAt >
 const thinkingLine = talk => `<small class="thinks">${takesLong(talk) ? tr('rick.still_thinking', { ai: esc(aiName(talk.by)) }) : tr('rick.thinking')}</small>`;
 
 /* ---------- going on by typing ---------- */
-const goOnLine = () => askLine('', bt('rickears', 'mic', tr('rick.voice_open'), 'n sm'), tr('rick.go_on'));
+const goOnLine = () => askLine('', speakButton(), tr('rick.go_on'));
 /* only for who is still here: whoever went to another window keeps the keyboard there */
 function goOnTyping() { if (S.exp === 'rick' && !rickTalk.told.fail && document.hasFocus()) typeIn('question') }
 const rickView = (width, inside) => `<div class="x rick" style="--w:${width}px">${inside}</div>`;
 /* what was done already says it */
 const isToldByActs = ({ say, refused, fail }, acts) => !say && !refused && !fail && acts.length > 0;
 
+const speakButton = () => bt('rickears', 'mic', tr('rick.voice_open'), 'n sm'), stopButton = () => bt('rickstop', 'halt', tr('rick.stop'), 'sm');
+const saidAloud = (told, acts) => isToldByActs(told, acts) ? '' : `<div class="said${told.fail ? ' warned' : ''}${acts.length ? ' brief' : ''}" role="status">${rickSays(told)}</div>`;
+const isGoneOnByTyping = () => isRickTyped || (!!rickTalk && !rickEars && !rickTalk.told?.fail);
+
+/* the same talk at the end of the whole conversation */
+function wholeTalk() {
+  const { text, stage, acts = [], told } = rickTalk ?? {}, deeds = acts.map(rickAct).join('');
+  if (stage === 'thinking') return threadView(stopButton(), saidByUser(text) + thinkingLine(rickTalk) + deeds, footWith(earsLine(), '', threadButton()), '');
+  const last = rickTalk ? saidByUser(text) + saidAloud(told, acts) + waysOut(rickTalk) + moreOf(told) + deeds : '';
+  return threadView(isGoneOnByTyping() ? shutButton() : voiceTools(), last, rickTalk ? rickFoot(rickTalk) : footWith(earsLine(), '', threadButton()), isGoneOnByTyping() ? goOnLine() : '');
+}
 V['x-rick'] = () => {
   const { text, stage, acts, ask, told } = rickTalk ?? {};
   if (ask) return rickView(480, rickHead(esc(text), 'before', '') + rickAskCard(ask) + footWith(earsLine()));
-  if (isRickTyped) return rickView(400, askLine(ballPlace(), bt('rickears', 'mic', tr('rick.voice_open'), 'n sm') + shutButton()));
-  if (!rickTalk) return rickView(360, rickHead(rickEars ? esc(earsText()) : tr('rick.voice_open'), 'waits', freeMark() + voiceTools()));
+  if (isThreadOpen) return wholeTalk();
+  if (isRickTyped) return rickView(400, askLine(ballPlace(), threadIcon() + speakButton() + shutButton()));
+  if (!rickTalk) return rickView(360, rickHead(rickEars ? esc(earsText()) : tr('rick.voice_open'), 'waits', freeMark() + threadIcon() + voiceTools()));
   const done = acts.length ? `<div class="pane list">${acts.map(rickAct).join('')}</div>` : '';
-  if (stage === 'thinking') return rickView(400, rickHead(esc(text), 'heard', bt('rickstop', 'halt', tr('rick.stop'), 'sm')) + footWith(thinkingLine(rickTalk)) + done + (rickEars?.hint ? earsLine() : ''));
-  const says = isToldByActs(told, acts) ? '' : `<div class="said${told.fail ? ' warned' : ''}${acts.length ? ' brief' : ''}" role="status">${rickSays(told)}</div>`;
-  const width = hasMore(told) ? 480 : 400, isTyping = !rickEars && !told.fail;
-  return rickView(width, rickHead(esc(text), 'before', isTyping ? shutButton() : voiceTools()) + says + waysOut(rickTalk) + moreOf(told) + done + rickFoot(rickTalk) + (isTyping ? goOnLine() : ''));
+  if (stage === 'thinking') return rickView(400, rickHead(esc(text), 'heard', stopButton()) + footWith(thinkingLine(rickTalk)) + done + (rickEars?.hint ? earsLine() : ''));
+  const width = hasMore(told) ? 480 : 400, isTyping = isGoneOnByTyping();
+  return rickView(width, rickHead(esc(text), 'before', isTyping ? shutButton() : voiceTools()) + saidAloud(told, acts) + waysOut(rickTalk) + moreOf(told) + done + rickFoot(rickTalk) + (isTyping ? goOnLine() : ''));
 };
 N.rickdone = () => [I(rickTalk.told.fail ? 'alert' : 'ok'), 'Rick', `<span class="two-lines">${rickSays(rickTalk.told)}</span>`, `<button class="p fix" data-do="seerick">${tr('common.view')}</button>`, 440];
 N.rickask = () => [I('hand'), tr('rick.waits'), rickTalk.ask ? askWords(rickTalk.ask)[0] : '', `<button class="p a fix" data-do="seerick">${tr('common.view')}</button>`, 400];

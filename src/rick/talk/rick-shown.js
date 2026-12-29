@@ -7,7 +7,7 @@ let isRickTyped = false, foldTimer = 0;
 
 const isAnswerRecent = () => rickBusy() || (!!rickTalk && Date.now() - rickTalk.doneAt < LAST_ANSWER_KEPT_MS);
 /* a question, a problem to solve, or an answer that takes time to read never leaves by itself */
-const waitsForHand = () => rickBusy() || !!rickTalk?.told?.fail || hasMore(rickTalk?.told);
+const waitsForHand = () => rickBusy() || !!rickTalk?.told?.fail || hasMore(rickTalk?.told) || isThreadOpen;
 const isRickUsed = () => isl.matches(':hover') || !!S.keys || (typing() && document.hasFocus()) || !!question || (!!rickEars && rickEars.stage !== 'listening');
 function foldLater(wait = FOLDS_AFTER_MS + (rickTalk?.told?.say?.length ?? 0) * READS_LETTER_MS) {
   clearTimeout(foldTimer);
@@ -19,7 +19,7 @@ function foldLater(wait = FOLDS_AFTER_MS + (rickTalk?.told?.say?.length ?? 0) * 
 /* with the microphone closed and nothing to read, there is nothing to show */
 const leaveEmptyRick = () => { if (S.exp === 'rick' && !rickTalk && !isRickTyped) S.exp = null };
 function showRick() {
-  if (!isAnswerRecent()) rickTalk = null;
+  if (!isAnswerRecent()) { keepTalk(rickTalk); rickTalk = null }
   isRickTyped = false; S.exp = 'rick'; foldLater();
 }
 WHEN_CLOSED.push(() => { question = ''; isRickTyped = false });

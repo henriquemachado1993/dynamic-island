@@ -25,7 +25,7 @@ Object.assign(A, {
   pastday(day) { openPastDay = openPastDay === day ? '' : day },
   pastdaydrop(day) { S.confirming = ''; forgetPast(pastTalks.filter(({ at }) => at.startsWith(day)).map(({ id }) => id)) },
   pastdrop(id) { forgetPast([+id]) },
-  startover() { S.confirming = ''; rickMemories.all().forEach(({ id }) => rickMemories.remove(id)); rickTalk = null; forgetPast(null) }
+  startover() { S.confirming = ''; rickMemories.all().forEach(({ id }) => rickMemories.remove(id)); forgetPast(null) }
 });
 const cancelsConfirming = A.confirm;
 A.confirm = what => { shorterPast = null; cancelsConfirming(what) };
