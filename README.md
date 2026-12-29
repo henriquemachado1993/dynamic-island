@@ -148,6 +148,8 @@ In **Settings, Rick, Permissions**, *What each mode allows* opens the whole tabl
 
 Some questions have **Always allow**, for one action in one place, such as making files in Downloads. It never covers deleting, reading a file, running or turning off, and stops counting after he reads a text from outside. The list is in the same page, where you take it back.
 
+In **Settings, Rick, Start** you choose how he looks: lights, smooth, liquid metal or a black hole, with or without eyes that follow the mouse. The last three need a graphics card.
+
 The ball of Rick has a colour for each mode: green for Manual, blue for Plan, his usual colours for Automatic, purple for Accept files, and red only for Unrestricted.
 
 - **Answering by voice** works with the microphone open: "yes", "allow", "no". After he read a text, such as what comes from a connection, a yes needs his name: "Rick, allow".

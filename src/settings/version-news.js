@@ -5,11 +5,11 @@
 const VERSION_NEWS = [
   { version: 'next', date: '',
     pt: {
-      news: [],
+      news: [['Escolha a aparência do Rick', 'Em Ajustes › Rick › Início: Luzes (a de sempre), Lisa, Metal líquido ou Buraco negro. Nas formas novas, a cor de cada modo é mais viva, e quanto mais livre o modo, mais agitado ele fica'], ['O Rick pode ter olhos', 'No mesmo lugar, para qualquer forma. Eles olham para o mouse quando ele chega perto, e piscam']],
       fixed: ['As barras da música agora são 5, em forma de onda: a batida aparece no meio, e as pontas ficam redondas']
     },
     en: {
-      news: [],
+      news: [['Choose how Rick looks', 'In Settings › Rick › Start: Lights (the usual one), Smooth, Liquid metal or Black hole. In the new ones the color of each mode is more vivid, and the freer the mode, the livelier he is'], ['Rick can have eyes', 'In the same place, for any of the looks. They look at the mouse when it comes close, and blink']],
       fixed: ['The bars of the music are now 5, in the shape of a wave: the beat shows in the middle, and the ends stay round']
     } },
   { version: '0.22.1', date: '2026-12-28',

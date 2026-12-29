@@ -12,7 +12,7 @@ const ORB_TURNS = { still: 0, drifting: 0.9, hearing: 1.6, thinking: 5 };
 const LIGHTS_BEGIN = [0, 1.7, 3.3, 4.8];
 const castShadow = (ink, color, blur) => { ink.shadowColor = color; ink.shadowBlur = blur; ink.fill() };
 /* `loud` is how much it swells, from 0 to 1 */
-function drawOrb(canvas, mode, turned, loud = 0) {
+function drawLights(canvas, mode, turned, loud = 0, face = null) {
   const size = canvas.clientWidth, ratio = devicePixelRatio * 1.5, ink = canvas.getContext('2d'), middle = size / 2, reach = size * 0.29 * (1 + loud * 0.24), { base, lights } = MODE_COLORS[mode];
   if (!size) return;
   if (canvas.width !== Math.round(size * ratio)) canvas.width = canvas.height = Math.round(size * ratio);
@@ -31,6 +31,7 @@ function drawOrb(canvas, mode, turned, loud = 0) {
     light.addColorStop(0, `rgba(${color},.74)`); light.addColorStop(0.5, `rgba(${color},.24)`); light.addColorStop(1, `rgba(${color},0)`);
     ink.fillStyle = light; ink.fillRect(0, 0, size, size);
   });
+  if (face) { ink.globalCompositeOperation = 'source-over'; drawEyes(ink, { middle, reach, ratio, turned, loud, ...face }) }
   ink.restore();
 }
 const orbMood = () => (rickBusy() && !rickTalk.ask) || rickEars?.stage === 'writing' ? 'thinking' : rickEars?.stage === 'hearing' ? 'hearing' : rickEars ? 'drifting' : 'still';
@@ -59,7 +60,7 @@ function putBallOver(place) {
   ball.style.translate = `${x}px ${y}px`; ball.style.scale = place.offsetWidth / BALL_ROOM;
 }
 
-let orbFrame = 0, orbTimer = 0, orbTurned = 0.6, orbSpeed = 0, orbDrawnAt = 0, orbLoud = 0, voiceLoud = 0;
+let orbFrame = 0, orbTimer = 0, orbTurned = 0.6, orbSpeed = 0, orbDrawnAt = 0, orbLoud = 0, orbThinks = 0, previewTurned = 3, voiceLoud = 0;
 /* how loud the voice is now, from the program that hears */
 const hearLoudness = loud => { voiceLoud = loud };
 /* the ball that travels, and the one that stays in the first tab */
@@ -70,22 +71,29 @@ function moveOrb(mood, passed) {
   const loud = mood === 'hearing' ? voiceLoud : 0;
   // It swells faster than it calms down, like the voice does.
   orbLoud = nearing(orbLoud, loud, passed, loud > orbLoud ? 60 : 150);
-  orbSpeed = nearing(orbSpeed, ORB_TURNS[mood], passed, 220);
+  orbThinks = nearing(orbThinks, mood === 'thinking' ? 1 : 0, passed, 300);
+  orbSpeed = nearing(orbSpeed, turnsOfLook(lookInUse(), mood), passed, 220);
   orbTurned += passed / 1000 * orbSpeed;
+  previewTurned += passed / 1000 * LOOK_TURNS.drifting;
 }
+/* a picture of one that stands still is good until one of these changes */
+const pictureOf = (mode = modeInUse(), look = lookInUse()) => [mode, look, cfg.rick.eyes ? 'eyes' : ''].join(' ').trim();
 function turnOrb(now) {
   orbFrame = 0;
   const mood = lessMotion.matches ? 'still' : orbMood(), orbs = orbsShown(), every = msBetweenPictures();
-  const isMoving = mood !== 'still' || orbLoud > 0.02 || orbSpeed > 0.05, passed = now - orbDrawnAt, isDue = isMoving && passed >= every - 1;
+  const hasPreviews = !lessMotion.matches && orbs.some(({ dataset }) => dataset.look), isLively = mood !== 'still' || hasPreviews;
+  const isBallMoving = mood !== 'still' || orbLoud > 0.02 || orbSpeed > 0.05 || orbThinks > 0.01 || areEyesMoving(), isMoving = isBallMoving || hasPreviews, passed = now - orbDrawnAt, isDue = isMoving && passed >= every - 1;
   if (isDue) {
-    moveOrb(mood, Math.min(passed, LONGEST_STEP_MS));
+    moveOrb(mood, Math.min(passed, LONGEST_STEP_MS)); moveEyes(Math.min(passed, LONGEST_STEP_MS), now, isLively);
     // Counted from when it was due, or a rate the monitor cannot divide would come out lower.
     orbDrawnAt = passed < every * 2 ? orbDrawnAt + every : now;
   }
   // Still, one picture is enough until it changes colour. One that only shows a mode to choose never moves.
   for (const orb of orbs) {
-    const shows = orb.dataset.mode, mode = shows || modeInUse();
-    if ((isDue && !shows) || orb.drawnMode !== mode) { orb.drawnMode = mode; drawOrb(orb, mode, orbTurned, shows ? 0 : orbLoud) }
+    const { mode: shows, look: offered } = orb.dataset, mode = shows || modeInUse(), look = offered || lookInUse(), drawnAs = pictureOf(mode, look);
+    if ((!isDue || shows) && orb.drawnAs === drawnAs) continue;
+    orb.drawnAs = drawnAs;
+    drawLook(orb, look, mode, shows ? { turned: 3 } : offered ? { turned: previewTurned, ...eyesOver(orb) } : { turned: orbTurned, loud: orbLoud, thinks: orbThinks, ...eyesOver(orb) });
   }
   if (!isMoving || !orbs.length) return;
   const rest = orbDrawnAt + every - now - WAKES_BEFORE_MS;
@@ -93,7 +101,7 @@ function turnOrb(now) {
 }
 function wakeOrb() { clearTimeout(orbTimer); if (!orbFrame) orbFrame = requestAnimationFrame(turnOrb) }
 /* a new one is empty until drawn, so asking for it is what starts the drawing */
-function orb(mode = '') { wakeOrb(); return `<canvas class="orb" data-mode="${mode}" aria-hidden="true"></canvas>` }
+function orb(mode = '', look = '') { wakeOrb(); return `<canvas class="orb" data-mode="${mode}" data-look="${look}" aria-hidden="true"></canvas>` }
 
 /* where he is called: a click opens the microphone */
 const ballButton = inside => `<button class="ball-button" data-do="rickball" aria-label="${tr('rick.voice_open')}" data-tip="${tr('rick.voice_open')}">${inside}</button>`;

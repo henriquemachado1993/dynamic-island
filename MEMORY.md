@@ -49,6 +49,7 @@ Decisions and findings that the code does not explain. Keep it short: one line e
 - Rick learns by himself what a name opens, and shows it with an undo. "Always allow" is of one action in one folder, never for deleting, reading, running or turning off (2026-12-28).
 - What buys, sends, publishes or deletes on the screen waits for a click in every mode, and Rick does not type in fields: left for later (2026-12-28).
 - In Unrestricted, after a text from outside was read, he says what he will do and leaves 10 seconds to cancel, instead of asking: the user preferred to be told. The seconds begin after he speaks (2026-12-28).
+- Rick's ball has looks to choose from, with the lights as the default, as the user asked, and eyes as a switch for any of them. Three discreet looks were refused: the user wanted it surprising (2026-12-28).
 - Banks are left out of the sites Rick opens by name: opening a wrong one is dangerous (2026-12-28).
 - Where an answer came from is a small computer or cloud at the foot of it, explained only under the pointer, as the user asked (2026-12-26).
 
@@ -103,6 +104,7 @@ Decisions and findings that the code does not explain. Keep it short: one line e
 - Each `gh` reading takes about 300 ms of CPU, more than the closed island in the same minute. That is why it is read every 3 minutes.
 - Measure with animations forced on: a remote session turns them off and draws about 30 times a second, which hides the cost (2026-12-22).
 - Programs share memory, so adding up their working sets counts it again: 417 MB for an island that takes 107. The page of the island uses the private working set, as the Task Manager does. One reading takes about 5 ms, every 2 seconds, only with that page open (2026-12-24).
+- The looks of Rick's ball drawn by the graphics card cost about what the lights do, 17 to 27% of a core at 180 pictures a second and 10 to 15% at 60, and nothing while still. The four previews in the settings follow the rate the user chose, never a lower one, and took 111% of a core until the place they are drawn stopped changing size for each: now 43 to 56% at 180, 17% at 60. Without a card they took 120 to 155%, so then the lights are used. `failIfMajorPerformanceCaveat` does not notice a missing card in WebView2: the name of the renderer does. Measured with an RTX 4070 Super; an integrated card was not tried (2026-12-28).
 - Most of the memory, about 100 MB, is WebView2 itself; the Rust side takes about 6 MB.
 - Recording the whole screen at 30 pictures a second takes about 2.4% of a core, because the graphics card compresses it, and about 0.5 MB a second.
 

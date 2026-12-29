@@ -7,7 +7,7 @@ const SECONDS = { '15m': 900, '30m': 1800, '1h': 3600, '1d': 86400, always: null
 async function load({ rick = { mode: 'auto', mayUnlimited: true }, left = { is_on: false, seconds: null } } = {}) {
   const sent = [], flashed = [], waits = [];
   const known = {
-    openRickPart: page => { known.opened = page }, A: {}, N: {}, S: { note: null }, RICK_PARTS: {}, cfg: { rick }, saveRick: change => Object.assign(rick, change), draw() {}, next() { known.S.note = null }, clearTimeout() {},
+    lookInUse: () => 'lights', isVividLook: look => look !== 'lights', openRickPart: page => { known.opened = page }, A: {}, N: {}, S: { note: null }, RICK_PARTS: {}, cfg: { rick }, saveRick: change => Object.assign(rick, change), draw() {}, next() { known.S.note = null }, clearTimeout() {},
     setTimeout: (act, ms) => waits.push([act, ms]), flash: kind => flashed.push(kind), tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join(' ') : ''), I: String,
     asInk: String, orb: mode => `(${mode})`, choiceOf: (act, options, chosen) => options.map(([value]) => `[${act}:${value}${value === chosen ? ' chosen' : ''}]`).join(''), rowSaying: (...texts) => texts.join(' '), fix: act => act, fixButton: act => `[${act}]`, partTitle: () => '', inCard: String, foldRow: (name, title) => `[${name}] ${title}`,
     async invoke(command, given) {

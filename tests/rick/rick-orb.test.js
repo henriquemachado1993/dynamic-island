@@ -4,14 +4,14 @@ const { loadScripts } = require('../load-scripts.js');
 
 const ink = new Proxy({}, { get: () => () => ({ addColorStop() {} }), set: () => true });
 /* a monitor of 240 pictures a second, and one ball on the screen */
-function load({ motion, less = false, choices = [] }) {
+function load({ motion, less = false, choices = [], previews = [], look, eyes = false, hasCard = true }) {
   let ask = null, wake = null, pictures = 0, now = 1000;
-  const canvasOf = mode => ({ clientWidth: 54, dataset: { mode }, getContext() { pictures++; this.drawn = (this.drawn ?? 0) + 1; return ink } }), canvas = canvasOf(), box = { className: '', style: {}, setAttribute() {}, append() {}, classList: { contains: () => false } };
-  const balls = choices.map(canvasOf), known = {
-    cfg: { motion, rick: { on: true } }, rickEars: { stage: 'listening' }, rickTalk: null, rickBusy: () => false, isFree: () => !!known.free, view: { querySelectorAll: () => balls }, frame: { append() {} }, isBallHome: () => true, tr: String, matchMedia: () => ({ matches: less }), lessMotion: { matches: less }, devicePixelRatio: 1,
+  const canvasOf = mode => ({ clientWidth: 54, width: 300, height: 150, dataset: { mode }, getBoundingClientRect: () => ({ x: 0, y: 0, width: 54, height: 54 }), addEventListener() {}, getContext(kind) { if (kind === 'webgl') return hasCard ? new Proxy({}, { get: (_, name) => name === 'getParameter' ? () => hasCard : ink.any, set: () => true }) : null; pictures++; this.drawn = (this.drawn ?? 0) + 1; return ink } }), canvas = canvasOf(), box = { className: '', style: {}, setAttribute() {}, append() {}, classList: { contains: () => false } };
+  const balls = [...choices.map(canvasOf), ...previews.map(look => Object.assign(canvasOf(''), { dataset: { mode: '', look } }))], known = {
+    ORB_SHADER: '', invoke() {}, listen: (event, act) => { known[event] = act }, cfg: { motion, rick: { on: true, look, eyes } }, rickEars: { stage: 'listening' }, rickTalk: null, rickBusy: () => false, isFree: () => !!known.free, view: { querySelectorAll: () => balls }, frame: { append() {} }, isBallHome: () => true, tr: String, matchMedia: () => ({ matches: less }), lessMotion: { matches: less }, console: { error() {} }, devicePixelRatio: 1,
     document: { createElement: kind => kind === 'canvas' ? canvas : box }, requestAnimationFrame: act => { ask = act; return 1 }, setTimeout: (act, wait) => { wake = { act, at: now + wait }; return 1 }, clearTimeout: () => { wake = null }
   };
-  const island = loadScripts(['motion.js', 'mode-colors.js', 'rick-orb.js'], known, ['wakeOrb', 'hearLoudness', 'MODE_COLORS', 'modeInUse', 'state: () => ({ orbLoud, orbSpeed })', 'closeMicrophone: () => { rickEars = null }']);
+  const island = loadScripts(['motion.js', 'mode-colors.js', 'orb-looks.js', 'orb-gaze.js', 'rick-orb.js'], known, ['wakeOrb', 'hearLoudness', 'MODE_COLORS', 'VIVID_MODES', 'ORB_LOOKS', 'modeInUse', 'lookInUse', 'eyesOver', 'modeTint', 'eyesNow: () => ({ gazeHeld, eyesClosed })', 'paintLook', 'painter: () => lookPainter', 'state: () => ({ orbLoud, orbSpeed })', 'closeMicrophone: () => { rickEars = null }']);
   const run = seconds => { const before = pictures; for (let i = 0; i < seconds * 240; i++) { now += 1000 / 240; if (wake?.at <= now) { const { act } = wake; wake = null; act() } const act = ask; ask = null; act?.(now) } return pictures - before };
   island.wakeOrb();
   return { ...island, known, canvas, balls, ears: known.rickEars, run, isAsleep: () => !ask && !wake };
@@ -53,11 +53,11 @@ test('each mode has colours of its own, and the one without questions wins over 
 test('the balls of the modes to choose are drawn once, and his changes colour while still', () => {
   const { balls, run, closeMicrophone, known, canvas, wakeOrb } = load({ motion: '30', choices: ['manual', 'free'] });
   run(1);
-  assert.deepEqual(balls.map(({ drawn, drawnMode }) => [drawn, drawnMode]), [[1, 'manual'], [1, 'free']]);
+  assert.deepEqual(balls.map(({ drawn, drawnAs }) => [drawn, drawnAs]), [[1, 'manual lights'], [1, 'free lights']]);
   closeMicrophone(); run(3);
   const before = canvas.drawn;
   known.cfg.rick.mode = 'plan'; wakeOrb(); run(0.1);
-  assert.deepEqual([canvas.drawn, canvas.drawnMode], [before + 1, 'plan']);
+  assert.deepEqual([canvas.drawn, canvas.drawnAs], [before + 1, 'plan lights']);
 });
 
 test('the ball waits beside the island with no ground behind it, which looked like a border', () => {
@@ -66,4 +66,49 @@ test('the ball waits beside the island with no ground behind it, which looked li
   const ofSeat = rules.filter(([, names]) => names.split(',').some(name => /#seat$/.test(name.trim())));
   assert.ok(ofSeat.length);
   for (const [rule] of ofSeat) assert.doesNotMatch(rule, /background|box-shadow/);
+});
+
+test('every look has colours for each mode, and the freer the mode, the livelier the ball', () => {
+  const { VIVID_MODES, MODE_COLORS, ORB_LOOKS, known } = load({ motion: '30' }), energies = Object.values(VIVID_MODES).map(({ energy }) => energy);
+  assert.deepEqual(Object.keys(VIVID_MODES), Object.keys(MODE_COLORS));
+  for (const { lights } of Object.values(VIVID_MODES)) assert.equal(lights.length, 4);
+  assert.deepEqual([...energies], [...energies].sort((a, b) => a - b));
+  for (const language of ['pt', 'en']) { const text = require('node:fs').readFileSync(require('node:path').join(__dirname, `../../src/lang/${language}.js`), 'utf8'); for (const look of Object.keys(ORB_LOOKS)) assert.ok(text.includes(`'look.${look}'`), look) }
+});
+
+test('the lights are what everyone starts with, and what is shown without a graphics card', () => {
+  for (const [given, wanted] of [[{}, 'lights'], [{ look: 'hole' }, 'hole'], [{ look: 'of another version' }, 'lights'], [{ look: 'hole', hasCard: false }, 'lights'], [{ look: 'hole', hasCard: 'ANGLE (Google, Vulkan (SwiftShader Device))' }, 'lights'], [{ look: 'hole', hasCard: 'ANGLE (Intel UHD Graphics 620)' }, 'hole']]) assert.equal(load({ motion: '30', ...given }).lookInUse(), wanted, JSON.stringify(given));
+});
+
+test('another look sleeps as well when the microphone closes, with eyes too', () => {
+  const ball = load({ motion: '30', look: 'metal', eyes: true });
+  assert.ok(ball.run(1) > 20);
+  ball.closeMicrophone(); ball.run(4);
+  assert.equal(ball.isAsleep(), true);
+});
+
+test('the eyes follow a mouse that is close, and go back when it leaves', () => {
+  const ball = load({ motion: '60', eyes: true });
+  ball.closeMicrophone(); ball.run(4);
+  ball.known.gaze([227, 27]); ball.run(1.5);
+  const [across, up] = ball.eyesOver(ball.canvas).gaze;
+  assert.ok(across > 0.95 && Math.abs(up) < 0.05, `${across} ${up}`);
+  assert.equal(ball.isAsleep(), true, 'the mouse stopped');
+  ball.known.gaze(null); ball.run(1.5);
+  assert.deepEqual([ball.eyesOver(ball.canvas).gaze, ball.isAsleep()], [undefined, true]);
+});
+
+test('the looks to choose from move by themselves, as often as the user chose for what moves', () => {
+  for (const [motion, wanted] of [['30', 30], ['60', 60], ['144', 144], ['native', 240]]) {
+    const ball = load({ motion, previews: ['lights', 'hole'] });
+    ball.closeMicrophone(); ball.run(4);
+    const before = ball.balls.map(({ drawn }) => drawn); ball.run(1);
+    for (const [i, { drawn }] of ball.balls.entries()) assert.ok(Math.abs(drawn - before[i] - wanted) <= 2, `${motion}: ${drawn - before[i]}`);
+  }
+  assert.equal(load({ motion: 'native', less: true, previews: ['hole'] }).run(1), 2, 'one picture of each is enough for who asked for less motion');
+});
+
+test('the place where the looks are drawn is a square that fits the largest of them', () => {
+  const { paintLook, painter } = load({ motion: '30', look: 'hole' }), of = clientWidth => ({ clientWidth, getContext: () => ink });
+  for (const [size, wanted] of [[62, 93], [92, 138], [40, 138], [124, 186]]) { paintLook(of(size), 'hole', 'auto', { turned: 1 }); assert.deepEqual([painter().canvas.width, painter().canvas.height], [wanted, wanted]) }
 });

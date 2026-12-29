@@ -35,6 +35,10 @@ O Rust fala com a tela pelo evento `rick`, com um **bilhete** por pergunta ou a�
 ### O que aparece na tela
 
 - **A esfera** (`rick-orb.js`) é uma só. Com a ilha fechada, mora em um lugar só dela, à esquerda (`rick-seat.js`), solta sobre o papel de parede, sem disco atrás, qualquer que seja a atividade, até durante avisos e volume; a segunda atividade fica à direita. Quando ele conversa, ela entra na ilha, sobre o lugar que a tela guarda para ela (`.ball-place`), e depois volta. Some com a ilha aberta ou recolhida, e com o Rick desligado não sobra espaço vazio. Ela é medida a partir da borda da ilha, então acompanha qualquer mudança de largura. O movimento diz o que ele faz: **parada**, microfone fechado; **flutuando devagar**, aberto; **pulsando com a voz**, ouvindo; **girando**, pensando. Com "menos movimento" no Windows, um anel verde diz que o microfone está aberto.
+- **A aparência é escolhida** em Ajustes › Rick › Início (`rick-look.js`): Luzes, a de sempre e padrão; Lisa, Metal líquido ou Buraco negro; e olhos para qualquer uma. As Luzes são desenhadas na página (`drawLights`); as outras, pela placa de vídeo (`orb-looks.js`, com as contas em `orb-shader.js`). Os desenhos foram aprovados como são: uma mudança para gastar menos tem de dar a mesma imagem.
+  - **Sem placa de vídeo**, ele volta sozinho para as Luzes. Desenhadas pelo processador, as outras ocupariam mais de um núcleo.
+  - **Os olhos** (`orb-gaze.js`) seguem o mouse até 180 px da ilha. O lugar dele vem do laço que já existia (`gaze.rs`), só com os olhos ligados, e não sai da ilha.
+  - **Parada, nenhuma gasta nada**, com olhos ou sem. As prévias dos ajustes seguem a suavidade escolhida na ilha, como a esfera.
 - **Recolher sozinho** (`rick-shown.js`): depois de responder, a ilha volta ao tamanho normal em alguns segundos. Não recolhe com o mouse em cima, com algo digitado, enquanto alguém fala, com uma pergunta aberta ou depois de uma falha. Por 5 minutos, um clique na esfera traz a última resposta, com o Desfazer.
 - **Palavras que não são para ele** não abrem a ilha fechada.
 - **Enquanto pensa**, ele diz "Pensando..." e, depois de 8 s, qual IA está demorando. O tempo que a pessoa levou para responder a uma pergunta não conta. O quadrado para o pedido.
@@ -110,6 +114,8 @@ O nome na tela diz para que serve. Os dos modelos só aparecem ao escolher ou ba
 ## A3. Como mudar
 
 **Nova ação da ilha:** uma linha em `ACTIONS` (`catalog.rs`), com o tipo certo, e uma entrada com o mesmo nome em `src/rick/actions/`, com `level`, `says` e `run` (que devolve como desfazer). O teste "the page and Rust have the same actions" falha se faltar um lado ou se a permissão for diferente. Se ela traz texto escrito por outros, use `texts(...)`; se traz só nomes de arquivos, `names(...)`.
+
+**Nova aparência:** um número em `ORB_LOOKS`, o desenho em `orb-shader.js` com esse número em `S`, e o nome em `look.` nos dois idiomas. A tela a mostra sozinha.
 
 **Nova parte nos ajustes:** uma linha em `RICK_MENU` (`rick-page.js`), com ícone e nome, e um arquivo que põe `{ draw, opens, isMissing }` em `RICK_PARTS`. A página, o menu, a largura e o aviso de "falta algo" vêm prontos.
 
@@ -497,7 +503,7 @@ O usuário escolhe quanto o Rick pergunta. A tabela acima é o modo **Automátic
 
 - **Planejar** mostra todos os passos e começa com um OK só. Esse OK não vale para apagar.
 - **Sem restrições** (era Sem perguntas até 24/12/2026) fica fora do menu até ser liberado em Ajustes, com o aviso de que é por conta e risco do usuário. Deixa a esfera vermelha e volta ao modo anterior no fim do tempo escolhido, com um aviso e um botão para ligar de novo. Sem limite tem um aviso próprio antes.
-- **Cada modo tem uma cor na esfera** (`mode-colors.js`): Manual verde, Planejar azul, Automático com as cores de sempre, Aceitar arquivos roxo e Sem restrições vermelho. O vermelho é só dele. A cor ajuda a reconhecer, e o nome do modo continua escrito.
+- **Cada modo tem uma cor na esfera** (`mode-colors.js`; as formas novas têm um tom mais vivo de cada uma, e se agitam mais quanto mais livre o modo): Manual verde, Planejar azul, Automático com as cores de sempre, Aceitar arquivos roxo e Sem restrições vermelho. O vermelho é só dele. A cor ajuda a reconhecer, e o nome do modo continua escrito.
 - **O freio:** mesmo no Sem restrições, apagar e executar esperam um clique. Depois de ler algo de fora, o que ele faria sozinho é avisado em voz alta e na tela, com 10 segundos para cancelar ([como funciona](rick-autonomia.md)), e ler um arquivo ou gravar em uma conexão pergunta. Depois de ler algo de fora (arquivo, mensagem, saída de um script), desligar e abrir páginas do computador também perguntam, e abrir um site só se o endereço levar algo que a pessoa não disse.
 - Só um clique do usuário troca o modo. Nem a voz nem o Rick podem.
 - O que está em "Nunca" não existe em modo nenhum.

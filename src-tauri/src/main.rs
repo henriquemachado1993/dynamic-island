@@ -20,6 +20,7 @@ mod device_user;
 mod downloads;
 mod files;
 mod games;
+mod gaze;
 mod git_state;
 mod github;
 mod footprint;
@@ -149,6 +150,7 @@ fn watch_pointer(window: WebviewWindow) {
         let (mut measured, mut checked) = (Instant::now(), Instant::now());
         let mut wait = Duration::from_millis(30);
         let mut game = games::GameWatch::default();
+        let mut gaze = gaze::Gaze::default();
         loop {
             std::thread::sleep(wait);
             if checked.elapsed() >= Duration::from_secs(1) {
@@ -188,6 +190,7 @@ fn watch_pointer(window: WebviewWindow) {
             let rects = window.state::<Hit>().0.lock().unwrap().clone();
             let over = rects.iter().any(|r| contains(r, x, y, 0.0));
             let near = rects.iter().any(|r| contains(r, x, y, 48.0));
+            gaze.look(&window, rects.iter().any(|r| contains(r, x, y, gaze::SEES_WITHIN)), x, y);
             let down = unsafe { GetAsyncKeyState(VK_LBUTTON.0 as i32) } < 0;
             if down && !was_down {
                 drag_from_outside = !near;
@@ -256,7 +259,7 @@ fn main() {
         .manage(capture::marking::Marking::default())
         .invoke_handler(tauri::generate_handler![
             rick::hunch::commands::rick_hunch_models, rick::hunch::commands::rick_hunch_get, rick::hunch::commands::rick_hunch_remove, rick::hunch::commands::rick_hunch_open, rick::hunch::commands::rick_hunch_close, rick::hunch::commands::rick_hunch,
-            rick::rick_ask, rick::at_once::rick_open_at_once, rick::at_once::rick_opens_what, rick::sight::rick_click_at_once, rick::rick_always, rick::rick_always_forget, rick::rick_wake, rick::rick_forget_talk, rick::rick_tell_order, rick::rick_is_secret, rick::rick_past, rick::rick_computer, rick::rick_hear_anew, rick::rick_past_forget, rick::connections::commands::rick_connection_look, rick::connections::commands::rick_connection_try, rick::connections::commands::rick_connection_key, rick::connections::commands::rick_connection_move, rick::connections::commands::rick_connection_sign_in, rick::connections::commands::rick_connection_stop, rick::rick_goes_on, rick::rick_join, rick::rick_reply, rick::rick_stop, rick::rick_undo, rick::voice::rick_voice, rick::voice::rick_voice_get, rick::voice::rick_voice_stop_getting, rick::voice::rick_voice_remove, rick::voice::rick_voice_try, rick::voice::rick_listen, rick::voice::rick_deaf, rick::voice::speech::commands::rick_say, rick::voice::speech::commands::rick_speech, rick::voice::speech::commands::rick_speech_get, rick::voice::speech::commands::rick_speech_remove, rick::voice::speech::commands::rick_speech_try, rick::voice::rick_quiet, rick::voice::rick_pause, rick::voice::rick_cue, rick::voice::open_voices, rick::rick_free_on, rick::rick_free_off, rick::rick_free_left, rick::rick_minds, rick::rick_test, rick::rick_key, rick::rick_ollama_plan, rick::rick_ollama_prepare, rick::rick_ollama_stop,
+            gaze::rick_gaze, rick::rick_ask, rick::at_once::rick_open_at_once, rick::at_once::rick_opens_what, rick::sight::rick_click_at_once, rick::rick_always, rick::rick_always_forget, rick::rick_wake, rick::rick_forget_talk, rick::rick_tell_order, rick::rick_is_secret, rick::rick_past, rick::rick_computer, rick::rick_hear_anew, rick::rick_past_forget, rick::connections::commands::rick_connection_look, rick::connections::commands::rick_connection_try, rick::connections::commands::rick_connection_key, rick::connections::commands::rick_connection_move, rick::connections::commands::rick_connection_sign_in, rick::connections::commands::rick_connection_stop, rick::rick_goes_on, rick::rick_join, rick::rick_reply, rick::rick_stop, rick::rick_undo, rick::voice::rick_voice, rick::voice::rick_voice_get, rick::voice::rick_voice_stop_getting, rick::voice::rick_voice_remove, rick::voice::rick_voice_try, rick::voice::rick_listen, rick::voice::rick_deaf, rick::voice::speech::commands::rick_say, rick::voice::speech::commands::rick_speech, rick::voice::speech::commands::rick_speech_get, rick::voice::speech::commands::rick_speech_remove, rick::voice::speech::commands::rick_speech_try, rick::voice::rick_quiet, rick::voice::rick_pause, rick::voice::rick_cue, rick::voice::open_voices, rick::rick_free_on, rick::rick_free_off, rick::rick_free_left, rick::rick_minds, rick::rick_test, rick::rick_key, rick::rick_ollama_plan, rick::rick_ollama_prepare, rick::rick_ollama_stop,
             hit, control, name_tray, claude_limits, checkup::checkup, checkup::install_helper, checkup::sign_in_helper, checkup::helper_page, github::github_watch, github::github_open, github::github_rerun, github::github_mark_read, place::place, place::carry, hardware::hardware, hardware::eject, hardware::open_drive,
             radios::radios, radios::switch_radio, brightness::read_brightness, brightness::set_brightness, ping::ping_watch, power::power_switching, power::power_plans, power::use_plan, power::remove_ultimate, power::unlock_ultimate, restart::restart_pending, internet::internet, windows_color::windows_color, git_state::branch_of,
             footprint::footprint_watch, footprint::footprint_disk, footprint::footprint_free_model, ports::ports_watch, ports::open_port, ports::stop_port, sound_output::sound_outputs, sound_output::use_sound_output, problem_log::switch_problem_log, problem_log::note_problem, problem_log::problem_log_size, problem_log::copy_problem_log, problem_log::open_problem_log, problem_log::delete_problem_log, updates::can_update, updates::look_for_update, updates::install_update, autostart, quit, shortcut::focusable, shortcut::shortcut, watching, shell::action,

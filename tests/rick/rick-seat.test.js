@@ -6,7 +6,7 @@ function load({ on = true, less = false, ears = null } = {}) {
   const looks = new Set(['off']), woken = [], shapes = [], seat = { dataset: {}, label: '', setAttribute: (name, text) => { seat.label = text }, classList: { contains: look => looks.has(look), toggle: (look, isOn) => { if (isOn) looks.add(look); else looks.delete(look) } } };
   const known = {
     $: () => seat, SHAPES: shapes, S: { exp: null, note: null }, cfg: { rick: { on } }, isTucked: () => !!known.S.tucked, areaChanges: () => shapes.push('told'), rickEars: ears, lessMotion: { matches: less }, tr: key => key,
-    modeInUse: () => known.S.free ? 'free' : 'auto', ballCanvas: { drawnMode: 'auto' }, wakeOrb: () => woken.push(1)
+    pictureOf: () => known.S.free ? 'free' : 'auto', ballCanvas: { drawnAs: 'auto' }, wakeOrb: () => woken.push(1)
   };
   const loaded = loadScripts(['rick-seat.js'], known, ['seatRick', 'isBallHome']);
   return { ...known, ...loaded, seat, looks, woken, shapes, isEmpty() { loaded.seatRick(); return looks.has('off') } };
