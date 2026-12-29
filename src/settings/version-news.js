@@ -3,7 +3,7 @@
    the release gives it its number and its day (scripts/release-news.js). */
 
 const VERSION_NEWS = [
-  { version: 'next', date: '',
+  { version: '0.27.0', date: '2026-12-29',
     pt: {
       news: [['Limites do Grok e do Antigravity', 'Em Agentes de IA › Limites, para quem os acompanha. Ainda experimental, e pede o programa atualizado: no Antigravity, a partir da versão 1.5.22']],
       fixed: ['Os limites do Codex voltaram a aparecer, e agora são os do momento, e não os da última conversa', 'Os limites do Copilot voltaram a aparecer, lidos na hora pela sua conta do GitHub, com o GitHub CLI']
