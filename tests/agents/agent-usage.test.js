@@ -60,3 +60,12 @@ test('Grok and Antigravity are told as not read, and never as a limit reached', 
   const { limitsCard } = load({ limits: [] });
   for (const agent of ['grok', 'antigravity']) assert.match(limitsCard(agent), /usage\.not_told/);
 });
+
+test('while the agents are asked it says so, and a limit without a date is still a limit', async () => {
+  const { readPlanLimits, limitsCard, limitsOf } = load({ limits: [{ agent: 'codex', minutes: 43200, percent_left: 28, resets: null }] });
+  const asking = readPlanLimits();
+  for (const agent of ['codex', 'grok']) assert.match(limitsCard(agent), /usage\.asking/);
+  await asking;
+  assert.deepEqual([limitsOf('codex')[0].left, limitsOf('codex')[0].note], [28, '']);
+  assert.doesNotMatch(limitsCard('codex') + limitsCard('grok'), /usage\.asking/);
+});

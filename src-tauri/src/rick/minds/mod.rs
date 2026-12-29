@@ -15,7 +15,7 @@ pub mod line_program;
 pub mod ollama;
 pub mod ollama_setup;
 mod openai;
-mod rpc;
+pub mod rpc;
 pub mod trouble;
 pub mod web;
 

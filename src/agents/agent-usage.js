@@ -1,7 +1,12 @@
 /* How much of each agent's plan is left, one line for each limit. A number too old to be true is not shown. */
 
-let planLimits = [];
-async function readPlanLimits() { planLimits = await invoke('agent_limits', { agents: cfg.agents }) ?? []; draw() }
+let planLimits = [], isAskingLimits = false;
+/* each agent's program is asked, which takes a second or two; what was known stays on screen meanwhile */
+async function readPlanLimits() {
+  isAskingLimits = true;
+  planLimits = await invoke('agent_limits', { agents: cfg.agents }) ?? [];
+  isAskingLimits = false; draw();
+}
 
 /* ---------- when it renews ---------- */
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
@@ -32,7 +37,7 @@ function windowName(minutes) {
   if (minutes === 7 * DAY) return tr('usage.week');
   return minutes < DAY ? tr('usage.hours', { n: Math.round(minutes / HOUR) }) : tr('usage.days', { n: Math.round(minutes / DAY) });
 }
-const renewalOf = resets => typeof resets === 'number' ? new Date(resets * 1000) : new Date(resets);
+const renewalOf = resets => resets == null ? new Date(NaN) : typeof resets === 'number' ? new Date(resets * 1000) : new Date(resets);
 function fileLimit({ minutes, percent_left, resets }) {
   const renews = renewalOf(resets), name = windowName(minutes);
   if (renews < new Date()) return { name, left: null, note: tr('usage.use_again') };
@@ -53,6 +58,7 @@ const shareChoice = () => line(tr('usage.show_as'), seg('limitsas', [['used', tr
 const limitRow = ({ name, left, note }) => `<div class="row"><span class="limit-name">${esc(name)}</span><div class="track">${left == null ? '' : shareBar(left)}</div><b class="num"${left != null && left <= 20 ? ` style="color:${leftColor(left)}"` : ''}>${left == null ? '' : shareText(left)}</b><small>${esc(note)}</small></div>`;
 const CLAUDE_TROUBLES = { no_cli: 'usage.no_cli', login: 'usage.login', failed: 'usage.failed' };
 function noLimits(agent) {
+  if (agent !== 'claude' && isAskingLimits) return tr('usage.asking');
   if (EXPERIMENTAL_AGENTS.includes(agent)) return tr('usage.not_told');
   if (agent !== 'claude') return tr('usage.no_reading');
   return !usage ? tr('usage.loading') : usage.error ? tr(CLAUDE_TROUBLES[usage.error]) : tr('usage.no_reading');

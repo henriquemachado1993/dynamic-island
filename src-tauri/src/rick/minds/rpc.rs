@@ -25,6 +25,10 @@ impl Rpc {
     pub fn start(command: Command) -> Result<Self, Fail> {
         Ok(Rpc { program: LineProgram::start(command)?, last: 0 })
     }
+    /// Not for Rick: what it takes counts as the island.
+    pub fn of_the_island(command: Command) -> Result<Self, Fail> {
+        Ok(Rpc { program: LineProgram::of_the_island(command)?, last: 0 })
+    }
 
     pub fn tell(&mut self, method: &str) -> Result<(), Fail> {
         self.program.write(&json!({ "jsonrpc": "2.0", "method": method }))

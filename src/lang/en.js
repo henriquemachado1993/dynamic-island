@@ -39,6 +39,7 @@ LANGUAGES.en = {
   'usage.left': '{percent}% left',
   'usage.no_reading': 'no reading',
   'usage.not_told': 'Limits are not read from this agent yet',
+  'usage.asking': 'Checking the limits...',
   'usage.use_again': 'renewed, no new reading',
   'usage.loading': 'Checking your Claude Code limits...',
   'usage.no_cli': 'Install the Claude Code CLI and sign in once.',

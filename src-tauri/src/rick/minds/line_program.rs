@@ -20,6 +20,7 @@ pub struct LineProgram { child: Child, input: Option<ChildStdin>, lines: Receive
 impl LineProgram {
     /// The program of an AI.
     pub fn start(command: Command) -> Result<Self, Fail> { let name = roles::name_of(&command); LineProgram::start_as(Role::Mind, &name, command) }
+    pub fn of_the_island(command: Command) -> Result<Self, Fail> { LineProgram::start_as(Role::Island, "", command) }
     fn start_as(role: Role, name: &str, mut command: Command) -> Result<Self, Fail> {
         command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).creation_flags(CREATE_NO_WINDOW.0);
         let mut child = command.spawn().map_err(|_| Fail::Missing)?;

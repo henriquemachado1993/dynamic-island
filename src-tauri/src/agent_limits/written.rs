@@ -1,25 +1,15 @@
 //! How much of the plan is left, as Codex and Copilot last wrote it in their conversations.
 
-use super::tail::Tail;
-use super::{follow, Agent};
+use super::Reading;
+use crate::agent_log::tail::Tail;
+use crate::agent_log::{follow, Agent};
 use serde_json::Value;
 use std::path::PathBuf;
 
 /// A conversation may end before any limit is written, so a few are tried.
 const FILES_TRIED: usize = 12;
-
-/// One limit as read: minutes it takes to renew, percent left and when it renews.
-type Reading = (Option<u64>, f64, Value);
-
-#[derive(serde::Serialize, Debug, PartialEq)]
-pub struct PlanLimit {
-    agent: Agent,
-    /// How long the limit takes to renew, when the agent says it: 300 is five hours.
-    minutes: Option<u64>,
-    percent_left: f64,
-    /// Seconds since 1970 or a date in text, as the agent wrote it.
-    resets: Value,
-}
+/// VS Code's Codex leaves a file with one line each time it opens, and nobody said anything in them.
+const EMPTY_FILES_PASSED: usize = 200;
 
 /// A short limit and a longer one, each with its own renewal.
 fn codex_limits(row: &Value) -> Option<Vec<Reading>> {
@@ -37,22 +27,21 @@ fn copilot_limits(row: &Value) -> Option<Vec<Reading>> {
     Some(vec![(None, quota["remainingPercentage"].as_f64()?, quota["resetDate"].clone())])
 }
 
-fn last_limits(agent: Agent, mut files: Vec<PathBuf>) -> Vec<PlanLimit> {
+fn last_in(mut files: Vec<PathBuf>, read: fn(&Value) -> Option<Vec<Reading>>) -> Option<Vec<Reading>> {
+    files.sort_by_key(|path| std::cmp::Reverse(path.metadata().and_then(|file| file.modified()).ok()));
+    let conversations = files.into_iter().take(FILES_TRIED + EMPTY_FILES_PASSED).filter_map(|path| Tail::new(path).read_new().ok()).filter(|rows| rows.len() > 1);
+    conversations.take(FILES_TRIED).find_map(|rows| rows.iter().rev().find_map(read))
+}
+
+pub fn last_limits(agent: Agent) -> Vec<Reading> {
     let read = match agent {
         Agent::Codex => codex_limits,
         Agent::Copilot => copilot_limits,
-        // Claude Code is asked, and the last two do not write their limits in the conversation.
+        // The others do not write their limits in the conversation.
         Agent::Claude | Agent::Grok | Agent::Antigravity => return vec![],
     };
-    files.sort_by_key(|path| std::cmp::Reverse(path.metadata().and_then(|file| file.modified()).ok()));
-    let found = files.into_iter().take(FILES_TRIED).find_map(|path| Tail::new(path).read_new().ok()?.iter().rev().find_map(read));
-    found.into_iter().flatten().map(|(minutes, left, resets)| PlanLimit { agent, minutes, percent_left: left.clamp(0.0, 100.0), resets }).collect()
-}
-
-#[tauri::command(async)]
-pub fn agent_limits(agents: Vec<Agent>) -> Vec<PlanLimit> {
     let Some(home) = std::env::var_os("USERPROFILE").map(PathBuf::from) else { return vec![] };
-    agents.into_iter().flat_map(|agent| last_limits(agent, follow::files_of(agent, &home))).collect()
+    last_in(follow::files_of(agent, &home), read).unwrap_or_default()
 }
 
 #[cfg(test)]
@@ -65,6 +54,21 @@ mod tests {
         let row = json!({ "payload": { "rate_limits": { "primary": { "used_percent": 10, "window_minutes": 300, "resets_at": 1 }, "secondary": { "used_percent": 60, "resets_at": 2 } } } });
         assert_eq!(codex_limits(&row), Some(vec![(Some(300), 90.0, json!(1)), (None, 40.0, json!(2))]));
         assert_eq!(codex_limits(&json!({ "payload": { "rate_limits": null } })), None);
+    }
+
+    #[test]
+    fn conversations_where_nothing_was_said_do_not_hide_the_one_with_the_limits() {
+        let folder = std::env::temp_dir().join(format!("island-limits-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let row = json!({ "payload": { "rate_limits": { "primary": { "used_percent": 53, "window_minutes": 43200, "resets_at": 1 } } } });
+        let talk = folder.join("talk.jsonl");
+        std::fs::write(&talk, format!("{{\"type\":\"session_meta\"}}\n{row}\n")).unwrap();
+        let long_ago = std::time::SystemTime::now() - std::time::Duration::from_secs(3600);
+        std::fs::File::options().write(true).open(&talk).unwrap().set_modified(long_ago).unwrap();
+        let empty = (0..FILES_TRIED + 3).map(|n| { let path = folder.join(format!("{n}.jsonl")); std::fs::write(&path, "{\"type\":\"session_meta\"}\n").unwrap(); path });
+        let files: Vec<_> = empty.chain([talk.clone()]).collect();
+        assert_eq!(last_in(files, codex_limits), Some(vec![(Some(43200), 47.0, json!(1))]));
+        std::fs::remove_dir_all(&folder).unwrap();
     }
 
     #[test]

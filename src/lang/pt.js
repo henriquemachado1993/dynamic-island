@@ -39,6 +39,7 @@ LANGUAGES.pt = {
   'usage.left': '{percent}% restante',
   'usage.no_reading': 'sem leitura',
   'usage.not_told': 'Os limites deste agente ainda não são lidos',
+  'usage.asking': 'Consultando os limites...',
   'usage.use_again': 'renovado, sem leitura nova',
   'usage.loading': 'Consultando os limites do Claude Code...',
   'usage.no_cli': 'Instale a CLI do Claude Code e faça login nela uma vez.',

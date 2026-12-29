@@ -3,6 +3,15 @@
    the release gives it its number and its day (scripts/release-news.js). */
 
 const VERSION_NEWS = [
+  { version: 'next', date: '',
+    pt: {
+      news: [],
+      fixed: ['Os limites do Codex voltaram a aparecer, e agora são os do momento, e não os da última conversa']
+    },
+    en: {
+      news: [],
+      fixed: ['The limits of Codex are back, and now they are the ones of the moment, and not of the last conversation']
+    } },
   { version: '0.26.0', date: '2026-12-29',
     pt: {
       news: [['Três jeitos de começar', 'Na apresentação, escolha Dia a dia, Com assistente ou Para programar, e veja só os passos que servem para você. Quem já usa a ilha encontra em Ajustes › Geral › Rever a apresentação'], ['Deixe o Rick pronto sem sair da apresentação', 'Escolha a IA, instale, entre na conta e teste, tudo no mesmo passo. Também dá para usar uma chave de API, ou só os Pedidos rápidos, sem conta nenhuma'], ['Instale seus agentes de IA na apresentação', 'Em Para programar, instale ali mesmo os que você usa. A ilha já passa a acompanhar o que instalar, e no Claude Code você confirma antes'], ['O Rick e as ferramentas de programação se ligam separados', 'Em Ajustes › Abas, cada um tem a sua chave'], ['Veja quanto falta para instalar, e cancele se quiser', 'Ao instalar o Claude, o Codex, o Ollama e outros pela ilha, a linha mostra quanto já baixou. O Cancelar aparece enquanto baixa'], ['O Rick ganhou vida enquanto espera', 'Ele respira e, de vez em quando, quica, se espreguiça, olha para os lados, gira as cores ou se arrepia. Em Ajustes › Rick › Início, troque por Flutuar, Os dois ou Nenhum, e ligue ou desligue os gestos'], ['O Rick agora vem com olhos', 'Eles olham para o mouse quando ele chega perto, e piscam. Para tirar, desligue Olhos em Ajustes › Rick › Início'], ['A ilha entende séries, filmes e lives', 'Na Netflix, Prime Video, HBO Max, Disney+, Globoplay, Apple TV, Paramount+, Crunchyroll, Twitch e Vimeo, no Chrome, Edge, Brave, Opera e Firefox. Clique na ilha: há botões de voltar e avançar 10 segundos e a hora em que termina, quando o serviço permite, e na HBO Max o nome do episódio'], ['O que você perdeu enquanto assistia', 'Ao sair da tela cheia depois de uma série ou um filme, o resumo dos avisos diz que foi enquanto você assistia']],

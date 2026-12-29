@@ -7,8 +7,7 @@ mod codex;
 mod copilot;
 mod grok;
 pub mod follow;
-pub mod limits;
-mod tail;
+pub mod tail;
 
 pub use follow::start;
 
