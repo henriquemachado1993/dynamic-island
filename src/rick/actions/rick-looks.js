@@ -18,7 +18,7 @@ const RICK_LOOKS = {
   'reminders.list': ({ which }) => (which === 'done' ? reminders.all().filter(({ doneAt }) => doneAt).sort((a, b) => b.doneAt - a.doneAt) : reminders.all().filter(isPending).sort((a, b) => (dueTime(a) ?? Infinity) - (dueTime(b) ?? Infinity))).slice(0, MOST_FOUND)
     .map(reminder => ({ id: reminder.id, title: reminder.title, when: dueTime(reminder) ? localTime(shownTime(reminder)) : null, ...(reminder.lasts && { ends: localTime(endTime(reminder)) }), ...(reminder.early && { warns_minutes_before: reminder.early }), repeat: reminder.repeat, level: reminder.level })),
   'notes.search': ({ words = '' }) => { const wanted = plainWord(words).split(/\s+/); return notes.all().filter(({ text }) => wanted.every(word => plainWord(text).includes(word))).sort((a, b) => b.writtenAt - a.writtenAt).slice(0, MOST_FOUND).map(({ id, text, pinned }) => ({ id, text: text.slice(0, LONGEST_FOUND), is_pinned: !!pinned })) },
-  'music.look': () => sys?.media ? { title: sys.media.title, artist: sys.media.artist, is_playing: sys.media.playing } : { is_playing: false }
+  'music.look': () => sys?.media ? { title: mediaNames(sys.media).title, [isVideo(sys.media) ? 'video_from' : 'artist']: mediaNames(sys.media).by, is_playing: sys.media.playing } : { is_playing: false }
 };
 /* the next hours, as { "16:00": 70 }, in the clock of the place and whatever the one of this computer says */
 const rainAhead = now => Object.fromEntries(hoursAhead(weather, now).filter(({ chance }) => chance != null).map(({ hour, chance }) => [hour, chance]));

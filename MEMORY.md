@@ -5,8 +5,9 @@ Decisions and findings that the code does not explain. Keep it short: one line e
 ## Decisions
 
 - WhatsApp and other chats: read and open only. Replying would need WhatsApp Web automation, refused for its risk to the account (2026-12-22).
-- Logos are the official files, never drawn. Brands missing from the open sets (Disney+, Globoplay) fall back to the browser's logo.
+- Logos are the official files, never drawn. Brands missing from the open sets (Disney+, Globoplay) are told by their name.
 - Weather is automatic, from the Windows location and never from the IP address, which would go to one more service. A picked city wins. The other places are asked for only with the tab open, all in one request, and the details only when seen (2026-12-25).
+- Video sites have a player of their own (`video.js`), and YouTube stays with music, because it is as much for one as for the other (2026-12-29).
 - Lyrics, messages and the Claude Code hooks stay off until the user turns them on.
 - The default shortcut is Alt + Win + I: Ctrl + Alt + Space was already taken by another app.
 - An island is for a two second look: agents open as a small card, and the whole conversation stays behind a button (2026-12-22).

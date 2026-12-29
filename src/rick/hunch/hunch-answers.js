@@ -11,7 +11,11 @@ const batteryAnswer = () => sys?.battery == null ? tr('hunch.no_battery') : tr(s
 /* what is left is told as people do: three minutes, and not two and fifty nine seconds */
 const lengthInWords = seconds => { const minutes = Math.ceil(Math.round(seconds) / 60); return seconds > 59 ? tr('hunch.minutes', { n: minutes }) : tr('hunch.seconds', { n: Math.max(0, Math.round(seconds)) }) };
 const timersAnswer = () => timers.length ? inOneList(timers.slice(0, MOST_LISTED).map(timer => tr('hunch.timer', { name: nameOf(timer), time: lengthInWords(leftOf(timer)) }))) + '.' : tr('hunch.no_timer');
-const musicAnswer = () => sys?.media?.title ? tr('hunch.music', { title: sys.media.title, artist: sys.media.artist || tr('hunch.someone') }) : tr('rick.no_music');
+function musicAnswer() {
+  if (!sys?.media?.title) return tr('rick.no_music');
+  const { title, by } = mediaNames(sys.media);
+  return isVideo(sys.media) ? tr('hunch.video', { title, by }) : tr('hunch.music', { title, artist: by || tr('hunch.someone') });
+}
 
 /* ---------- reminders ---------- */
 function remindersAnswer() {

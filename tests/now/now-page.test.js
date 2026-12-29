@@ -12,7 +12,7 @@ function load(happens = {}) {
     tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join(' ') : ''), esc: text => String(text).replace(/</g, '&lt;'), I: String, T: String, bt: act => `<button data-do="${act}">`, agentSign: agent => `<sign ${agent}>`, brandLogo: String, BRAND_NAMES: { claude: 'Claude' },
     agentName: ({ title }) => title, doingNow: () => 'doing', ring: String, nameOf: ({ name }) => name, cover: () => '', inUse: () => '', appIcon: () => '', pullState: () => ['', '', 'checks'], undoRow: () => '[undo]',
     dueTime: ({ at }) => at, shownTime: ({ at }) => at, shownWhen: ({ at }) => 'At ' + new Date(at).getHours(), isPending: ({ doneAt }) => !doneAt, isSameDay: (a, b) => new Date(a).toDateString() === new Date(b).toDateString(), whenText: time => 'At ' + new Date(time).getHours(), lowerFirst: text => text[0].toLowerCase() + text.slice(1),
-    weather: null, weatherError: false, weatherBlocked: () => false, usage: null, tabOn: () => false, showCal: false, now: () => '', calendarPage: () => '[calendar]', askLine: () => '[ask]', switchRows: () => '[switches]', actions: () => '[actions]', lead: () => undefined, ...happens
+    weather: null, weatherError: false, weatherBlocked: () => false, usage: null, tabOn: () => false, showCal: false, isVideo: media => !!media.source, mediaNames: ({ title, artist }) => ({ title, by: artist }), skipButton: by => `<button data-do="skip:${by}">`, SKIP_SECONDS: 10, now: () => '', calendarPage: () => '[calendar]', askLine: () => '[ask]', switchRows: () => '[switches]', actions: () => '[actions]', lead: () => undefined, ...happens
   };
   return { ...known, finished, ...loadScripts(['now-rows.js', 'now-page.js'], known, ['nextReminder', 'happening']) };
 }
@@ -93,4 +93,11 @@ test('the limit of the plan is shown only after something was used', () => {
   const plan = percent => load({ lead: () => ({ percent, label: 'Current session' }), mark: () => '', label: String, shareBar: String, shareText: String }).H.now();
   assert.doesNotMatch(plan(0), /row plan/);
   assert.match(plan(3), /row plan/);
+});
+
+test('a video goes forward some seconds, where a song goes to the next', () => {
+  const actsOf = more => load({ sys: { media: { ...media, ...more } } }).happening().find(({ open }) => open === 'show:music').acts;
+  assert.match(actsOf({}), /cmd:next/);
+  assert.match(actsOf({ source: 'hbomax', can_seek: true }), /skip:10/);
+  assert.doesNotMatch(actsOf({ source: 'twitch' }), /cmd:next|skip:/);
 });

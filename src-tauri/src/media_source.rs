@@ -2,7 +2,7 @@
 //! so the site is recognized by the browser's windows, tabs and address.
 
 use crate::browser_tabs::{BrowserWindow, TabReader};
-use crate::media_sites::{lookup, site_at, site_named};
+use crate::media_sites::{episode_in, has_episodes_in_tab, lookup, site_at, site_named};
 use std::collections::HashMap;
 use windows::core::BOOL;
 use windows::Win32::Foundation::{HWND, LPARAM};
@@ -59,6 +59,14 @@ fn site_open(song: &str, artist: &str, windows: &[BrowserWindow]) -> Open {
     match distinct(tabs().filter_map(|tab| site_named(&tab.name)).collect())[..] { [only] => Open::Site(only), _ => Open::Unknown }
 }
 
+/// The episode, from the tab that is playing or, without a sign of sound, from any of that site.
+fn episode_open(site: &str, title: &str, windows: &[BrowserWindow]) -> Option<String> {
+    if !has_episodes_in_tab(site) { return None }
+    let mut tabs: Vec<_> = windows.iter().flat_map(|window| &window.tabs).collect();
+    tabs.sort_by_key(|tab| !tab.is_audible);
+    tabs.into_iter().find_map(|tab| episode_in(&tab.name, title))
+}
+
 pub fn browser_windows() -> Vec<(HWND, String)> {
     unsafe extern "system" fn collect(window: HWND, found: LPARAM) -> BOOL {
         unsafe {
@@ -87,6 +95,11 @@ fn program_of(window: HWND) -> Option<String> {
     crate::games::file_of_process(id)?.rsplit('\\').next().map(String::from)
 }
 
+/// Where it plays, and which episode when only the page says it.
+#[derive(Default, Debug, PartialEq, Clone)]
+pub struct Found { pub site: &'static str, pub episode: Option<String> }
+fn only(site: &'static str) -> Found { Found { site, episode: None } }
+
 /// Remembers the last site of each browser: the next song usually plays in the same tab, even in the background.
 #[derive(Default)]
 pub struct SourceFinder {
@@ -95,11 +108,11 @@ pub struct SourceFinder {
 }
 
 impl SourceFinder {
-    pub fn find(&mut self, app: &str, song: &str, artist: &str) -> &'static str {
+    pub fn find(&mut self, app: &str, song: &str, artist: &str) -> Found {
         if let Some(source) = lookup(&APPS, app) {
-            return source;
+            return only(source);
         }
-        let Some(browser) = lookup(&BROWSERS, app) else { return "" };
+        let Some(browser) = lookup(&BROWSERS, app) else { return only("") };
         let windows: Vec<_> = browser_windows().into_iter().filter(|(window, _)| belongs_to(browser, program_of(*window).as_deref())).collect();
         let titles: Vec<String> = windows.iter().map(|(_, title)| title.clone()).collect();
         if titles.iter().all(|title| site_showing(song, title).is_none()) {
@@ -107,13 +120,13 @@ impl SourceFinder {
             match site_open(song, artist, &windows) {
                 Open::Site(site) => {
                     self.last_site.insert(app.to_string(), site);
-                    return site;
+                    return Found { site, episode: episode_open(site, song, &windows) };
                 }
                 Open::Unsure => { self.last_site.remove(app); }
                 Open::Unknown => {}
             }
         }
-        self.site_among(app, song, artist, &titles).unwrap_or(browser)
+        only(self.site_among(app, song, artist, &titles).unwrap_or(browser))
     }
 
     fn read_tabs(&mut self, windows: Vec<(HWND, String)>) -> Vec<BrowserWindow> {
@@ -171,6 +184,10 @@ mod tests {
         assert_eq!(site_open("Front Page Today!", "caspervandien", &windows), Open::Site("twitch"));
         assert_eq!(site_open("Prime Video: The X-Files - Season 1", "", &windows), Open::Site("primevideo"));
         assert_eq!(site_open("The Mentalist", "", &windows), Open::Unsure);
+        let alone = [window("Inbox", "mail.google.com", &[tabs[0], "Prime Video: The X-Files - Season 1", "caspervandien - Twitch"])];
+        assert_eq!(site_open("The Mentalist", "", &alone), Open::Site("hbomax"));
+        assert_eq!(episode_open("hbomax", "The Mentalist", &alone).as_deref(), Some("Red Tide"));
+        assert_eq!(episode_open("twitch", "The Mentalist", &alone), None);
     }
 
     #[test]
@@ -178,6 +195,11 @@ mod tests {
         for (browser, program, is_its) in [("firefox", Some("firefox.exe"), true), ("firefox", Some("chrome.exe"), false), ("chrome", Some("msedge.exe"), false), ("edge", Some("msedge.exe"), true), ("chrome", Some("Discord.exe"), false), ("opera", None, true)] {
             assert_eq!(belongs_to(browser, program), is_its, "{browser} {program:?}");
         }
+    }
+
+    #[test]
+    fn a_film_of_hbo_max_is_not_taken_for_spotify() {
+        assert_eq!(site_showing("Dune", "\u{2068}Dune\u{2069} • HBO\u{a0}Max — Mozilla Firefox"), Some("hbomax"));
     }
 
     #[test]
@@ -216,7 +238,7 @@ mod tests {
     #[test]
     fn installed_players_name_themselves() {
         let mut finder = SourceFinder::default();
-        assert_eq!(finder.find("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify", "x", ""), "spotify");
-        assert_eq!(finder.find("Foo.exe", "x", ""), "");
+        assert_eq!(finder.find("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify", "x", ""), only("spotify"));
+        assert_eq!(finder.find("Foo.exe", "x", ""), only(""));
     }
 }

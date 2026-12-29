@@ -95,15 +95,18 @@ const lyrics = () => S.askLyrics ? `<div class="row"><span class="g wrap">${tr('
     : `<div class="hint" style="text-align:center">${{ none: tr('music.no_lyrics'), error: tr('music.lyrics_failed') }[song.state] ?? tr('music.lyrics_loading')}</div>`;
 
 /* ---------- the open player ---------- */
+/* also of the player of videos (video.js) */
+const playersChoice = media => sys.players?.length > 1 ? `<div class="seg players">${sys.players.map((player, i) => `<button data-do="player:${i}" aria-pressed="${player.id === media.app}">${esc(player.name)}</button>`).join('')}</div>` : '';
+const playedBar = ({ duration }, name) => duration > 0 ? `<div class="r" style="margin:12px 0 4px"><small>${T('mt')}</small>${rng('seek', name, Math.round(duration), '--fc:var(--accink)')}<small>${T('ml')}</small></div>` : '';
 V['x-music'] = () => {
-  const m = sys?.media, many = sys?.players ?? [];
+  const m = sys?.media;
   if (!m) return note(I('music'), tr('music.nothing'), tr('music.press_play'), bt('mixer', 'mixer', tr('mixer.title'), 'n') + hub(), 380);
   // The words of a film are not looked for, nor is its name sent to who keeps lyrics.
-  if (!isVideo(m)) loadLyrics();
-  const words = isVideo(m) ? '' : lyrics();
+  if (isVideo(m)) return videoPlayer(m);
+  loadLyrics();
+  const words = lyrics();
   return `<div class="x${words ? ' halves' : ''}" style="--w:${words ? 760 : 400}px"><div><div class="r">${coverWithSource()}<div class="g"><b>${esc(m.title)}</b><small>${esc(m.artist)}</small></div>${eq()}${hub()}</div>
-    ${many.length > 1 ? `<div class="seg players">${many.map((p, i) => `<button data-do="player:${i}" aria-pressed="${p.id === m.app}">${esc(p.name)}</button>`).join('')}</div>` : ''}
-    ${m.duration > 0 ? `<div class="r" style="margin:12px 0 4px"><small>${T('mt')}</small>${rng('seek', tr('music.position'), Math.round(m.duration), '--fc:var(--accink)')}<small>${T('ml')}</small></div>` : ''}
+    ${playersChoice(m)}${playedBar(m, tr('music.position'))}
     <div class="r" style="justify-content:center;margin-top:6px">${bt('lyrics', 'lyrics', tr('music.lyrics'), cfg.lyrics ? 'lit' : 'n')}${bt('cmd:prev', 'prev', tr('music.previous'), 'n', 1)}${bt('cmd:toggle', m.playing ? 'pause' : 'play', m.playing ? tr('common.pause') : tr('music.play'), 'on', 1)}${bt('cmd:next', 'next', tr('music.next'), 'n', 1)}${bt('mixer', 'mixer', tr('mixer.title'), 'n')}</div>
     </div>${words ? `<div class="side">${words}</div>` : ''}</div>`;
 };

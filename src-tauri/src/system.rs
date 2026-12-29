@@ -2,6 +2,8 @@
 
 use crate::copied::Copied;
 use crate::device_user::{user_of, DeviceUser};
+use crate::media_sites::has_episodes_in_tab;
+use crate::media_source::Found;
 use base64::Engine;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
@@ -52,7 +54,20 @@ pub enum Cmd {
 }
 
 #[derive(Clone, serde::Serialize, Default)]
-struct Media { app: String, source: &'static str, title: String, artist: String, playing: bool, position: f64, duration: f64 }
+struct Media {
+    app: String,
+    source: &'static str,
+    title: String,
+    artist: String,
+    /// Read in the page, when Windows is told only the name of the series.
+    episode: Option<String>,
+    playing: bool,
+    position: f64,
+    duration: f64,
+    can_seek: bool,
+    can_next: bool,
+    can_previous: bool,
+}
 
 #[derive(Clone, serde::Serialize)]
 struct Player { id: String, name: String, playing: bool }
@@ -145,7 +160,8 @@ fn player_name(id: &str) -> String {
 
 fn read_media(s: &Session) -> Result<Media> {
     let props = s.TryGetMediaPropertiesAsync()?.get()?;
-    let playing = s.GetPlaybackInfo()?.PlaybackStatus()? == Status::Playing;
+    let info = s.GetPlaybackInfo()?;
+    let (playing, controls) = (info.PlaybackStatus()? == Status::Playing, info.Controls()?);
     let line = s.GetTimelineProperties()?;
     let seconds = |ticks: i64| ticks as f64 / 1e7;
     let duration = seconds(line.EndTime()?.Duration - line.StartTime()?.Duration);
@@ -162,6 +178,10 @@ fn read_media(s: &Session) -> Result<Media> {
         source: "",
         title: props.Title()?.to_string(),
         artist: props.Artist()?.to_string(),
+        episode: None,
+        can_seek: controls.IsPlaybackPositionEnabled().unwrap_or(false),
+        can_next: controls.IsNextEnabled().unwrap_or(false),
+        can_previous: controls.IsPreviousEnabled().unwrap_or(false),
         playing,
         position: position.clamp(0.0, duration.max(0.0)),
         duration,
@@ -267,7 +287,8 @@ pub fn start(app: AppHandle, commands: Receiver<Cmd>) {
         let mut clip_seq = GetClipboardSequenceNumber();
         let mut art_key = String::new();
         let mut sources = crate::media_source::SourceFinder::default();
-        let mut source = "";
+        let mut found = Found::default();
+        let mut found_for = String::new();
         let mut source_reads = 0;
         let mut art = None::<String>;
         let mut art_tries = 0;
@@ -328,16 +349,23 @@ pub fn start(app: AppHandle, commands: Receiver<Cmd>) {
                     art_key = key;
                     art = None;
                     art_tries = 0;
-                    source_reads = 0;
                     let _ = app.emit("art", &art);
                 }
                 if let Some(media) = snap.media.as_mut() {
+                    // The next episode has the title of the series again. Only there: the length of a live never stops changing.
+                    let length = if has_episodes_in_tab(found.site) { media.duration.round() } else { 0.0 };
+                    let now_playing = format!("{art_key}\n{length}");
+                    if now_playing != found_for {
+                        found_for = now_playing;
+                        source_reads = 0;
+                    }
                     // A page renames its window a moment after the song changes.
                     if source_reads < 8 {
                         source_reads += 1;
-                        source = sources.find(&media.app, &media.title, &media.artist);
+                        found = sources.find(&media.app, &media.title, &media.artist);
                     }
-                    media.source = source;
+                    media.source = found.site;
+                    media.episode = found.episode.clone();
                 }
                 // The cover often arrives a moment after the title.
                 if art.is_none() && art_tries < 12 && snap.media.is_some() {

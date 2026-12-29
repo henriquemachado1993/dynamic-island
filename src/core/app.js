@@ -78,7 +78,7 @@ const label = l => l.replace('Current session', tr('usage.session')).replace('Cu
 const mark = () => brandLogo('claude', 'inline');
 const askUsage = () => invoke('claude_limits', { wanted: agentsOn() });
 
-const cover = small => art ? `<img class="art${small ? ' s' : ''}" src="${esc(art)}" alt="">` : `<span class="art${small ? ' s' : ''}">${I('music')}</span>`;
+const cover = small => art ? `<img class="art${small ? ' s' : ''}" src="${esc(art)}" alt="">` : `<span class="art${small ? ' s' : ''}">${isVideo(sys?.media) ? brandLogo(sys.media.source) || I('film') : I('music')}</span>`;
 const rings = {};
 const ring = (id, l) => `<svg class="ring${l ? ' l' : ''}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="10" stroke-dasharray="62.8" data-ring="${id}"/></svg>`;
 const T = k => `<span class="num" data-t="${k}"></span>`;
@@ -130,7 +130,7 @@ const strips = {
 };
 
 const summary = {
-  music: () => [cover(1), esc(sys.media.title), eq()],
+  music: () => [cover(1), esc(mediaNames(sys.media).title), eq()],
   down: () => [I('down'), sys.downloading.length > 1 ? tr('download.count', { n: sys.downloading.length }) : esc(sys.downloading[0][0]), T('dl')]
 };
 const seg = (key, options) => `<div class="seg">${options.map(([v, l]) => `<button data-do="set:${key}=${v}" aria-pressed="${cfg[key] === v}">${l}</button>`).join('')}</div>`;
