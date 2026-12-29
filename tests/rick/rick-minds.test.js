@@ -14,7 +14,7 @@ async function load(trial) {
     A: { sub() {} }, P: {}, cfg, BRAND_NAMES: { claude: 'Claude', copilot: 'Copilot', codex: 'Codex' }, saveRick: change => Object.assign(cfg.rick, change), store() {}, draw() {}, copied: [], flash() {}, invoke: async (command, given) => command === 'rick_test' ? trial : command === 'copy_text' ? known.copied.push(given.text) : command === 'rick_ollama_plan' ? PLAN : found, I: String, brandLogo: String, oneDecimal: String,
     document: { addEventListener() {} }, clips: [], toggle: (name, on, act) => `[${act}]`, bt: act => `<button data-do="${act}">`, esc: text => text.replace(/</g, '&lt;'), tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join(' ') : '')
   };
-  const loaded = loadScripts(['rick-page.js', 'rick-minds.js', 'mind-setup.js', 'rick-keys.js'], known, ['findMinds', 'mindRows', 'mindsInUse', 'RICK_PARTS']);
+  const loaded = loadScripts(['rick-page.js', 'rick-minds.js', 'mind-setup.js', 'helper-steps.js', 'rick-keys.js'], known, ['findMinds', 'mindRows', 'mindsInUse', 'RICK_PARTS']);
   await loaded.findMinds();
   return { ...known, ...loaded, card: id => loaded.mindRows(cfg.rick.minds.find(mind => mind.id === id)) };
 }
@@ -97,9 +97,9 @@ test('what is missing has one button for the next step, after its terms', async 
 
 test('without the installer of Windows, or when it failed, there is the official page', async () => {
   const { card, S, findings } = await load();
-  S.installFailed = 'codex';
+  S.installsFailed = ['codex'];
   assert.match(card('codex'), /helperpage:codex/);
-  S.installFailed = ''; findings.installer = false;
+  S.installsFailed = []; findings.installer = false;
   assert.match(card('codex'), /check\.no_installer[\s\S]*helperpage:codex/);
 });
 

@@ -5,7 +5,7 @@ const { loadScripts } = require('../load-scripts.js');
 function load({ is_here = true, broken = '', percent = null, fetching = null } = {}) {
   const sent = [], known = {
     A: { sub() {} }, P: {}, SUB: {}, S: { sub: 'rickhear', confirming: '' }, TAB_WIDTHS: {}, TAB_SHOWN: {}, HEARD_FROM_EARS: {}, WHEN_HELPED: [], cfg: { rick: { on: true, voice: { minutes: 2, pace: 'normal', interrupts: 'never', speaks: true } } },
-    rickVoice: { is_here, megabytes: 434 }, voiceBroken: broken, voiceTook: 100, voiceTimes: { heard: 600, ai: 1700, voice: 100 }, speechFetching: fetching, rickEars: null, VOICE_PACES: ['quick', 'normal', 'calm'], INTERRUPTS: ['never', 'always'],
+    rickVoice: { is_here, megabytes: 434 }, voiceBroken: broken, voiceTook: 100, voiceTimes: { heard: 600, ai: 1700, voice: 100 }, speechFetching: fetching, helperDoing: () => '', installFailed: () => false, rickEars: null, VOICE_PACES: ['quick', 'normal', 'calm'], INTERRUPTS: ['never', 'always'],
     readRickVoice() {}, invoke: async command => { sent.push(command) }, draw() {}, I: name => `<i ${name}>`, bt: act => `<button ${act}>`, fix: (act, name) => ({ act, name }), fixButton: ({ act }) => `<button ${act}>`, asksFor: () => '', confirmsFor: () => '', helperTerms: () => ({}), oneDecimal: value => value.toFixed(1),
     tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join(' ') : '')
   };

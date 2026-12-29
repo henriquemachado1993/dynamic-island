@@ -658,6 +658,7 @@ LANGUAGES.en = {
   'check.install_terms': 'winget, from Microsoft, will download and install {program}, from {maker}. By installing, you accept its terms. Windows may ask for your permission.',
   'check.install_failed': 'Could not install it. Try the official page.',
   'check.no_installer': 'Not installed, and this Windows does not have winget',
+  'check.queued': 'In line. Starts when the other step ends',
   'check.signed_out': 'Installed, but signed out',
   'check.sign_in': 'Sign in',
   'check.signing_in': 'Continue in the window that opened...',

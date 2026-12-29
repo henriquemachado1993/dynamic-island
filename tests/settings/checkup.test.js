@@ -9,7 +9,7 @@ async function check(found, { hidden = [], usage = { limits: [] }, S = {}, githu
     tr: String, esc: String, I: String, bt: () => '', back: () => '', line: String, store() {}, draw() {}, auto: true, usage, weather: {}, weatherError: false, weatherBlocked: () => false, askUsage() {}, askGithub() {}, github: { error: null, ...github },
     invoke: async command => command === 'checkup' ? { ...GOOD, ...found } : true
   };
-  const island = loadScripts(['modules.js', 'checkup.js'], known, ['checks', 'lookAround', 'SUB']);
+  const island = loadScripts(['modules.js', 'checkup.js', 'helper-steps.js'], known, ['checks', 'lookAround', 'SUB']);
   await island.lookAround();
   return { rows: island.checks(), html: island.SUB.check() };
 }
@@ -35,7 +35,7 @@ test('installing is only offered after its terms are shown', async () => {
 
 test('without an installer, or after it failed, there is the official page', async () => {
   assert.equal(claudeIn(await check({ claude: false, installer: false })).fix.act, 'helperpage:claude');
-  assert.equal(claudeIn(await check({ claude: false }, { S: { installFailed: 'claude' } })).fix.act, 'helperpage:claude');
+  assert.equal(claudeIn(await check({ claude: false }, { S: { installsFailed: ['claude'] } })).fix.act, 'helperpage:claude');
 });
 
 test('signed out and blocked notifications each have their way out', async () => {

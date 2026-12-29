@@ -31,10 +31,10 @@ const HELPERS = { claude: { name: 'Claude Code', program: 'Claude Code', maker: 
 const WHEN_HELPED = [];
 /* the row while the program is missing or being set up, and nothing once it is there */
 function checkInstalled(helper) {
-  const { name, program, maker } = HELPERS[helper];
-  if (S.helperBusy?.helper === helper) return { name, state: 'wait', text: tr('check.' + S.helperBusy.doing) };
+  const { name, program, maker } = HELPERS[helper], doing = helperDoing(helper);
+  if (doing) return { name, state: 'wait', text: tr('check.' + doing), fix: leaveLineFix(helper) };
   if (findings[helper]) return null;
-  const failed = S.installFailed === helper;
+  const failed = installFailed(helper);
   if (failed || !findings.installer) return { name, state: 'missing', text: tr(failed ? 'check.install_failed' : 'check.no_installer'), fix: fix('helperpage:' + helper, tr('check.open_page')) };
   return { name, state: 'missing', text: tr('check.not_installed', { program }), fix: fix('confirm:install-' + helper, tr('check.install')), confirm: { id: 'install-' + helper, text: tr('check.install_terms', { program, maker }), fix: fix('install:' + helper, tr('check.install')) } };
 }
@@ -89,23 +89,10 @@ async function lookAround() {
 }
 /* what the programs say of themselves */
 function askAgain() { usage = null; github = null; askUsage(); askGithub() }
-/* one long step at a time: its row says what is going on until the program ends */
-async function runHelper(helper, doing, command) {
-  if (S.helperBusy) return;
-  S.confirming = ''; S.installFailed = ''; S.helperBusy = { helper, doing }; draw();
-  const done = await invoke(command, { helper });
-  S.helperBusy = null;
-  if (doing === 'installing' && !done) S.installFailed = helper;
-  askAgain();
-  await lookAround();
-  WHEN_HELPED.forEach(tell => tell(helper, doing, done));
-}
 Object.assign(A, {
   checkup() { S.exp = 'hub'; S.tab = 'set'; if (S.sub !== 'check') checkFrom = S.sub === 'general' ? 'general' : ''; A.sub('check'); S.confirming = ''; lookAround(); if (agentsOn() && !usage) askUsage() },
-  recheck() { S.installFailed = ''; askAgain(); if (forecastOn()) loadWeather(); lookAround() },
+  recheck() { S.installsFailed = []; askAgain(); if (forecastOn()) loadWeather(); lookAround() },
   confirm(what) { S.confirming = what },
   pickkeys() { S.sub = 'keys'; if (S.rec !== 'open') A.record('open') },
-  install(helper) { runHelper(helper, 'installing', 'install_helper') },
-  signin(helper) { runHelper(helper, 'signing_in', 'sign_in_helper') },
   helperpage(helper) { invoke('helper_page', { helper }) }
 });

@@ -10,10 +10,11 @@ HEARD_FROM_EARS.fetching = ({ percent }) => { if (voicePercent != null) voicePer
 const voiceSpeed = () => voiceBroken || (voiceTook == null ? '' : tr(voiceTook > SLOW_VOICE_MS ? 'rick.voice_slow' : 'rick.voice_fast', { time: oneDecimal(Math.max(0.1, voiceTook / 1000)) }));
 /* what is usually missing is one click away, and tried again when it is there */
 function voiceFix() {
-  if (S.helperBusy?.helper === 'visual_c') return `<small>${tr('check.installing')}</small>`;
+  const doing = helperDoing('visual_c');
+  if (doing) return `<small>${tr('check.' + doing)}</small>`;
   const test = `<button class="p fix" data-do="voicetry">${tr('rick.test')}</button>`;
   if (!voiceBroken) return test;
-  return (S.installFailed === 'visual_c' ? fixButton(fix('helperpage:visual_c', tr('check.open_page'))) : asksFor('visual_c', tr('check.install'))) + test;
+  return (installFailed('visual_c') ? fixButton(fix('helperpage:visual_c', tr('check.open_page'))) : asksFor('visual_c', tr('check.install'))) + test;
 }
 WHEN_HELPED.push(helper => { if (helper === 'visual_c') { S.sub = 'rickhear'; A.voicetry(); draw() } });
 const inSeconds = ms => oneDecimal(ms / 1000);
