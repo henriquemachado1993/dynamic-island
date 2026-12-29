@@ -17,7 +17,7 @@ const musicAnswer = () => sys?.media?.title ? tr('hunch.music', { title: sys.med
 function remindersAnswer() {
   const pending = reminders.all().filter(isPending).sort((a, b) => (dueTime(a) ?? Infinity) - (dueTime(b) ?? Infinity));
   if (!pending.length) return tr('hunch.no_reminder');
-  const told = pending.slice(0, MOST_LISTED).map(reminder => dueTime(reminder) ? `${reminder.title}, ${lowerFirst(whenText(dueTime(reminder)))}` : reminder.title);
+  const told = pending.slice(0, MOST_LISTED).map(reminder => dueTime(reminder) ? `${reminder.title}, ${lowerFirst(whenText(shownTime(reminder)))}` : reminder.title);
   return `${tr('hunch.reminders', { n: pending.length })} ${told.join('; ')}.`;
 }
 

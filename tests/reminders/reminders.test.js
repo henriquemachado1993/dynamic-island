@@ -3,15 +3,15 @@ const assert = require('node:assert/strict');
 const { loadScripts } = require('../load-scripts.js');
 
 const NAMES = ['readReminder', 'readClock', 'nextTime', 'reminders', 'newReminder', 'lookAtReminders', 'insistentReminders', 'dueReminders', 'LEAVE_PAGE', 'watchRow: row => { view = { querySelector: () => row } }'];
-const FILES = ['records.js', 'reminder-words.js', 'reminders.js', 'reminder-notice.js', 'reminder-list.js', 'reminder-form.js'];
+const FILES = ['records.js', 'reminder-words.js', 'reminders.js', 'reminder-notice.js', 'reminder-list.js', 'reminder-form.js', 'event-choices.js', 'event-form.js'];
 /* a clock the test moves; the page's own timer is kept in `island.wake` */
 function load({ language = 'pt-BR', saved = {}, off = [] } = {}) {
   const clock = { now: new Date(2026, 11, 22, 10, 0).getTime() }, flashed = [], alarms = [], island = { wake: null, pause: 0 };
   class FakeDate extends Date { constructor(...given) { super(...(given.length ? given : [clock.now])) } static now() { return clock.now } }
   const S = { exp: null, note: null }, A = { tab() {} };
   const known = {
-    Date: FakeDate, S, A, P: {}, H: {}, V: {}, N: {}, RANK: {}, EACH_COUNTS: new Set(), SENT_AWAY: {}, SWITCHED: {}, TAB_BADGES: {}, TAB_WIDTHS: {}, PAGE_INSIDE: {}, summary: {}, waiting: [], html: '', month: 0,
-    cfg: { remindsound: true }, tabOn: () => true, tr: key => key, esc: text => String(text).replace(/</g, '&lt;'), I: name => `[${name}]`, bt: act => `<button data-do="${act}">`, C: String, hub: () => '', note: (...parts) => parts.join(' '), toggle: () => '', calendar: () => '',
+    Date: FakeDate, S, A, P: {}, H: {}, V: {}, N: {}, RANK: {}, EACH_COUNTS: new Set(), SENT_AWAY: {}, SWITCHED: {}, TAB_BADGES: {}, TAB_WIDTHS: {}, PAGE_INSIDE: {}, summary: {}, waiting: [], html: '', month: 0, showCal: false, HOLDS_OPEN: [], p2: n => String(n).padStart(2, '0'), lowerFirst: text => text[0].toLowerCase() + text.slice(1),
+    cfg: { remindsound: true }, tabOn: () => true, tr: key => key, esc: text => String(text).replace(/</g, '&lt;'), I: name => `[${name}]`, bt: act => `<button data-do="${act}">`, C: String, hub: () => '', note: (...parts) => parts.join(' '), toggle: () => '', monthGrid: () => '',
     locale: () => language, dateText: (date, parts) => date.toLocaleString(language, { hourCycle: 'h23', ...parts }), daysAgo: time => Math.round((new Date(clock.now).setHours(0, 0, 0, 0) - new Date(time).setHours(0, 0, 0, 0)) / 86400000),
     crypto: globalThis.crypto, load: (name, usual) => saved[name] ? JSON.parse(saved[name]) : usual, store: (name, value) => { saved[name] = JSON.stringify(value) },
     document: { addEventListener() {} }, draw() {}, allowed: kind => !off.includes(kind), parseTimer: () => null, view: null,

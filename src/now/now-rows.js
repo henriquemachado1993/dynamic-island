@@ -1,9 +1,12 @@
 /* What is happening, for the first tab: one row for each thing, the ones that need the user first, each with what is
    most done to it. */
 
+/* an event calls before it starts */
+const dueText = reminder => tr(shownTime(reminder) > Date.now() ? 'event.begins' : 'now.was_due', { when: lowerFirst(shownWhen(reminder)) });
+
 /* { kind, icon, title, detail, open, acts, needs }: `open` is the action of touching the row, `needs` makes it amber */
 const dueRow = reminder => ({
-  kind: 'remind', icon: I(reminder.level === 'urgent' ? 'alarm' : 'bell'), title: esc(reminder.title), detail: tr('now.was_due', { when: lowerFirst(whenText(dueTime(reminder))) }), open: 'reminders', needs: true,
+  kind: 'remind', icon: I(reminder.level === 'urgent' ? 'alarm' : 'bell'), title: esc(reminder.title), detail: dueText(reminder), open: 'reminders', needs: true,
   acts: bt(`putoff:${esc(reminder.id)},10`, 'timer', `${tr('remind.put_off')} 10 min`, 'sm') + `<button class="p a fix" data-do="finishhere:${esc(reminder.id)}">${tr('remind.done')}</button>`
 });
 const askingRow = session => ({
@@ -58,7 +61,7 @@ function nextReminder(now = Date.now()) {
   if (!remindersOn()) return;
   return reminders.all().filter(reminder => isPending(reminder) && dueTime(reminder) > now && isSameDay(dueTime(reminder), now)).sort((a, b) => dueTime(a) - dueTime(b))[0];
 }
-const nextRow = () => { const next = nextReminder(); return next ? `<button class="row next" data-do="reminders">${I('bell')}<span class="g">${esc(next.title)}</span><small>${lowerFirst(whenText(dueTime(next)))}</small></button>` : '' };
+const nextRow = () => { const next = nextReminder(); return next ? `<button class="row next" data-do="reminders">${I('bell')}<span class="g">${esc(next.title)}</span><small>${lowerFirst(shownWhen(next))}</small></button>` : '' };
 
 Object.assign(A, {
   showall() { showsAll = !showsAll },

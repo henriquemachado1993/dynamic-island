@@ -22,24 +22,11 @@ Object.assign(P, {
 /* each tab and its symbol; the name comes from the text 'tab.<key>' */
 const TABS = [['now', 'home'], ['weather', 'cloud'], ['focus', 'timer'], ['remind', 'bell'], ['notes', 'note'], ['claude', 'agent'], ['shelf', 'tray'], ['clip', 'copy'], ['sys', 'chart'], ['set', 'gear']];
 
-/* ---------- calendar and quick actions, on the first tab ---------- */
-let month = 0, showCal = false;
-/* `dayAct` makes each day a button: it gives the action for a date, and `chosen` is the one picked */
-function calendar(dayAct, chosen) {
-  const today = new Date(), first = new Date(today.getFullYear(), today.getMonth() + month, 1);
-  const days = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
-  const cells = weekdayLetters().map(d => `<i>${d}</i>`).concat(Array(first.getDay()).fill('<span></span>'));
-  for (let d = 1; d <= days; d++) {
-    const date = new Date(first.getFullYear(), first.getMonth(), d), look = !month && d === today.getDate() ? ' class="today"' : '';
-    cells.push(dayAct ? `<button${look} data-do="${dayAct(date)}" aria-pressed="${date.toDateString() === chosen?.toDateString()}">${d}</button>` : `<span${look}>${d}</span>`);
-  }
-  return `<div class="row cal"><div class="r"><button class="hint" data-do="month:-1" aria-label="${tr('now.previous_month')}">‹</button><b class="g">${dateText(first, { month: 'long', year: 'numeric' })}</b><button class="hint" data-do="month:1" aria-label="${tr('now.next_month')}">›</button></div><div class="days">${cells.join('')}</div></div>`;
-}
+/* ---------- quick actions, on the first tab ---------- */
 let awake = false;
 const actions = () => `<div class="quick daily">${[['capture:photo', 'shot', tr('now.capture')], ['capture:video', 'video', tr('capture.record')], ['run:lock', 'lock', tr('now.lock')], ['awake', 'eye', tr('now.keep_awake')], ['cmd:mic_mute', sys?.mic_muted ? 'micx' : 'mic', tr(sys?.mic_muted ? 'mic.muted_short' : 'now.mute_mic')]]
   .map(([d, i, l]) => `<button data-do="${d}" aria-pressed="${(d === 'awake' && awake) || (d === 'cmd:mic_mute' && !!sys?.mic_muted)}">${I(i)}${l}</button>`).join('')}</div>`;
 Object.assign(A, {
-  month(n) { month += +n }, cal() { showCal = !showCal; month = 0 },
   run(what) { invoke('action', { what }); close() },
   awake() { awake = !awake; control('awake', awake) }
 });

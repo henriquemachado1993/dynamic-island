@@ -86,3 +86,8 @@ test('a way of doing things from now on is not a reminder', () => {
   for (const text of ['Guarda um lembrete para isso, sempre que precisar abrir algo, você já tem a receita ou tentar fazer de outra forma', 'lembra disso toda vez que eu pedir um jogo', 'reminder: whenever I ask for a game, try Steam']) assert.equal(read(text), null, text);
   assert.equal(read('me lembra amanhã às 9 de sempre que possível beber água')?.name, 'reminder.create');
 });
+
+test('a reminder from one hour to another keeps its end', () => {
+  const { title, lasts } = read('me lembra de ir ao dentista amanhã das 15h às 16h30').input;
+  assert.deepEqual([title, lasts], ['ir ao dentista', 90]);
+});

@@ -21,7 +21,7 @@ Object.assign(ISLAND_ACTIONS, {
     }
   },
   'reminder.delete': {
-    level: 3, icon: 'bell', needs: 'remind', blocked: missing(reminderNamed), says(input) { const reminder = reminderNamed(input); return reminder ? [reminder.title, whenOr(dueTime(reminder), tr('rick.no_time'))] : [goneText(), ''] },
+    level: 3, icon: 'bell', needs: 'remind', blocked: missing(reminderNamed), says(input) { const reminder = reminderNamed(input); return reminder ? [reminder.title, whenOr(shownTime(reminder), tr('rick.no_time'))] : [goneText(), ''] },
     run(input) { const reminder = reminderNamed(input); reminders.remove(reminder.id); settleNotices(); lookAtReminders(); return putBackReminder(reminder) }
   },
   'note.delete': {

@@ -1,0 +1,18 @@
+/* The calendar of the first tab: the month and, beside it, the chosen day or the event being written. */
+.calendar{display:grid;grid-template-columns:286px 1fr;gap:20px;margin-top:4px}
+.month-head{display:flex;align-items:center;gap:2px;height:34px;margin-bottom:4px}.month-head b{padding-left:6px;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.month-head b span{font-weight:400;color:rgb(var(--fg)/calc(.659 + var(--firm)))}.month-head .p{min-height:28px;padding:0 12px}
+.days{display:grid;grid-template-columns:repeat(7,1fr);justify-items:center;row-gap:2px;text-align:center;font-size:14px}.days i{font-size:12px;line-height:20px;font-style:normal;color:rgb(var(--fg)/calc(.55 + var(--firm)))}
+.day{position:relative;display:grid;place-items:center;width:36px;height:36px;padding-bottom:4px;border-radius:50%;font-variant-numeric:tabular-nums}button.day:hover{background:rgb(var(--fg)/.149)}.day.out{color:rgb(var(--fg)/calc(.45 + var(--firm)))}
+.day.today{background:var(--acc);color:var(--on);font-weight:700}.day[aria-pressed=true]{box-shadow:0 0 0 2px rgb(var(--fg))}.day.today[aria-pressed=true]{box-shadow:0 0 0 2px var(--ground,var(--bg)),0 0 0 4px rgb(var(--fg))}
+.dots{position:absolute;inset:auto 0 5px;display:flex;justify-content:center;gap:2px}.dots u{width:4px;height:4px}.day.today .dots u{background:currentColor}.day.out .dots{opacity:.6}
+:is(.dots,.entry) u{border-radius:50%;background:var(--cool,#7cb4ff)}:is(.dots,.entry) u.attention{background:var(--warn,#ffb02e)}:is(.dots,.entry) u.urgent{background:var(--bad,#ff7a70)}
+.choice-line>.month{grid-column:1/-1;width:300px;margin:0 auto}.choice-line .month-head{height:30px;margin:0}.choice-line .days{row-gap:1px;font-size:13px}.choice-line .day{width:28px;height:28px;padding:0}
+
+.agenda{display:flex;flex-direction:column}.agenda .field{flex:none;min-height:40px;font-size:14px}.agenda .undo{margin-bottom:8px}
+.day-list{display:flex;flex-direction:column;gap:4px;max-height:200px;margin-bottom:8px;overflow-y:auto}.day-list>*{flex:none}
+.entry{display:grid;grid-template-columns:40px 8px 1fr auto;align-items:start;gap:8px;min-height:0;padding:7px 10px 7px 8px}.entry:hover{background:rgb(var(--fg)/.122)}
+.entry time{font-size:13px;line-height:20px;text-align:right;font-variant-numeric:tabular-nums}.entry small{font-size:12px;line-height:16px}.entry>u{width:8px;height:8px;margin-top:6px}.entry .g{text-align:left}.entry .g b{display:block;font-size:14px;font-weight:600;line-height:20px;overflow:hidden;text-overflow:ellipsis}.entry .tick{align-self:center}.entry .tick::before{content:"";position:absolute;inset:-7px}
+.entry.late :is(time,.g small){color:var(--bad,#ff7a70)}.entry.over{color:rgb(var(--fg)/calc(.6 + var(--firm)))}.entry.over .g b{font-weight:400}.entry.over:has([aria-checked=true]) .g b{text-decoration:line-through}
+
+.event-form{gap:8px}.event-form .month-head{margin-bottom:0}.event-form .name{font-weight:600}.event-line{display:grid;grid-template-columns:52px 1fr;align-items:center;gap:8px}.event-line>small{line-height:1.2}.event-line .r{gap:8px}
+.event-form .field.clock{width:74px;min-height:32px}.event-form .seg button{flex:1 1 auto;min-width:0;min-height:28px;padding:0 5px;white-space:nowrap}.event-end .hint{padding:0}

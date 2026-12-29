@@ -24,7 +24,7 @@ const ISLAND_ACTIONS = {
     run() { const before = watch; A.swtoggle(); return () => { watch = before; saveWatch() } }
   },
   'reminder.create': {
-    level: 1, icon: 'bell', needs: 'remind', says: ({ title, at, repeat }) => [title, [at ? whenText(at) : tr('rick.no_time'), repeat && tr('remind.every_' + repeat)].filter(Boolean).join(' · ')],
+    level: 1, icon: 'bell', needs: 'remind', says: ({ title, at, repeat, lasts }) => [title, [at ? shownWhen({ at, lasts }) : tr('rick.no_time'), repeat && tr('remind.every_' + repeat)].filter(Boolean).join(' · ')],
     run(input) { const { id } = newReminder(input); lookAtReminders(); return () => { reminders.remove(id); settleNotices(); lookAtReminders() } }
   },
   'note.create': {

@@ -11,9 +11,16 @@ let announcedDue = load('remindertold', {});
 
 const MINUTE_MS = 60000, COMES_BACK_MS = 5 * MINUTE_MS, RINGS_AT_MOST = 10, LOOKS_AT_LEAST_EVERY = 30000, DONE_KEPT = 100;
 const remindersOn = () => tabOn('remind');
-const dueTime = ({ at, putOff }) => putOff ?? at;
+/* An event is a reminder that calls some minutes before it starts (`early`) or has an end (`lasts`, in minutes). */
+const isEvent = ({ early, lasts }) => !!(early || lasts);
+const dueTime = ({ at, putOff, early = 0 }) => putOff ?? (at && at - early * MINUTE_MS);
+/* when it is, for whoever reads: the hour of an event stays the same while its notice is put off */
+const shownTime = reminder => isEvent(reminder) ? reminder.at : dueTime(reminder);
+const endTime = ({ at, lasts = 0 }) => at + lasts * MINUTE_MS;
 const isPending = ({ doneAt }) => !doneAt;
 const isDue = (reminder, now = Date.now()) => isPending(reminder) && !!dueTime(reminder) && dueTime(reminder) <= now;
+/* one that already called, before starting or while it goes on, is not late */
+const isLate = (reminder, now = Date.now()) => isDue(reminder, now) && (!isEvent(reminder) || endTime(reminder) <= now);
 const LEVEL_ORDER = ['urgent', 'attention', 'normal'];
 /* most serious first, then the longest waiting */
 const bySeriousness = (a, b) => LEVEL_ORDER.indexOf(a.level) - LEVEL_ORDER.indexOf(b.level) || dueTime(a) - dueTime(b);
@@ -38,7 +45,7 @@ function nextTime({ at, startsAt = at, repeat }, now = Date.now()) {
 }
 
 /* ---------- changing ---------- */
-const newReminder = given => reminders.add({ title: '', note: '', level: 'normal', repeat: '', at: null, startsAt: given.at ?? null, putOff: null, doneAt: null, ...given });
+const newReminder = given => reminders.add({ title: '', note: '', level: 'normal', repeat: '', early: 0, lasts: 0, at: null, startsAt: given.at ?? null, putOff: null, doneAt: null, ...given });
 function changeReminder(id, change) {
   const reminder = reminders.find(id);
   if (!reminder) return;
@@ -47,10 +54,11 @@ function changeReminder(id, change) {
 }
 const setTime = (id, at) => changeReminder(id, { at, startsAt: at, putOff: null });
 const putOffUntil = (id, time) => changeReminder(id, { putOff: +time });
+const finished = reminder => reminder.repeat && reminder.at ? { at: nextTime(reminder), putOff: null } : { doneAt: Date.now(), putOff: null };
 function finishReminder(id) {
   const reminder = reminders.find(id);
   if (!reminder) return;
-  changeReminder(id, reminder.repeat && reminder.at ? { at: nextTime(reminder), putOff: null } : { doneAt: Date.now(), putOff: null });
+  changeReminder(id, finished(reminder));
   reminders.all().filter(({ doneAt }) => doneAt).sort((a, b) => b.doneAt - a.doneAt).slice(DONE_KEPT).forEach(old => reminders.remove(old.id));
   offerUndo('remind', tr('remind.finished', { name: esc(reminder.title) }), () => { reminders.put(reminder); lookAtReminders() });
 }
@@ -106,15 +114,24 @@ function settleNotices() {
   if (isOver(S.note)) { hushAlarm(); next() }
 }
 
+/* An event that tells only once is finished by itself when it is over, or a weekly one would never call again. Not while
+   its notice is still to be seen. */
+const endsAlone = reminder => reminder.level === 'normal' && !!reminder.lasts && isDue(reminder) && isAnnounced(reminder);
+function finishWhatIsOver(now = Date.now()) {
+  const inNotice = new Set([S.note, ...waiting].filter(isRemindNotice).flatMap(({ data }) => data.ids));
+  reminders.all().filter(reminder => endsAlone(reminder) && endTime(reminder) <= now && !inNotice.has(reminder.id)).forEach(reminder => reminders.put({ ...reminder, ...finished(reminder) }));
+}
+
 /* It wakes when something is due, and at least twice a minute because a sleeping computer stops the clock. With
    nothing scheduled it does not wake at all. */
 let reminderTimer = 0;
 function lookAtReminders() {
   clearTimeout(reminderTimer);
   if (!remindersOn()) return;
-  announceDue(); ringUrgent();
+  announceDue(); ringUrgent(); finishWhatIsOver();
   const now = Date.now(), times = reminders.all().filter(reminder => isPending(reminder) && dueTime(reminder)).map(reminder => {
     if (!isDue(reminder, now)) return dueTime(reminder);
+    if (endsAlone(reminder)) return Math.max(endTime(reminder), now + LOOKS_AT_LEAST_EVERY);
     return reminder.level === 'urgent' ? Math.min(returnsAt.get(reminder.id) ?? now, now + LOOKS_AT_LEAST_EVERY) : Infinity;
   });
   const nearest = Math.min(...times);

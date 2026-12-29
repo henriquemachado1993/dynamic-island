@@ -5,11 +5,11 @@
 const VERSION_NEWS = [
   { version: 'next', date: '',
     pt: {
-      news: [['Novos sons do Rick, à sua escolha', 'Em Ajustes › Rick › Voz do Rick. São seis conjuntos: Criatura (o novo padrão), Gotas, Madeira, Vidro, Seda e Cósmico. Ouça cada um antes de escolher, ou fique sem sons. Eles tocam quando você chama o Rick pelo atalho do teclado']],
+      news: [['Novos sons do Rick, à sua escolha', 'Em Ajustes › Rick › Voz do Rick. São seis conjuntos: Criatura (o novo padrão), Gotas, Madeira, Vidro, Seda e Cósmico. Ouça cada um antes de escolher, ou fique sem sons. Eles tocam quando você chama o Rick pelo atalho do teclado'], ['Calendário novo, com seus lembretes', 'Clique na data, na primeira aba. O mês fica de um lado e o dia escolhido do outro, e os pontos mostram os dias com algo a fazer'], ['Crie eventos', 'No calendário, escreva “dentista 15h às 16h” no dia escolhido ou use o +. O evento pode ter hora para acabar e avisar de 10 minutos a 1 dia antes, e aparece também nos Lembretes']],
       fixed: []
     },
     en: {
-      news: [['New sounds for Rick, and you choose', 'In Settings › Rick › Rick\'s voice. There are six sets: Creature (the new default), Drops, Wood, Glass, Silk and Cosmic. Hear each one before choosing, or have no sounds. They play when you call Rick with the keyboard shortcut']],
+      news: [['New sounds for Rick, and you choose', 'In Settings › Rick › Rick\'s voice. There are six sets: Creature (the new default), Drops, Wood, Glass, Silk and Cosmic. Hear each one before choosing, or have no sounds. They play when you call Rick with the keyboard shortcut'], ['A new calendar, with your reminders', 'Click the date, on the first tab. The month is on one side and the chosen day on the other, and the dots show the days with something to do'], ['Create events', 'On the calendar, write “dentist 3pm to 4pm” on the chosen day or use the +. An event can have an end and tell you from 10 minutes to 1 day before, and it is also in Reminders']],
       fixed: []
     } },
   { version: '0.23.0', date: '2026-12-28',

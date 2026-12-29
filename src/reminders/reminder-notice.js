@@ -13,6 +13,9 @@ function dayText(time) {
   return dateText(new Date(time), { day: '2-digit', month: '2-digit', ...(isThisYear ? {} : { year: '2-digit' }) });
 }
 const whenText = time => `${dayText(time)}, ${clockText(time)}`;
+const shownWhen = reminder => whenText(shownTime(reminder)) + (reminder.lasts ? `–${clockText(endTime(reminder))}` : '');
+/* on its card, an event still to start says so */
+const cardWhen = reminder => isEvent(reminder) && reminder.at > Date.now() ? tr('event.begins', { when: lowerFirst(shownWhen(reminder)) }) : shownWhen(reminder);
 
 const levelName = ({ level }) => tr(level === 'normal' ? 'remind.one' : 'remind.' + level);
 let puttingOff = '';
@@ -20,7 +23,7 @@ const minutesText = minutes => minutes < 60 ? `${minutes} min` : `${minutes / 60
 const putOffChoices = ({ id }) => puttingOff === id
   ? `<input class="field" data-text="putoff" data-id="${esc(id)}" placeholder="${tr('remind.how_long')}" autocomplete="off" aria-label="${tr('remind.put_off')}">${bt('putoffother:', 'x', tr('check.cancel'), 'n sm')}`
   : `<small>${tr('remind.put_off')}</small><div class="seg">${PUT_OFF_MINUTES.map(minutes => `<button data-do="putoff:${esc(id)},${minutes}">${minutesText(minutes)}</button>`).join('')}<button data-do="putofftomorrow:${esc(id)}">${tr('remind.tomorrow')}</button><button data-do="putoffother:${esc(id)}">${tr('remind.other')}</button></div>`;
-const dueCard = (reminder, extra = '') => `<div class="r"><span class="b due-sign">${I(reminder.level === 'urgent' ? 'alarm' : 'bell')}</span><div class="g"><small class="due-level">${levelName(reminder)} · ${whenText(dueTime(reminder))}</small><b class="due-title">${esc(reminder.title)}</b>${reminder.note ? `<small class="due-note">${esc(reminder.note)}</small>` : ''}</div>
+const dueCard = (reminder, extra = '') => `<div class="r"><span class="b due-sign">${I(reminder.level === 'urgent' ? 'alarm' : 'bell')}</span><div class="g"><small class="due-level">${levelName(reminder)} · ${cardWhen(reminder)}</small><b class="due-title">${esc(reminder.title)}</b>${reminder.note ? `<small class="due-note">${esc(reminder.note)}</small>` : ''}</div>
   <button class="p a due-done" data-do="finish:${esc(reminder.id)}">${tr('remind.done')}</button>${extra}</div><div class="r put-off">${putOffChoices(reminder)}</div>`;
 
 const DUE_WIDTH = 480;
@@ -37,14 +40,14 @@ N.remind = N.remindurgent = data => {
   const found = noticed(data), [first] = found;
   if (!first) return [I('bell'), '', ''];
   if (found.length > 1) return [I('bell'), tr('remind.count', { n: found.length }), esc(found.map(({ title }) => title).join(', ')), `<button class="p" data-do="reminders">${tr('common.view')}</button>`];
-  return [I(first.level === 'urgent' ? 'alarm' : 'bell'), esc(first.title), clockText(dueTime(first)), `<button class="p" data-do="putoff:${esc(first.id)},10">+10 min</button><button class="p a" data-do="finish:${esc(first.id)}">${tr('remind.done')}</button>`];
+  return [I(first.level === 'urgent' ? 'alarm' : 'bell'), esc(first.title), clockText(shownTime(first)), `<button class="p" data-do="putoff:${esc(first.id)},10">+10 min</button><button class="p a" data-do="finish:${esc(first.id)}">${tr('remind.done')}</button>`];
 };
 RANK.remindurgent = 5; RANK.remind = 3;
 EACH_COUNTS.add('remind').add('remindurgent');
 
 /* ---------- closed, until answered ---------- */
-V['c-remind'] = () => { const [first, ...others] = insistentReminders(); return C(`${I(first.level === 'urgent' ? 'alarm' : 'bell')}<span class="due-short">${esc(first.title)}</span><span class="num due-side">${others.length ? '+' + others.length : clockText(dueTime(first))}</span>`) };
-summary.remind = () => { const [first, ...others] = insistentReminders(); return [`<span class="due-icon ${first.level}">${I(first.level === 'urgent' ? 'alarm' : 'bell')}</span>`, esc(first.title), others.length ? '+' + others.length : clockText(dueTime(first))] };
+V['c-remind'] = () => { const [first, ...others] = insistentReminders(); return C(`${I(first.level === 'urgent' ? 'alarm' : 'bell')}<span class="due-short">${esc(first.title)}</span><span class="num due-side">${others.length ? '+' + others.length : clockText(shownTime(first))}</span>`) };
+summary.remind = () => { const [first, ...others] = insistentReminders(); return [`<span class="due-icon ${first.level}">${I(first.level === 'urgent' ? 'alarm' : 'bell')}</span>`, esc(first.title), others.length ? '+' + others.length : clockText(shownTime(first))] };
 V['x-remind'] = () => {
   const [first, ...others] = insistentReminders();
   if (!first) return V['x-hub']();

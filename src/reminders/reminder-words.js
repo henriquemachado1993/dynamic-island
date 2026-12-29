@@ -59,6 +59,28 @@ function takeDay(words, now) {
   const weekday = WEEKDAY_WORDS.findIndex(names => words.take(weekdayForms(names, 'n[ao] (?:pr[oó]xim[ao] )?|pr[oó]xim[ao] |nest[ea] |on |next |this ')) || words.take(looseWeekday(names)));
   return weekday >= 0 ? nextWeekday(now, weekday) : takeDate(words, now);
 }
+/* "15h às 16h30", "das 14 às 16", "from 9 to 5": only the start is left to be read, and what comes back is how many
+   minutes it lasts. One that could be something else, such as "dia 5 às 16h", is left as it is. */
+const CLOCK_FORM = '\\d{1,2}(?:[:h]\\d{2}|h)?(?: ?[ap]m)?', HAS_UNIT = /[:hm]/i;
+const CLOCK_RANGE = alone(`(?<!dia )(das |from )?(?:[àa]s |at |@ ?)?(${CLOCK_FORM})(?: ?([-–]) ?| (at[ée] [àa]s|[àa]s|at[ée]|a|to|until|till) )(${CLOCK_FORM})`);
+function isClockRange([, opening, start, dash, link, end]) {
+  if (opening) return true;
+  if (HAS_UNIT.test(start)) return HAS_UNIT.test(end) || !!dash || !/^(?:a|to)$/i.test(link);
+  return HAS_UNIT.test(end) && (!!dash || /^to$/i.test(link));
+}
+const asMinutes = clock => clock && clock[0] * 60 + clock[1];
+function takeLength(words) {
+  const found = words.text.match(CLOCK_RANGE);
+  if (!found || !isClockRange(found)) return 0;
+  const [whole, , start, , , end] = found, half = end.match(/[ap]m$/i)?.[0], borrows = half && !HAS_UNIT.test(start);
+  let from = asMinutes(readClock(start + (borrows ? half : ''))), to = asMinutes(readClock(end));
+  if (from == null || to == null) return 0;
+  // "11 to 1pm" starts in the morning, and "9 to 5" ends in the afternoon.
+  if (borrows && from >= to) from = asMinutes(readClock(start));
+  if (!HAS_UNIT.test(end) && to < from && to < 720) to += 720;
+  words.text = words.text.replace(whole, ` ${Math.floor(from / 60)}:${String(from % 60).padStart(2, '0')} `);
+  return (to - from + 1440) % 1440;
+}
 /* returns [hours, minutes] */
 function takeClock(words) {
   if (words.take(alone('(?:ao )?meio[- ]dia|(?:at )?noon'))) return [12, 0];
@@ -85,18 +107,19 @@ function firstTime(day, isWeekly, now) {
 }
 const isWeekend = date => date.getDay() % 6 === 0;
 const onWorkday = date => isWeekend(date) ? onWorkday(addDays(date, 1)) : date;
-function readReminder(text, now = new Date()) {
-  const words = wordTaker(text), level = takeLevel(words), [repeat, weekday] = takeRepeat(words), delay = takeDelay(words, now);
-  const day = weekday >= 0 ? addDays(now, (weekday - now.getDay() + 7) % 7) : delay?.day ?? (delay ? null : takeDay(words, now)), clock = delay?.moment ? null : takeClock(words);
+/* `usualDay` is the one meant when none is written */
+function readReminder(text, now = new Date(), usualDay = null) {
+  const words = wordTaker(text), lasts = takeLength(words), level = takeLevel(words), [repeat, weekday] = takeRepeat(words), delay = takeDelay(words, now);
+  const told = weekday >= 0 ? addDays(now, (weekday - now.getDay() + 7) % 7) : delay?.day ?? (delay ? null : takeDay(words, now)), day = told ?? (delay ? null : usualDay), clock = delay?.moment ? null : takeClock(words);
   let at = delay?.moment ?? null;
   if (clock) {
     at = setClock(day ?? now, ...clock);
-    if (at <= now && (!day || weekday >= 0)) at = addDays(at, weekday >= 0 ? 7 : 1);
+    if (at <= now && (!told || weekday >= 0)) at = addDays(at, weekday >= 0 ? 7 : 1);
   } else if (!at && repeat) at = firstTime(repeat === 'workdays' ? onWorkday(day ?? now) : day ?? now, weekday >= 0, now);
   else if (!at && day) at = usualTime(day, now);
   if (at && repeat === 'workdays') at = onWorkday(at);
   const title = words.text.replace(/\s+/g, ' ').replace(/\s+([,.;:])/g, '$1').replace(/^[\s,;:-]+|[\s,;:-]+$/g, '') || text.trim();
-  return { title, level, repeat, at: at && +at };
+  return { title, level, repeat, at: at && +at, lasts: at ? lasts : 0 };
 }
 /* what is typed as a time alone: "9", "930", "9:30", "9h30", "9pm" */
 function readClock(text) {

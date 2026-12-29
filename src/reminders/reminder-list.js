@@ -1,7 +1,7 @@
 /* The reminders tab: how many of each kind, a line to write a new one, and the list. */
 
 const LISTS = {
-  today: { icon: 'days', has: reminder => isPending(reminder) && !!dueTime(reminder) && daysAgo(dueTime(reminder)) >= 0 },
+  today: { icon: 'days', has: reminder => isPending(reminder) && !!dueTime(reminder) && (isDue(reminder) || daysAgo(shownTime(reminder)) >= 0) },
   scheduled: { icon: 'alarm', has: reminder => isPending(reminder) && !!dueTime(reminder) },
   important: { icon: 'alert', has: reminder => isPending(reminder) && reminder.level !== 'normal' },
   all: { icon: 'tray', has: isPending },
@@ -16,12 +16,14 @@ const listTile = list => `<button class="tile ${list}" data-do="remindlist:${lis
 function reminderWhen(reminder) {
   if (reminder.doneAt) return tr('remind.done_when', { when: whenText(reminder.doneAt) });
   const time = dueTime(reminder), parts = [];
-  if (time) parts.push(`<span class="when">${reminder.putOff ? tr('remind.put_off_until', { when: whenText(time) }) : whenText(time)}</span>`);
+  if (time && !(reminder.putOff && !isEvent(reminder))) parts.push(`<span class="when">${shownWhen(reminder)}</span>`);
+  if (reminder.putOff) parts.push(`<span class="when">${tr('remind.put_off_until', { when: whenText(time) })}</span>`);
+  else if (reminder.early) parts.push(earlyText(reminder));
   if (reminder.repeat) parts.push(`${I('repeat')}${tr('remind.every_' + reminder.repeat)}`);
   if (reminder.note) parts.push(esc(reminder.note.split('\n')[0]));
   return parts.join('<i class="gap"></i>');
 }
-const reminderRow = reminder => `<div class="row reminder${isDue(reminder) ? ' late' : ''}"><button class="tick" role="checkbox" aria-checked="${!!reminder.doneAt}" data-do="${reminder.doneAt ? 'unfinish' : 'tickoff'}:${esc(reminder.id)}" aria-label="${tr('remind.done')}" data-tip="${tr('remind.done')}"></button>
+const reminderRow = reminder => `<div class="row reminder${isLate(reminder) ? ' late' : ''}"><button class="tick" role="checkbox" aria-checked="${!!reminder.doneAt}" data-do="${reminder.doneAt ? 'unfinish' : 'tickoff'}:${esc(reminder.id)}" aria-label="${tr('remind.done')}" data-tip="${tr('remind.done')}"></button>
   <button class="g" data-do="openreminder:${esc(reminder.id)}"><span class="reminder-title">${levelMark(reminder)}${esc(reminder.title)}</span><small>${reminderWhen(reminder)}</small></button></div>`;
 function reminderRows() {
   const found = inList(reminderList).sort(reminderList === 'done' ? (a, b) => b.doneAt - a.doneAt : byTime);

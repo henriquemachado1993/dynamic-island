@@ -54,8 +54,8 @@ function readReminderOrder(rest) {
   const text = fixTomorrow(rest).replace(/\s+/g, ' ').trim();
   if (EVERY_TIME_THAT.test(plainWord(text)) && !readReminder(text).at) return null;
   if (!leftovers(text).length) return { needs: 'reminder' };
-  const { title, at, level, repeat } = readReminder(text);
-  return { name: 'reminder.create', input: { title, at, level, repeat } };
+  const { title, at, level, repeat, lasts } = readReminder(text);
+  return { name: 'reminder.create', input: { title, at, level, repeat, ...(lasts && { lasts }) } };
 }
 /* "abaixa o volume para 15", "turn the volume down to 15". Without the "to" it could be how much to change. */
 const CHANGES_IT = /^(?:(?:abaix|aument|diminu|coloc|coloqu|deix|mud|sob|set|turn|put|chang|rais|lower)[a-z]*|down|up)$/, GOES_TO = /(?:^|\s)(?:para|pra|to)\s+(?:o\s+|os\s+)?\d/i;

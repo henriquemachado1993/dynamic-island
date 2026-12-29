@@ -524,7 +524,7 @@ O usuário escolhe quanto o Rick pergunta. A tabela acima é o modo **Automátic
 | Volume de um programa, plano de energia, avisos, silêncio, medir a internet, abrir uma porta, liberar o modelo do Ollama | 1 |
 | Encerrar o programa de uma porta | 2 |
 | Abrir um PR, marcar notificação como lida, rodar os checks de novo | 1 |
-| Criar lembrete, nota, timer, pomodoro | 1 |
+| Criar lembrete, nota, timer, pomodoro (o fim de um evento, "15h às 16h", só é entendido no pedido simples, sem IA) | 1 |
 | Volume, brilho, saída de som, música, microfone, manter acordado | 1 |
 | Abrir aba, iniciar captura de foto | 1 |
 | Clicar em link, vídeo, aba ou botão comum da janela da frente | 1 |

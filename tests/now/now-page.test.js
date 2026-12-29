@@ -11,8 +11,8 @@ function load(happens = {}) {
     tape: null, sys: null, timers: [], watch: null, playing: null, busyAgents: () => [], pullInFront: () => undefined, dueReminders: () => [], remindersOn: () => true, reminders: { all: () => [] },
     tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join(' ') : ''), esc: text => String(text).replace(/</g, '&lt;'), I: String, T: String, bt: act => `<button data-do="${act}">`, agentSign: agent => `<sign ${agent}>`, brandLogo: String, BRAND_NAMES: { claude: 'Claude' },
     agentName: ({ title }) => title, doingNow: () => 'doing', ring: String, nameOf: ({ name }) => name, cover: () => '', inUse: () => '', appIcon: () => '', pullState: () => ['', '', 'checks'], undoRow: () => '[undo]',
-    dueTime: ({ at }) => at, isPending: ({ doneAt }) => !doneAt, isSameDay: (a, b) => new Date(a).toDateString() === new Date(b).toDateString(), whenText: time => 'At ' + new Date(time).getHours(), lowerFirst: text => text[0].toLowerCase() + text.slice(1),
-    weather: null, weatherError: false, weatherBlocked: () => false, usage: null, tabOn: () => false, showCal: false, now: () => '', calendar: () => '[calendar]', askLine: () => '[ask]', switchRows: () => '[switches]', actions: () => '[actions]', lead: () => undefined, ...happens
+    dueTime: ({ at }) => at, shownTime: ({ at }) => at, shownWhen: ({ at }) => 'At ' + new Date(at).getHours(), isPending: ({ doneAt }) => !doneAt, isSameDay: (a, b) => new Date(a).toDateString() === new Date(b).toDateString(), whenText: time => 'At ' + new Date(time).getHours(), lowerFirst: text => text[0].toLowerCase() + text.slice(1),
+    weather: null, weatherError: false, weatherBlocked: () => false, usage: null, tabOn: () => false, showCal: false, now: () => '', calendarPage: () => '[calendar]', askLine: () => '[ask]', switchRows: () => '[switches]', actions: () => '[actions]', lead: () => undefined, ...happens
   };
   return { ...known, finished, ...loadScripts(['now-rows.js', 'now-page.js'], known, ['nextReminder', 'happening']) };
 }

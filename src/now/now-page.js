@@ -17,7 +17,7 @@ function planRow() {
   return `<button class="row plan" data-do="usage">${mark()}<span>${esc(label(first.label))}</span><span class="track">${shareBar(left)}</span><b class="num">${shareText(left)}</b></button>`;
 }
 /* with Rick on, what is typed goes to his own line (rick-view.js) */
-H.now = () => nowHead() + (showCal ? calendar() : happeningCard() + nextRow() + (cfg.rick.on ? '' : askLine()) + switchRows() + actions() + planRow());
+H.now = () => nowHead() + (showCal ? calendarPage() : happeningCard() + nextRow() + (cfg.rick.on ? '' : askLine()) + switchRows() + actions() + planRow());
 
 const answerWhenShown = TAB_SHOWN.now;
 TAB_SHOWN.now = shown => { answerWhenShown(shown); if (!shown) showsAll = finishedHere = false };
