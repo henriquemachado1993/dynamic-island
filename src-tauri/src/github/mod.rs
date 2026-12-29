@@ -19,6 +19,8 @@ const BETWEEN_READINGS: Duration = Duration::from_secs(180);
 const PATIENCE: Duration = Duration::from_secs(30);
 /// How `gh` ends when nobody is signed in.
 const SIGNED_OUT: i32 = 4;
+/// With GH_HOST given, it asks without an account instead of saying that there is none, and GitHub refuses with this.
+const REFUSED_WITHOUT_ACCOUNT: &str = "Authenticated requests get a higher rate limit";
 const SITE: &str = "https://github.com/";
 
 pub struct Watch(Mutex<Sender<bool>>);
@@ -51,7 +53,8 @@ fn ask(arguments: &[&str]) -> Option<Said> {
 }
 
 fn problem(said: &Said) -> &'static str {
-    if said.code == Some(SIGNED_OUT) || said.err.contains("HTTP 401") { "login" } else { "failed" }
+    let is_signed_out = said.code == Some(SIGNED_OUT) || said.err.contains("HTTP 401") || said.err.contains(REFUSED_WITHOUT_ACCOUNT);
+    if is_signed_out { "login" } else { "failed" }
 }
 
 fn read() -> Reading {
@@ -123,6 +126,9 @@ mod tests {
         let said = |code, err: &str| Said { code: Some(code), out: String::new(), err: err.into() };
         assert_eq!(problem(&said(4, "")), "login");
         assert_eq!(problem(&said(1, "gh: Bad credentials (HTTP 401)")), "login");
+        // As gh 2.108 says it on a computer where nobody ever signed in.
+        assert_eq!(problem(&said(1, "gh: API rate limit exceeded for 203.0.113.7. (But here's the good news: Authenticated requests get a higher rate limit. Check out the documentation for more details.) (HTTP 403)")), "login");
+        assert_eq!(problem(&said(1, "gh: API rate limit exceeded for user ID 1. (HTTP 403)")), "failed");
         assert_eq!(problem(&said(1, "error connecting to api.github.com")), "failed");
     }
 

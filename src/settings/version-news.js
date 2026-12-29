@@ -3,6 +3,15 @@
    the release gives it its number and its day (scripts/release-news.js). */
 
 const VERSION_NEWS = [
+  { version: 'next', date: '',
+    pt: {
+      news: [],
+      fixed: ['Quem ainda não entrou no GitHub vê o botão Entrar, e não mais um erro de conexão']
+    },
+    en: {
+      news: [],
+      fixed: ['Who has not signed in to GitHub yet sees the Sign in button, and no longer a connection error']
+    } },
   { version: '0.25.0', date: '2026-12-29',
     pt: {
       news: [['Volte ao que já conversou com o Rick', 'Na resposta dele, role para cima ou clique em Anteriores, por voz ou por texto. As falas de outros dias também aparecem, se ele guarda as conversas']],
