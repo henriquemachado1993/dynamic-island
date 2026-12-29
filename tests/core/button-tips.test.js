@@ -28,6 +28,13 @@ test('the first tip waits, and the next one comes at once', () => {
   assert.ok(!isShown());
 });
 
+test('what needs explaining says it below its name, and how long it lasts', () => {
+  const { over, wait, tip, button } = load(), lock = button('Unrestricted');
+  Object.assign(lock.dataset, { tipAbout: 'Does it all', tipLeft: '42 min' });
+  over(lock); wait();
+  assert.deepEqual(tip.kids.map(({ className, textContent }) => [className, textContent]), [['about', 'Does it all'], ['left', '42 min']]);
+});
+
 test('a redraw while it waits does not make it wait again', () => {
   const { over, wait, isShown, button } = load(), first = button('System');
   over(first); first.isConnected = false;

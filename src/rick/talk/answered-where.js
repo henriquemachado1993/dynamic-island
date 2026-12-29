@@ -14,8 +14,14 @@ const placeMark = talk => {
   const where = answeredWhere(talk);
   return where ? `<span class="answered-where" role="img" aria-label="${esc(where[1])}" data-tip="${esc(where[1])}">${I(where[0])}</span>` : '';
 };
-/* the last line of an answer: where it came from, the microphone, and the mark at the end of it */
-function rickFoot(talk) {
-  const inside = `<div class="g">${sourceLine(talk)}${earsLine()}</div>${placeMark(talk)}`;
-  return inside === '<div class="g"></div>' ? '' : `<div class="rick-foot">${inside}</div>`;
+/* In the mode without limits, an open lock: what it means and how long it still lasts are under the pointer. The ball is
+   red too, but a colour alone is not seen by everyone. */
+Object.assign(P, { unlocked: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.700-1.500"/>' });
+const freeMark = () => isFree() ? `<span class="free-mark" role="img" aria-label="${tr('rick.mode_free')}. ${freeLeftText()}" data-tip="${tr('rick.mode_free')}" data-tip-about="${tr('rick.mode_free_hint')}" data-tip-left="${freeLeftText()}">${I('unlocked')}</span>` : '';
+/* the last line of what he shows, with the marks at the end of it */
+function footWith(words, mark = '') {
+  const marks = freeMark() + mark;
+  return words || marks ? `<div class="rick-foot"><div class="g">${words}</div>${marks}</div>` : '';
 }
+/* of an answer: where it came from, and the microphone */
+const rickFoot = talk => footWith(sourceLine(talk) + earsLine(), placeMark(talk));

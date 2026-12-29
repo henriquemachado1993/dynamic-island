@@ -3,14 +3,14 @@ const assert = require('node:assert/strict');
 const { fakeCollection, loadScripts } = require('../load-scripts.js');
 
 const tick = () => new Promise(setImmediate);
-function load({ exp = 'hub', takes = true, isVoiceHere = true } = {}) {
+function load({ exp = 'hub', takes = true, isVoiceHere = true, isFree = false } = {}) {
   const sent = [], notices = [], heard = {}, later = [], folds = [], undos = [], aloud = [], clock = { now: 1e12 }; let finish;
   const known = {
     collection: fakeCollection, APPROVALS: ["allow", "always"], alwaysText: ({ place }) => place,
     RICK_PARTS: {},
     WHEN_CLOSED: [], isl: { matches: () => false }, typing: () => !!known.isTyping, isAtWindow: true, focused: [], typeIn: name => known.focused.push(name), close() { known.S.exp = null }, clearTimeout() {}, rickEars: null, rickVoice: { is_here: isVoiceHere }, ballPlace: () => '[ball]', askLine: (before, after) => `[ask]${after}`, closeEars() {},
     asksForId: name => /^(ids?|.*(_id|Id)s?)$/.test(name), A: {}, N: {}, V: {}, RANK: {}, SENT_AWAY: {}, waiting: [], S: { exp, note: null }, cfg: { rick: { on: true, mode: 'auto', minds: [{ id: 'claude', on: true, model: '' }], leaves: false } }, BRAND_NAMES: { claude: 'Claude' }, view: null, question: '', document: { addEventListener() {}, hasFocus: () => known.isAtWindow },
-    listen: (event, act) => { heard[event] = act }, draw() {}, readRadios: async () => {}, next() { known.S.note = null }, nowForRick: () => '2026-12-23T15:00', memoriesToTell: () => [], pastChoice: () => ({ is_on: true, days: 30 }), keepLearned: ({ learned }) => known.learned.push(...learned ?? []), learned: [], connectionsToTell: () => [], lookAtConnection: id => known.lookedAgain.push(id), lookedAgain: [], instructionsToTell: () => ({ text: 'be brief', is_only_here: false, routines: [] }), maySpeak: () => !!known.isHeard, languageOfAnswer: () => 'pt-BR', sayAloud: async text => { aloud.push(text) }, cutRick() {}, spokenWords: text => text.toLowerCase().split(/[^a-zê]+/).filter(Boolean), takesAnswer: () => takes, isFree: () => false, hub: () => '', bt: String, I: String,
+    listen: (event, act) => { heard[event] = act }, draw() {}, readRadios: async () => {}, next() { known.S.note = null }, nowForRick: () => '2026-12-23T15:00', memoriesToTell: () => [], pastChoice: () => ({ is_on: true, days: 30 }), keepLearned: ({ learned }) => known.learned.push(...learned ?? []), learned: [], connectionsToTell: () => [], lookAtConnection: id => known.lookedAgain.push(id), lookedAgain: [], instructionsToTell: () => ({ text: 'be brief', is_only_here: false, routines: [] }), maySpeak: () => !!known.isHeard, languageOfAnswer: () => 'pt-BR', sayAloud: async text => { aloud.push(text) }, cutRick() {}, spokenWords: text => text.toLowerCase().split(/[^a-zê]+/).filter(Boolean), takesAnswer: () => takes, isFree: () => isFree, freeLeftText: () => '42 min', hub: () => '', bt: String, I: String,
     plainWord: text => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, ''), tr: (key, blanks) => key + (blanks ? ' ' + Object.values(blanks).join(' ') : ''), esc: text => String(text).replace(/</g, '&lt;'), flash: (kind, ms) => notices.push(kind), lookOf: ({ input: { text } }) => ({ icon: 'note', what: 'Note', detail: text, whole: text === 'page' ? [{ text: '<b>all</b>' }] : [], rows: [] }), computerAct: ({ undo }) => ({ icon: 'file', what: 'Moved', detail: '', undo: undo && (() => undos.shift()) }), checkForRick: () => '', doForRick: async () => ({ result: 'done' }),
     tellWhatComes: async () => known.knows ?? true, earsLine: () => '', earsText: () => 'listening', tellAloud: ({ told }) => aloud.push(told.say), askAloud() {}, breakSilence() {}, setTimeout: (act, wait) => { (/foldTimer|isRickUsed/.test(act) ? folds : later).push(act); return 0 }, Date: class extends Date { static now() { return clock.now } }, invoke: (command, given) => { sent.push([command, given]); return command === 'rick_ask' ? new Promise(done => { finish = done }) : Promise.resolve() }, mindTests: {}, P: {}, oneDecimal: String, brandLogo: String
   };
@@ -53,6 +53,15 @@ test('after reading a text the question warns about hidden orders', async () => 
   assert.doesNotMatch(V['x-rick'](), /rick\.suspect/);
   await hear({ ...question, details: { ...question.details, has_read_outside: true } });
   assert.match(V['x-rick'](), /rick\.suspect/);
+});
+
+test('without limits, an open lock is there from the request to the answer, and only then', async () => {
+  const { askRick, hear, finish, V, S } = load({ isFree: true }), lock = /class="free-mark"[^>]*data-tip-left="42 min"/;
+  S.exp = 'rick'; assert.match(V['x-rick'](), lock);
+  askRick('x'); await tick(); assert.match(V['x-rick'](), lock);
+  await hear(question); assert.match(V['x-rick'](), lock);
+  finish({ say: 'ok' }); await tick(); assert.match(V['x-rick'](), lock);
+  const calm = load(); calm.askRick('x'); await tick(); assert.doesNotMatch(calm.V['x-rick'](), /free-mark/);
 });
 
 test('a click too early, or before reading it all, answers nothing', async () => {

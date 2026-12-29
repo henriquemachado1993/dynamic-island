@@ -48,7 +48,7 @@ O Rust fala com a tela pelo evento `rick`, com um **bilhete** por pergunta ou a�
 - **O botão da permissão diz a ação** ("Mover 3 itens", "Desligar agora"), e é vermelho para apagar, reiniciar e desligar.
 - **Sem a escuta baixada**, o Início diz "Pronto para usar por escrito" e o microfone é opcional, sem alerta. O alerta fica para o que não abre.
 - **Sem nenhuma IA**, o Rick já faz o que os Pedidos rápidos entendem, e diz que precisa de uma para o resto. A apresentação da primeira vez os sugere, com ou sem IA (`welcome-steps.js`).
-- **De onde veio a resposta** (`answered-where.js`): no pé dela, um computador quando foi entendida aqui (Pedidos rápidos, comando simples ou Ollama) ou uma nuvem quando foi uma IA da internet. A explicação só aparece com o mouse em cima.
+- **De onde veio a resposta** (`answered-where.js`): no pé dela, um computador quando foi entendida aqui (Pedidos rápidos, comando simples ou Ollama) ou uma nuvem quando foi uma IA da internet. A explicação só aparece com o mouse em cima. No Sem restrições, há ao lado um cadeado aberto, com o que o modo faz e quanto tempo falta. Ele aparece também enquanto o Rick ouve, pensa e pergunta.
 - **O nome da IA** só aparece se ela falhou, demora ou se outra respondeu no lugar da principal. Antes de ler um arquivo, a pergunta diz para onde o texto vai.
 - Com o Rick desligado, a linha de contas e comandos continua na aba Agora.
 

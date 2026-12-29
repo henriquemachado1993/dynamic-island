@@ -1,6 +1,7 @@
 /* The name of what is under the pointer, for what has no name on screen: `data-tip` in the HTML, with its keys at the end,
-   as in "Undo (Ctrl+Z)". A text cut by "..." shows itself whole, without asking. There is one tip for the page, over
-   everything, so the edge of the island never cuts it. */
+   as in "Undo (Ctrl+Z)". `data-tip-about` explains it below, and `data-tip-left` says how long it still lasts. A text cut
+   by "..." shows itself whole, without asking. There is one tip for the page, over everything, so the edge of the island
+   never cuts it. */
 
 const TIP_WAITS_MS = 500, TIP_STAYS_WARM_MS = 400, TIP_CHECKED_EVERY_MS = 300, TIP_GAP = 4, TIP_INSET = 8;
 const KEYS_AT_THE_END = /^(.*) \(((?:Ctrl|Alt|Shift|Win)\+.+)\)$/;
@@ -25,10 +26,12 @@ function tipPlace(button, room, size, height) {
   const opensUp = document.querySelector('#dock.bottom') || button.bottom + TIP_GAP + size.height > height;
   return { x: Math.round(x), y: Math.round(opensUp ? button.top - TIP_GAP - size.height : button.bottom + TIP_GAP) };
 }
+function tipLine(text, look) { const line = document.createElement('span'); line.className = look; line.textContent = text; return line }
 function showTip(element) {
   const [name, keys] = splitKeys(tipText(element)), island = document.querySelector('#isl'), wasShown = !!tipOf;
   tip.textContent = name;
   if (keys) { const mark = document.createElement('kbd'); mark.textContent = keys; tip.append(mark) }
+  for (const [part, look] of [['tipAbout', 'about'], ['tipLeft', 'left']]) if (element.dataset[part]) tip.append(tipLine(element.dataset[part], look));
   // The size chosen in the settings scales the whole island.
   tip.style.zoom = island ? island.getBoundingClientRect().width / island.offsetWidth : 1;
   const { x, y } = tipPlace(element.getBoundingClientRect(), (island ?? document.body).getBoundingClientRect(), tip.getBoundingClientRect(), innerHeight);

@@ -8,7 +8,6 @@
 .ball-place{display:block;width:36px;height:36px;border-radius:50%}
 /* for who asked Windows for less motion, a ring says that the microphone is open */
 .ball-place.is-open,#seat.is-open{box-shadow:0 0 0 2px var(--good,#4ade80)}
-.mood.is-free{background:var(--danger,#ff5a4d);color:var(--on-bad,#000)}
 canvas.orb{display:block;width:62px;height:62px;margin:-10px}.now-head .ball-button{align-self:center;margin-left:-4px}
 /* the conversation with Rick: a line, that grows only with what there is to show */
 .x.rick{display:flex;flex-direction:column;gap:8px;padding:8px}.rick .pane.list{margin-top:0}
@@ -25,7 +24,7 @@ canvas.orb{display:block;width:62px;height:62px;margin:-10px}.now-head .ball-but
 .rick>[data-do=rickread]{align-self:flex-start}
 .rick .by,.rick .thinks,.rick .ears{font-size:13px;color:rgb(var(--fg)/calc(.659 + var(--firm)));white-space:normal;text-wrap:pretty}.rick .ears{display:flex;align-items:center;gap:6px}.rick .ears svg.i{width:15px;height:15px}
 .rick-foot{display:flex;align-items:flex-end;gap:10px}.rick-foot .g{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
-.answered-where{flex:none;display:grid;color:rgb(var(--fg)/calc(.5 + var(--firm)))}.answered-where:hover{color:rgb(var(--fg))}.answered-where svg.i{width:16px;height:16px}
+.answered-where{flex:none;display:grid;color:rgb(var(--fg)/calc(.5 + var(--firm)))}.answered-where:hover{color:rgb(var(--fg))}.free-mark{flex:none;display:grid;color:var(--bad,#ff7a70)}:is(.answered-where,.free-mark) svg.i{width:16px;height:16px}
 .ways-out{gap:8px}.rick .ask-line .rick-line:not(:has(.ball-place)) .field{padding-left:14px}.p.a.danger{background:var(--danger,#ff5a4d);color:var(--on-bad,#1a0505)}
 .rick-act{flex:none}.rick-act b{font-size:15px}.rick-act.undone{opacity:.8}.did{color:var(--good,#4ade80);display:grid}
 .rick-item{display:flex;gap:12px;padding:10px 12px}.rick-item+.rick-item{box-shadow:inset 0 1px rgb(var(--fg)/.071)}.rick .rick-item b,.rick .rick-item small{white-space:pre-wrap;overflow:visible;overflow-wrap:anywhere;font-family:"Segoe UI Variable Text","Segoe UI",sans-serif}.rick .rick-item b{font-size:15px;color:rgb(var(--fg))}
