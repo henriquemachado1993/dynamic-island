@@ -3,7 +3,7 @@
    the release gives it its number and its day (scripts/release-news.js). */
 
 const VERSION_NEWS = [
-  { version: 'next', date: '',
+  { version: '0.23.0', date: '2026-12-28',
     pt: {
       news: [['Escolha a aparência do Rick', 'Em Ajustes › Rick › Início: Luzes (a de sempre), Lisa, Metal líquido, Buraco negro ou Metabolhas. Nas formas novas, a cor de cada modo é mais viva, e quanto mais livre o modo, mais agitado ele fica'], ['O Rick pode ter olhos', 'No mesmo lugar, para qualquer forma. Eles olham para o mouse quando ele chega perto, e piscam']],
       fixed: ['As barras da música agora são 5, em forma de onda: a batida aparece no meio, e as pontas ficam redondas']
