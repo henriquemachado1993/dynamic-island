@@ -115,6 +115,7 @@ Decisions and findings that the code does not explain. Keep it short: one line e
 
 - A test copy ended by force leaves its WebView2 holding the data folder for some seconds, and the next start fails with 0x800700AA.
 - To test beside the open app, build with another identifier: `npx tauri build --debug --no-bundle --config <file with {"identifier":"dev.ilha.teste"}>`. The agents' pipe is shared, so hook events may reach either one.
+- A first use on a clean computer is tried in Windows Sandbox. It has no winget (installed from its GitHub release), UAC is off, so the permission of Windows cannot be tried there, and the argument for scripts only works by policy: `HKLM\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments`. Installers in MSI take minutes until `VerifiedAndReputablePolicyState` is 0 (2026-12-29).
 - `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9333` opens the real page to scripts.
 - A test copy started with another `USERPROFILE` (with `AppData/Local`, `AppData/Roaming` and `Downloads` inside, or WebView2 does not open) and another `USERNAME` has its own agents, hooks, downloads and pipe.
 - Grok Build was written from its public source and Antigravity from other open source readers, without having either (2026-12-22). Antigravity was checked against the sample conversations in `tenequm/pond`, `entireio/cli` and `jazzyalex/agent-sessions`; older helpers there start like a conversation of the user, so they show up as one.
