@@ -66,7 +66,7 @@ use tauri::{AppHandle, Emitter, Manager, RunEvent, State, WebviewWindow};
 use tauri_plugin_autostart::ManagerExt;
 use windows::Win32::Foundation::POINT;
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON};
-use windows::Win32::UI::Shell::{SHQueryUserNotificationState, QUNS_BUSY, QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN};
+use windows::Win32::UI::Shell::{SHQueryUserNotificationState, QUNS_BUSY, QUNS_NOT_PRESENT, QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN};
 use windows::Win32::UI::WindowsAndMessaging::GetCursorPos;
 
 #[derive(Clone, Copy, serde::Deserialize)]
@@ -143,7 +143,7 @@ fn contains(r: &Rect, x: f64, y: f64, pad: f64) -> bool {
 /// It also reports clicks outside the island and hides over full screen apps.
 fn watch_pointer(window: WebviewWindow) {
     std::thread::spawn(move || {
-        let (mut ignoring, mut was_down, mut drag_from_outside, mut hidden) = (false, false, false, false);
+        let (mut ignoring, mut was_down, mut drag_from_outside, mut hidden, mut away) = (false, false, false, false, false);
         // A swipe that starts on the closed island still belongs to it after leaving its edges.
         let mut swiping = false;
         // Asking the window for its place goes through the UI thread, so it is kept for a while.
@@ -158,7 +158,14 @@ fn watch_pointer(window: WebviewWindow) {
             if checked.elapsed() >= Duration::from_secs(1) {
                 checked = Instant::now();
                 game.look(window.app_handle());
-                let full = if capture::overlay::OPEN.load(Ordering::Relaxed) { hidden } else { unsafe { SHQueryUserNotificationState() }
+                let screen = unsafe { SHQueryUserNotificationState() };
+                // Locked, or with a screen saver, nobody sees the island: what moves only to be seen can stop.
+                let is_away = matches!(screen, Ok(QUNS_NOT_PRESENT));
+                if is_away != away {
+                    away = is_away;
+                    let _ = window.emit("away", away);
+                }
+                let full = if capture::overlay::OPEN.load(Ordering::Relaxed) { hidden } else { screen
                     .map(|s| s == QUNS_BUSY || s == QUNS_RUNNING_D3D_FULL_SCREEN || s == QUNS_PRESENTATION_MODE)
                     .unwrap_or(false) };
                 power::look(window.app_handle(), game.is_playing(), full);

@@ -34,12 +34,16 @@ O Rust fala com a tela pelo evento `rick`, com um **bilhete** por pergunta ou a�
 
 ### O que aparece na tela
 
-- **A esfera** (`rick-orb.js`) é uma só. Com a ilha fechada, mora em um lugar só dela, à esquerda (`rick-seat.js`), solta sobre o papel de parede, sem disco atrás, qualquer que seja a atividade, até durante avisos e volume; a segunda atividade fica à direita. Quando ele conversa, ela entra na ilha, sobre o lugar que a tela guarda para ela (`.ball-place`), e depois volta. Some com a ilha aberta ou recolhida, e com o Rick desligado não sobra espaço vazio. Ela é medida a partir da borda da ilha, então acompanha qualquer mudança de largura. O movimento diz o que ele faz: **parada**, microfone fechado; **flutuando devagar**, aberto; **pulsando com a voz**, ouvindo; **girando**, pensando. Com "menos movimento" no Windows, um anel verde diz que o microfone está aberto.
+- **A esfera** (`rick-orb.js`) é uma só. Com a ilha fechada, mora em um lugar só dela, à esquerda (`rick-seat.js`), solta sobre o papel de parede, sem disco atrás, qualquer que seja a atividade, até durante avisos e volume; a segunda atividade fica à direita. Quando ele conversa, ela entra na ilha, sobre o lugar que a tela guarda para ela (`.ball-place`), e depois volta. Some com a ilha aberta ou recolhida, e com o Rick desligado não sobra espaço vazio. Ela é medida a partir da borda da ilha, então acompanha qualquer mudança de largura. O movimento das cores diz o que ele faz: **paradas**, microfone fechado; **girando devagar, sem parar**, aberto; **pulsando com a voz**, ouvindo; **girando rápido**, pensando. Com "menos movimento" no Windows, um anel verde diz que o microfone está aberto.
 - **A aparência é escolhida** em Ajustes › Rick › Início (`rick-look.js`): Luzes, a de sempre e padrão; Lisa, Metal líquido, Buraco negro ou Metabolhas; e olhos para qualquer uma. As Luzes são desenhadas na página (`drawLights`); as outras, pela placa de vídeo (`orb-looks.js`, com as contas em `orb-shader.js`). Os desenhos foram aprovados como são: uma mudança para gastar menos tem de dar a mesma imagem.
   - **As Metabolhas** são o efeito do Paper Shaders (Apache 2.0), copiado como é em `metaballs-shader.js`, sem a biblioteca. `orb-bubbles.js` o desenha e refaz no processador a conta de onde estão as bolhas, para os olhos ficarem na parte maior. O crédito "powered by Paper Shaders" é exigido pela licença: está na tela de escolha, no README e em `paper-shaders-license.txt`.
   - **Sem placa de vídeo**, ele volta sozinho para as Luzes. Desenhadas pelo processador, as outras ocupariam mais de um núcleo.
-  - **Os olhos** (`orb-gaze.js`) seguem o mouse até 180 px da ilha. O lugar dele vem do laço que já existia (`gaze.rs`), só com os olhos ligados, e não sai da ilha.
-  - **Parada, nenhuma gasta nada**, com olhos ou sem. As prévias dos ajustes seguem a suavidade escolhida na ilha, como a esfera.
+  - **Os olhos** (`orb-gaze.js`) vêm ligados e seguem o mouse até 180 px da ilha. O lugar dele vem do laço que já existia (`gaze.rs`), só com os olhos ligados, e não sai da ilha.
+  - **O movimento de quando ele está parado** (`orb-rest.js`) é escolhido no mesmo lugar: Respirar (o padrão), Flutuar, Os dois ou Nenhum. Por cima dele, a cada 5 a 11 s, vem um **gesto** (`BALL_GESTURES`), com uma chave própria, também ligada: quica, se espreguiça, olha para os lados, gira as cores ou se arrepia.
+    - **As cores só giram no gesto**, e param: girar sem parar é o sinal do microfone aberto, e isso não pode mudar.
+    - **Chamado no meio de um gesto**, ele o larga na hora. Fica quieto com algo em tela cheia (`covered`), com o computador bloqueado (`away`), com "menos movimento" no Windows e com a ilha recolhida.
+    - **O desenho não muda:** a bolinha já desenhada é que se move. Entre os gestos, só há uma imagem nova quando a diferença pode ser vista (`msToSeeRest`, 0,05 ponto); sem isso, respirar custava quase o mesmo que conversar.
+  - **Sem movimento e sem gestos, nenhuma gasta nada**, com olhos ou sem. As prévias dos ajustes seguem a suavidade escolhida na ilha, como a esfera.
 - **Recolher sozinho** (`rick-shown.js`): depois de responder, a ilha volta ao tamanho normal em alguns segundos. Não recolhe com o mouse em cima, com algo digitado, enquanto alguém fala, com uma pergunta aberta ou depois de uma falha. Por 5 minutos, um clique na esfera traz a última resposta, com o Desfazer.
 - **Palavras que não são para ele** não abrem a ilha fechada.
 - **Enquanto pensa**, ele diz "Pensando..." e, depois de 8 s, qual IA está demorando. O tempo que a pessoa levou para responder a uma pergunta não conta. O quadrado para o pedido.
@@ -116,6 +120,8 @@ O nome na tela diz para que serve. Os dos modelos só aparecem ao escolher ou ba
 ## A3. Como mudar
 
 **Nova ação da ilha:** uma linha em `ACTIONS` (`catalog.rs`), com o tipo certo, e uma entrada com o mesmo nome em `src/rick/actions/`, com `level`, `says` e `run` (que devolve como desfazer). O teste "the page and Rust have the same actions" falha se faltar um lado ou se a permissão for diferente. Se ela traz texto escrito por outros, use `texts(...)`; se traz só nomes de arquivos, `names(...)`.
+
+**Novo gesto:** uma entrada em `BALL_GESTURES` (`orb-rest.js`), com a duração e a pose de cada momento, que começa e termina no lugar. O teste confere.
 
 **Nova aparência:** um número em `ORB_LOOKS`, o desenho em `orb-shader.js` com esse número em `S`, e o nome em `look.` nos dois idiomas. A tela a mostra sozinha.
 
@@ -300,6 +306,7 @@ Quando um resultado "ok" chegar, rode as 86 frases com aquela pessoa, ou ao meno
 - **O fone nem sempre é reconhecido:** o Windows diz o tipo da saída, mas programas como FxSound e NVIDIA Broadcast ficam no meio e aparecem como caixa de som. Nesse caso, a pessoa escolhe Sempre. Testado no app com uma gravação no lugar do microfone, sem som de verdade voltando por ele.
 - **Quem baixou a voz antes** recebe a parte nova sozinho, ao abrir o microfone, e ela vale a partir da próxima conversa (`complete`, em `voice/mod.rs`).
 - **Voz, no uso:** abre em 1 a 2 s, escreve um pedido em 0,1 a 0,3 s, ocupa cerca de 570 MB enquanto aberta e, em silêncio, 0,4% de um núcleo. O download de 425 MB levou 20 s aqui.
+- **Esfera parada** (29/12/2026, monitor de 180 Hz, em Nativo, cópia de teste): sem movimento, 1 a 2% de um núcleo para a ilha toda; só gestos, 5%; Respirar com gestos, 9 a 11%, ou 5% a 60 Hz; Flutuar sem gestos, 10%; os dois com gestos, cerca de 19%. Desenhando todas as imagens, Respirar com gestos custava 37%.
 - **Esfera:** segue a Fluidez (Hz) dos Ajustes, como os sinais dos agentes. Com o microfone aberto, em um monitor de 180 Hz: Nativo cerca de 22% de um núcleo, 60 cerca de 9%, 30 cerca de 3%. Com ele fechado, 0,3%, porque não se move. Meça só uns 10 s depois de abrir a ilha: antes disso, a própria abertura soma.
 - **Parakeet em letras russas:** com a voz do usuário, "Open YouTube" virou "Опен Ютуб". `spoken-words.js` troca as letras pelas nossas; outros alfabetos viram "não entendi".
 - **As bibliotecas da voz** precisam do Visual C++ da Microsoft (`MSVCP140`, `VCOMP140`). Se faltar, a parte Microfone avisa e leva à página dele.

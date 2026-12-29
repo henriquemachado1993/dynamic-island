@@ -1,5 +1,5 @@
 /* The eyes of Rick: they look at the mouse when it is close to the island, and blink. Rust tells where it is (gaze.rs), only
-   while they are on. Still, he blinks no more, so nothing is drawn. */
+   while they are on. With nothing moving he blinks no more, so nothing is drawn. */
 
 const LOOKS_WITHIN = 160, BLINK_MS = 170, BLINKS_AFTER_MS = 1800, BLINKS_WITHIN_MS = 3200;
 /* where the mouse is, how much he looks at it, from 0 to 1, and how closed the eyes are */
@@ -27,5 +27,9 @@ function drawEyes(ink, { middle, reach, ratio, turned, loud, thinks, gaze, blink
     ink.beginPath(); ink.roundRect(middle + reach * (across + side * 0.27) - wide, middle - reach * (up + 0.04) - tall, 2 * wide, 2 * tall, Math.min(wide, tall)); ink.fill();
   }
 }
-const tellGaze = () => invoke('rick_gaze', { on: !!cfg.rick.eyes && !lessMotion.matches });
+let isGazeAsked = false;
+function tellGaze() {
+  const on = cfg.rick.on && !!cfg.rick.eyes && !lessMotion.matches;
+  if (on !== isGazeAsked) { isGazeAsked = on; invoke('rick_gaze', { on }) }
+}
 listen('gaze', place => { mousePlace = place; wakeOrb() });

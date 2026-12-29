@@ -149,7 +149,7 @@ In **Settings, Rick, Permissions**, *What each mode allows* opens the whole tabl
 
 Some questions have **Always allow**, for one action in one place, such as making files in Downloads. It never covers deleting, reading a file, running or turning off, and stops counting after he reads a text from outside. The list is in the same page, where you take it back.
 
-In **Settings, Rick, Start** you choose how he looks: lights, smooth, liquid metal, a black hole or metaballs, with or without eyes that follow the mouse. All but the lights need a graphics card. The metaballs are powered by [Paper Shaders](https://shaders.paper.design) (Apache 2.0).
+In **Settings, Rick, Start** you choose how he looks: lights, smooth, liquid metal, a black hole or metaballs, with or without eyes that follow the mouse. While he waits he breathes, floats, does both or stays still, and now and then makes a gesture, such as stretching or looking around, which can be turned off. All but the lights need a graphics card. The metaballs are powered by [Paper Shaders](https://shaders.paper.design) (Apache 2.0).
 
 In **Settings, Rick, Rick's voice** you choose the sounds he makes when you call him with the shortcut: creature, drops, wood, glass, silk, cosmic, or none.
 
