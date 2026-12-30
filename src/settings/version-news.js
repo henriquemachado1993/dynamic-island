@@ -3,6 +3,15 @@
    the release gives it its number and its day (scripts/release-news.js). */
 
 const VERSION_NEWS = [
+  { version: 'next', date: '',
+    pt: {
+      news: [],
+      fixed: ['A ilha gasta bem menos quando está escondida, atrás de um jogo ou de um vídeo em tela cheia, ou com o computador bloqueado']
+    },
+    en: {
+      news: [],
+      fixed: ['The island uses much less power while it is hidden, behind a full screen game or video, or with the computer locked']
+    } },
   { version: '0.28.0', date: '2026-12-29',
     pt: {
       news: [['Esfera do Rick mais lisa', 'As bordas ficaram mais suaves, e você escolhe o nível de detalhe em Ajustes › Rick › Início › Detalhe da esfera']],

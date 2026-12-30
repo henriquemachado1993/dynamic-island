@@ -77,7 +77,7 @@ test('a click on the line brings the island back, closed', () => {
 test('only the line takes clicks, not the place the island had', () => {
   const told = [], element = names => ({ classList: { contains: name => names.includes(name) }, querySelector: () => null, getBoundingClientRect: () => ({ x: 0, y: 0, width: 72, height: 5 }) });
   let run;
-  const { areaChanges } = loadScripts(['island-area.js'], {
+  const { areaChanges } = loadScripts(['island-area.js'], { isSeen: () => true,
     isl: element(['tucked']), bub: element(['off']), S: {}, control() {}, clearTimeout() {}, setTimeout: next => { run = next },
     invoke: async (command, given) => { if (command === 'hit') told.push(given.rects.map(({ w, h }) => [w, h])) }
   }, ['areaChanges']);

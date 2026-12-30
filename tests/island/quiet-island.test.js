@@ -14,7 +14,7 @@ test('the area is told once, and looked at rarely when nothing moves', () => {
   const told = [], pauses = [];
   let clock = 10000, run;
   const island = { width: 150, classList: { contains: () => false }, querySelector: () => null, getBoundingClientRect() { return { x: 0, y: 0, width: this.width, height: 36 } } };
-  const { areaChanges } = loadScripts(['island-area.js'], {
+  const { areaChanges } = loadScripts(['island-area.js'], { isSeen: () => true,
     isl: island, bub: { classList: { contains: () => true } }, S: {}, control() {}, Date: { now: () => clock }, clearTimeout() {},
     invoke: async (command, given) => { if (command === 'hit') told.push(given.rects[0].w) }, setTimeout: (next, pause) => { run = next; pauses.push(pause) }
   }, ['areaChanges']);

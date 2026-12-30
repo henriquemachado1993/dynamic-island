@@ -15,7 +15,7 @@ function tellTab() {
 const lookedFor = { stats: 0, mixer: 0 };
 function tellWhatIsShown() {
   tellTab();
-  const bars = !!isl.querySelector('.view:not(.out) .eq:not(.off)'), stats = lookedFor.stats > 0 || (S.exp === 'hub' && S.tab === 'sys'), mixer = lookedFor.mixer > 0 || S.exp === 'mixer';
+  const bars = isSeen() && !!isl.querySelector('.view:not(.out) .eq:not(.off)'), stats = lookedFor.stats > 0 || (S.exp === 'hub' && S.tab === 'sys'), mixer = lookedFor.mixer > 0 || S.exp === 'mixer';
   const kinds = `${bars} ${stats} ${mixer}`;
   if (kinds === seenKinds) return;
   seenKinds = kinds;

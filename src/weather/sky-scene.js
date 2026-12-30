@@ -38,7 +38,7 @@ function moveSky(passed) {
 }
 function turnSky(at) {
   skyFrame = 0;
-  if (!skyOn) return;
+  if (!skyOn || !isSeen()) return;
   const every = msBetweenPictures(), passed = at - skyDrawnAt;
   if (passed >= every - 1) {
     if (Date.now() - skyLookedAt >= SKY_LOOKS_MS) wantSky(Date.now());
@@ -50,6 +50,7 @@ function turnSky(at) {
   if (rest > 0) skyTimer = setTimeout(askSkyFrame, rest); else askSkyFrame();
 }
 function askSkyFrame() { clearTimeout(skyTimer); if (!skyFrame) skyFrame = requestAnimationFrame(turnSky) }
+SIGHT_CHANGED.push(() => { if (skyOn && isSeen() && !lessMotion.matches) askSkyFrame() });
 /* one picture, for who asked Windows for less motion */
 function stillSky() { wantSky(Date.now()); if (skyShown) { skyShown = skyWanted; paintSky(); paintSkyEdges() } }
 

@@ -33,10 +33,7 @@ const movesShown = Object.fromEntries(Object.keys(REST_MOVES).map(move => [move,
 
 const restInUse = () => Object.hasOwn(REST_MOVES, cfg.rick.rests) ? cfg.rick.rests : 'breathe';
 const NO_REST = { move: 'none', gestures: false };
-/* nobody sees him behind something over the whole screen, or with the computer locked */
-const outOfSight = { covered: false, away: false };
-const isSeen = () => !outOfSight.covered && !outOfSight.away;
-for (const why of Object.keys(outOfSight)) listen(why, is => { outOfSight[why] = !!is; wakeOrb() });
+SIGHT_CHANGED.push(() => wakeOrb());
 const restOf = mood => mood === 'still' && !lessMotion.matches && isSeen() ? { move: restInUse(), gestures: cfg.rick.gestures !== false } : NO_REST;
 
 const waitForGesture = (rest, now) => { rest.nextAt = now + rest.waits + Math.random() * rest.within };

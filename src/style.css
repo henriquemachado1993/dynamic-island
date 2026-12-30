@@ -218,6 +218,8 @@ button.row:hover,.row.file:hover{background:rgb(var(--fg)/.149)}.row .g{overflow
 .tog{width:44px;height:24px;border-radius:12px;background:rgb(var(--fg)/.2);position:relative;flex:none}.tog::after{content:"";position:absolute;left:4px;top:4px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
 :root[data-ground=light] .tog:not([aria-checked=true]){background:rgb(var(--fg)/.4)}
 .tog[aria-checked=true]{background:var(--acc)}.tog[aria-checked=true]::after{left:24px;background:var(--knob,rgb(var(--fg)))}
+/* nobody sees it: what moves without end is drawn even in a hidden window (out-of-sight.js) */
+.unseen *,.unseen ::before,.unseen ::after{animation:none!important}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.eq i{clip-path:inset(25% 0 round 2px)!important}}
 .tabs svg.i{margin:auto;width:18px;height:18px}
 /* changing the order */
