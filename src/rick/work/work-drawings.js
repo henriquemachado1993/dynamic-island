@@ -1,4 +1,4 @@
-/* What Rick holds while an agent works, as pieces of SVG over and behind his ball. Places are in points, of
+/* What Rick holds while an agent works or a song plays, as pieces of SVG over and behind his ball. Places are in points, of
    54 across, from the middle of the ball. `edge` is how far the island is. */
 
 const inShort = number => +number.toFixed(2);
@@ -72,6 +72,15 @@ function mugDrawn({ time, isBusy, agent, hands: [, { x: handX, y: handY }] }) {
   const sip = isBusy ? sipAt(time) : 0, x = handX - 6.2, y = handY - 0.4, body = DARK_MUGS.includes(agent) ? '#3a4050' : '#f4f5f8';
   const steam = [0, 1, 2].map(i => { const part = (time * 0.45 + i / 3) % 1; return `<path d="M${inShort(x - 2.4 + i * 2.4)} ${inShort(y - 5.5 - part * 8)}q${inShort(1.6 * Math.sin(time * 2 + i))}-1.6 0-3.2" fill="none" stroke="#fff" stroke-linecap="round" opacity="${inShort(Math.sin(part * Math.PI) * 0.75 * (1 - sip))}"/>` }).join('');
   return `${steam}<g transform="translate(${inShort(x)} ${inShort(y)}) rotate(${inShort(-20 * sip)})"><path d="M4.3-2.6h1.7a2.7 2.7 0 0 1 0 5.4h-1.7" fill="none" stroke="${body}" stroke-width="1.7"/><path d="M-4.8-4.8H4.8V2.6Q4.8 5 2.4 5H-2.4Q-4.8 5-4.8 2.6Z" fill="${body}" ${OUTLINE}/><ellipse cy="-4.7" rx="4.5" ry="1.1" fill="#5a3420"/><image href="brands/${agent}.svg" x="-3" y="-2.9" width="6" height="6"/></g>`;
+}
+
+/* ---------- headphones, and the song that comes to them ---------- */
+const phonesWire = edge => [[15.8, 5], [16.5, 17], [edge - 5, 15], [edge, 4.5]];
+/* they go on the ball, wherever it goes: `placed` is how it stands */
+const phonesDrawn = placed => `<g transform="${placed}"><path d="M-16.6-1C-17.6-22 17.6-22 16.6-1" fill="none" stroke="#1a1d26" stroke-width="3.4" stroke-linecap="round"/><path d="M-16.6-1C-17.6-22 17.6-22 16.6-1" fill="none" stroke="#dfe3ea" stroke-width="2.2" stroke-linecap="round"/>${[-1, 1].map(side => `<rect x="${side * 16.2 - 2.7}" y="-5.2" width="5.4" height="11" rx="2.6" fill="#2c303b" stroke="#0a0b10" stroke-width=".6"/><rect x="${side * 17.6 - 1.2}" y="-3" width="2.4" height="6.6" rx="1.2" fill="${modeTint(modeInUse())}"/>`).join('')}</g>`;
+const NOTE_PATH = 'M0 0V-6l4.2-1v5.6';
+function notesDrawn(time) {
+  return [0, 1].map(i => { const part = (time / 2.8 + i / 2) % 1; return `<g transform="translate(${inShort(-17 - part * 5 + Math.sin(part * 9) * 1.5)} ${inShort(-6 - part * 12)}) scale(${inShort(0.6 + part * 0.3)})" opacity="${inShort(upAndDown(0, 0.2, 0.65, 1, part))}" fill="#fff" stroke="#fff"><path d="${NOTE_PATH}" fill="none" stroke-width="1.2"/><circle cx="-1.2" r="1.4" stroke="none"/><circle cx="3" cy="-1.3" r="1.4" stroke="none"/></g>` }).join('');
 }
 
 /* ---------- what he has to say ---------- */

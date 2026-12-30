@@ -1404,6 +1404,8 @@ LANGUAGES.en = {
   'work.none_hint': 'Only breathes',
   'work.reacts': 'React to the agent',
   'work.reacts_hint': 'Waves when it asks for permission and celebrates when it ends',
+  'work.phones': 'Headphones with music',
+  'work.phones_hint': 'Wired to the island, he nods to the beat',
   'look.eyes': 'Eyes',
   'look.eyes_hint': 'They look at the mouse when it comes close, and blink',
   'look.no_card': 'The other looks need a graphics card, which this computer does not offer now.',

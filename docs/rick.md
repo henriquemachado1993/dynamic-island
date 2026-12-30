@@ -47,6 +47,7 @@ O Rust fala com a tela pelo evento `rick`, com um **bilhete** por pergunta ou a�
   - **Sem movimento e sem gestos, nenhuma gasta nada**, com olhos ou sem. As prévias dos ajustes seguem a suavidade escolhida na ilha, como a esfera.
 - **Enquanto um agente trabalha** (`src/rick/work/`), com a ilha fechada, ele faz alguma coisa junto com ela, escolhida no mesmo lugar: Ilha como monitor (o padrão), De lado, Hologramas, Cafezinho ou Nenhum. As cenas ficam em `WORK_SCENES` (`work-scenes.js`), os desenhos em `work-drawings.js` e o ritmo das mãos em `work-rhythm.js`; `work-ball.js` decide o momento e veste a esfera.
   - **Reage** ao pedido de permissão, acenando, e ao fim, comemorando (`AGENT_ENDED`, em `agents.js`). Tem uma chave própria e vale também com Nenhum.
+  - **Com música**, usa um fone ligado à ilha e balança com os graves que as barras já medem (`levels`). Com um agente trabalhando, faz os dois.
   - **Larga tudo** se for chamado, se a ilha abrir ou se ninguém a vê (`out-of-sight.js`). As cores não giram no trabalho: isso é do microfone aberto. Com menos movimento no Windows, é uma imagem parada.
 - **Recolher sozinho** (`rick-shown.js`): depois de responder, a ilha volta ao tamanho normal em alguns segundos. Não recolhe com o mouse em cima, com algo digitado, enquanto alguém fala, com uma pergunta aberta ou depois de uma falha. Por 5 minutos, um clique na esfera traz a última resposta, com o Desfazer.
 - **Palavras que não são para ele** não abrem a ilha fechada.

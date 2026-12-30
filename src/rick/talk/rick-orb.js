@@ -114,7 +114,7 @@ function turnOrb(now) {
   const every = isLivelier ? msBetweenPictures() : Math.max(msBetweenPictures(), atWork ? WORK_STEP_MS : msToSeeRest(ballRest, ballCanvas.clientWidth * devicePixelRatio)), passed = now - orbDrawnAt, isDue = isMoving && passed >= every - 1;
   if (isDue) {
     const step = Math.min(passed, LONGEST_STEP_MS);
-    moveOrb(mood, step); moveEyes(step, now, isLively); moveRest(ballRest, rests, step, now); moveWork(step);
+    moveOrb(mood, step); moveEyes(step, now, isLively); moveRest(ballRest, rests, step, now); moveWork(step, now);
     if (hasPreviews) moveRestsShown(step, now);
     // Counted from when it was due, or a rate the monitor cannot divide would come out lower.
     orbDrawnAt = passed < every * 2 ? orbDrawnAt + every : now;

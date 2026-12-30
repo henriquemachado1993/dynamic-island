@@ -1404,6 +1404,8 @@ LANGUAGES.pt = {
   'work.none_hint': 'Só respira',
   'work.reacts': 'Reagir ao agente',
   'work.reacts_hint': 'Acena quando ele pede permissão e comemora quando termina',
+  'work.phones': 'Fone de ouvido com música',
+  'work.phones_hint': 'Ligado à ilha por um fio, ele balança com a batida',
   'look.eyes': 'Olhos',
   'look.eyes_hint': 'Olham para o mouse quando ele chega perto, e piscam',
   'look.no_card': 'As outras formas precisam de uma placa de vídeo, que este computador não oferece agora.',

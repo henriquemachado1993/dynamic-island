@@ -9,8 +9,8 @@ function load({ rick = {}, less = false, pos = 'top' } = {}) {
     cfg: { pos, shape: 'pill', rick: { eyes: true, ...rick } }, sessions: [], AGENT_ENDED: [], SIGHT_CHANGED: [], sys: null, listen: (event, act) => { known[event] = act }, performance: { now: () => now }, lessMotion: { matches: less },
     isSeen: () => !known.isHidden, orbMood: () => known.mood ?? 'still', ball: { classList: { contains: () => home.is } }, ballCanvas: canvas, wakeOrb() {}, frontAgent: () => known.sessions[0], isVideo: ({ video }) => !!video, modeTint: () => '#f00', modeInUse: () => 'auto', gazeHeld: 0, nearing: (from, to, passed, slowness) => from + (to - from) * (1 - Math.exp(-passed / slowness))
   });
-  const work = loadScripts(['orb-rest.js', 'work-rhythm.js', 'work-drawings.js', 'work-scenes.js', 'work-ball.js'], known, ['WORK_SCENES', 'sceneAt', 'STANDS', 'working', 'ballRest', 'moveWork', 'dressForWork', 'isAtWork', 'stillWork', 'eyesAtWork', 'handTyping', 'strokesBy', 'keyOfStroke', 'placeOnKeyboard']);
-  const run = seconds => { for (let i = 0; i < seconds * 25; i++) { now += 40; work.moveWork(40) } return work.dressForWork(work.STANDS()) };
+  const work = loadScripts(['orb-rest.js', 'work-rhythm.js', 'work-drawings.js', 'work-scenes.js', 'work-ball.js'], known, ['WORK_SCENES', 'sceneAt', 'STANDS', 'working', 'hearing', 'ballRest', 'moveWork', 'dressForWork', 'isAtWork', 'stillWork', 'eyesAtWork', 'handTyping', 'strokesBy', 'keyOfStroke', 'placeOnKeyboard', 'play: media => { sys = { media } }']);
+  const run = seconds => { for (let i = 0; i < seconds * 25; i++) { now += 40; work.moveWork(40, now) } return work.dressForWork(work.STANDS()) };
   return { ...work, known, home, canvas, run, front: () => canvas.nextElementSibling.innerHTML, behind: () => canvas.previousElementSibling.innerHTML };
 }
 const session = (more = {}) => ({ agent: 'claude', asks: [], ...more });
@@ -80,6 +80,17 @@ test('with nothing chosen he only reacts', () => {
 test('one of another version is the usual one', () => {
   const rick = load({ rick: { works: 'toString' } }); rick.known.sessions = [session()]; rick.run(1);
   assert.match(rick.front(), /M-12\.6 12\.2/);
+});
+
+test('with a song he wears headphones and nods to the beat, and not with a video', () => {
+  const rick = load(), away = () => rick.dressForWork(rick.STANDS()).pose.away;
+  rick.play({ playing: true }); rick.known.levels([0, 0, 0, 0, 0]); rick.run(0.32);
+  const quiet = away(); rick.known.levels([100, 0, 0, 0, 0]); rick.run(0.32);
+  assert.ok(away() > quiet + 0.03); assert.match(rick.front(), /M-16\.6-1C/);
+  rick.play({ playing: true, video: true }); rick.run(1);
+  assert.equal(rick.front(), '');
+  const without = load({ rick: { phones: false } }); without.play({ playing: true }); without.run(1);
+  assert.equal(without.isAtWork(), false);
 });
 
 test('for less motion there is one still picture, and no party', () => {
