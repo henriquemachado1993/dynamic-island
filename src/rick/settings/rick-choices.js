@@ -7,5 +7,5 @@
 
 /* The eyes used to start turned off, and that was kept with everything else. Who never saw `rests` never saw them start on. */
 const eyesAtFirst = cfg.rick && !('rests' in cfg.rick) ? { eyes: true } : {};
-cfg.rick = { on: false, mode: 'auto', minds: [], leaves: false, learns: true, keepsPast: true, pastDays: 30, knowsPc: false, sees: true, look: 'lights', eyes: true, rests: 'breathe', gestures: true, sounds: 'alive', mayUnlimited: false, ...cfg.rick, ...eyesAtFirst };
+cfg.rick = { on: false, mode: 'auto', minds: [], leaves: false, learns: true, keepsPast: true, pastDays: 30, knowsPc: false, sees: true, look: 'lights', detail: 'high', eyes: true, rests: 'breathe', gestures: true, sounds: 'alive', mayUnlimited: false, ...cfg.rick, ...eyesAtFirst };
 const saveRick = change => { Object.assign(cfg.rick, change); store('cfg', cfg) };

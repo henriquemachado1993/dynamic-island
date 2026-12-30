@@ -10,7 +10,7 @@ const turnsOfLook = (look, mood) => isVividLook(look) ? LOOK_TURNS[mood] * (0.65
 
 /* undefined until someone needs it, and null where there is no graphics card */
 let lookPainter;
-const SHADER_VALUES = ['R', 'T', 'L', 'K', 'E', 'W', 'BL', 'EY', 'S', 'B', 'M', 'C[0]'];
+const SHADER_VALUES = ['R', 'P', 'T', 'L', 'K', 'E', 'W', 'BL', 'EY', 'S', 'B', 'M', 'C[0]'];
 const COVERS_ALL = 'attribute vec2 a;void main(){gl_Position=vec4(a,0,1);}';
 const shaderColor = hex => [1, 3, 5].map(at => parseInt(hex.slice(at, at + 2), 16) / 255);
 /* The browser may draw without a card, with the processor, and does not always admit it when asked: its name tells. */
@@ -39,18 +39,18 @@ const canDraw = look => !isVividLook(look) || (look === 'bubbles' ? canPaintBubb
 const lookInUse = () => { const { look } = cfg.rick; return look && Object.hasOwn(ORB_LOOKS, look) && canDraw(look) ? look : 'lights' };
 
 function paintLook(target, look, mode, { turned, loud = 0, thinks = 0, gaze = [0, 0], blink = 0 }) {
-  const size = Math.round(target.clientWidth * devicePixelRatio * 1.5), { base, lights, energy } = VIVID_MODES[mode];
+  const { seen, drawn: size, kept } = pointsAcross(target), { base, lights, energy } = VIVID_MODES[mode];
   if (!size || !canPaintLooks()) return;
   const { canvas, gl, at } = lookPainter;
   // It only grows, and each ball takes a corner of it: made again for each size, it cost more than the drawing.
   if (canvas.width < size) canvas.width = canvas.height = size;
-  gl.viewport(0, 0, size, size); gl.uniform2f(at.R, size, size); gl.uniform1i(at.S, ORB_LOOKS[look]);
+  gl.viewport(0, 0, size, size); gl.uniform2f(at.R, size, size); gl.uniform1f(at.P, seen); gl.uniform1i(at.S, ORB_LOOKS[look]);
   for (const [name, value] of Object.entries({ T: turned, L: loud, K: thinks, E: energy, W: 1, BL: blink, EY: cfg.rick.eyes ? 1 : 0 })) gl.uniform1f(at[name], value);
   gl.uniform3fv(at.B, shaderColor(base)); gl.uniform3fv(at['C[0]'], lights.flatMap(shaderColor)); gl.uniform2f(at.M, ...gaze);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
-  if (target.width !== size) target.width = target.height = size;
+  if (target.width !== kept) target.width = target.height = kept;
   const ink = target.getContext('2d');
-  ink.setTransform(1, 0, 0, 1, 0, 0); ink.clearRect(0, 0, size, size); ink.drawImage(canvas, 0, canvas.height - size, size, size, 0, 0, size, size);
+  ink.setTransform(1, 0, 0, 1, 0, 0); ink.clearRect(0, 0, kept, kept); takeFromCard(ink, canvas, size, kept);
 }
 function drawLook(canvas, look, mode, state) {
   if (look === 'bubbles') return paintBubbles(canvas, mode, state);

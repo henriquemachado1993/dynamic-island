@@ -3,7 +3,7 @@
 
 const BUBBLES = 13, BUBBLE_ZOOM = 1.12, BUBBLE_COLORS = [0, 1, 2, 1];
 const BUBBLE_CORNERS = '#version 300 es\nlayout(location=0) in vec2 a;uniform float u_z;out vec2 v_objectUV;void main(){gl_Position=vec4(a,0.,1.);v_objectUV=a*.5/u_z;}';
-const BUBBLE_VALUES = ['u_z', 'u_time', 'u_colors[0]', 'u_colorsCount', 'u_colorBack', 'u_count', 'u_size'];
+const BUBBLE_VALUES = ['u_z', 'u_time', 'u_colors[0]', 'u_colorsCount', 'u_colorBack', 'u_count', 'u_size', 'u_edge'];
 /* The effect takes its chance from a picture. Always the same one, because the eyes read it too. */
 const CHANCE_SIDE = 128;
 let bubbleChance = null;
@@ -69,17 +69,17 @@ function drawBubbleEyes(ink, side, [across, up], { turned, loud, thinks, gaze, b
   ink.shadowBlur = 0;
 }
 function paintBubbles(target, mode, { turned, loud = 0, thinks = 0, gaze = [0, 0], blink = 0 }, now = performance.now()) {
-  const side = Math.round(target.clientWidth * devicePixelRatio * 1.5), { lights, energy } = VIVID_MODES[mode], time = turned * (1.6 + energy), size = 0.62 + loud * 0.3 - thinks * 0.16;
+  const { seen, drawn, kept: side } = pointsAcross(target), { lights, energy } = VIVID_MODES[mode], time = turned * (1.6 + energy), size = 0.62 + loud * 0.3 - thinks * 0.16;
   if (!side || !canPaintBubbles()) return;
   const { canvas, gl, at } = bubblePainter;
-  if (canvas.width < side) canvas.width = canvas.height = side;
-  gl.viewport(0, 0, side, side);
-  for (const [name, value] of Object.entries({ u_z: BUBBLE_ZOOM, u_time: time, u_colorsCount: BUBBLE_COLORS.length, u_count: BUBBLES, u_size: size })) gl.uniform1f(at[name], value);
+  if (canvas.width < drawn) canvas.width = canvas.height = drawn;
+  gl.viewport(0, 0, drawn, drawn);
+  for (const [name, value] of Object.entries({ u_z: BUBBLE_ZOOM, u_time: time, u_colorsCount: BUBBLE_COLORS.length, u_count: BUBBLES, u_size: size, u_edge: drawn / seen })) gl.uniform1f(at[name], value);
   gl.uniform4fv(at['u_colors[0]'], BUBBLE_COLORS.flatMap(i => [...shaderColor(lights[i]), 1])); gl.uniform4f(at.u_colorBack, 0, 0, 0, 0);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   if (target.width !== side) target.width = target.height = side;
   const ink = target.getContext('2d');
   ink.setTransform(1, 0, 0, 1, 0, 0); ink.clearRect(0, 0, side, side);
-  ink.shadowColor = 'rgba(0,0,0,.4)'; ink.shadowBlur = side * 0.05; ink.drawImage(canvas, 0, canvas.height - side, side, side, 0, 0, side, side); ink.shadowBlur = 0;
+  ink.shadowColor = 'rgba(0,0,0,.4)'; ink.shadowBlur = side * 0.05; takeFromCard(ink, canvas, drawn, side); ink.shadowBlur = 0;
   if (cfg.rick.eyes) drawBubbleEyes(ink, side, seatEyes(target, time, size, now), { turned, loud, thinks, gaze, blink });
 }

@@ -3,6 +3,15 @@
    the release gives it its number and its day (scripts/release-news.js). */
 
 const VERSION_NEWS = [
+  { version: 'next', date: '',
+    pt: {
+      news: [['Esfera do Rick mais lisa', 'As bordas ficaram mais suaves, e você escolhe o nível de detalhe em Ajustes › Rick › Início › Detalhe da esfera']],
+      fixed: []
+    },
+    en: {
+      news: [['A smoother ball for Rick', 'Its edges are softer, and you choose the level of detail in Settings › Rick › Start › Detail of the ball']],
+      fixed: []
+    } },
   { version: '0.27.1', date: '2026-12-29',
     pt: {
       news: [],

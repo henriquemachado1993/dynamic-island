@@ -1,10 +1,11 @@
 /* How the ball of Rick is drawn by the graphics card, in the looks that are not today's (orb-looks.js). For each point:
    `T` how far it turned, `L` how loud the voice is, `K` how much he thinks, `E` the energy of the mode, `M` where the eyes
-   look, `BL` how closed they are, `EY` whether there are any, `B` the ground and `C` the four colours. `S` is the look.
+   look, `BL` how closed they are, `EY` whether there are any, `B` the ground and `C` the four colours. `S` is the look,
+   `R` the points drawn and `P` how many of the screen they become, for edges as soft as one of these.
    The user chose these pictures as they are: whatever makes them cheaper has to give the same ones. */
 const ORB_SHADER = `precision highp float;
 uniform vec2 R;
-uniform float T,L,K,E,W,BL,EY;
+uniform float P,T,L,K,E,W,BL,EY;
 uniform int S;
 uniform vec3 C[4];
 uniform vec3 B;
@@ -76,11 +77,14 @@ float map(vec3 p) {
 }
 vec4 liquid(vec2 u) {
   vec3 o=vec3(u,2.6),d=vec3(0,0,-1);
-  float t=0.,m=9.;
+  float t=0.,m=9.,near=0.;
   bool hit=false;
   for(int i=0;i<46;i++) {
     float v=map(o+d*t);
-    m=min(m,v);
+    if(v<m) {
+      m=v;
+      near=t;
+    }
     if(v<.004) {
       hit=true;
       break;
@@ -88,7 +92,8 @@ vec4 liquid(vec2 u) {
     t+=v*.72;
     if(t>5.)break;
   }
-   float a=hit?1.:1.-smoothstep(0.,.03,m);
+   float a=hit?1.:1.-smoothstep(0.,3.8/P,m);
+  if(!hit)t=near;
   if(a<=0.)return vec4(0);
   vec3 p=o+d*t;
   vec2 e=vec2(.012,0);
@@ -171,8 +176,8 @@ vec4 hole(vec2 u) {
       }
     }
   }
-   float px=z*3.44/R.x;
-  float hole=1.-smoothstep(2.58,2.6+px*1.6,b0);
+   float px=z*3.44/R.x,seen=z*3.44/P;
+  float hole=1.-smoothstep(2.6-seen*.6,2.6+seen*.9,b0);
   c+=left*mix(C[3],C[2],.35)*exp(-pow((b0-2.72)/(.07+px*.7),2.))*1.1;
   dark=max(dark,hole);
   float jet=exp(-pow((u.x*cos(roll)+u.y*sin(roll))*9.,2.))*smoothstep(1.45,.5,length(u))*smoothstep(.4,.6,length(u))*K;

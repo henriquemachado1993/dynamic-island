@@ -1,4 +1,5 @@
 /* The metaballs effect of Paper Shaders, as they wrote it, with the pieces it asks for already in place.
+   Changed here: only the edge, which is as soft as one point of the screen (`u_edge` is how many are drawn for each).
    Powered by Paper Shaders: https://shaders.paper.design. Apache License 2.0, whole in paper-shaders-license.txt. */
 const METABALLS_SHADER = `#version 300 es
 precision mediump float;
@@ -12,6 +13,7 @@ uniform vec4 u_colors[8];
 uniform float u_colorsCount;
 uniform float u_size;
 uniform float u_count;
+uniform float u_edge;
 
 in vec2 v_objectUV;
 
@@ -88,8 +90,8 @@ void main() {
   totalColor /= max(totalShape, 1e-4);
   totalOpacity /= max(totalShape, 1e-4);
 
-  float edge_width = fwidth(totalShape);
-  float finalShape = smoothstep(.4, .4 + edge_width, totalShape);
+  float edge_width = fwidth(totalShape) * u_edge;
+  float finalShape = smoothstep(.4 - edge_width * .5, .4 + edge_width * .7, totalShape);
 
   vec3 color = totalColor * finalShape;
   float opacity = totalOpacity * finalShape;

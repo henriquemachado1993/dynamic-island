@@ -14,9 +14,9 @@ const LIGHTS_BEGIN = [0, 1.7, 3.3, 4.8];
 const castShadow = (ink, color, blur) => { ink.shadowColor = color; ink.shadowBlur = blur; ink.fill() };
 /* `loud` is how much it swells, from 0 to 1 */
 function drawLights(canvas, mode, turned, loud = 0, face = null) {
-  const size = canvas.clientWidth, ratio = devicePixelRatio * 1.5, ink = canvas.getContext('2d'), middle = size / 2, reach = size * 0.29 * (1 + loud * 0.24), { base, lights } = MODE_COLORS[mode];
+  const size = canvas.clientWidth, { kept } = pointsAcross(canvas), ratio = kept / size, ink = canvas.getContext('2d'), middle = size / 2, reach = size * 0.29 * (1 + loud * 0.24), { base, lights } = MODE_COLORS[mode];
   if (!size) return;
-  if (canvas.width !== Math.round(size * ratio)) canvas.width = canvas.height = Math.round(size * ratio);
+  if (canvas.width !== kept) canvas.width = canvas.height = kept;
   ink.setTransform(ratio, 0, 0, ratio, 0, 0); ink.clearRect(0, 0, size, size); ink.save(); ink.beginPath();
   for (let i = 0; i <= 60; i++) {
     const at = i / 60 * Math.PI * 2, far = reach * (1 + (0.018 + loud * 0.03) * Math.sin(at * 3 + turned) + 0.016 * Math.sin(at * 2 - turned * 1.4));
@@ -79,7 +79,7 @@ function moveOrb(mood, passed) {
   previewTurned += passed / 1000 * LOOK_TURNS.drifting;
 }
 /* a picture of one that stands still is good until one of these changes */
-const pictureOf = (mode = modeInUse(), look = lookInUse()) => [mode, look, cfg.rick.eyes ? 'eyes' : ''].join(' ').trim();
+const pictureOf = (mode = modeInUse(), look = lookInUse()) => [mode, look, cfg.rick.eyes ? 'eyes' : '', detailInUse() === 'high' ? '' : detailInUse()].filter(Boolean).join(' ');
 /* the ball in use, or one that shows in the settings what he may do at rest: that one has its colours still */
 function poseAndState(orb) {
   const { rest: shown } = orb.dataset, rest = shown === 'gestures' ? gesturesShown : movesShown[shown] ?? ballRest, pose = poseOf(rest);
