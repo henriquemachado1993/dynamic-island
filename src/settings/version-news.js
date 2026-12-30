@@ -3,7 +3,7 @@
    the release gives it its number and its day (scripts/release-news.js). */
 
 const VERSION_NEWS = [
-  { version: 'next', date: '',
+  { version: '0.29.0', date: '2026-12-30',
     pt: {
       news: [['O Rick trabalha junto com os seus agentes', 'Com a ilha fechada, ele digita ligado à ilha, usa um notebook, mexe em hologramas ou toma um cafezinho. Também acena quando o agente pede permissão e comemora quando termina. Escolha em Ajustes › Rick › Início › Enquanto um agente trabalha'], ['O Rick ouve música com você', 'Com uma música tocando, ele põe um fone ligado à ilha e balança com a batida. Para desligar: Ajustes › Rick › Início › Fone de ouvido com música']],
       fixed: ['A ilha gasta bem menos quando está escondida, atrás de um jogo ou de um vídeo em tela cheia, ou com o computador bloqueado']
