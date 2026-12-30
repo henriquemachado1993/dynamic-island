@@ -45,6 +45,9 @@ O Rust fala com a tela pelo evento `rick`, com um **bilhete** por pergunta ou a�
     - **Chamado no meio de um gesto**, ele o larga na hora. Fica quieto com algo em tela cheia (`covered`), com o computador bloqueado (`away`), com "menos movimento" no Windows e com a ilha recolhida.
     - **O desenho não muda:** a bolinha já desenhada é que se move. Entre os gestos, só há uma imagem nova quando a diferença pode ser vista (`msToSeeRest`, 0,05 ponto); sem isso, respirar custava quase o mesmo que conversar.
   - **Sem movimento e sem gestos, nenhuma gasta nada**, com olhos ou sem. As prévias dos ajustes seguem a suavidade escolhida na ilha, como a esfera.
+- **Enquanto um agente trabalha** (`src/rick/work/`), com a ilha fechada, ele faz alguma coisa junto com ela, escolhida no mesmo lugar: Ilha como monitor (o padrão), De lado, Hologramas, Cafezinho ou Nenhum. As cenas ficam em `WORK_SCENES` (`work-scenes.js`), os desenhos em `work-drawings.js` e o ritmo das mãos em `work-rhythm.js`; `work-ball.js` decide o momento e veste a esfera.
+  - **Reage** ao pedido de permissão, acenando, e ao fim, comemorando (`AGENT_ENDED`, em `agents.js`). Tem uma chave própria e vale também com Nenhum.
+  - **Larga tudo** se for chamado, se a ilha abrir ou se ninguém a vê (`out-of-sight.js`). As cores não giram no trabalho: isso é do microfone aberto. Com menos movimento no Windows, é uma imagem parada.
 - **Recolher sozinho** (`rick-shown.js`): depois de responder, a ilha volta ao tamanho normal em alguns segundos. Não recolhe com o mouse em cima, com algo digitado, enquanto alguém fala, com uma pergunta aberta ou depois de uma falha. Por 5 minutos, um clique na esfera traz a última resposta, com o Desfazer.
 - **Palavras que não são para ele** não abrem a ilha fechada.
 - **Enquanto pensa**, ele diz "Pensando..." e, depois de 8 s, qual IA está demorando. O tempo que a pessoa levou para responder a uma pergunta não conta. O quadrado para o pedido.

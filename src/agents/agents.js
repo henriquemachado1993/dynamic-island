@@ -15,7 +15,9 @@ function switchAgents() {
 }
 
 /* ---------- following ---------- */
-const finishedNotice = session => flash('agentdone', 8000, { agent: session.agent, session: session.id, project: session.project });
+/* who else wants to know that one finished: a part adds itself here */
+const AGENT_ENDED = [];
+const finishedNotice = session => { AGENT_ENDED.forEach(tell => tell(session)); flash('agentdone', 8000, { agent: session.agent, session: session.id, project: session.project }) };
 listen('agent_log', news => {
   forgetOldSessions();
   const finished = takeNews(news), session = sessionOf(news.session, news.agent);

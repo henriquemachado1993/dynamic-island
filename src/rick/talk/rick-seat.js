@@ -11,6 +11,6 @@ function seatRick() {
   // For who asked Windows for less motion, a ring says that the microphone is open.
   seat.classList.toggle('is-open', !!rickEars && lessMotion.matches);
   // Its colour says how much he asks, which may change with nothing else on the island.
-  if (ballCanvas.drawnAs !== pictureOf()) wakeOrb();
+  if (ballCanvas.drawnAs !== pictureInUse() || isAtWork()) wakeOrb();
   if (seat.dataset.tip !== says) { seat.dataset.tip = says; seat.setAttribute('aria-label', says) }
 }

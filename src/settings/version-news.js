@@ -5,11 +5,11 @@
 const VERSION_NEWS = [
   { version: 'next', date: '',
     pt: {
-      news: [],
+      news: [['O Rick trabalha junto com os seus agentes', 'Com a ilha fechada, ele digita ligado à ilha, usa um notebook, mexe em hologramas ou toma um cafezinho. Também acena quando o agente pede permissão e comemora quando termina. Escolha em Ajustes › Rick › Início › Enquanto um agente trabalha']],
       fixed: ['A ilha gasta bem menos quando está escondida, atrás de um jogo ou de um vídeo em tela cheia, ou com o computador bloqueado']
     },
     en: {
-      news: [],
+      news: [['Rick works along with your agents', 'With the island closed, he types wired to it, uses a laptop, handles holograms or has a coffee. He also waves when the agent asks for permission and celebrates when it ends. Choose it in Settings › Rick › Start › While an agent works']],
       fixed: ['The island uses much less power while it is hidden, behind a full screen game or video, or with the computer locked']
     } },
   { version: '0.28.0', date: '2026-12-29',

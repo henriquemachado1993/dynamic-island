@@ -80,11 +80,24 @@ function moveOrb(mood, passed) {
 }
 /* a picture of one that stands still is good until one of these changes */
 const pictureOf = (mode = modeInUse(), look = lookInUse()) => [mode, look, cfg.rick.eyes ? 'eyes' : '', detailInUse() === 'high' ? '' : detailInUse()].filter(Boolean).join(' ');
+const pictureInUse = () => [pictureOf(), stillWorkName()].filter(Boolean).join(' ');
 /* the ball in use, or one that shows in the settings what he may do at rest: that one has its colours still */
-function poseAndState(orb) {
+function poseAndState(orb, now) {
   const { rest: shown } = orb.dataset, rest = shown === 'gestures' ? gesturesShown : movesShown[shown] ?? ballRest, pose = poseOf(rest);
+  if (orb.dataset.work) return previewAtWork(orb, now);
+  if (orb === ballCanvas) return ballInUse(orb, rest, pose);
   poseBall(orb, pose);
   return { ...shown ? { turned: 3 + rest.turned } : { turned: orbTurned + rest.turned, loud: orbLoud, thinks: orbThinks }, ...eyesPosed(eyesOver(orb), pose) };
+}
+function ballInUse(orb, rest, resting) {
+  const { pose, work } = dressForWork(resting), eyes = eyesPosed(eyesOver(orb), resting);
+  poseBall(orb, pose);
+  return { turned: orbTurned + rest.turned + (work?.turned ?? 0), loud: Math.max(orbLoud, work?.loud ?? 0), thinks: orbThinks, ...work ? eyesAtWork(eyes, { gaze: work.gaze, blink: pose.blink }) : eyes };
+}
+function previewAtWork(orb, now) {
+  const pose = dressPreview(orb, orb.dataset.work, now);
+  poseBall(orb, pose);
+  return { turned: 3, ...cfg.rick.eyes ? { gaze: pose.gaze, blink: Math.max(eyesClosed, pose.blink) } : {} };
 }
 function moveRestsShown(passed, now) {
   const gestures = { move: 'none', gestures: cfg.rick.gestures !== false };
@@ -93,23 +106,25 @@ function moveRestsShown(passed, now) {
 }
 function turnOrb(now) {
   orbFrame = 0;
-  const mood = lessMotion.matches ? 'still' : orbMood(), orbs = orbsShown(), rests = restOf(mood);
-  const hasPreviews = !lessMotion.matches && orbs.some(({ dataset }) => dataset.look || dataset.rest), isLively = mood !== 'still' || hasPreviews || rests.move !== 'none';
+  const mood = lessMotion.matches ? 'still' : orbMood(), orbs = orbsShown(), atWork = !lessMotion.matches && isAtWork(), rests = atWork ? { ...restOf(mood), gestures: false } : restOf(mood);
+  if (lessMotion.matches) stillWork();
+  const hasPreviews = !lessMotion.matches && orbs.some(({ dataset }) => dataset.look || dataset.rest || dataset.work), isLively = mood !== 'still' || hasPreviews || atWork || rests.move !== 'none';
   beginGesture(ballRest, rests, now);
-  const isLivelier = mood !== 'still' || orbLoud > 0.02 || orbSpeed > 0.05 || orbThinks > 0.01 || areEyesMoving() || !!ballRest.gesture || hasPreviews, isMoving = isLivelier || isRestMoving(ballRest, rests);
-  const every = isLivelier ? msBetweenPictures() : Math.max(msBetweenPictures(), msToSeeRest(ballRest, ballCanvas.clientWidth * devicePixelRatio)), passed = now - orbDrawnAt, isDue = isMoving && passed >= every - 1;
+  const isLivelier = mood !== 'still' || orbLoud > 0.02 || orbSpeed > 0.05 || orbThinks > 0.01 || areEyesMoving() || !!ballRest.gesture || hasPreviews, isMoving = isLivelier || atWork || isRestMoving(ballRest, rests);
+  const every = isLivelier ? msBetweenPictures() : Math.max(msBetweenPictures(), atWork ? WORK_STEP_MS : msToSeeRest(ballRest, ballCanvas.clientWidth * devicePixelRatio)), passed = now - orbDrawnAt, isDue = isMoving && passed >= every - 1;
   if (isDue) {
     const step = Math.min(passed, LONGEST_STEP_MS);
-    moveOrb(mood, step); moveEyes(step, now, isLively); moveRest(ballRest, rests, step, now);
+    moveOrb(mood, step); moveEyes(step, now, isLively); moveRest(ballRest, rests, step, now); moveWork(step);
     if (hasPreviews) moveRestsShown(step, now);
     // Counted from when it was due, or a rate the monitor cannot divide would come out lower.
     orbDrawnAt = passed < every * 2 ? orbDrawnAt + every : now;
   }
   // Still, one picture is enough until it changes colour. One that only shows a mode to choose never moves.
   for (const orb of orbs) {
-    const { mode: shows, look: offered } = orb.dataset, mode = shows || modeInUse(), look = offered || lookInUse(), drawnAs = pictureOf(mode, look);
+    const { mode: shows, look: offered } = orb.dataset, mode = shows || modeInUse(), look = offered || lookInUse(), drawnAs = orb === ballCanvas ? pictureInUse() : pictureOf(mode, look);
     if ((!isDue || shows) && orb.drawnAs === drawnAs) continue;
-    const state = shows ? { turned: 3 } : offered ? { turned: previewTurned, ...eyesOver(orb) } : poseAndState(orb), drawnWith = JSON.stringify(state);
+    if (orb.dataset.work && orb.drawnAs === drawnAs && !isPreviewDue(orb, now)) continue;
+    const state = shows ? { turned: 3 } : offered ? { turned: previewTurned, ...eyesOver(orb) } : poseAndState(orb, now), drawnWith = JSON.stringify(state);
     // Most of what he does at rest moves the ball that is already drawn.
     if (orb.drawnAs === drawnAs && orb.drawnWith === drawnWith) continue;
     orb.drawnAs = drawnAs; orb.drawnWith = drawnWith;
@@ -122,7 +137,7 @@ function turnOrb(now) {
 }
 function wakeOrb() { clearTimeout(orbTimer); if (!orbFrame) orbFrame = requestAnimationFrame(turnOrb) }
 /* a new one is empty until drawn, so asking for it is what starts the drawing */
-function orb(mode = '', look = '', rest = '') { wakeOrb(); return `<canvas class="orb" data-mode="${mode}" data-look="${look}" data-rest="${rest}" aria-hidden="true"></canvas>` }
+function orb(mode = '', look = '', rest = '', work = '') { wakeOrb(); return `<canvas class="orb" data-mode="${mode}" data-look="${look}" data-rest="${rest}" data-work="${work}" aria-hidden="true"></canvas>` }
 
 /* where he is called: a click opens the microphone */
 const ballButton = inside => `<button class="ball-button" data-do="rickball" aria-label="${tr('rick.voice_open')}" data-tip="${tr('rick.voice_open')}">${inside}</button>`;
