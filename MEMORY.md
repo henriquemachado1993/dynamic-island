@@ -86,7 +86,7 @@ Decisions and findings that the code does not explain. Keep it short: one line e
 - An external hard disk says it is fixed, like the ones inside: what tells it apart is the USB bus (`drives.rs`).
 - The yellow border around what is captured goes away with `SetIsBorderRequired(false)`, without the permission Microsoft's page asks of Store apps. Tested on Windows 11 with the border on and off (`capture/source.rs`).
 - The rules and the schema of Rick's actions go in a command line of at most 32767 letters. With 63 actions they passed it, and with 80 only names of fields shared by several kept them under it: actions with the same fields share one entry (`action_schemas`).
-- A window over the whole screen makes Windows say a full screen app is running, so the island hid from its own dark layer (`overlay::OPEN`). An unseen window of another program does the same (`full_screen.rs`) (2026-12-31).
+- A window over the whole screen makes Windows say a full screen app is running, so the island hid from its own dark layer (`overlay::OPEN`). An unseen window of another program does the same (`full_screen.rs`), and so did one of the island's size, 1360 by 800, on the proportions of a Full HD notebook at 150% (`place.rs`, 2026-12-31).
 - A video whose size is not a multiple of 16 is read with filling, and its real size and row length are only known after the first picture (`video_file.rs`).
 - After sleeping, the computer finds every USB device again. That is not news, nor is a screen turning back on (`hardware/mod.rs`).
 - Temperature of any graphics card comes from `D3DKMTQueryAdapterInfo`, as in the Task Manager. In a remote session the card is listed twice and only the first has counters (`gpu.rs`).

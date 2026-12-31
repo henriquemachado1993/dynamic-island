@@ -6,11 +6,11 @@ const VERSION_NEWS = [
   { version: 'next', date: '',
     pt: {
       news: [],
-      fixed: ['A ilha não some mais na área de trabalho quando outro programa tem uma janela invisível cobrindo a tela']
+      fixed: ['A ilha não some mais na área de trabalho quando outro programa tem uma janela invisível cobrindo a tela', 'Em telas pequenas, como a de um notebook Full HD em 150%, a ilha não se esconde mais sozinha']
     },
     en: {
       news: [],
-      fixed: ['The island no longer disappears on the desktop when another program has an unseen window over the screen']
+      fixed: ['The island no longer disappears on the desktop when another program has an unseen window over the screen', 'On small screens, such as a Full HD notebook at 150%, the island no longer hides by itself']
     } },
   { version: '0.29.0', date: '2026-12-30',
     pt: {

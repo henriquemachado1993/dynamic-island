@@ -12,6 +12,9 @@ use windows::Win32::UI::WindowsAndMessaging::GetCursorPos;
 pub static CARRIED: AtomicBool = AtomicBool::new(false);
 /// As often as the fastest screens draw.
 const STEP: Duration = Duration::from_millis(5);
+/// Left free on a small screen, in points: Windows takes a window over the whole of it for a full screen app, and the
+/// island would hide from itself.
+const SPARE_HEIGHT: f64 = 48.0;
 
 #[derive(Clone, Copy, Default, Debug, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -52,7 +55,17 @@ fn corner(start: PhysicalPosition<i32>, area: PhysicalSize<u32>, size: (i32, i32
     PhysicalPosition::new(start.x + x, start.y + if spot.bottom { spare_y } else { 0 })
 }
 
-/// Puts the window where it belongs now.
+/// The size of the window on a screen: the one of `tauri.conf.json`, or less height where it does not fit.
+fn fitting(wanted: (f64, f64), screen_height: u32, scale: f64) -> (i32, i32) {
+    let height = (wanted.1 * scale).min(screen_height as f64 - SPARE_HEIGHT * scale);
+    ((wanted.0 * scale).round() as i32, height.round() as i32)
+}
+
+fn wanted_size(window: &WebviewWindow) -> Option<(f64, f64)> {
+    window.config().app.windows.iter().find(|about| about.label == window.label()).map(|about| (about.width, about.height))
+}
+
+/// Puts the window where it belongs now, in the size that fits there.
 pub fn settle(window: &WebviewWindow) -> tauri::Result<()> {
     if CARRIED.load(Ordering::Relaxed) {
         return Ok(());
@@ -61,14 +74,17 @@ pub fn settle(window: &WebviewWindow) -> tauri::Result<()> {
     let Some(monitor) = monitor_for(window, spot)? else { return Ok(()) };
     let area = monitor.work_area();
     // The window takes the new monitor's scale once it gets there, so its size there is what counts.
-    let ratio = monitor.scale_factor() / window.scale_factor()?;
-    let size = window.outer_size()?;
-    let size = ((size.width as f64 * ratio).round() as i32, (size.height as f64 * ratio).round() as i32);
+    let Some(wanted) = wanted_size(window) else { return Ok(()) };
+    let size = fitting(wanted, monitor.size().height, monitor.scale_factor());
     let target = corner(area.position, area.size, size, spot);
-    if window.outer_position()? == target {
-        return Ok(());
+    if window.outer_position()? != target {
+        window.set_position(target)?;
     }
-    window.set_position(target)
+    let size = PhysicalSize::new(size.0 as u32, size.1 as u32);
+    if window.outer_size()? != size {
+        window.set_size(size)?;
+    }
+    Ok(())
 }
 
 /// The place closest to a point: each side takes a third of the screen, each edge a half.
@@ -122,6 +138,15 @@ mod tests {
         assert_eq!(at(false, Side::Left), PhysicalPosition::new(100, 50));
         assert_eq!(at(false, Side::Center), PhysicalPosition::new(700, 50));
         assert_eq!(at(true, Side::Right), PhysicalPosition::new(1300, 650));
+    }
+
+    #[test]
+    fn the_window_never_covers_a_small_screen() {
+        let window = (1360.0, 800.0);
+        assert_eq!(fitting(window, 1080, 1.5), (2040, 1008), "a Full HD notebook at 150%");
+        assert_eq!(fitting(window, 768, 1.0), (1360, 720));
+        assert_eq!(fitting(window, 1440, 1.0), (1360, 800), "where it fits it stays whole");
+        assert_eq!(fitting(window, 2160, 1.5), (2040, 1200));
     }
 
     #[test]
