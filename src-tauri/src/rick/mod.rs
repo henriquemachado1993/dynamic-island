@@ -1,7 +1,7 @@
 //! Rick, the assistant of the island. The page says what the user asked and does each action when told to; what the AI
 //! may do, and whether the user has to be asked, is decided here.
 
-mod actions;
+pub mod actions;
 pub mod always;
 pub mod at_once;
 mod briefing;

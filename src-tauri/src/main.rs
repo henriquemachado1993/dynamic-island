@@ -26,6 +26,7 @@ mod gaze;
 mod git_state;
 mod github;
 mod footprint;
+mod full_screen;
 mod gpu;
 mod hardware;
 mod helper_install;
@@ -68,7 +69,7 @@ use tauri::{AppHandle, Emitter, Manager, RunEvent, State, WebviewWindow};
 use tauri_plugin_autostart::ManagerExt;
 use windows::Win32::Foundation::POINT;
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON};
-use windows::Win32::UI::Shell::{SHQueryUserNotificationState, QUNS_BUSY, QUNS_NOT_PRESENT, QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN};
+use windows::Win32::UI::Shell::{SHQueryUserNotificationState, QUNS_NOT_PRESENT};
 use windows::Win32::UI::WindowsAndMessaging::GetCursorPos;
 
 #[derive(Clone, Copy, serde::Deserialize)]
@@ -167,9 +168,7 @@ fn watch_pointer(window: WebviewWindow) {
                     away = is_away;
                     let _ = window.emit("away", away);
                 }
-                let full = if capture::overlay::OPEN.load(Ordering::Relaxed) { hidden } else { screen
-                    .map(|s| s == QUNS_BUSY || s == QUNS_RUNNING_D3D_FULL_SCREEN || s == QUNS_PRESENTATION_MODE)
-                    .unwrap_or(false) };
+                let full = if capture::overlay::OPEN.load(Ordering::Relaxed) { hidden } else { screen.is_ok_and(full_screen::is_covered) };
                 power::look(window.app_handle(), game.is_playing(), full);
                 if full != hidden {
                     hidden = full;

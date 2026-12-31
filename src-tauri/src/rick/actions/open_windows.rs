@@ -23,7 +23,7 @@ const OF_WINDOWS: &[&str] = &["Progman", "WorkerW", "Shell_TrayWnd", "Shell_Seco
 struct Window { handle: isize, program: String }
 impl Window { fn handle(&self) -> HWND { HWND(self.handle as _) } }
 
-fn class_of(window: HWND) -> String {
+pub fn class_of(window: HWND) -> String {
     let mut text = [0u16; 128];
     let length = unsafe { GetClassNameW(window, &mut text) } as usize;
     String::from_utf16_lossy(&text[..length])
@@ -53,7 +53,7 @@ fn described(file: &str) -> Option<String> {
         Some(words.trim_end_matches('\0').trim().to_string()).filter(|words| !words.is_empty())
     }
 }
-fn is_of_the_user(window: HWND) -> bool {
+pub fn is_of_the_user(window: HWND) -> bool {
     let mut cloaked = 0u32;
     unsafe {
         let _ = DwmGetWindowAttribute(window, DWMWA_CLOAKED, &mut cloaked as *mut _ as _, 4);

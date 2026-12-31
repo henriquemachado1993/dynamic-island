@@ -13,7 +13,7 @@ mod file_search;
 mod found_files;
 mod installed_programs;
 mod known_sites;
-mod open_windows;
+pub mod open_windows;
 mod other_names;
 mod places;
 mod plain_words;
