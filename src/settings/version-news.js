@@ -3,7 +3,7 @@
    the release gives it its number and its day (scripts/release-news.js). */
 
 const VERSION_NEWS = [
-  { version: 'next', date: '',
+  { version: '0.29.1', date: '2026-12-31',
     pt: {
       news: [],
       fixed: ['A ilha não some mais na área de trabalho quando outro programa tem uma janela invisível cobrindo a tela', 'Em telas pequenas, como a de um notebook Full HD em 150%, a ilha não se esconde mais sozinha']
